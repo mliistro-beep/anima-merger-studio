@@ -67,7 +67,7 @@ a 40 e 52 blocchi. M0.8 si può iniziare con le LoRA attuali e va ripetuta dopo 
   minori corretti. 179 test, copertura 100% di `io.py`; integrazione su 298 file reali (LoRA,
   checkpoint di Krita, Anima-2.9B). Rimandati: normalizzazione Unicode dei nomi (milestone di
   confronto tra file) e visualizzazione sicura dei metadati (M4).
-- [ ] **M0.3 Generatore di modelli sintetici** (fixture): disposizione reale delle chiavi con
+- [x] **M0.3 Generatore di modelli sintetici** (fixture): disposizione reale delle chiavi con
   tensori minuscoli; checkpoint a 28, 40 e 52 blocchi con i due prefissi; LoRA kohya e PEFT, con e
   senza adaLN, con text encoder. Fatto quando: i file generati vengono letti da M0.2.
   Agente: `ecc:tdd-guide`.
@@ -79,6 +79,16 @@ a 40 e 52 blocchi. M0.8 si può iniziare con le LoRA attuali e va ripetuta dopo 
   da correggere prima della M0.4 (integrazione che salta in silenzio, copertura parziale delle
   generazioni, generazione dedotta dal numero di blocchi, test di codifica BF16/F16 deboli, opzioni
   come stringhe libere, rank uguale ad adaLN nelle dimensioni ridotte).
+  Completata il 2026-10-30 dopo le correzioni (seconda review PASS). Il layout a 52 blocchi è
+  confermato sull'header reale di Anima-3.8B (1168 tensori), non più provvisorio. L'integrazione
+  confronta tutti i checkpoint reali, con l'insieme esatto {28 `net.`, 28 `model.diffusion_model.`,
+  40 `net.`, 52 `net.`}, e 289 LoRA reali con il proprio rank e dtype; se manca un tipo di file
+  fallisce invece di saltare; i file vengono classificati dall'header (`tests/real_files.py`) e i
+  download parziali (`.part`) non vengono mai letti. `pos_embedder` esplicito, tipi `Literal`,
+  layout in sola lettura, test di codifica con valori scelti a mano. 304 test.
+  Scoperta: i metadati di Anima-3.8B contengono il manifest 40→52 (posizioni di inserimento
+  `[3, 7, …, 47]` e blocco di origine di ogni blocco nuovo), e indicano che è costruito su
+  Anima-2.9B preview v1 addestrando solo i blocchi inseriti.
 - [ ] **M0.4 Profilo Anima a 28 blocchi** (`core/arch/`): riconoscimento, numero di blocchi letto
   dal file, `block_of`, ordine dei blocchi, chiavi da conservare (`llm_adapter`), due prefissi.
   Fatto quando: test sintetici; il test di integrazione riconosce i 4 checkpoint reali.

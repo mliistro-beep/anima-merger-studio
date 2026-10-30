@@ -1,8 +1,10 @@
 """Dimensions of the Anima layout: the real ones and a tiny scaled-down set.
 
-Every relation of the real layout is kept in the tiny set (3C and 2C adaLN outputs, 4C MLP, the
-cross-attention k/v input being the text dimension, ...), but all the values are small and
-mostly distinct, so a wrong relation in the generator or in the code under test shows up.
+The structural relations of the real layout are kept in the tiny set (3C and 2C adaLN outputs,
+4C MLP, the cross-attention k/v input being the text dimension, 28 text encoder layers), but
+every field, the default LoRA rank and the derived widths (2C, 3C, MLP) get pairwise distinct
+small values, so a transposed or swapped dimension in the generator or in the code under test
+changes a shape and shows up. The text encoder widths are independent values here.
 """
 
 from dataclasses import dataclass
@@ -62,23 +64,23 @@ REAL_DIMS = SyntheticDims(
     te_layers=28,
 )
 
-# A few thousand values per file; the dimensions are chosen to be distinct where it matters.
+# Small distinct values (the unit test checks that none repeats, rank and derived widths included).
 TINY_DIMS = SyntheticDims(
     hidden=8,
-    text=4,
-    adaln=2,
-    head=3,
-    adapter_head=5,
-    vocab=6,
+    text=5,
+    adaln=3,
+    head=6,
+    adapter_head=7,
+    vocab=9,
     mlp_ratio=4,
-    in_channels=7,
-    out_channels=3,
-    pos_seq=6,
-    pos_spatial=3,
-    pos_temporal=4,
-    te_hidden=4,
-    te_q_out=8,
-    te_kv_out=4,
-    te_mlp=12,
+    in_channels=10,
+    out_channels=11,
+    pos_seq=12,
+    pos_spatial=13,
+    pos_temporal=14,
+    te_hidden=15,
+    te_q_out=17,
+    te_kv_out=18,
+    te_mlp=19,
     te_layers=28,
 )

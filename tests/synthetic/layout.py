@@ -4,30 +4,46 @@ Nothing is written here: the same functions feed the writers and the tests that 
 layout, with the REAL dims, against real headers.
 
 Generations: 28 blocks (Anima 2B), 40 blocks (Anima-2.9B, adds the pos_embedder tensors) and
-52 blocks (Anima-3.8B). The 52-block layout is PROVISIONAL: it is the 40-block layout with 52
-blocks, to be confirmed against the real header in component M0.7. The semantic connector keys
-of that generation are not generated.
+52 blocks (Anima-3.8B, same layout as the 40-block one with 52 blocks). The 52-block layout was
+confirmed on the real Anima-3.8B header on 2026-10-30: key set and shapes are exactly the ones
+generated here with REAL_DIMS (1168 tensors, BF16). The semantic connector keys that a later
+generation may add are not generated.
+
+The ORDER of the keys is part of the contract: the writers draw seeded random content tensor by
+tensor in layout order, so reordering keys changes the bytes of every seeded file. The layouts
+are returned as read-only mappings, so a test cannot alter a layout shared with other tests.
 """
 
+from collections.abc import Mapping
 from dataclasses import dataclass
+from types import MappingProxyType
+from typing import Literal, get_args
 
 from tests.synthetic.dims import TINY_DIMS, SyntheticDims
 
 ANIMA_2B = 28
 ANIMA_2_9B = 40
-ANIMA_3_8B = 52  # PROVISIONAL: 40-block layout with 52 blocks, to confirm in M0.7
+ANIMA_3_8B = 52  # confirmed on the real Anima-3.8B header, 2026-10-30
 
 PREFIX_BASE = "net."
 PREFIX_AESTHETIC = "model.diffusion_model."
 
 ADAPTER_BLOCKS = 6
-FORMAT_KOHYA = "kohya"
-FORMAT_PEFT = "peft"
-MODULES_STANDARD = "standard"
-MODULES_WITH_ADALN = "with_adaln"
+DEFAULT_RANK = 2
+
+LoraFormat = Literal["kohya", "peft"]
+ModuleSet = Literal["standard", "with_adaln"]
+FORMAT_KOHYA: LoraFormat = "kohya"
+FORMAT_PEFT: LoraFormat = "peft"
+MODULES_STANDARD: ModuleSet = "standard"
+MODULES_WITH_ADALN: ModuleSet = "with_adaln"
+_FORMATS: tuple[str, ...] = get_args(LoraFormat)
+_MODULE_SETS: tuple[str, ...] = get_args(ModuleSet)
+# Generations whose pos_embedder presence is known from real files.
+_POS_EMBEDDER_BY_BLOCKS = {ANIMA_2B: False, ANIMA_2_9B: True, ANIMA_3_8B: True}
 
 Shape = tuple[int, ...]
-Layout = dict[str, Shape]
+Layout = Mapping[str, Shape]
 
 _ADALN_PARTS = ("self_attn", "cross_attn", "mlp")
 _ATTN_PROJS = ("q_proj", "k_proj", "v_proj", "output_proj")
@@ -67,8 +83,8 @@ def _check_blocks(blocks: int) -> None:
         raise ValueError(f"blocks must be at least 1, got {blocks}")
 
 
-def _main_block(index: int, dims: SyntheticDims) -> Layout:
-    layout: Layout = {}
+def _main_block(index: int, dims: SyntheticDims) -> dict[str, Shape]:
+    layout: dict[str, Shape] = {}
     for mod in _block_linears(dims):
         layout[f"blocks.{index}.{mod.path}.weight"] = (mod.out_dim, mod.in_dim)
     for attn in ("self_attn", "cross_attn"):
@@ -77,10 +93,10 @@ def _main_block(index: int, dims: SyntheticDims) -> Layout:
     return layout
 
 
-def _adapter_block(index: int, dims: SyntheticDims) -> Layout:
+def _adapter_block(index: int, dims: SyntheticDims) -> dict[str, Shape]:
     t = dims.text
     p = f"llm_adapter.blocks.{index}."
-    layout: Layout = {}
+    layout: dict[str, Shape] = {}
     for attn in ("self_attn", "cross_attn"):
         for proj in ("q_proj", "k_proj", "v_proj", "o_proj"):
             layout[f"{p}{attn}.{proj}.weight"] = (t, t)
@@ -95,21 +111,36 @@ def _adapter_block(index: int, dims: SyntheticDims) -> Layout:
     return layout
 
 
+def _with_pos_embedder(blocks: int, pos_embedder: bool | None) -> bool:
+    if pos_embedder is not None:
+        return pos_embedder
+    known = _POS_EMBEDDER_BY_BLOCKS.get(blocks)
+    if known is None:
+        raise ValueError(
+            f"pos_embedder must be given for {blocks} blocks: the default exists only for "
+            f"the real generations ({', '.join(map(str, _POS_EMBEDDER_BY_BLOCKS))} blocks)"
+        )
+    return known
+
+
 def checkpoint_layout(
     blocks: int,
+    *,
     prefix: str = PREFIX_BASE,
     dims: SyntheticDims = TINY_DIMS,
-    *,
     pos_embedder: bool | None = None,
 ) -> Layout:
-    """Ordered {key: shape} of a DiT checkpoint with `blocks` main blocks.
+    """Read-only ordered {key: shape} of a DiT checkpoint with `blocks` main blocks.
 
-    The pos_embedder tensors exist in the 40-block generation and above (and are assumed for
-    52 blocks, PROVISIONAL); `pos_embedder` overrides the default of "more than 28 blocks".
+    `pos_embedder` says whether the three pos_embedder tensors exist (the generation). The
+    default comes from the real generations (28 blocks: no, 40 and 52 blocks: yes); any other
+    block count without an explicit choice raises ValueError, so a tiny test file is never
+    given one silently.
     """
     _check_blocks(blocks)
+    with_pos = _with_pos_embedder(blocks, pos_embedder)
     c = dims.hidden
-    layout: Layout = {}
+    layout: dict[str, Shape] = {}
     for i in range(blocks):
         layout.update(_main_block(i, dims))
     layout.update(
@@ -133,7 +164,6 @@ def checkpoint_layout(
             "llm_adapter.out_proj.bias": (dims.text,),
         }
     )
-    with_pos = blocks > ANIMA_2B if pos_embedder is None else pos_embedder
     if with_pos:
         layout.update(
             {
@@ -142,7 +172,7 @@ def checkpoint_layout(
                 "pos_embedder.dim_temporal_range": (dims.pos_temporal,),
             }
         )
-    return {prefix + key: shape for key, shape in layout.items()}
+    return MappingProxyType({prefix + key: shape for key, shape in layout.items()})
 
 
 def _text_encoder_modules(dims: SyntheticDims) -> list[LoraModule]:
@@ -165,7 +195,8 @@ def _text_encoder_modules(dims: SyntheticDims) -> list[LoraModule]:
 
 def lora_modules(
     blocks: int,
-    modules: str = MODULES_STANDARD,
+    *,
+    modules: ModuleSet = MODULES_STANDARD,
     text_encoder: bool = False,
     dims: SyntheticDims = TINY_DIMS,
 ) -> tuple[LoraModule, ...]:
@@ -174,7 +205,7 @@ def lora_modules(
     The text encoder paths are relative to its own file ("layers.N...", key "model.layers.N...").
     """
     _check_blocks(blocks)
-    if modules not in (MODULES_STANDARD, MODULES_WITH_ADALN):
+    if modules not in _MODULE_SETS:
         raise ValueError(f"unknown module set {modules!r}")
     linears = [m for m in _block_linears(dims) if modules == MODULES_WITH_ADALN or not m.adaln]
     mods = [
@@ -188,27 +219,32 @@ def lora_modules(
 
 
 def kohya_module_name(module: LoraModule) -> str:
+    """Kohya name of a module, without suffix: "lora_unet_" or "lora_te_" + path with "_"."""
     prefix = "lora_te_" if module.text_encoder else "lora_unet_"
     return prefix + module.path.replace(".", "_")
 
 
 def lora_layout(
     blocks: int,
-    fmt: str = FORMAT_KOHYA,
-    modules: str = MODULES_STANDARD,
+    *,
+    fmt: LoraFormat = FORMAT_KOHYA,
+    modules: ModuleSet = MODULES_STANDARD,
     text_encoder: bool = False,
     dims: SyntheticDims = TINY_DIMS,
-    rank: int = 2,
+    rank: int = DEFAULT_RANK,
 ) -> Layout:
-    """Ordered {key: shape} of a LoRA: kohya (down, up and alpha per module) or PEFT (A and B)."""
-    if fmt not in (FORMAT_KOHYA, FORMAT_PEFT):
+    """Read-only ordered {key: shape} of a LoRA: kohya (alpha, down, up) or PEFT (A and B).
+
+    In the kohya format the alpha of every module is a scalar tensor, shape ().
+    """
+    if fmt not in _FORMATS:
         raise ValueError(f"unknown LoRA format {fmt!r}")
     if rank < 1:
         raise ValueError(f"rank must be at least 1, got {rank}")
     if text_encoder and fmt != FORMAT_KOHYA:
         raise ValueError("a text encoder part exists only in the kohya format")
-    layout: Layout = {}
-    for mod in lora_modules(blocks, modules, text_encoder, dims):
+    layout: dict[str, Shape] = {}
+    for mod in lora_modules(blocks, modules=modules, text_encoder=text_encoder, dims=dims):
         down, up = (rank, mod.in_dim), (mod.out_dim, rank)
         if fmt == FORMAT_KOHYA:
             name = kohya_module_name(mod)
@@ -219,4 +255,4 @@ def lora_layout(
             name = f"diffusion_model.{mod.path}"
             layout[f"{name}.lora_A.weight"] = down
             layout[f"{name}.lora_B.weight"] = up
-    return layout
+    return MappingProxyType(layout)

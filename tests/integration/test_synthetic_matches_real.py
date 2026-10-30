@@ -1,10 +1,23 @@
-"""The generator, run with the REAL dims, must reproduce the layout of the real files."""
+"""The generator, run with the REAL dims, must reproduce the real files: keys, shapes, dtypes.
 
+Real files are found through ANIMA_MERGER_TEST_MODELS and classified by the content of their
+header (tests/real_files.py). Only headers are read. When the variable is set, a kind of file
+that is missing is a failure, not a skip: a green run must mean that every kind was compared.
+"""
+
+from collections import defaultdict
 from pathlib import Path
 
 import pytest
 
-from anima_merger.core.io import SafetensorsHeader, read_header
+from anima_merger.core.io import SafetensorsHeader
+from tests.real_files import (
+    LoraSpec,
+    checkpoint_prefix,
+    count_blocks,
+    lora_spec,
+    real_headers,
+)
 from tests.synthetic import (
     PREFIX_AESTHETIC,
     PREFIX_BASE,
@@ -16,127 +29,118 @@ from tests.synthetic import (
 
 pytestmark = pytest.mark.integration
 
-ANIMA_MARKER = "llm_adapter.blocks.0.cross_attn.q_proj.weight"
-PREFIXES = (PREFIX_BASE, PREFIX_AESTHETIC)
-SUPPORTED_BLOCKS = (28, 40)
-MAX_FILE_BYTES = 40 * 1024**3
-
-
-def all_files(dirs: tuple[Path, ...]) -> list[Path]:
-    return sorted({p for d in dirs for p in d.rglob("*.safetensors") if p.is_file()})
+# The (blocks, prefix) pairs that must be found and compared among the real checkpoints.
+EXPECTED_CHECKPOINTS = {
+    (28, PREFIX_BASE),
+    (28, PREFIX_AESTHETIC),
+    (40, PREFIX_BASE),
+    (52, PREFIX_BASE),
+}
+CHECKPOINT_DTYPE = "BF16"
+# LoRA kinds that must exist among the real files: (format, module set, text encoder).
+REQUIRED_LORA_KINDS = (
+    ("kohya", "standard", False),
+    ("kohya", "with_adaln", False),
+    ("kohya", "standard", True),
+)
 
 
 def shapes(header: SafetensorsHeader) -> Layout:
+    """The {key: shape} of a header, in file order."""
     return {name: info.shape for name, info in header.tensors.items()}
 
 
 def explain(real: Layout, generated: Layout) -> str:
+    """A short description of how two layouts differ (first few differences only)."""
     missing = sorted(set(real) - set(generated))[:5]
     extra = sorted(set(generated) - set(real))[:5]
     wrong = [k for k in real if k in generated and real[k] != generated[k]][:5]
     return f"missing in generated {missing}, extra in generated {extra}, different shapes {wrong}"
 
 
-def count_blocks(header: SafetensorsHeader, prefix: str) -> int:
-    indices = {
-        int(name[len(prefix) + len("blocks.") :].split(".", 1)[0])
-        for name in header.tensors
-        if name.startswith(prefix + "blocks.")
-    }
-    return len(indices)
+def loras_by_kind(
+    dirs: tuple[Path, ...],
+) -> dict[tuple[str, str, bool], list[tuple[SafetensorsHeader, LoraSpec]]]:
+    """Every real LoRA with its spec, grouped by (format, module set, text encoder)."""
+    groups: dict[tuple[str, str, bool], list[tuple[SafetensorsHeader, LoraSpec]]] = defaultdict(
+        list
+    )
+    for header in real_headers(dirs):
+        spec = lora_spec(header)
+        if spec is not None:
+            groups[spec.kind].append((header, spec))
+    return groups
 
 
-def test_checkpoints_match_the_generator(real_models_dirs: tuple[Path, ...]) -> None:
-    compared: list[str] = []
-    for path in all_files(real_models_dirs):
-        if path.stat().st_size < 1024**3:
-            continue  # an Anima checkpoint is several GB: skip small files before parsing
-        header = read_header(path)
-        prefix = next((p for p in PREFIXES if p + ANIMA_MARKER in header.tensors), None)
+def compare_lora(header: SafetensorsHeader, spec: LoraSpec) -> None:
+    """Assert keys, shapes and dtypes of one real LoRA against the generator."""
+    generated = lora_layout(
+        spec.blocks,
+        fmt=spec.fmt,
+        modules=spec.modules,
+        text_encoder=spec.text_encoder,
+        dims=REAL_DIMS,
+        rank=spec.rank,
+    )
+    real = shapes(header)
+    assert real == generated, f"{header.path}: {explain(real, generated)}"
+    assert spec.dtype in ("BF16", "F16", "F32"), f"{header.path}: dtype {spec.dtype}"
+    # write_lora stores the alpha in the dtype of the weights unless told otherwise.
+    expected_alpha = spec.dtype if spec.fmt == "kohya" else None
+    assert spec.alpha_dtype == expected_alpha, f"{header.path}: alpha dtype {spec.alpha_dtype}"
+
+
+def test_every_real_checkpoint_matches_the_generator(real_models_dirs: tuple[Path, ...]) -> None:
+    compared: set[tuple[int, str]] = set()
+    names: list[str] = []
+    for header in real_headers(real_models_dirs):
+        prefix = checkpoint_prefix(header)
         if prefix is None:
             continue
         blocks = count_blocks(header, prefix)
-        if blocks not in SUPPORTED_BLOCKS:
-            continue
         real = shapes(header)
-        generated = checkpoint_layout(blocks, prefix, REAL_DIMS)
-        assert real == generated, f"{path}: {explain(real, generated)}"
-        compared.append(f"{path.name} ({blocks} blocks, {prefix})")
-    assert compared, "no Anima checkpoint with 28 or 40 blocks found"
+        generated = checkpoint_layout(blocks, prefix=prefix, dims=REAL_DIMS)
+        assert real == generated, f"{header.path}: {explain(real, generated)}"
+        dtypes = {t.dtype for t in header.tensors.values()}
+        assert dtypes == {CHECKPOINT_DTYPE}, f"{header.path}: dtypes {sorted(dtypes)}"
+        compared.add((blocks, prefix))
+        names.append(f"{header.path.name} ({blocks} blocks, {prefix})")
+    assert compared == EXPECTED_CHECKPOINTS, (
+        f"compared (blocks, prefix) pairs {sorted(compared)} differ from the expected "
+        f"{sorted(EXPECTED_CHECKPOINTS)}; files compared: {names}"
+    )
 
 
-def lora_candidates(dirs: tuple[Path, ...]) -> list[SafetensorsHeader]:
-    headers: list[SafetensorsHeader] = []
-    for path in all_files(dirs):
-        if path.stat().st_size > 2 * 1024**3:
-            continue  # LoRAs are small; checkpoints are skipped without parsing
-        headers.append(read_header(path))
-    return headers
+@pytest.mark.parametrize("kind", REQUIRED_LORA_KINDS)
+def test_every_real_lora_of_a_required_kind_matches_the_generator(
+    real_models_dirs: tuple[Path, ...], kind: tuple[str, str, bool]
+) -> None:
+    candidates = loras_by_kind(real_models_dirs).get(kind, [])
+    if not candidates:
+        pytest.fail(f"no real LoRA of kind {kind} found in ANIMA_MERGER_TEST_MODELS")
+    for header, spec in candidates:
+        compare_lora(header, spec)
 
 
-def rank_of(header: SafetensorsHeader, key: str) -> int:
-    return header.tensors[key].shape[0]
+def test_every_real_peft_lora_matches_the_generator(real_models_dirs: tuple[Path, ...]) -> None:
+    candidates = [
+        pair
+        for kind, pairs in loras_by_kind(real_models_dirs).items()
+        if kind[0] == "peft"
+        for pair in pairs
+    ]
+    if not candidates:
+        pytest.fail("no real PEFT LoRA found in ANIMA_MERGER_TEST_MODELS")
+    for header, spec in candidates:
+        compare_lora(header, spec)
 
 
-def module_names(header: SafetensorsHeader, suffix: str) -> list[str]:
-    return [k for k in header.tensors if k.endswith(suffix)]
-
-
-def find_kohya(
-    headers: list[SafetensorsHeader], modules: int, text_encoder: bool = False
-) -> SafetensorsHeader | None:
-    for header in headers:
-        down = module_names(header, ".lora_down.weight")
-        if len(down) != modules or not all(k.startswith("lora_") for k in header.tensors):
+def test_every_other_real_lora_matches_the_generator_too(
+    real_models_dirs: tuple[Path, ...],
+) -> None:
+    """LoRAs outside the required kinds (for example 40 or 52 blocks) are compared as well."""
+    for kind, pairs in loras_by_kind(real_models_dirs).items():
+        if kind in REQUIRED_LORA_KINDS or kind[0] == "peft":
             continue
-        if text_encoder != any(k.startswith("lora_te_") for k in down):
-            continue
-        return header
-    return None
-
-
-def find_peft(headers: list[SafetensorsHeader], modules: int) -> SafetensorsHeader | None:
-    for header in headers:
-        names = module_names(header, ".lora_A.weight")
-        if len(names) == modules and all(k.startswith("diffusion_model.") for k in header.tensors):
-            return header
-    return None
-
-
-def check_lora(header: SafetensorsHeader, layout_args: dict[str, object]) -> None:
-    probe = next(k for k in header.tensors if k.endswith(("lora_down.weight", "lora_A.weight")))
-    rank = rank_of(header, probe)
-    generated = lora_layout(28, dims=REAL_DIMS, rank=rank, **layout_args)  # type: ignore[arg-type]
-    real = shapes(header)
-    assert real == generated, f"{header.path}: {explain(real, generated)}"
-
-
-def test_kohya_standard_matches_the_generator(real_models_dirs: tuple[Path, ...]) -> None:
-    header = find_kohya(lora_candidates(real_models_dirs), 280)
-    if header is None:
-        pytest.skip("no kohya LoRA with 280 modules found")
-    check_lora(header, {"fmt": "kohya", "modules": "standard"})
-
-
-def test_kohya_with_adaln_matches_the_generator(real_models_dirs: tuple[Path, ...]) -> None:
-    header = find_kohya(lora_candidates(real_models_dirs), 448)
-    if header is None:
-        pytest.skip("no kohya LoRA with 448 modules found")
-    check_lora(header, {"fmt": "kohya", "modules": "with_adaln"})
-
-
-def test_peft_matches_the_generator(real_models_dirs: tuple[Path, ...]) -> None:
-    headers = lora_candidates(real_models_dirs)
-    for modules, count in (("standard", 280), ("with_adaln", 448)):
-        header = find_peft(headers, count)
-        if header is not None:
-            check_lora(header, {"fmt": "peft", "modules": modules})
-            return
-    pytest.skip("no PEFT LoRA with 280 or 448 modules found")
-
-
-def test_text_encoder_modules_match_the_generator(real_models_dirs: tuple[Path, ...]) -> None:
-    header = find_kohya(lora_candidates(real_models_dirs), 476, text_encoder=True)
-    if header is None:
-        pytest.skip("no kohya LoRA with a text encoder part found")
-    check_lora(header, {"fmt": "kohya", "modules": "standard", "text_encoder": True})
+        for header, spec in pairs:
+            compare_lora(header, spec)

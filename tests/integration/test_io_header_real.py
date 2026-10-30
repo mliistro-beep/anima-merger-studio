@@ -3,12 +3,13 @@ from pathlib import Path
 import pytest
 
 from anima_merger.core.io import MAX_HEADER_BYTES, MAX_RANK, MAX_TENSORS, read_header
+from tests.real_files import safetensors_files
 
 pytestmark = pytest.mark.integration
 
 
 def test_every_real_header_parses(real_models_dirs: tuple[Path, ...]) -> None:
-    files = sorted({p for d in real_models_dirs for p in d.rglob("*.safetensors") if p.is_file()})
+    files = safetensors_files(real_models_dirs)
     assert files, "no .safetensors file found in ANIMA_MERGER_TEST_MODELS"
     failures: list[str] = []
     for path in files:
