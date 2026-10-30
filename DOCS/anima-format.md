@@ -83,7 +83,7 @@ folders). The variety for the block map comes from the Civitai side, which is be
 | Format | Files | Producer | Module key example | Alpha |
 |---|---|---|---|---|
 | kohya | 288 | sd-scripts (`networks.lora_anima`) | `lora_unet_blocks_0_cross_attn_k_proj.lora_down.weight` | `alpha` tensor per module |
-| PEFT | 5 | ai-toolkit (4), unknown (1) | `diffusion_model.blocks.0.cross_attn.k_proj.lora_A.weight` | no tensor: `ss_network_alpha` in metadata, or none (then alpha = rank) |
+| PEFT | 5 | ai-toolkit (4), unknown (1) | `diffusion_model.blocks.0.cross_attn.k_proj.lora_A.weight` | no tensor, so loaders apply scale 1; `ss_network_alpha` in metadata (4 of 5) is ignored by ComfyUI and differs from the rank in 2 files |
 
 Modules covered:
 
@@ -96,6 +96,12 @@ Modules covered:
 
 - No LoHa, LoKr or DoRA in the collection: the "LYCO" file is a plain LoRA with a text encoder part.
 - Ranks 8 to 64; alpha varies (rank 32 with alpha 16 gives scale 0.5).
+- Scale rule, as ComfyUI applies it (and so Krita; read in ComfyUI `comfy/lora.py` and
+  `comfy/weight_adapter/lora.py`): with a `<module>.alpha` tensor the scale is alpha / rank, even
+  for alpha 0 (scale 0) and in any key format; without one the scale is 1. `ss_network_alpha` is
+  never read. The app follows this rule so a merge or bake matches what the user sees in Krita;
+  a metadata alpha that disagrees is reported as a warning. sd-scripts turns alpha 0 into the
+  rank only inside its training constructor; saved files hold the real value.
 - Key mapping verified: kohya `lora_unet_blocks_N_<comp>_<tensor>` and PEFT
   `diffusion_model.blocks.N.<comp>.<tensor>` map to `<prefix>blocks.N.<comp>.<tensor>.weight`;
   `lora_te_layers_N_mlp_down_proj` maps to `model.layers.N.mlp.down_proj.weight` of the text encoder.

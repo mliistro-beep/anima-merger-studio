@@ -151,7 +151,7 @@ def test_a_connector_in_another_generation_is_unexpected_keys(tmp_path: Path, bl
     with pytest.raises(IncompleteModel) as caught:
         detect_anima(header, generations=SUPPORTED)
     message = str(caught.value)
-    assert f"{len(CONNECTOR_KEYS)} unexpected tensor(s)" in message
+    assert f"{len(CONNECTOR_KEYS)} unexpected tensors" in message
     assert "anima_v2_connector" in message
 
 

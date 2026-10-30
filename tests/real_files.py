@@ -21,6 +21,12 @@ ANIMA_MARKER = "llm_adapter.blocks.0.cross_attn.q_proj.weight"
 PREFIXES = (PREFIX_BASE, PREFIX_AESTHETIC)
 # The opaque subtree of Anima-3.8B v1.1 (Semantic Connector), under the checkpoint prefix.
 CONNECTOR_SUBTREE = "anima_v2_connector."
+# The text encoder of Anima (Qwen3 0.6B base): keys under "model.", 28 layers, hidden width 1024.
+# Wider Qwen3 files (1.7B, 4B, the vision-language one) have other widths or other key names.
+TEXT_ENCODER_EMBED = "model.embed_tokens.weight"
+TEXT_ENCODER_LAYERS = 28
+TEXT_ENCODER_WIDTH = 1024
+_TE_LAYER = re.compile(r"^model\.layers\.(\d+)\.")
 _KOHYA_STARTS = ("lora_unet_", "lora_te_")
 _PEFT_PARTS = (".lora_A.", ".lora_B.")
 _LORA_BLOCK = re.compile(r"^(?:lora_unet_|diffusion_model\.)blocks[_.](\d+)[_.]")
@@ -46,6 +52,15 @@ def real_headers(dirs: tuple[Path, ...]) -> tuple[SafetensorsHeader, ...]:
 def checkpoint_prefix(header: SafetensorsHeader) -> str | None:
     """The key prefix of an Anima checkpoint (the marker key under it exists), else None."""
     return next((p for p in PREFIXES if p + ANIMA_MARKER in header.tensors), None)
+
+
+def is_text_encoder(header: SafetensorsHeader) -> bool:
+    """True for a Qwen3 0.6B text encoder file (embedding of width 1024 and 28 layers)."""
+    embed = header.tensors.get(TEXT_ENCODER_EMBED)
+    if embed is None or len(embed.shape) != 2 or embed.shape[1] != TEXT_ENCODER_WIDTH:
+        return False
+    layers = {m.group(1) for k in header.tensors if (m := _TE_LAYER.match(k))}
+    return len(layers) == TEXT_ENCODER_LAYERS
 
 
 def count_blocks(header: SafetensorsHeader, prefix: str) -> int:

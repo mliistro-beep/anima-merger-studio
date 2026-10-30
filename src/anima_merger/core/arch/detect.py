@@ -42,10 +42,9 @@ from anima_merger.core.arch.errors import (
     MixedPrefixes,
     NotAnimaModel,
     UnsupportedGeneration,
-    count_phrase,
-    message,
 )
 from anima_merger.core.arch.layout import SIZE_NAMES
+from anima_merger.core.arch.lora_names import KOHYA_TE_PREFIX, KOHYA_UNET_PREFIX
 from anima_merger.core.arch.model import MARKER_KEY, PREFIXES, AnimaModel, KeyInfo
 from anima_merger.core.arch.profile import (
     GENERATIONS,
@@ -56,8 +55,9 @@ from anima_merger.core.arch.profile import (
     build_profile,
 )
 from anima_merger.core.io import SafetensorsHeader, short_text
+from anima_merger.core.messages import count_phrase, message
 
-_LORA_STARTS = ("lora_unet_", "lora_te_")
+_LORA_STARTS = (f"{KOHYA_UNET_PREFIX}_", f"{KOHYA_TE_PREFIX}_")
 _LORA_PARTS = (".lora_A.", ".lora_B.")
 _LORA_END = ".alpha"
 _MAX_INDEX_DIGITS = 6  # longer block numbers are never real
@@ -223,7 +223,11 @@ def _check_single_prefix(path: Path, header: SafetensorsHeader, prefix: str) -> 
             message(
                 path,
                 "its keys use more than one prefix: "
-                + count_phrase(f"key(s) do not start with {prefix!r}", stray),
+                + count_phrase(
+                    f"key does not start with {prefix!r}",
+                    f"keys do not start with {prefix!r}",
+                    stray,
+                ),
                 "Re-download the file or save it again from the tool that made it: a "
                 "checkpoint must use a single prefix",
             )
@@ -258,9 +262,9 @@ def _check_key_set(path: Path, prefix: str, profile: ArchProfile, found: set[str
         return
     parts = []
     if missing:
-        parts.append(count_phrase("tensor(s) missing", missing))
+        parts.append(count_phrase("tensor missing", "tensors missing", missing))
     if extra:
-        parts.append(count_phrase("unexpected tensor(s)", extra))
+        parts.append(count_phrase("unexpected tensor", "unexpected tensors", extra))
     spec = profile.generation
     raise IncompleteModel(
         message(

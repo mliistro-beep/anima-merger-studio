@@ -7,13 +7,16 @@ import pytest
 
 from anima_merger.core.arch import (
     GENERATIONS,
+    PEFT_DIT_PREFIX,
     ArchProfile,
     IncompleteModel,
     InconsistentShapes,
+    TensorSpec,
     UnsupportedGeneration,
     build_profile,
     detect_anima,
 )
+from anima_merger.core.arch.layout import SIZE_NAMES
 from tests.unit.arch_helpers import header_of
 
 POS = ("seq", "dim_spatial_range", "dim_temporal_range")
@@ -95,3 +98,29 @@ def test_extra_tensors_are_required_and_checked(tmp_path: Path) -> None:
 def test_default_table_still_refuses_unsupported(tmp_path: Path) -> None:
     with pytest.raises(UnsupportedGeneration):
         detect_anima(header_of(tmp_path / "c.safetensors", blocks=40))
+
+
+def test_the_lora_target_tables_are_required() -> None:
+    profile = build_profile(GENERATIONS[28])
+    with pytest.raises(TypeError):
+        ArchProfile(  # type: ignore[call-arg]
+            generation=profile.generation,
+            tensors=profile.tensors,
+            block_order=profile.block_order,
+            preserved_groups=profile.preserved_groups,
+        )
+
+
+def test_the_peft_dit_prefix_is_one_constant_of_the_architecture() -> None:
+    assert PEFT_DIT_PREFIX == "diffusion_model."
+
+
+def test_a_tensor_spec_gives_its_shape_from_the_sizes() -> None:
+    spec = TensorSpec("x.weight", ((3, "C"), (1, "T")), "g", "linear")
+    assert spec.expected_shape({"C": 4, "T": 5}) == (12, 5)
+
+
+def test_size_names_are_read_only() -> None:
+    assert SIZE_NAMES["C"] == "hidden width"
+    with pytest.raises(TypeError):
+        SIZE_NAMES["C"] = "x"  # type: ignore[index]

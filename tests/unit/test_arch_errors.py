@@ -116,7 +116,7 @@ def test_mixed_prefixes(tmp_path: Path) -> None:
     message = fail(tmp_path / "m.safetensors", MixedPrefixes, mix)
     assert "more than one prefix" in message
     assert "model.diffusion_model.final_layer.linear.weight" in message
-    assert "1 key" in message
+    assert "1 key does not start with" in message
     assert "Re-download" in message
 
 
@@ -125,7 +125,7 @@ def test_both_markers_is_mixed_prefixes(tmp_path: Path) -> None:
         shapes.update(tiny_shapes(28, prefix=PREFIX_AESTHETIC))
 
     message = fail(tmp_path / "m.safetensors", MixedPrefixes, both)
-    assert "685 key" in message
+    assert "685 keys do not start with" in message
 
 
 def test_key_without_prefix_is_mixed(tmp_path: Path) -> None:
@@ -216,7 +216,7 @@ def test_missing_key(tmp_path: Path) -> None:
         del shapes[P + "blocks.4.mlp.layer1.weight"]
 
     message = fail(tmp_path / "k.safetensors", IncompleteModel, drop)
-    assert "1 tensor(s) missing" in message
+    assert "1 tensor missing" in message
     assert "'net.blocks.4.mlp.layer1.weight'" in message
     assert "unexpected" not in message
     assert "Re-download the file: it looks incomplete" in message
@@ -227,7 +227,7 @@ def test_extra_key(tmp_path: Path) -> None:
         shapes[P + "blocks.4.mlp.extra.weight"] = (2,)
 
     message = fail(tmp_path / "k.safetensors", IncompleteModel, add)
-    assert "1 unexpected tensor(s)" in message
+    assert "1 unexpected tensor" in message
     assert "'net.blocks.4.mlp.extra.weight'" in message
     assert "missing" not in message
 
@@ -239,7 +239,7 @@ def test_many_problems_are_counted_and_only_a_few_named(tmp_path: Path) -> None:
         shapes[P + "z" * 500] = (1,)
 
     message = fail(tmp_path / "k.safetensors", IncompleteModel, damage)
-    assert "10 tensor(s) missing" in message
+    assert "10 tensors missing" in message
     assert message.count("blocks.") <= 4
     assert "1 unexpected" in message
     assert "z" * 100 not in message

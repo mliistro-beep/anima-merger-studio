@@ -13,7 +13,8 @@ in the profile; the file is the only source of truth for them.
 
 `ArchProfile` is the prefix-free description of one generation: every canonical key with its
 classification, the order of the groups for the block sliders, and the groups an output must
-never drop. M0.5 adds the LoRA key mapping here, built from the `kind == "linear"` entries.
+never drop. It also holds the LoRA target table (lora_names.py), built from the
+`kind == "linear"` entries: module path -> target and kohya name -> target.
 """
 
 from collections.abc import Mapping
@@ -27,8 +28,10 @@ from anima_merger.core.arch.layout import (
     FIXED_TENSORS,
     MAIN_BLOCK,
     POS_EMBEDDER_TENSORS,
+    SIZE_NAMES,
     TensorSpec,
 )
+from anima_merger.core.arch.lora_names import LoraTarget, build_lora_targets
 
 # The groups of the common layout that a merge must keep: ComfyUI recognizes Anima from the
 # llm_adapter keys. Groups of `extra_tensors` (RoPE buffers...) are preserved as well.
@@ -100,6 +103,8 @@ class ArchProfile:
     tensors: Mapping[str, TensorSpec]  # canonical key -> spec
     block_order: tuple[str, ...]  # groups in slider order
     preserved_groups: tuple[str, ...]  # groups an output must never drop
+    lora_targets: Mapping[str, LoraTarget]  # module path -> target
+    lora_by_kohya: Mapping[str, LoraTarget]  # kohya name -> target
     variant: VariantSpec | None = None  # the variant this file has, if any
     opaque_groups: tuple[OpaqueGroup, ...] = ()  # subtrees kept verbatim (from the variant)
 
@@ -110,6 +115,11 @@ class ArchProfile:
     @property
     def block_count(self) -> int:
         return self.generation.blocks
+
+    @property
+    def size_names(self) -> Mapping[str, str]:
+        """Plain words for each named size (C, T, A...), for messages."""
+        return SIZE_NAMES
 
     def derive_sizes(self, shapes: Mapping[str, tuple[int, ...]]) -> dict[str, int]:
         """The named sizes (C, T, A...) of a file, read from the tensors that define them.
@@ -135,7 +145,7 @@ class ArchProfile:
 
     def expected_shape(self, key: str, sizes: Mapping[str, int]) -> tuple[int, ...]:
         """Shape of a canonical key given the sizes of the file."""
-        return tuple(factor * sizes[symbol] for factor, symbol in self.tensors[key].shape)
+        return self.tensors[key].expected_shape(sizes)
 
 
 @cache
@@ -151,11 +161,15 @@ def build_profile(generation: GenerationSpec, variant: VariantSpec | None = None
     specs += generation.extra_tensors
     extra_groups = tuple(dict.fromkeys(t.group for t in generation.extra_tensors))
     blocks = tuple(f"blocks.{index}" for index in range(generation.blocks))
+    tensors = MappingProxyType({spec.path: spec for spec in specs})
+    lora_targets, lora_by_kohya = build_lora_targets(tensors)
     return ArchProfile(
         generation=generation,
-        tensors=MappingProxyType({spec.path: spec for spec in specs}),
+        tensors=tensors,
         block_order=_HEAD_GROUPS + blocks + _TAIL_GROUPS,
         preserved_groups=ALWAYS_PRESERVED + extra_groups + tuple(g.name for g in opaque),
         variant=variant,
         opaque_groups=opaque,
+        lora_targets=lora_targets,
+        lora_by_kohya=lora_by_kohya,
     )

@@ -20,11 +20,13 @@ checked): a size that no other tensor is tied to stays free. In particular the h
 against C), the adapter head dimension against T, the x_embedder input I, the final_layer output
 O and the vocabulary V are free, and dtypes are never part of the layout.
 
-The place for the LoRA key mapping of M0.5 is `ArchProfile` (profile.py), which will gain a
-mapping from LoRA module names to the canonical keys listed here.
+The LoRA target table (module paths and their LoRA names) is built from the `kind == "linear"`
+entries listed here by lora_names.py, and kept in `ArchProfile` (profile.py).
 """
 
+from collections.abc import Mapping
 from dataclasses import dataclass, replace
+from types import MappingProxyType
 from typing import Literal
 
 Dim = tuple[int, str]  # (factor, symbol): (3, "C") is 3 x hidden
@@ -48,19 +50,21 @@ IN: Dim = (1, "I")
 OUT: Dim = (1, "O")
 
 # Plain words for each named size, used in messages.
-SIZE_NAMES = {
-    "C": "hidden width",
-    "T": "text width",
-    "A": "adaLN inner width",
-    "H": "DiT head dimension",
-    "Ha": "llm_adapter head dimension",
-    "V": "llm_adapter vocabulary",
-    "I": "x_embedder input width",
-    "O": "final_layer output width",
-    "S": "pos_embedder seq length",
-    "Ps": "pos_embedder spatial range length",
-    "Pt": "pos_embedder temporal range length",
-}
+SIZE_NAMES: Mapping[str, str] = MappingProxyType(
+    {
+        "C": "hidden width",
+        "T": "text width",
+        "A": "adaLN inner width",
+        "H": "DiT head dimension",
+        "Ha": "llm_adapter head dimension",
+        "V": "llm_adapter vocabulary",
+        "I": "x_embedder input width",
+        "O": "final_layer output width",
+        "S": "pos_embedder seq length",
+        "Ps": "pos_embedder spatial range length",
+        "Pt": "pos_embedder temporal range length",
+    }
+)
 
 _PROJECTIONS = ("q_proj", "k_proj", "v_proj", "output_proj")
 
@@ -76,6 +80,10 @@ class TensorSpec:
     component: Component | None = None
     block: int | None = None
     defines: tuple[str | None, ...] = ()  # symbol given by each axis, None where it gives none
+
+    def expected_shape(self, sizes: Mapping[str, int]) -> tuple[int, ...]:
+        """The shape of this tensor given the named sizes (C, T, A...) of a file."""
+        return tuple(factor * sizes[symbol] for factor, symbol in self.shape)
 
     def at(self, index: int, *, main_block: bool) -> "TensorSpec":
         """The template for block `index`; `block` is set only for main blocks."""

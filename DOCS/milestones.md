@@ -104,9 +104,27 @@ a 40 e 52 blocchi. M0.8 si può iniziare con le LoRA attuali e va ripetuta dopo 
   Z-Image "non è Anima"; 293 LoRA "è una LoRA". Review `ecc:python-reviewer` PASS, con i punti
   MEDIUM e LOW corretti (prefissi misti segnalati correttamente, dimensioni a zero rifiutate,
   indicazione del tensore da cui sono ricavate le dimensioni). 420 test, copertura 100%.
-- [ ] **M0.5 Mappa delle chiavi LoRA**: chiave kohya, PEFT o text encoder → chiave del checkpoint;
-  alpha da tensore, da metadati o pari al rank. Fatto quando: ogni chiave delle 293 LoRA reali trova
-  la sua chiave nel checkpoint (test di integrazione). Agenti: `ecc:tdd-guide`, `ecc:python-reviewer`.
+- [x] **M0.5 Mappa delle chiavi LoRA**: chiave kohya, PEFT o text encoder → chiave del checkpoint;
+  alpha da tensore o pari al rank (regola di ComfyUI). Fatto quando: ogni chiave delle 293 LoRA
+  reali trova la sua chiave nel checkpoint (test di integrazione). Agenti: `ecc:tdd-guide`,
+  `ecc:python-reviewer`.
+  Completata il 2026-10-30. Tabella dei target LoRA nei profili (`core/arch/lora_names.py`): 448
+  moduli verificati del DiT a 28 blocchi più 67 non verificati (`llm_adapter`, embedder,
+  `final_layer`); nomi kohya costruiti come sd-scripts e cercati in tabella, mai interpretati.
+  Layout del Qwen3 0.6B (`core/arch/text_encoder.py`, 310 tensori, 196 target `lora_te_`), uguale
+  al file reale. `parse_lora` (`core/lora_format/`): formato, coppie down/up, rank, forme
+  confrontate con il profilo ricavando le dimensioni dalla LoRA, alpha letto con un'unica apertura
+  del file (`core/io_tensor.py`), parte text encoder separata, `ss_network_alpha` solo informativo
+  con avviso quando non coincide. Sette errori tipizzati, ognuno con problema e cosa fare.
+  Decisione dell'utente: la forza segue ComfyUI (alpha del tensore anche se 0, senza tensore forza
+  1, metadati ignorati), così merge e bake corrispondono a Krita; due LoRA PEFT reali hanno metadati
+  con forza 0,5 ma vengono applicate a 1. File reali: 293 LoRA lette senza errori (kohya 281
+  standard, 6 con adaLN, 1 con text encoder; PEFT 5 con adaLN), forme uguali ai due checkpoint e
+  al Qwen3. Review `ecc:python-reviewer` (nessun CRITICAL/HIGH) e `ecc:security-reviewer` (PASS):
+  corretti tutti i punti MEDIUM e LOW; seconda review Python PASS, con i cinque LOW corretti
+  (DoRA PEFT e LoCon riconosciute come tipi non supportati, errore `FileChanged` se il file cambia
+  durante la lettura). Margine del rank nel test di M0.2 portato a +2 dimensioni (un text encoder
+  VL ha convoluzioni 3D). 615 test unitari e 26 di integrazione, copertura 100%.
 - [ ] **M0.6 Comando `anima-merger inspect`**: censimento di una cartella (una riga per file,
   export CSV) costruito su M0.2–M0.5, al posto dello script provvisorio. Fatto quando: riproduce il
   censimento del 2026-10-30 (293 file, stessi gruppi). Agente: `ecc:tdd-guide`.
@@ -174,6 +192,34 @@ testo esiste in italiano e in inglese.
 - [ ] **M0.4, dtype**: il programma non lo impone (i file reali sono BF16, alcuni file di comunità
   mescolano F32 nelle normalizzazioni); viene solo riportato; la precisione di uscita è una scelta
   dell'utente.
+- [ ] **M0.5, formati di LoRA**: kohya (sd-scripts, nomi `lora_unet_...`) e PEFT (ai-toolkit, nomi
+  `diffusion_model....`) contengono la stessa cosa scritta in due modi; il programma li legge
+  entrambi e li tratta allo stesso modo. Etichetta: certo.
+- [ ] **M0.5, alpha e forza effettiva**: la forza di una LoRA è alpha / rank (per esempio rank 32
+  e alpha 16 danno 0,5) moltiplicata per il peso scelto dall'utente. Il programma fa come ComfyUI
+  (e quindi Krita), così il risultato di un merge o di un bake è quello che si vede lì: se il file
+  ha il tensore alpha si usa quello (anche 0, che vuol dire forza 0); se non ce l'ha la forza è 1.
+  Il valore `ss_network_alpha` nei metadati non cambia nulla, ma quando dice una forza diversa la
+  UI lo segnala ("lo strumento di addestramento ha scritto alpha X, i loader applicano Y": la LoRA
+  potrebbe sembrare più forte di come era in addestramento; abbassare il peso se serve). Mostrare
+  da dove viene l'alpha. Etichetta: certo (codice di ComfyUI letto); "probabile" che la forza
+  dell'addestramento sia quella dei metadati.
+- [ ] **M0.5, set di moduli**: quasi tutte le LoRA toccano solo attenzione e MLP (10 moduli per
+  blocco); alcune anche le modulazioni adaLN (16 per blocco). Sulle prime i cursori adaLN non hanno
+  effetto e la UI li disattiva. Etichetta: certo.
+- [ ] **M0.5, parte text encoder**: alcune LoRA modificano anche il Qwen3 (moduli `lora_te_...`);
+  quella parte non può entrare nel checkpoint del DiT: si può cuocere in una copia del Qwen3,
+  scartare con un avviso o salvare a parte. Non è verificato che ComfyUI e Krita la applichino per
+  Anima (lo script di inferenza di sd-scripts la ignora). Etichetta: certo per la struttura,
+  "da verificare su Anima" per i loader.
+- [ ] **M0.5, cosa fare per ogni errore di lettura di una LoRA**: "chiavi che non corrispondono"
+  → la LoRA non è per Anima (Flux, SDXL...) o per un altro text encoder: usarne una fatta per
+  Anima; "fatta per una generazione più grande" (blocchi oltre il 27) → serve un checkpoint della
+  stessa generazione, la rimappatura arriva con F8; "tipo non supportato" (LoHa, LoKr, DoRA, OFT,
+  differenze piene) → per ora solo LoRA semplici; "formati misti" e "modulo incompleto" → file
+  danneggiato o modificato a mano, riscaricarlo o usarlo come l'ha salvato lo strumento di
+  addestramento; "forme incoerenti" → file danneggiato o per un altro modello; "alpha non valido"
+  (negativo, non numerico, illeggibile) → riscaricare il file o correggere l'alpha nei metadati.
 
 ## M1. Core e CLI (Fase 1, circa 2-3 giorni)
 

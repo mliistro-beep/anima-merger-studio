@@ -102,13 +102,15 @@ def read_header(
 ) -> SafetensorsHeader:
     """Read and validate the header of a safetensors file without reading tensor data.
 
-    Symbolic links are followed. Anything that is not a regular file (a directory, a FIFO, a
-    device) raises SafetensorsHeaderError without blocking, and so does a path with a NUL byte.
+    The path is made absolute (not resolved) so that a later change of the working directory
+    cannot point the header at another file. Symbolic links are followed. Anything that is not
+    a regular file (a directory, a FIFO, a device) raises SafetensorsHeaderError without
+    blocking, and so does a path with a NUL byte.
     OSError from opening the file (missing file, no permission) propagates unchanged. Metadata
     is returned as it is in the file: escape it before showing it.
     """
-    file_path = Path(path)
-    handle, file_size = _open_regular(file_path)
+    file_path = Path(path).absolute()
+    handle, file_size = open_regular(file_path)
     with handle:
         if file_size < _LENGTH_BYTES:
             raise _error(file_path, f"file is shorter than {_LENGTH_BYTES} bytes")
@@ -153,7 +155,7 @@ def read_header(
     )
 
 
-def _open_regular(path: Path) -> tuple[BufferedReader, int]:
+def open_regular(path: Path) -> tuple[BufferedReader, int]:
     """Open a regular file for reading and return it with its size, closing it on any failure."""
     try:
         # O_NONBLOCK makes opening a FIFO without a writer return at once, so it can be refused;

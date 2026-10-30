@@ -8,6 +8,7 @@ from tests.real_files import (
     checkpoint_prefix,
     connector_keys,
     count_blocks,
+    is_text_encoder,
     lora_spec,
     safetensors_files,
 )
@@ -40,6 +41,20 @@ def test_only_files_named_exactly_dot_safetensors_are_listed(tmp_path: Path) -> 
 def test_overlapping_folders_list_each_file_once(tmp_path: Path) -> None:
     path = write_safetensors(tmp_path / "a.safetensors", {"a": ("U8", (1,))})
     assert safetensors_files((tmp_path, tmp_path, path.parent)) == [path]
+
+
+def test_a_symlinked_folder_is_not_followed_so_its_files_are_not_listed_twice(
+    tmp_path: Path,
+) -> None:
+    real = tmp_path / "real"
+    real.mkdir()
+    path = write_safetensors(real / "a.safetensors", {"a": ("U8", (1,))})
+    linked = tmp_path / "scan"
+    linked.mkdir()
+    (linked / "link").symlink_to(real, target_is_directory=True)
+    (linked / "own.safetensors").symlink_to(path)  # a symlinked file is a file: it is listed
+    found = safetensors_files((real, linked))
+    assert found == sorted([path, linked / "own.safetensors"])
 
 
 def test_no_folder_or_no_file_gives_an_empty_list(tmp_path: Path) -> None:
@@ -148,3 +163,40 @@ def test_connector_keys_are_the_keys_under_the_connector_prefix(tmp_path: Path) 
     assert all(key.startswith(PREFIX_BASE + "anima_v2_connector.") for key in found)
     # other prefixes and look-alikes are not part of the subtree
     assert connector_keys(with_connector, PREFIX_AESTHETIC) == ()
+
+
+# --- the text encoder ------------------------------------------------------------------------
+
+
+def _text_encoder_tensors(layers: int, width: int) -> dict[str, tuple[str, tuple[int, ...]]]:
+    tensors: dict[str, tuple[str, tuple[int, ...]]] = {
+        "model.embed_tokens.weight": ("BF16", (4, width))
+    }
+    for n in range(layers):
+        tensors[f"model.layers.{n}.mlp.up_proj.weight"] = ("BF16", (2, width))
+    return tensors
+
+
+@pytest.mark.parametrize(
+    ("layers", "width", "expected"),
+    [(28, 1024, True), (28, 2048, False), (36, 1024, False), (0, 1024, False)],
+)
+def test_the_text_encoder_is_recognised_by_layers_and_width(
+    tmp_path: Path, layers: int, width: int, expected: bool
+) -> None:
+    path = write_safetensors(tmp_path / "t.safetensors", _text_encoder_tensors(layers, width))
+    assert is_text_encoder(header_of(path)) is expected
+
+
+def test_a_file_without_the_embedding_or_with_a_flat_one_is_not_the_text_encoder(
+    tmp_path: Path,
+) -> None:
+    tensors = _text_encoder_tensors(28, 1024)
+    flat: dict[str, tuple[str, tuple[int, ...]]] = {
+        **tensors,
+        "model.embed_tokens.weight": ("BF16", (1024,)),
+    }
+    del tensors["model.embed_tokens.weight"]
+    for name, content in (("a", tensors), ("b", flat)):
+        path = write_safetensors(tmp_path / f"{name}.safetensors", content)
+        assert is_text_encoder(header_of(path)) is False
