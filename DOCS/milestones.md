@@ -1,84 +1,121 @@
 # Milestone - Anima Merger Studio
 
 Estratte da [PLAN.md](../PLAN.md) (sessione del 2026-10-30). Impostazione del progetto (regole
-ECC, documenti, repository) approvata il 2026-10-30. Il 2026-10-30 il piano è stato esteso con
-spiegazioni pratiche dei parametri, compatibilità tra LoRA (F6) e anteprime anticipate (F7).
-Regole di progetto in [CLAUDE.md](../CLAUDE.md). Le durate sono stime iniziali, da rivedere dopo M0.
+ECC, documenti, repository) approvata il 2026-10-30. Lo stesso giorno il piano è stato esteso due
+volte: spiegazioni pratiche dei parametri, compatibilità tra LoRA (F6) e anteprime anticipate (F7);
+poi, dopo la ricerca su app simili ([ricerca-app-simili-2026-10-30.txt](ricerca-app-simili-2026-10-30.txt),
+approvata per intero), generazioni di Anima a 40 e 52 blocchi, rimappatura e conversione (F8),
+rimedi ai conflitti, confronto tra epoche, griglie XYZ, Effective Block Analyzer, Libreria LoRA e
+Storico. Regole di progetto in [CLAUDE.md](../CLAUDE.md). Le durate sono stime iniziali, da
+rivedere dopo M0.
 
-## M0. Ricognizione del modello (Fase 0, circa 1 giorno)
+## M0. Ricognizione del modello (Fase 0, circa 1,5-2 giorni)
 
 - Dump delle chiavi, delle forme e dei metadati dei file reali.
-- Primo `ArchProfile` in `core/arch/` (prefissi `net.` e `model.diffusion_model.`, formati
-  kohya e PEFT), con test.
+- `ArchProfile` multi-generazione in `core/arch/` (28, 40 e 52 blocchi; prefissi `net.` e
+  `model.diffusion_model.`; formati kohya e PEFT; chiavi da conservare: `llm_adapter`, Semantic
+  Connector), con test.
+- Manifest di corrispondenza tra generazioni (28→40, 40→52, composizione 28→52) come file di
+  dati: fonte e licenza da chiarire (questione aperta 7), altrimenti ricostruiti confrontando i pesi.
+- Scaricare almeno un modello a 40 blocchi e uno a 52 per i test.
 - Mappa dei blocchi ricavata dai dati: norma della modifica per blocco e componente su ogni LoRA,
   confronto tra gruppi (personaggi, stili, concetti, dettaglio). Serve la collezione più varia
   possibile: l'utente sta scaricando altre LoRA da Civitai, perché le sue 262 sono quasi tutte
   personaggi fatti nello stesso modo.
-- Criterio di uscita: il profilo riconosce tutti i file di test e mappa ogni chiave LoRA su una
-  chiave del checkpoint; prima mappa dei blocchi con le differenze tra gruppi, scritta in
-  `anima-format.md` con l'etichetta "probabile" finché F7 non la conferma.
+- Criterio di uscita: i profili riconoscono tutti i file di test (28, 40 e 52 blocchi) e mappano
+  ogni chiave LoRA su una chiave del checkpoint; prima mappa dei blocchi con le differenze tra
+  gruppi, scritta in `anima-format.md` con l'etichetta "probabile" finché F7 non la conferma.
 - Stato: in corso.
   - Fatto il 2026-10-30: ricognizione degli header su 2 checkpoint, il text encoder e 293 LoRA
     (262 dell'utente in `~/LoRA/Anima`, 31 da Civitai); risultati e livelli di controllo in
     [anima-format.md](anima-format.md). Verificato anche che l'inferenza di sd-scripts accetta
-    più LoRA e un DiT a scelta, ma ignora le LoRA PEFT.
+    più LoRA e un DiT a scelta, ma ignora le LoRA PEFT. Sul disco ci sono solo modelli a 28 blocchi.
   - Fatto anche: piano, regole ECC in `.claude/rules/ecc/`, `CLAUDE.md`, `DOCS/`, repository git
     e repository GitHub privato `mliistro-beep/anima-merger-studio` (primo commit `6b280fc` su
-    `main`).
-  - Restano: `ArchProfile` con test, mappa dei blocchi (dopo i nuovi download da Civitai).
+    `main`), licenza GPL-3.0-or-later.
+  - Restano: profili e manifest con test, modelli a 40 e 52 blocchi, mappa dei blocchi (dopo i
+    nuovi download da Civitai).
 
-## M1. Core e CLI (Fase 1, circa 1-2 giorni)
+## M1. Core e CLI (Fase 1, circa 2-3 giorni)
 
 - `pyproject.toml` (PySide6, safetensors, pydantic, pytest, pytest-qt, pytest-cov, ruff, mypy, bandit).
-- `core/io.py`, `core/lora_format.py` (lettura kohya e PEFT, conversione verso kohya),
-  `core/weights.py`, `core/merge_ckpt.py` (F1), ricette nei metadati, `cli.py`.
-- `core/analyze.py` (F5 su checkpoint): metadati e struttura; confronto tra due modelli con
-  differenza per blocco (norma L2 di delta, similarità coseno); controlli di integrità (NaN/Inf,
-  tensori a zero, dtype incoerenti); export JSON/CSV.
-- Criterio di uscita: merge per blocco da CLI; test numerici (peso 0 = A, peso 1 = B) su modelli
-  sintetici; il confronto trova i blocchi modificati in un modello sintetico e l'integrità segnala
-  NaN e tensori a zero inseriti apposta; una LoRA PEFT convertita in kohya dà la stessa modifica;
-  copertura >= 80%.
+- `core/io.py`, `core/lora_format.py` (kohya e PEFT, conversione nei due sensi),
+  `core/precision.py` (lettura di modelli quantizzati in precisione piena, salvataggio fp8
+  facoltativo), `core/remap.py` (F8), `core/safety.py`, `core/weights.py`.
+- `core/methods.py`: weighted sum, add difference, SLERP, Model Stock, cosine.
+- `core/merge_ckpt.py` (F1), anche tra generazioni diverse; ricette nei metadati; `cli.py`.
+- `core/analyze.py` (F5 su checkpoint): metadati, generazione rilevata e struttura; confronto tra
+  due modelli con differenza per blocco (norma L2 di delta, similarità coseno); controlli di
+  integrità (NaN/Inf, tensori a zero, dtype incoerenti); export JSON/CSV.
+- Criterio di uscita: merge per blocco e conversioni da CLI; test numerici (peso 0 = A, peso 1 =
+  B) su modelli sintetici; rimappatura 28→40→52 uguale a 28→52 e rimappatura all'indietro
+  rifiutata; PEFT → kohya → PEFT identico; il confronto trova i blocchi modificati in un modello
+  sintetico e l'integrità segnala NaN e tensori a zero inseriti apposta; ogni combinazione
+  incompatibile nota viene rifiutata con il suo messaggio; copertura >= 80%.
 - Stato: da iniziare.
 
-## M2. LoRA e compatibilità (Fase 2, circa 2-3 giorni)
+## M2. LoRA e compatibilità (Fase 2, circa 3-4 giorni)
 
-- `core/lora_apply.py` (F2), `core/lora_merge.py` (F3), `core/lora_extract.py` (F4).
-- Analisi LoRA (F5): rank/alpha per modulo, norma effettiva per blocco (dati della heatmap).
+- `core/lora_apply.py` (F2, forze anche negative), `core/lora_merge.py` (F3: merge, sottrazione,
+  resize a rank fisso o dinamico con `sv_ratio`, `sv_cumulative`, `sv_fro`, `sv_knee`; opzioni per
+  i metadati), `core/lora_extract.py` (F4).
+- Analisi LoRA (F5): rank/alpha per modulo, norma effettiva per blocco (dati della heatmap), tag
+  di training e trigger word.
 - `core/compat.py` (F6): similarità coseno delle modifiche per modulo, sovrapposizione dei
   sottospazi, norma rispetto al peso originale, peso su `k`/`v` della cross-attention e su
-  adaLN; semaforo e suggerimenti.
+  adaLN; semaforo e suggerimenti; confronto tra le epoche di una LoRA.
+- `core/compat_fix.py` (F6): ortogonalizzazione Gram-Schmidt e proiezione nel null space (NP-LoRA).
 - Criterio di uscita: estrazione e poi applicazione al rank pieno restituiscono il modello di
-  partenza entro una tolleranza; F6 classifica correttamente LoRA sintetiche costruite con
-  conflitti noti (stessa direzione, opposte, ortogonali).
+  partenza entro una tolleranza; resize al rank pieno ≈ identità; F6 classifica correttamente LoRA
+  sintetiche costruite con conflitti noti (stessa direzione, opposte, ortogonali); i rimedi
+  riducono il conflitto misurato; il confronto tra epoche ordina correttamente epoche sintetiche
+  con norma crescente.
 - Stato: da iniziare.
 
-## M3. Runtime e anteprime (Fase 3, circa 2 giorni)
+## M3. Runtime e anteprime (Fase 3, circa 3-4 giorni)
 
 - `launcher.py`, `bootstrap/plan.py` (planner puro), `bootstrap/runner.py`, finestra di setup.
 - F7 dal codice di Anima LoRA Studio, copiato e adattato con i suoi test: `generate.py`,
   `profile_choice.py`, `samplers.py`, profili VRAM, comando di inferenza, sd-scripts a un commit
   fissato, modelli collegati con verifica SHA-256.
-- Estensioni: più LoRA per immagine, DiT a scelta (anche prodotto dall'app), conversione
-  automatica delle LoRA PEFT, griglie a seed fisso (A, B, A+B, risultato del merge, forze diverse).
-- Criterio di uscita: installazione pulita e ripresa corretta dopo un'interruzione; griglia di
-  confronto reale con 2 LoRA e un checkpoint prodotto dall'app (test manuale con limite di memoria).
+- Estensioni: più LoRA per immagine, DiT a scelta, conversione automatica delle LoRA PEFT,
+  generazioni a 40 e 52 blocchi se l'inferenza le supporta (questione aperta 8).
+- Merge temporaneo + genera subito: scegliere tra file temporaneo e merge applicato al momento,
+  misurando tempi e memoria.
+- Griglie XYZ su qualsiasi parametro, con coda; Effective Block Analyzer (un blocco alla volta,
+  immagine delle differenze); esplorazione casuale con seed; parametri e ricetta nei metadati PNG.
+- Criterio di uscita: installazione pulita e ripresa corretta dopo un'interruzione; griglia XYZ
+  reale con 2 LoRA e un merge temporaneo; Effective Block Analyzer reale su una LoRA (test
+  manuali con limite di memoria).
 - Stato: da iniziare.
 
-## M4. GUI e guida (Fase 4, circa 3-4 giorni)
+## M4. GUI e guida (Fase 4, circa 4-5 giorni)
 
-- Pagine F1-F7, widget dei pesi per blocco, coda dei job, heatmap.
+- Pagine F1-F8, Libreria LoRA, Storico, widget dei pesi per blocco (28, 40 o 52), coda dei job,
+  heatmap, griglie di immagini.
+- Libreria LoRA: nome reale, trigger word, tag, anteprime, ricerca e filtri, tipo, generazione e
+  formato; ricerca su Civitai per hash solo se l'utente la attiva (questione aperta 9).
+- Storico: ricerca, richiamo delle impostazioni anche da un'immagine generata, import di ricette
+  di altri strumenti dove il formato lo permette.
 - Modalità Semplice e Avanzata; scheda di spiegazione su ogni parametro (cosa fa, effetto tipico,
   quando alzarlo o abbassarlo, etichetta certo / probabile / da verificare); avvisi automatici
-  dalle analisi. I testi stanno in `guide/` come dati, tradotti in italiano e inglese.
+  dalle analisi e dai controlli di sicurezza. I testi stanno in `guide/` come dati, tradotti in
+  italiano e inglese.
 - Criterio di uscita: tutte le operazioni utilizzabili dalla GUI con spiegazioni; nessun parametro
   senza scheda; test E2E con pytest-qt.
 - Stato: da iniziare.
 
-## M5. Rifinitura e release 0.1 (Fase 5, circa 1 giorno)
+## M5. Rifinitura e release 0.1 (Fase 5, circa 1-2 giorni)
 
 - i18n italiano e inglese, preset, file recenti, packaging, `CHANGELOG.md`, licenza
   GPL-3.0-or-later (decisa il 2026-10-30) con `THIRD_PARTY_NOTICES.md` per le parti di terzi.
-- Criterio di uscita: release 0.1 provata su modelli reali; mappa dei blocchi confermata o
-  corretta con F7.
+- Criterio di uscita: release 0.1 provata su modelli reali delle tre generazioni; mappa dei
+  blocchi confermata o corretta con l'Effective Block Analyzer.
 - Stato: da iniziare.
+
+## Dopo la 0.1
+
+- TIES, DARE, DELLA, train difference.
+- Ottimizzazione automatica dei pesi per blocco (bayesiana, con punteggio estetico).
+- LoRA attiva solo per una parte degli step (richiede di estendere l'inferenza).
+- "Adjust" di dettaglio, contrasto e colore, da ricercare con la mappa dei blocchi.

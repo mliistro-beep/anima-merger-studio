@@ -31,6 +31,28 @@ tensors, all BF16, no metadata.
 - **Not in the checkpoint**: text encoder `qwen_3_06b_base.safetensors` (Qwen3 0.6B, 310
   tensors, 28 layers, keys `model.layers.N.{self_attn,mlp}.*`) and `qwen_image_vae.safetensors`.
 
+## Other Anima generations (from research, not yet verified on files)
+
+Found in the survey of 2026-10-30 ([ricerca-app-simili-2026-10-30.txt](ricerca-app-simili-2026-10-30.txt));
+all the local checkpoints have 28 blocks, so these facts still need real files:
+
+| Generation | Blocks | Source | Notes |
+|---|---|---|---|
+| Anima 2B: base, aesthetic, turbo | 28 | CircleStone Labs | turbo is distilled: CFG 1, 8-12 steps |
+| Anima-2.9B (Aug 2026, v1.1 Sep) | 40 | community | 12 blocks inserted by copying neighbours (output projections zeroed); 28->40 manifest published with the model |
+| Anima-3.8B / "Pro52" | 52 | community | 40->52 reconstructed by the community from weight similarity; v1.1 bundles a "Semantic Connector" (Qwen3.5 4B, keys `semantic_attentions.*` and connector) in the DiT |
+
+Rules taken from the existing tools (ComfyUI-Anima-Remap, Merge Studio):
+
+- A manifest records old and new block counts, insertion positions and the source block of each
+  new block; 28->40 and 40->52 compose into 28->52.
+- LoRAs and models go up only (28 to 40 or 52); a file made for more blocks than the target
+  model cannot be remapped down.
+- In a cross-generation merge the larger model is A; new blocks keep A's values, or optionally
+  get an approximation from the neighbouring old blocks.
+- `llm_adapter.blocks` and the Semantic Connector are not part of the block numbering and are
+  never remapped.
+
 ## LoRA formats found
 
 The 293 files are all distinct: 262 are the user's own (`~/LoRA/Anima`, almost all character
