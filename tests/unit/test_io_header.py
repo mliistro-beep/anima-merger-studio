@@ -594,6 +594,15 @@ def test_short_values_are_still_shown_in_full(tmp_path: Path) -> None:
         read_header(path)
 
 
+def test_short_text_is_public_and_bounds_what_it_renders() -> None:
+    from anima_merger.core.io import short_text  # noqa: PLC0415
+
+    assert short_text("abc") == "'abc'"
+    assert short_text([1, 2]) == "[1, 2]"
+    assert len(short_text("x" * 10_000)) < MESSAGE_LIMIT
+    assert not hasattr(io_module, "_short")
+
+
 # M2: special files must not block
 
 

@@ -19,6 +19,8 @@ from tests.synthetic import PREFIX_AESTHETIC, PREFIX_BASE, LoraFormat, ModuleSet
 SUFFIX = ".safetensors"
 ANIMA_MARKER = "llm_adapter.blocks.0.cross_attn.q_proj.weight"
 PREFIXES = (PREFIX_BASE, PREFIX_AESTHETIC)
+# The opaque subtree of Anima-3.8B v1.1 (Semantic Connector), under the checkpoint prefix.
+CONNECTOR_SUBTREE = "anima_v2_connector."
 _KOHYA_STARTS = ("lora_unet_", "lora_te_")
 _PEFT_PARTS = (".lora_A.", ".lora_B.")
 _LORA_BLOCK = re.compile(r"^(?:lora_unet_|diffusion_model\.)blocks[_.](\d+)[_.]")
@@ -52,6 +54,12 @@ def count_blocks(header: SafetensorsHeader, prefix: str) -> int:
     return len(
         {name[len(start) :].split(".", 1)[0] for name in header.tensors if name.startswith(start)}
     )
+
+
+def connector_keys(header: SafetensorsHeader, prefix: str) -> tuple[str, ...]:
+    """The keys of the Semantic Connector subtree (`<prefix>anima_v2_connector.`), in file order."""
+    start = prefix + CONNECTOR_SUBTREE
+    return tuple(name for name in header.tensors if name.startswith(start))
 
 
 @dataclass(frozen=True)

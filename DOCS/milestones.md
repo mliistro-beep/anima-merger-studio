@@ -89,10 +89,21 @@ a 40 e 52 blocchi. M0.8 si può iniziare con le LoRA attuali e va ripetuta dopo 
   Scoperta: i metadati di Anima-3.8B contengono il manifest 40→52 (posizioni di inserimento
   `[3, 7, …, 47]` e blocco di origine di ogni blocco nuovo), e indicano che è costruito su
   Anima-2.9B preview v1 addestrando solo i blocchi inseriti.
-- [ ] **M0.4 Profilo Anima a 28 blocchi** (`core/arch/`): riconoscimento, numero di blocchi letto
+- [x] **M0.4 Profilo Anima a 28 blocchi** (`core/arch/`): riconoscimento, numero di blocchi letto
   dal file, `block_of`, ordine dei blocchi, chiavi da conservare (`llm_adapter`), due prefissi.
   Fatto quando: test sintetici; il test di integrazione riconosce i 4 checkpoint reali.
   Agente: `ecc:tdd-guide`.
+  Completata il 2026-10-30. `detect_anima(header)` riconosce Anima dalla chiave dell'`llm_adapter`,
+  ricava prefisso, generazione e blocchi, controlla prefisso unico, blocchi senza buchi, insieme
+  delle chiavi e forme (dimensioni ricavate dal file, tutte positive), e classifica ogni chiave
+  (gruppo, blocco, componente, tipo). Tabella delle generazioni come dati: 28 supportato; 40 e 52
+  riconosciuti e rifiutati come "non ancora supportati" (M0.7 li abilita cambiando i dati, già
+  provato sui file reali); variante "Semantic Connector" del 52 (gruppo opaco `anima_v2_connector`,
+  conservato e mai mescolato). Sette classi di errore, ognuna con problema e cosa fare. File reali:
+  base e aesthetic riconosciuti; 2.9B, 3.8B e 3.8B v1.1 rifiutati con il messaggio giusto; Flux e
+  Z-Image "non è Anima"; 293 LoRA "è una LoRA". Review `ecc:python-reviewer` PASS, con i punti
+  MEDIUM e LOW corretti (prefissi misti segnalati correttamente, dimensioni a zero rifiutate,
+  indicazione del tensore da cui sono ricavate le dimensioni). 420 test, copertura 100%.
 - [ ] **M0.5 Mappa delle chiavi LoRA**: chiave kohya, PEFT o text encoder → chiave del checkpoint;
   alpha da tensore, da metadati o pari al rank. Fatto quando: ogni chiave delle 293 LoRA reali trova
   la sua chiave nel checkpoint (test di integrazione). Agenti: `ecc:tdd-guide`, `ecc:python-reviewer`.
@@ -127,6 +138,42 @@ testo esiste in italiano e in inglese.
   rank 8) e che i modelli normali ne restano molto lontani.
 - [ ] **M0.2, metadati**: che i metadati sono testo scritto da chi ha creato il file, mostrato così
   com'è, e non vanno presi come informazioni verificate.
+- [ ] **M0.4, generazioni di Anima**: Anima esiste con 28 blocchi (Anima 2B: base, aesthetic,
+  turbo), 40 (Anima-2.9B) e 52 (Anima-3.8B); il numero di blocchi si legge dal file, non dal nome;
+  generazioni diverse non si mescolano alla cieca. Etichetta: certo per 28/40/52; "probabile" il
+  legame tra le versioni (il 52 costruito sul 40).
+- [ ] **M0.4, blocchi e componenti**: il modello è una pila di blocchi più parti fisse
+  (x_embedder, t_embedder, llm_adapter, final_layer); ogni blocco ha self_attn, cross_attn
+  (attenzione al testo), MLP e modulazioni adaLN; ordine dei cursori: x_embedder, t_embedder,
+  llm_adapter, blocchi 0..N-1, final_layer. Effetto di ciascuno sull'immagine: "da verificare su
+  Anima" finché la mappa dei blocchi (M0.8) e F7 non lo confermano.
+- [ ] **M0.4, 40 e 52 blocchi non ancora supportati**: il file è riconosciuto come Anima, ma
+  profili e corrispondenze tra generazioni arrivano con M0.7; per ora usare un checkpoint a 28
+  blocchi (base o aesthetic). Il testo si aggiorna quando M0.7 li abilita.
+- [ ] **M0.4, cosa fare per ogni errore di riconoscimento**: "non è un checkpoint Anima" (Flux,
+  Z-Image, SDXL, Cosmos senza llm_adapter) → scegliere un checkpoint Anima; "è una LoRA" → aprirla
+  nelle pagine LoRA; "prefissi diversi" → file danneggiato o assemblato a mano, riscaricarlo o
+  risalvarlo; "incompleto o alterato" (tensori mancanti o in più, blocchi con buchi) → riscaricarlo
+  o usare l'originale se è stato convertito; "forme incoerenti" → file corrotto o variante non
+  supportata; "numero di blocchi sconosciuto" → file troncato o variante non conosciuta;
+  "dimensione uguale a 0" → un modello Anima ha tutte le dimensioni almeno 1, riscaricare il file;
+  "molti tensori non tornano" → il messaggio indica il tensore da cui sono state lette le
+  dimensioni (per esempio x_embedder): se è quello sbagliato controllare prima quello, altrimenti
+  riscaricare; "prefissi diversi" anche quando solo una parte dei blocchi usa l'altro prefisso.
+- [ ] **M0.4, prefissi `net.` e `model.diffusion_model.`**: due modi di scrivere gli stessi nomi;
+  vanno bene entrambi, ma uno solo per file; il prefisso di uscita è una scelta di formato
+  (default `net.`).
+- [ ] **M0.4, chiavi sempre conservate**: `llm_adapter` (ComfyUI riconosce Anima da quelle chiavi,
+  senza il file non si apre) e `pos_embedder` (solo 40 e 52 blocchi: tabelle di posizione, si
+  copiano e non si mescolano). Etichetta: certo.
+- [ ] **M0.4, Semantic Connector (Anima-3.8B v1.1)**: cos'è (un modulo in più, 190 tensori,
+  che collega il modello al text encoder Qwen3.5 4B e lavora a ogni passo di generazione), perché
+  non si mescola né si rimappa (non ha corrispondenti negli altri modelli), cosa serve per usarlo
+  (Qwen3.5 4B e nodi dedicati; quasi certamente non funziona in Krita). Etichetta: certo per la
+  struttura, "probabile" per la compatibilità con Krita.
+- [ ] **M0.4, dtype**: il programma non lo impone (i file reali sono BF16, alcuni file di comunità
+  mescolano F32 nelle normalizzazioni); viene solo riportato; la precisione di uscita è una scelta
+  dell'utente.
 
 ## M1. Core e CLI (Fase 1, circa 2-3 giorni)
 

@@ -6,12 +6,15 @@ from anima_merger.core.io import SafetensorsHeader, read_header
 from tests.real_files import (
     ANIMA_MARKER,
     checkpoint_prefix,
+    connector_keys,
     count_blocks,
     lora_spec,
     safetensors_files,
 )
 from tests.st_files import write_safetensors
 from tests.synthetic import PREFIX_AESTHETIC, PREFIX_BASE, write_checkpoint, write_lora
+from tests.unit.arch_helpers import add_connector
+from tests.unit.arch_helpers import header_of as arch_header
 
 
 def test_only_files_named_exactly_dot_safetensors_are_listed(tmp_path: Path) -> None:
@@ -129,3 +132,19 @@ def test_lora_spec_refuses_weights_of_mixed_dtypes(tmp_path: Path) -> None:
     header = header_of(write_safetensors(tmp_path / "m.safetensors", tensors))
     with pytest.raises(ValueError, match="dtypes"):
         lora_spec(header)
+
+
+# --- the Semantic Connector subtree ---------------------------------------------------------
+
+
+def test_connector_keys_are_the_keys_under_the_connector_prefix(tmp_path: Path) -> None:
+    plain = arch_header(tmp_path / "p.safetensors", blocks=28)
+    assert connector_keys(plain, PREFIX_BASE) == ()
+    with_connector = arch_header(
+        tmp_path / "c.safetensors", lambda shapes: add_connector(shapes), blocks=28
+    )
+    found = connector_keys(with_connector, PREFIX_BASE)
+    assert len(found) == 6
+    assert all(key.startswith(PREFIX_BASE + "anima_v2_connector.") for key in found)
+    # other prefixes and look-alikes are not part of the subtree
+    assert connector_keys(with_connector, PREFIX_AESTHETIC) == ()

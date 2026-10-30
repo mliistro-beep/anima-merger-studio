@@ -14,6 +14,7 @@ from anima_merger.core.io import SafetensorsHeader
 from tests.real_files import (
     LoraSpec,
     checkpoint_prefix,
+    connector_keys,
     count_blocks,
     lora_spec,
     real_headers,
@@ -29,12 +30,17 @@ from tests.synthetic import (
 
 pytestmark = pytest.mark.integration
 
-# The (blocks, prefix) pairs that must be found and compared among the real checkpoints.
+# The (blocks, prefix, kind) triples that must be found and compared among the real checkpoints.
+# kind "connector" is Anima-3.8B v1.1: the generator layout plus the opaque Semantic Connector
+# subtree (the generator does not produce it yet, M0.7).
+PLAIN = "plain"
+CONNECTOR = "connector"
 EXPECTED_CHECKPOINTS = {
-    (28, PREFIX_BASE),
-    (28, PREFIX_AESTHETIC),
-    (40, PREFIX_BASE),
-    (52, PREFIX_BASE),
+    (28, PREFIX_BASE, PLAIN),
+    (28, PREFIX_AESTHETIC, PLAIN),
+    (40, PREFIX_BASE, PLAIN),
+    (52, PREFIX_BASE, PLAIN),
+    (52, PREFIX_BASE, CONNECTOR),
 }
 CHECKPOINT_DTYPE = "BF16"
 # LoRA kinds that must exist among the real files: (format, module set, text encoder).
@@ -91,7 +97,7 @@ def compare_lora(header: SafetensorsHeader, spec: LoraSpec) -> None:
 
 
 def test_every_real_checkpoint_matches_the_generator(real_models_dirs: tuple[Path, ...]) -> None:
-    compared: set[tuple[int, str]] = set()
+    compared: set[tuple[int, str, str]] = set()
     names: list[str] = []
     for header in real_headers(real_models_dirs):
         prefix = checkpoint_prefix(header)
@@ -99,14 +105,19 @@ def test_every_real_checkpoint_matches_the_generator(real_models_dirs: tuple[Pat
             continue
         blocks = count_blocks(header, prefix)
         real = shapes(header)
+        connector = set(connector_keys(header, prefix))
+        outside = {key: shape for key, shape in real.items() if key not in connector}
         generated = checkpoint_layout(blocks, prefix=prefix, dims=REAL_DIMS)
-        assert real == generated, f"{header.path}: {explain(real, generated)}"
+        assert outside == generated, f"{header.path}: {explain(outside, generated)}"
+        # Whatever is not in the generator layout is exactly the connector subtree, nothing else.
+        assert set(real) - set(generated) == connector, f"{header.path}: unexpected keys"
+        kind = CONNECTOR if connector else PLAIN
         dtypes = {t.dtype for t in header.tensors.values()}
         assert dtypes == {CHECKPOINT_DTYPE}, f"{header.path}: dtypes {sorted(dtypes)}"
-        compared.add((blocks, prefix))
-        names.append(f"{header.path.name} ({blocks} blocks, {prefix})")
+        compared.add((blocks, prefix, kind))
+        names.append(f"{header.path.name} ({blocks} blocks, {prefix}, {kind})")
     assert compared == EXPECTED_CHECKPOINTS, (
-        f"compared (blocks, prefix) pairs {sorted(compared)} differ from the expected "
+        f"compared (blocks, prefix, kind) triples {sorted(compared)} differ from the expected "
         f"{sorted(EXPECTED_CHECKPOINTS)}; files compared: {names}"
     )
 

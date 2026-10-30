@@ -31,16 +31,36 @@ tensors, all BF16, no metadata.
 - **Not in the checkpoint**: text encoder `qwen_3_06b_base.safetensors` (Qwen3 0.6B, 310
   tensors, 28 layers, keys `model.layers.N.{self_attn,mlp}.*`) and `qwen_image_vae.safetensors`.
 
-## Other Anima generations (from research, not yet verified on files)
+## Other Anima generations (verified on real files on 2026-10-30)
 
-Found in the survey of 2026-10-30 ([ricerca-app-simili-2026-10-30.txt](ricerca-app-simili-2026-10-30.txt));
-all the local checkpoints have 28 blocks, so these facts still need real files:
+First found in the survey of 2026-10-30 ([ricerca-app-simili-2026-10-30.txt](ricerca-app-simili-2026-10-30.txt)),
+then checked on the downloaded files in `~/Modelli/Anima/` (sizes and SHA-256 equal to Hugging
+Face):
 
-| Generation | Blocks | Source | Notes |
-|---|---|---|---|
-| Anima 2B: base, aesthetic, turbo | 28 | CircleStone Labs | turbo is distilled: CFG 1, 8-12 steps |
-| Anima-2.9B (Aug 2026, v1.1 Sep) | 40 | community | 12 blocks inserted by copying neighbours (output projections zeroed); 28->40 manifest published with the model |
-| Anima-3.8B / "Pro52" | 52 | community | 40->52 reconstructed by the community from weight similarity; v1.1 bundles a "Semantic Connector" (Qwen3.5 4B, keys `semantic_attentions.*` and connector) in the DiT |
+| Generation | Blocks | File | Tensors | Notes |
+|---|---|---|---|---|
+| Anima 2B: base, aesthetic, turbo | 28 | CircleStone Labs | 685 | turbo is distilled: CFG 1, 8-12 steps |
+| Anima-2.9B preview v1 | 40 | `Gazingstars123/Anima-2.9B` | 928 | the 685 of 2B with 40 blocks, plus `pos_embedder.{seq, dim_spatial_range, dim_temporal_range}` (RoPE buffers: copy, never blend); only the new layers were trained |
+| Anima-3.8B ("Pro52") | 52 | `lylogummy/Anima-3.8B`, `Anima-3.8B.safetensors` | 1168 | same layout with 52 blocks; built on Anima-2.9B preview v1, training only the inserted blocks (metadata `expansion_source`, `train_only_inserted_blocks`) |
+| Anima-3.8B v1.1 | 52 | same repo, `Anima-3.8B-v1.1.safetensors` | 1358 | the 1168 keys of Anima-3.8B unchanged, plus 190 keys of the "Semantic Connector" under `anima_v2_connector.` |
+
+Block manifests, both from the original sources:
+
+- 28 -> 40: `expand_manifest.json` in the Anima-2.9B repository: `insertion_positions`
+  `[2, 5, 8, 11, 14, 17, 21, 24, 27, 30, 33, 36]`, `inserted_to_source` (new block -> copied
+  block, e.g. 2 <- 1, 36 <- 24) and the list of tensors zeroed at insertion (output projections
+  and adaLN modulations of the new blocks).
+- 40 -> 52: in the metadata of Anima-3.8B (`old_block_count`, `new_block_count`,
+  `insertion_positions` `[3, 7, 11, 15, 19, 23, 27, 31, 35, 39, 43, 47]`, `inserted_to_source`,
+  e.g. 3 <- 2, 47 <- 35).
+
+Semantic Connector (Anima-3.8B v1.1), 190 BF16 tensors under `net.anima_v2_connector.`:
+`semantic_resampler` (93), `quality_anchor` (49), `v2_attentions` (36), `v2_query_norms` (6),
+`v2_semantic_norms` (6). Metadata: architecture
+`anima_qwen35_quality_anchored_semantic_connector_v2`, Qwen3.5 4B layers `[7, 15, 23, 31]`, the
+native `llm_adapter` frozen. It is evaluated at every denoising step and needs the separate
+Qwen3.5 4B text encoder and dedicated ComfyUI/Forge nodes. The app treats it as an opaque group:
+preserved, never merged and never remapped.
 
 Rules taken from the existing tools (ComfyUI-Anima-Remap, Merge Studio):
 

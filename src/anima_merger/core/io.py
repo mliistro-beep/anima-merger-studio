@@ -177,10 +177,10 @@ def _error(path: Path, problem: str) -> SafetensorsHeaderError:
     return SafetensorsHeaderError(f"{str(path)!r}: {problem}")
 
 
-def _short(value: object) -> str:
+def short_text(value: object) -> str:
     """Render a value read from the file for a message: bounded size whatever the input."""
     if isinstance(value, list):
-        shown = ", ".join(_short(item) for item in value[:_MAX_SHOWN_ITEMS])
+        shown = ", ".join(short_text(item) for item in value[:_MAX_SHOWN_ITEMS])
         if len(value) > _MAX_SHOWN_ITEMS:
             return f"[{shown}, ... ({len(value)} items)]"
         return f"[{shown}]"
@@ -212,7 +212,7 @@ def _parse_json(path: Path, raw: bytes) -> dict[str, Any]:
         result: dict[str, Any] = {}
         for key, value in pairs:
             if key in result:
-                raise _error(path, f"duplicate key {_short(key)} in the header")
+                raise _error(path, f"duplicate key {short_text(key)} in the header")
             result[key] = value
         return result
 
@@ -245,7 +245,7 @@ def _parse_json(path: Path, raw: bytes) -> dict[str, Any]:
     except SafetensorsHeaderError:
         raise
     except (ValueError, RecursionError) as exc:  # JSONDecodeError is a ValueError
-        raise _error(path, f"header is not valid JSON ({_short(str(exc))})") from exc
+        raise _error(path, f"header is not valid JSON ({short_text(str(exc))})") from exc
     if not isinstance(value, dict):
         raise _error(path, "header must be a JSON object")
     return value
@@ -255,7 +255,7 @@ def _check_text(path: Path, text: str, what: str) -> None:
     try:
         text.encode("utf-8")
     except UnicodeEncodeError as exc:
-        raise _error(path, f"{what} {_short(text)} contains a lone surrogate") from exc
+        raise _error(path, f"{what} {short_text(text)} contains a lone surrogate") from exc
 
 
 def _parse_metadata(path: Path, value: object) -> dict[str, str]:
@@ -265,9 +265,9 @@ def _parse_metadata(path: Path, value: object) -> dict[str, str]:
         raise _error(path, f"{METADATA_KEY} must be a JSON object")
     for key, item in value.items():
         if not isinstance(item, str):
-            raise _error(path, f"{METADATA_KEY} value for {_short(key)} must be a string")
+            raise _error(path, f"{METADATA_KEY} value for {short_text(key)} must be a string")
         _check_text(path, key, f"{METADATA_KEY} key")
-        _check_text(path, item, f"{METADATA_KEY} value for {_short(key)}:")
+        _check_text(path, item, f"{METADATA_KEY} value for {short_text(key)}:")
     return dict(value)
 
 
@@ -279,7 +279,7 @@ def _check_name(path: Path, name: str) -> None:
     char = next(c for c in name if not c.isprintable())
     raise _error(
         path,
-        f"tensor name {_short(name)} contains an unsafe character "
+        f"tensor name {short_text(name)} contains an unsafe character "
         f"U+{ord(char):04X} (category {unicodedata.category(char)})",
     )
 
@@ -298,15 +298,15 @@ def _expected_nbytes(path: Path, label: str, dtype: str, shape: list[int], buffe
         if total > buffer_size:
             raise _error(
                 path,
-                f"{label} (shape {_short(shape)} of {dtype}): data buffer is {buffer_size} bytes "
-                f"but the tensors cover {total} bytes or more",
+                f"{label} (shape {short_text(shape)} of {dtype}): data buffer is "
+                f"{buffer_size} bytes but the tensors cover {total} bytes or more",
             )
     return total
 
 
 def _parse_entry(path: Path, name: str, value: object, buffer_size: int) -> TensorInfo:
     _check_name(path, name)
-    label = f"tensor {_short(name)}"
+    label = f"tensor {short_text(name)}"
     if not isinstance(value, dict):
         raise _error(path, f"{label} must be a JSON object")
     missing = sorted(_ENTRY_KEYS - value.keys())
@@ -314,21 +314,21 @@ def _parse_entry(path: Path, name: str, value: object, buffer_size: int) -> Tens
         raise _error(path, f"{label} is missing key(s): {', '.join(missing)}")
     extra = sorted(value.keys() - _ENTRY_KEYS)
     if extra:
-        raise _error(path, f"{label} has unexpected key(s): {_short(extra)}")
+        raise _error(path, f"{label} has unexpected key(s): {short_text(extra)}")
 
     dtype = value["dtype"]
     if not isinstance(dtype, str) or dtype not in DTYPE_SIZES:
-        raise _error(path, f"{label} has unknown dtype {_short(dtype)}")
+        raise _error(path, f"{label} has unknown dtype {short_text(dtype)}")
 
     shape = value["shape"]
     if not isinstance(shape, list):
-        raise _error(path, f"{label} has an invalid shape {_short(shape)}")
+        raise _error(path, f"{label} has an invalid shape {short_text(shape)}")
     if len(shape) > MAX_RANK:
         raise _error(path, f"{label} has rank {len(shape)}, more than the limit of {MAX_RANK}")
     if not all(_is_int(d) and d >= 0 for d in shape):
-        raise _error(path, f"{label} has an invalid shape {_short(shape)}")
+        raise _error(path, f"{label} has an invalid shape {short_text(shape)}")
     if any(d > _MAX_DIMENSION for d in shape):
-        raise _error(path, f"{label} has a dimension over {_MAX_DIMENSION}: {_short(shape)}")
+        raise _error(path, f"{label} has a dimension over {_MAX_DIMENSION}: {short_text(shape)}")
 
     offsets = value["data_offsets"]
     if not (
@@ -337,7 +337,7 @@ def _parse_entry(path: Path, name: str, value: object, buffer_size: int) -> Tens
         and all(_is_int(o) and o >= 0 for o in offsets)
     ):
         raise _error(
-            path, f"{label} has invalid data_offsets {_short(offsets)} (need [begin, end])"
+            path, f"{label} has invalid data_offsets {short_text(offsets)} (need [begin, end])"
         )
     begin, end = offsets
     if begin > end:
@@ -347,7 +347,7 @@ def _parse_entry(path: Path, name: str, value: object, buffer_size: int) -> Tens
     if end - begin != expected:
         raise _error(
             path,
-            f"{label} data_offsets span {end - begin} bytes but shape {_short(shape)} of "
+            f"{label} data_offsets span {end - begin} bytes but shape {short_text(shape)} of "
             f"{dtype} needs {expected} bytes",
         )
     return TensorInfo(name=name, dtype=dtype, shape=tuple(shape), data_offsets=(begin, end))
@@ -359,11 +359,11 @@ def _check_layout(path: Path, tensors: Mapping[str, TensorInfo], buffer_size: in
     for info in sorted(tensors.values(), key=lambda t: t.data_offsets):
         begin, end = info.data_offsets
         if begin < cursor:
-            raise _error(path, f"tensor {_short(info.name)} overlaps the previous tensor")
+            raise _error(path, f"tensor {short_text(info.name)} overlaps the previous tensor")
         if begin > cursor:
             raise _error(
                 path,
-                f"tensor {_short(info.name)} leaves a hole of {begin - cursor} bytes before it",
+                f"tensor {short_text(info.name)} leaves a hole of {begin - cursor} bytes before it",
             )
         cursor = end
     if cursor != buffer_size:
