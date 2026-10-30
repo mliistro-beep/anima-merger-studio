@@ -1,6 +1,6 @@
 """Helpers that write safetensors files (valid and broken) for tests.
 
-Tensor data is zero-filled: the tests only care about headers and layout.
+Tensor data is zero-filled unless the caller gives the bytes of some tensors (`data`).
 
 The dtype table below exists only to compute data sizes when writing files. Tests that check
 what the reader reports must hard-code their expected sizes instead of using it.
@@ -68,17 +68,37 @@ def write_safetensors(
     metadata: Mapping[str, str] | None = None,
     *,
     pad_to: int | None = None,
+    data: Mapping[str, bytes] | None = None,
 ) -> Path:
-    """Write a valid safetensors file; `tensors` maps name -> (dtype, shape)."""
+    """Write a valid safetensors file; `tensors` maps name -> (dtype, shape).
+
+    `data` maps tensor names to their raw bytes (little-endian); tensors without an entry are
+    zero-filled. An unknown name or a wrong size raises ValueError.
+    """
+    given = {} if data is None else data
+    unknown = sorted(set(given) - set(tensors))
+    if unknown:
+        raise ValueError(f"data for tensors that are not in the file: {unknown[0]!r}")
     header: dict[str, object] = {}
     if metadata is not None:
         header["__metadata__"] = dict(metadata)
+    chunks: list[bytes] = []
     offset = 0
     for name, (dtype, shape) in tensors.items():
-        end = offset + math.prod(shape) * DTYPE_SIZES[dtype]
-        header[name] = {"dtype": dtype, "shape": list(shape), "data_offsets": [offset, end]}
-        offset = end
-    return write_with_header(path, header, bytes(offset), pad_to=pad_to)
+        size = math.prod(shape) * DTYPE_SIZES[dtype]
+        header[name] = {
+            "dtype": dtype,
+            "shape": list(shape),
+            "data_offsets": [offset, offset + size],
+        }
+        raw = given.get(name)
+        if raw is None:
+            raw = bytes(size)
+        elif len(raw) != size:
+            raise ValueError(f"data for {name!r} is {len(raw)} bytes, the tensor needs {size}")
+        chunks.append(raw)
+        offset += size
+    return write_with_header(path, header, b"".join(chunks), pad_to=pad_to)
 
 
 def write_many_empty_tensors(path: Path, count: int) -> Path:

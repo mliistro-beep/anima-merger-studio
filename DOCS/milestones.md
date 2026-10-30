@@ -71,6 +71,14 @@ a 40 e 52 blocchi. M0.8 si può iniziare con le LoRA attuali e va ripetuta dopo 
   tensori minuscoli; checkpoint a 28, 40 e 52 blocchi con i due prefissi; LoRA kohya e PEFT, con e
   senza adaLN, con text encoder. Fatto quando: i file generati vengono letti da M0.2.
   Agente: `ecc:tdd-guide`.
+  Stato al 2026-10-30: implementata in `tests/synthetic/` (layout e writer per checkpoint 28/40/52
+  e LoRA kohya/PEFT, dimensioni `TINY_DIMS` e `REAL_DIMS`, valori deterministici da seed); con le
+  dimensioni reali le chiavi e le forme coincidono con i file veri (checkpoint 28 `net.` e
+  `model.diffusion_model.`, 40 `net.`; LoRA kohya 280, 448, con text encoder; PEFT 448). Il
+  layout a 52 blocchi è provvisorio (M0.7). Review `ecc:python-reviewer`: WARNING, 6 punti MEDIUM
+  da correggere prima della M0.4 (integrazione che salta in silenzio, copertura parziale delle
+  generazioni, generazione dedotta dal numero di blocchi, test di codifica BF16/F16 deboli, opzioni
+  come stringhe libere, rank uguale ad adaLN nelle dimensioni ridotte).
 - [ ] **M0.4 Profilo Anima a 28 blocchi** (`core/arch/`): riconoscimento, numero di blocchi letto
   dal file, `block_of`, ordine dei blocchi, chiavi da conservare (`llm_adapter`), due prefissi.
   Fatto quando: test sintetici; il test di integrazione riconosce i 4 checkpoint reali.
@@ -93,6 +101,22 @@ a 40 e 52 blocchi. M0.8 si può iniziare con le LoRA attuali e va ripetuta dopo 
 - [ ] **M0.9 Chiusura**: review finale, `DOCS/CODEMAPS` (`/update-codemaps`), milestone
   aggiornate. Fatto quando: review senza problemi CRITICAL o HIGH.
   Agenti: `ecc:code-reviewer`, `ecc:doc-updater`.
+
+## Spiegazioni per l'utente (da scrivere in `guide/`)
+
+Regola di progetto (`CLAUDE.md`, sezione 4): ogni funzione, opzione, limite, avviso ed errore che
+l'utente può incontrare va spiegato in modo pratico. Qui si annota quello che ogni componente lascia
+da spiegare, finché i testi non vengono scritti in `guide/` (M4). Una voce si spunta quando il
+testo esiste in italiano e in inglese.
+
+- [ ] **M0.2, file non leggibili**: cosa significa quando un file viene rifiutato (non è un
+  safetensors valido, è troncato o corrotto, ha un header troppo grande, non è un file normale,
+  contiene nomi di tensori non sicuri) e cosa fare (riscaricarlo, controllare la fonte, segnalarlo
+  all'autore). I messaggi tecnici di `SafetensorsHeaderError` vanno tradotti in testo comprensibile.
+- [ ] **M0.2, limiti**: perché esistono i limiti di sicurezza (header 16 MiB, 200.000 tensori,
+  rank 8) e che i modelli normali ne restano molto lontani.
+- [ ] **M0.2, metadati**: che i metadati sono testo scritto da chi ha creato il file, mostrato così
+  com'è, e non vanno presi come informazioni verificate.
 
 ## M1. Core e CLI (Fase 1, circa 2-3 giorni)
 
