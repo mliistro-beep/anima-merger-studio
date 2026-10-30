@@ -25,11 +25,11 @@ App desktop (PySide6) per unire, applicare, estrarre e analizzare checkpoint e L
 - **Confronto tra due modelli**: differenza per blocco (norma L2 di Δ, similarità coseno) per capire quali blocchi cambiano davvero. Serve anche a scegliere i pesi per blocco del merge
 - **Controlli di integrità**: NaN/Inf, tensori a zero, dtype incoerenti
 
-## 2. Il modello Anima: cosa va verificato prima di tutto
+## 2. Il modello Anima
 
-> **Da verificare sui file reali (Fase 0).** Per quanto ne so, Anima è un DiT di circa 2B parametri derivato da Cosmos-Predict2, con text encoder Qwen3 e VAE separato. I prefissi delle chiavi, il numero di blocchi e i nomi dei moduli LoRA vanno **letti dai file**, non presi per buoni.
+> **Verificato sui file reali il 2026-10-30**: dettagli in [DOCS/anima-format.md](DOCS/anima-format.md). Il checkpoint contiene solo il DiT (2,09B parametri, bf16), con 28 blocchi da 16 matrici, più embedder, `final_layer` e un `llm_adapter` di 6 blocchi. Ci sono due prefissi in uso (`net.` e `model.diffusion_model.`). Text encoder Qwen3 0.6B e VAE sono file separati. Le LoRA arrivano in due formati, kohya (sd-scripts) e PEFT (ai-toolkit), e coprono 280 o 448 moduli; una sola include il text encoder.
 
-Per questo l'app non codifica l'architettura a mano. Usa un **profilo di architettura** dichiarativo:
+Anche così l'app non codifica l'architettura a mano. Usa un **profilo di architettura** dichiarativo:
 
 ```python
 @dataclass(frozen=True)

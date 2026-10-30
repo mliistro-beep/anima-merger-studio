@@ -1,0 +1,97 @@
+# Anima file format
+
+What the Anima checkpoints and LoRAs on disk actually contain, and the merge control it allows.
+Read from the safetensors headers only (no weights loaded) on 2026-10-30: 2 checkpoints,
+the Qwen3 text encoder and 293 Anima LoRAs. Linked from [PLAN.md](../PLAN.md) (section 2) and
+[milestones.md](milestones.md) (M0).
+
+## Checkpoint (DiT only)
+
+`anima_baseV10.safetensors` and `anima_aestheticV11.safetensors`: 2.091B parameters, 685
+tensors, all BF16, no metadata.
+
+- **Two key prefixes**: `net.` (base v1.0) and `model.diffusion_model.` (aesthetic v1.1).
+  After stripping the prefix the keys and shapes are identical, so the files can be merged;
+  the profile must accept both and the output prefix is a choice.
+- **28 main blocks** `blocks.0` to `blocks.27`, hidden size 2048. Each block has 16 linear
+  weights plus 4 norm vectors:
+
+  | Component | Tensors (shape) |
+  |---|---|
+  | `self_attn` | `q_proj`, `k_proj`, `v_proj`, `output_proj` (2048x2048); `q_norm`, `k_norm` (128) |
+  | `cross_attn` | `q_proj` (2048x2048), `k_proj`, `v_proj` (2048x1024, input from the text side), `output_proj` (2048x2048); `q_norm`, `k_norm` (128) |
+  | `mlp` | `layer1` (8192x2048), `layer2` (2048x8192) |
+  | `adaln_modulation_{self_attn,cross_attn,mlp}` | `.1` (256x2048), `.2` (6144x256) each |
+
+- **Outside the main blocks**: `x_embedder.proj.1` (2048x68), `t_embedder.1.linear_1/2`,
+  `t_embedding_norm`, `final_layer` (adaLN + `linear` 64x2048) and `llm_adapter`:
+  6 blocks of its own (hidden size 1024, `self_attn`, `cross_attn` with `o_proj`,
+  `mlp.0`/`mlp.2` with bias, 3 norms), `embed` (32128x1024), `out_proj`, `norm`. The adapter
+  turns the Qwen3 text features into the 1024-dim input of the DiT cross-attention.
+- **Not in the checkpoint**: text encoder `qwen_3_06b_base.safetensors` (Qwen3 0.6B, 310
+  tensors, 28 layers, keys `model.layers.N.{self_attn,mlp}.*`) and `qwen_image_vae.safetensors`.
+
+## LoRA formats found
+
+| Format | Files | Producer | Module key example | Alpha |
+|---|---|---|---|---|
+| kohya | 288 | sd-scripts (`networks.lora_anima`) | `lora_unet_blocks_0_cross_attn_k_proj.lora_down.weight` | `alpha` tensor per module |
+| PEFT | 5 | ai-toolkit (4), unknown (1) | `diffusion_model.blocks.0.cross_attn.k_proj.lora_A.weight` | no tensor: `ss_network_alpha` in metadata, or none (then alpha = rank) |
+
+Modules covered:
+
+| Modules per block | Total | Files |
+|---|---|---|
+| 10: `self_attn` and `cross_attn` q/k/v/output_proj, `mlp.layer1/2` | 280 | 281 |
+| 16: the 10 above plus the 6 adaLN linears | 448 | 11 |
+| 10 plus the text encoder (`lora_te_layers_N_{self_attn,mlp}_*`, 196 modules) | 476 | 1 (`80FantaStyleAnimaV2LYCO`) |
+| `llm_adapter`, embedders, `final_layer` | - | none |
+
+- No LoHa, LoKr or DoRA in the collection: the "LYCO" file is a plain LoRA with a text encoder part.
+- Ranks 8 to 64; alpha varies (rank 32 with alpha 16 gives scale 0.5).
+- Key mapping verified: kohya `lora_unet_blocks_N_<comp>_<tensor>` and PEFT
+  `diffusion_model.blocks.N.<comp>.<tensor>` map to `<prefix>blocks.N.<comp>.<tensor>.weight`;
+  `lora_te_layers_N_mlp_down_proj` maps to `model.layers.N.mlp.down_proj.weight` of the text encoder.
+
+## Merge control levels
+
+Levels: 1 global, 2 group of blocks (a convention: DiT blocks are uniform, no IN/MID/OUT),
+3 block (28 plus the extras), 4 component (self_attn, cross_attn, mlp, adaLN), 5 single tensor,
+6 element (TIES/DARE masks).
+
+| Operation | Levels | Constraints |
+|---|---|---|
+| F1 checkpoint merge | 1-6 | Prefix conversion; DiT only, text encoder and VAE unchanged |
+| F2 LoRA into checkpoint | 1-5 per LoRA, only on the modules it has | adaLN control has no effect on 281 of 293 files (disable it in the UI); the text encoder part cannot go into the DiT |
+| F3 LoRA merge | 1-5: exact by rank concatenation, approximate by SVD | Mixed formats, ranks and alphas are fine once alpha is folded into `up` |
+| F4 LoRA extraction | rank global, per block, per component or dynamic (energy threshold) | Base v1.0 and aesthetic v1.1 are compatible, a ready test pair |
+| F5 analysis | all | Metadata from the header is instant; weight statistics stream about 4 GB |
+
+Design consequences:
+
+1. F1 UI: a 28 x 4 grid (blocks x components); by default only the block slider is used and the
+   component columns are optional multipliers. The extras get their own sliders.
+2. `llm_adapter` and the cross-attention `k_proj`/`v_proj` are the two sides of the text
+   interface. Hypothesis to test: mixing them with very different weights may break prompt
+   following, so offer "tie the adapter to cross-attention".
+3. F3: merge by concatenating ranks (exact, e.g. 32 + 32 = 64), optional SVD down to a target
+   rank with the retained energy reported per module. Blending `up` and `down` separately with
+   zero padding (the NeoMerger approach) is not the sum of the deltas (cross terms), so it is
+   not used.
+4. LoRAs with a text encoder part, in F2: bake it into a copy of the Qwen3 file, drop it with a
+   warning, or save it as a separate LoRA.
+5. F4 extracts the standard 280 modules by default; the 448 set (with adaLN) is in use by
+   published LoRAs; `llm_adapter` and embedder modules stay off until loaders are tested.
+
+## Still to verify with real runs
+
+- Which checkpoint prefix ComfyUI and Forge expect in the output (both prefixes exist in use).
+- How much of a light LoRA survives bf16 rounding after a bake (math in fp32, output in bf16).
+- That extracted LoRAs with adaLN modules load correctly.
+
+## Related projects
+
+- `AkiumAI/NeoMerger` (CC BY-NC 4.0, no code reuse): Anima block merge over the same 28 blocks
+  (BLK_00-BLK_27), LoRA bake-in, LoRA merge by zero padding, block similarity analyzer.
+- `eduardoabreu81/sd-webui-merge-studio`: Forge Neo extension, merge and LoRA bake on
+  quantized checkpoints, Anima included.

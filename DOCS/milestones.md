@@ -11,7 +11,10 @@ Le durate sono stime iniziali, da rivedere dopo M0.
 - Rispondere alle questioni aperte di `PLAN.md` (formato dei checkpoint, formati LoRA da supportare).
 - Criterio di uscita: il profilo riconosce tutti i file di test e mappa ogni chiave LoRA su una
   chiave del checkpoint.
-- Stato: da iniziare. Fatto finora: piano, regole ECC in `.claude/rules/ecc/`, `CLAUDE.md`,
+- Stato: in corso. Ricognizione degli header fatta il 2026-10-30 su 2 checkpoint, il text encoder
+  e 293 LoRA: risultati e livelli di controllo per ogni operazione in
+  [anima-format.md](anima-format.md). Restano: il primo `ArchProfile` (con codice e test) e le tre
+  verifiche con prove reali elencate in fondo ad anima-format.md. Fatto anche: piano, regole ECC in `.claude/rules/ecc/`, `CLAUDE.md`,
   `DOCS/`, repository git e repository GitHub privato `mliistro-beep/anima-merger-studio`
   (primo commit `6b280fc` su `main`, 2026-10-30).
 
