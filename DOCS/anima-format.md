@@ -33,6 +33,11 @@ tensors, all BF16, no metadata.
 
 ## LoRA formats found
 
+The 293 files are all distinct: 262 are the user's own (`~/LoRA/Anima`, almost all character
+LoRAs made the same way: rank 32, alpha 16, attention + MLP); 31 come from Civitai
+(Krita's `models/loras/_anima`, whose `TEST` folder only holds links to `~/LoRA/Anima`
+folders). The variety for the block map comes from the Civitai side, which is being extended.
+
 | Format | Files | Producer | Module key example | Alpha |
 |---|---|---|---|---|
 | kohya | 288 | sd-scripts (`networks.lora_anima`) | `lora_unet_blocks_0_cross_attn_k_proj.lora_down.weight` | `alpha` tensor per module |
@@ -83,9 +88,27 @@ Design consequences:
 5. F4 extracts the standard 280 modules by default; the 448 set (with adaLN) is in use by
    published LoRAs; `llm_adapter` and embedder modules stay off until loaders are tested.
 
+## sd-scripts inference (for F7)
+
+`anima_minimal_inference.py` (sd-scripts `690ea7f`, the commit Lora Studio pins) accepts several
+LoRAs with their own multipliers (`--lora_weight` and `--lora_multiplier` take several values) and
+any DiT file (`--dit`). It keeps only the `lora_unet_*` keys, so PEFT LoRAs are ignored without a
+warning: convert them to the kohya format before generating.
+
+## Output prefix
+
+Both prefixes load in the tools checked on 2026-10-30, so the app writes `net.` by default (the
+original base v1.0 format) with the option to keep the prefix of model A:
+
+- sd-scripts (`library/anima_utils.py`, commit `690ea7f`) strips both `net.` and
+  `model.diffusion_model.` when loading, and saves a DiT with `net.` "for ComfyUI compatibility".
+- ComfyUI (the copy under Krita AI Diffusion, `comfy/model_detection.py`) looks for both prefixes
+  and detects Anima from the key `<prefix>llm_adapter.blocks.0.cross_attn.q_proj.weight`: an
+  output must never drop the `llm_adapter` keys.
+- Forge: not installed here, not checked.
+
 ## Still to verify with real runs
 
-- Which checkpoint prefix ComfyUI and Forge expect in the output (both prefixes exist in use).
 - How much of a light LoRA survives bf16 rounding after a bake (math in fp32, output in bf16).
 - That extracted LoRAs with adaLN modules load correctly.
 
