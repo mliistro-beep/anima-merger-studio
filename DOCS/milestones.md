@@ -54,10 +54,19 @@ a 40 e 52 blocchi. M0.8 si può iniziare con le LoRA attuali e va ripetuta dopo 
   `README.md`, fixture `real_models_dirs` (`ANIMA_MERGER_TEST_MODELS`) in `tests/conftest.py`,
   2 test (versione uguale in `pyproject.toml`, `__version__` e metadati installati), copertura
   100%; ruff 0.17.1, mypy strict, bandit e pip-audit puliti. Python 3.14.4.
-- [ ] **M0.2 Lettore degli header safetensors** (`core/io.py`, parte header): header, metadati,
+- [x] **M0.2 Lettore degli header safetensors** (`core/io.py`, parte header): header, metadati,
   dtype e forme senza caricare i pesi; rifiuto dei file malformati o con header enorme (input non
   fidato). Fatto quando: test su file validi, troncati, con JSON non valido o header gigante.
   Agenti: `ecc:tdd-guide`, poi `ecc:security-reviewer`.
+  Completata il 2026-10-30. `read_header()` in Python puro, strutture immutabili, ogni errore è
+  `SafetensorsHeaderError` (OSError solo per file mancanti o permessi). Limiti: header 16 MiB,
+  200.000 tensori, rank 8, dimensioni fino a 2**63-1, letterali numerici corti; aperto solo un
+  file regolare (FIFO e dispositivi rifiutati senza bloccarsi); nomi dei tensori solo testo
+  stampabile; messaggi d'errore sempre brevi. Prima review di sicurezza FAIL (2 HIGH: CPU
+  bloccata da forme enormi, eccezioni non tipizzate), corretta; seconda review PASS, con i punti
+  minori corretti. 179 test, copertura 100% di `io.py`; integrazione su 298 file reali (LoRA,
+  checkpoint di Krita, Anima-2.9B). Rimandati: normalizzazione Unicode dei nomi (milestone di
+  confronto tra file) e visualizzazione sicura dei metadati (M4).
 - [ ] **M0.3 Generatore di modelli sintetici** (fixture): disposizione reale delle chiavi con
   tensori minuscoli; checkpoint a 28, 40 e 52 blocchi con i due prefissi; LoRA kohya e PEFT, con e
   senza adaLN, con text encoder. Fatto quando: i file generati vengono letti da M0.2.

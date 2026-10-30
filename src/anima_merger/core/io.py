@@ -1,0 +1,372 @@
+"""Safetensors header reader: pure Python, never touches the tensor data.
+
+Files come from untrusted sources, so the header is validated strictly and every failure is a
+`SafetensorsHeaderError` that names the file (escaped with repr) and the problem. Values echoed
+from the file in messages are shortened, so a message is always small. Layout of the format: an
+8-byte little-endian unsigned length N, N bytes of UTF-8 JSON object, then the data buffer.
+
+Tensor names are restricted to printable text (`str.isprintable`): empty names and names with
+control, format (bidi overrides, zero-width), surrogate, private-use, unassigned or separator
+characters (any whitespace except the plain space) are rejected.
+Metadata keys and values are free text (model descriptions) and are only checked for lone
+surrogates; whatever shows them (the UI) must escape them when rendering.
+"""
+
+import json
+import os
+import stat
+import struct
+import unicodedata
+from collections.abc import Mapping
+from dataclasses import dataclass
+from io import BufferedReader
+from pathlib import Path
+from types import MappingProxyType
+from typing import Any
+
+# About 30x the largest header of the real Anima files (539 KB); parsing a header at the cap
+# can take several hundred MB for a moment, so the cap stays well below the 100 MiB of the
+# reference library.
+MAX_HEADER_BYTES = 16 * 1024 * 1024
+
+# Generous limits compared with the real files (rank 2, 1428 tensors).
+MAX_RANK = 8
+MAX_TENSORS = 200_000
+_MAX_DIMENSION = 2**63 - 1
+# 2**63 has 19 digits: longer integer literals are never valid and are costly to convert.
+_MAX_INT_CHARS = 20
+_MAX_FLOAT_CHARS = 32
+
+_MAX_SHOWN_CHARS = 80
+_MAX_SHOWN_ITEMS = 4
+# Every tensor entry is an object, plus the top level and __metadata__.
+_MAX_OBJECTS = MAX_TENSORS + 2
+METADATA_KEY = "__metadata__"
+_LENGTH_BYTES = 8
+_ENTRY_KEYS = frozenset({"dtype", "shape", "data_offsets"})
+
+DTYPE_SIZES: Mapping[str, int] = MappingProxyType(
+    {
+        "BOOL": 1,
+        "U8": 1,
+        "I8": 1,
+        "F8_E5M2": 1,
+        "F8_E4M3": 1,
+        "F8_E8M0": 1,
+        "I16": 2,
+        "U16": 2,
+        "F16": 2,
+        "BF16": 2,
+        "I32": 4,
+        "U32": 4,
+        "F32": 4,
+        "F64": 8,
+        "I64": 8,
+        "U64": 8,
+    }
+)
+
+
+class SafetensorsHeaderError(ValueError):
+    """The file is not a valid safetensors file (the message names the file and the problem)."""
+
+
+@dataclass(frozen=True)
+class TensorInfo:
+    """One tensor entry of the header; offsets are relative to the start of the data buffer."""
+
+    name: str
+    dtype: str
+    shape: tuple[int, ...]
+    data_offsets: tuple[int, int]
+
+    @property
+    def nbytes(self) -> int:
+        begin, end = self.data_offsets
+        return end - begin
+
+
+@dataclass(frozen=True)
+class SafetensorsHeader:
+    """A parsed and validated header; tensors keep the order of the file."""
+
+    path: Path
+    header_size: int
+    file_size: int
+    tensors: Mapping[str, TensorInfo]
+    metadata: Mapping[str, str]
+
+
+def read_header(
+    path: str | os.PathLike[str], *, max_header_bytes: int = MAX_HEADER_BYTES
+) -> SafetensorsHeader:
+    """Read and validate the header of a safetensors file without reading tensor data.
+
+    Symbolic links are followed. Anything that is not a regular file (a directory, a FIFO, a
+    device) raises SafetensorsHeaderError without blocking, and so does a path with a NUL byte.
+    OSError from opening the file (missing file, no permission) propagates unchanged. Metadata
+    is returned as it is in the file: escape it before showing it.
+    """
+    file_path = Path(path)
+    handle, file_size = _open_regular(file_path)
+    with handle:
+        if file_size < _LENGTH_BYTES:
+            raise _error(file_path, f"file is shorter than {_LENGTH_BYTES} bytes")
+        prefix = handle.read(_LENGTH_BYTES)
+        if len(prefix) != _LENGTH_BYTES:
+            raise _error(file_path, "file changed while reading (the length is truncated)")
+        (header_size,) = struct.unpack("<Q", prefix)
+        if header_size == 0:
+            raise _error(file_path, "header size is 0")
+        if header_size > max_header_bytes:
+            raise _error(
+                file_path,
+                f"header size {header_size} exceeds the limit of {max_header_bytes} bytes",
+            )
+        if _LENGTH_BYTES + header_size > file_size:
+            raise _error(
+                file_path,
+                f"header size {header_size} goes past the end of the file ({file_size} bytes)",
+            )
+        raw = handle.read(header_size)
+        if len(raw) != header_size:
+            raise _error(
+                file_path,
+                f"file changed while reading: expected {header_size} header bytes, read {len(raw)}",
+            )
+
+    parsed = _parse_json(file_path, raw)
+    metadata = _parse_metadata(file_path, parsed.pop(METADATA_KEY, None))
+    if len(parsed) > MAX_TENSORS:
+        raise _error(file_path, f"too many tensors ({len(parsed)}, the limit is {MAX_TENSORS})")
+    buffer_size = file_size - _LENGTH_BYTES - header_size
+    tensors = {
+        name: _parse_entry(file_path, name, value, buffer_size) for name, value in parsed.items()
+    }
+    _check_layout(file_path, tensors, buffer_size)
+    return SafetensorsHeader(
+        path=file_path,
+        header_size=header_size,
+        file_size=file_size,
+        tensors=MappingProxyType(tensors),
+        metadata=MappingProxyType(metadata),
+    )
+
+
+def _open_regular(path: Path) -> tuple[BufferedReader, int]:
+    """Open a regular file for reading and return it with its size, closing it on any failure."""
+    try:
+        # O_NONBLOCK makes opening a FIFO without a writer return at once, so it can be refused;
+        # O_NOCTTY keeps a terminal device from becoming the controlling terminal before that.
+        fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK | os.O_CLOEXEC | os.O_NOCTTY)
+    except ValueError as exc:  # also UnicodeEncodeError
+        raise _error(
+            path, "invalid path (a NUL byte or characters that cannot be encoded)"
+        ) from exc
+    try:
+        info = os.fstat(fd)
+        if not stat.S_ISREG(info.st_mode):
+            raise _error(path, "not a regular file")
+        return os.fdopen(fd, "rb"), info.st_size
+    except BaseException:
+        os.close(fd)
+        raise
+
+
+def _error(path: Path, problem: str) -> SafetensorsHeaderError:
+    return SafetensorsHeaderError(f"{str(path)!r}: {problem}")
+
+
+def _short(value: object) -> str:
+    """Render a value read from the file for a message: bounded size whatever the input."""
+    if isinstance(value, list):
+        shown = ", ".join(_short(item) for item in value[:_MAX_SHOWN_ITEMS])
+        if len(value) > _MAX_SHOWN_ITEMS:
+            return f"[{shown}, ... ({len(value)} items)]"
+        return f"[{shown}]"
+    if isinstance(value, dict):
+        return f"<object with {len(value)} entries>"
+    if isinstance(value, str):
+        value = value[: _MAX_SHOWN_CHARS + 1]
+    text = repr(value)
+    if len(text) > _MAX_SHOWN_CHARS:
+        return text[: _MAX_SHOWN_CHARS - 3] + "..."
+    return text
+
+
+def _is_int(value: object) -> bool:
+    # bool is a subclass of int in Python, but never a valid size.
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def _parse_json(path: Path, raw: bytes) -> dict[str, Any]:
+    objects = 0
+
+    def reject_duplicates(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+        # Called as each object is built: counting here stops a header full of objects before
+        # the whole document is in memory.
+        nonlocal objects
+        objects += 1
+        if objects > _MAX_OBJECTS:
+            raise _error(path, f"too many JSON objects in the header (limit {_MAX_OBJECTS})")
+        result: dict[str, Any] = {}
+        for key, value in pairs:
+            if key in result:
+                raise _error(path, f"duplicate key {_short(key)} in the header")
+            result[key] = value
+        return result
+
+    # Checked before converting: int() and float() on a long literal are the costly part.
+    def parse_int(literal: str) -> int:
+        if len(literal) > _MAX_INT_CHARS:
+            raise _error(path, f"integer literal of {len(literal)} characters is too long")
+        return int(literal)
+
+    def parse_float(literal: str) -> float:
+        if len(literal) > _MAX_FLOAT_CHARS:
+            raise _error(path, f"float literal of {len(literal)} characters is too long")
+        return float(literal)
+
+    def reject_constant(name: str) -> object:
+        raise _error(path, f"invalid JSON constant {name} in the header")
+
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        raise _error(path, f"header is not valid UTF-8 ({exc.reason})") from exc
+    try:
+        value = json.loads(
+            text.rstrip(" "),
+            object_pairs_hook=reject_duplicates,
+            parse_int=parse_int,
+            parse_float=parse_float,
+            parse_constant=reject_constant,
+        )
+    except SafetensorsHeaderError:
+        raise
+    except (ValueError, RecursionError) as exc:  # JSONDecodeError is a ValueError
+        raise _error(path, f"header is not valid JSON ({_short(str(exc))})") from exc
+    if not isinstance(value, dict):
+        raise _error(path, "header must be a JSON object")
+    return value
+
+
+def _check_text(path: Path, text: str, what: str) -> None:
+    try:
+        text.encode("utf-8")
+    except UnicodeEncodeError as exc:
+        raise _error(path, f"{what} {_short(text)} contains a lone surrogate") from exc
+
+
+def _parse_metadata(path: Path, value: object) -> dict[str, str]:
+    if value is None:
+        return {}
+    if not isinstance(value, dict):
+        raise _error(path, f"{METADATA_KEY} must be a JSON object")
+    for key, item in value.items():
+        if not isinstance(item, str):
+            raise _error(path, f"{METADATA_KEY} value for {_short(key)} must be a string")
+        _check_text(path, key, f"{METADATA_KEY} key")
+        _check_text(path, item, f"{METADATA_KEY} value for {_short(key)}:")
+    return dict(value)
+
+
+def _check_name(path: Path, name: str) -> None:
+    if not name:
+        raise _error(path, "tensor name is empty")
+    if name.isprintable():
+        return
+    char = next(c for c in name if not c.isprintable())
+    raise _error(
+        path,
+        f"tensor name {_short(name)} contains an unsafe character "
+        f"U+{ord(char):04X} (category {unicodedata.category(char)})",
+    )
+
+
+def _expected_nbytes(path: Path, label: str, dtype: str, shape: list[int], buffer_size: int) -> int:
+    """Bytes the shape needs, computed dimension by dimension.
+
+    Stops as soon as the size passes the data buffer: no tensor can be bigger than the buffer,
+    so a hostile shape never makes the arithmetic expensive.
+    """
+    if 0 in shape:
+        return 0
+    total = DTYPE_SIZES[dtype]
+    for dim in shape:
+        total *= dim
+        if total > buffer_size:
+            raise _error(
+                path,
+                f"{label} (shape {_short(shape)} of {dtype}): data buffer is {buffer_size} bytes "
+                f"but the tensors cover {total} bytes or more",
+            )
+    return total
+
+
+def _parse_entry(path: Path, name: str, value: object, buffer_size: int) -> TensorInfo:
+    _check_name(path, name)
+    label = f"tensor {_short(name)}"
+    if not isinstance(value, dict):
+        raise _error(path, f"{label} must be a JSON object")
+    missing = sorted(_ENTRY_KEYS - value.keys())
+    if missing:
+        raise _error(path, f"{label} is missing key(s): {', '.join(missing)}")
+    extra = sorted(value.keys() - _ENTRY_KEYS)
+    if extra:
+        raise _error(path, f"{label} has unexpected key(s): {_short(extra)}")
+
+    dtype = value["dtype"]
+    if not isinstance(dtype, str) or dtype not in DTYPE_SIZES:
+        raise _error(path, f"{label} has unknown dtype {_short(dtype)}")
+
+    shape = value["shape"]
+    if not isinstance(shape, list):
+        raise _error(path, f"{label} has an invalid shape {_short(shape)}")
+    if len(shape) > MAX_RANK:
+        raise _error(path, f"{label} has rank {len(shape)}, more than the limit of {MAX_RANK}")
+    if not all(_is_int(d) and d >= 0 for d in shape):
+        raise _error(path, f"{label} has an invalid shape {_short(shape)}")
+    if any(d > _MAX_DIMENSION for d in shape):
+        raise _error(path, f"{label} has a dimension over {_MAX_DIMENSION}: {_short(shape)}")
+
+    offsets = value["data_offsets"]
+    if not (
+        isinstance(offsets, list)
+        and len(offsets) == 2
+        and all(_is_int(o) and o >= 0 for o in offsets)
+    ):
+        raise _error(
+            path, f"{label} has invalid data_offsets {_short(offsets)} (need [begin, end])"
+        )
+    begin, end = offsets
+    if begin > end:
+        raise _error(path, f"{label} has data_offsets begin {begin} after end {end}")
+
+    expected = _expected_nbytes(path, label, dtype, shape, buffer_size)
+    if end - begin != expected:
+        raise _error(
+            path,
+            f"{label} data_offsets span {end - begin} bytes but shape {_short(shape)} of "
+            f"{dtype} needs {expected} bytes",
+        )
+    return TensorInfo(name=name, dtype=dtype, shape=tuple(shape), data_offsets=(begin, end))
+
+
+def _check_layout(path: Path, tensors: Mapping[str, TensorInfo], buffer_size: int) -> None:
+    """The tensors must cover the data buffer exactly: no overlap, no hole, no extra bytes."""
+    cursor = 0
+    for info in sorted(tensors.values(), key=lambda t: t.data_offsets):
+        begin, end = info.data_offsets
+        if begin < cursor:
+            raise _error(path, f"tensor {_short(info.name)} overlaps the previous tensor")
+        if begin > cursor:
+            raise _error(
+                path,
+                f"tensor {_short(info.name)} leaves a hole of {begin - cursor} bytes before it",
+            )
+        cursor = end
+    if cursor != buffer_size:
+        raise _error(
+            path, f"data buffer is {buffer_size} bytes but the tensors cover {cursor} bytes"
+        )
