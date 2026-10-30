@@ -36,9 +36,58 @@ rivedere dopo M0.
   - Restano: profili e manifest con test, modelli a 40 e 52 blocchi, mappa dei blocchi (dopo i
     nuovi download da Civitai).
 
+### Componenti di M0
+
+Suddivisione approvata il 2026-10-30. L'ossatura minima del progetto passa da M1 a M0 (M0.1),
+perché i test dei profili la richiedono. In M0 non serve torch: gli header si leggono in Python
+puro e la mappa dei blocchi usa numpy (bf16 convertito in fp32 con uno spostamento di bit).
+I test sui file reali hanno il marker `integration` e leggono i percorsi da
+`ANIMA_MERGER_TEST_MODELS`; senza la variabile vengono saltati.
+
+Ordine: M0.1 → M0.2 → M0.3 → M0.4 → M0.5 → M0.6 → M0.8 → M0.9; M0.7 parte quando ci sono i file
+a 40 e 52 blocchi. M0.8 si può iniziare con le LoRA attuali e va ripetuta dopo i nuovi download.
+
+- [x] **M0.1 Ossatura del progetto**: `pyproject.toml`, `src/anima_merger/`, `tests/`,
+  configurazione di ruff, mypy strict, bandit e pytest con copertura, `.venv` di sviluppo.
+  Fatto quando: tutti i controlli di `CLAUDE.md` passano sul pacchetto vuoto.
+  Completata il 2026-10-30: pacchetto `anima-merger` 0.1.0.dev0 senza dipendenze di runtime,
+  `README.md`, fixture `real_models_dirs` (`ANIMA_MERGER_TEST_MODELS`) in `tests/conftest.py`,
+  2 test (versione uguale in `pyproject.toml`, `__version__` e metadati installati), copertura
+  100%; ruff 0.17.1, mypy strict, bandit e pip-audit puliti. Python 3.14.4.
+- [ ] **M0.2 Lettore degli header safetensors** (`core/io.py`, parte header): header, metadati,
+  dtype e forme senza caricare i pesi; rifiuto dei file malformati o con header enorme (input non
+  fidato). Fatto quando: test su file validi, troncati, con JSON non valido o header gigante.
+  Agenti: `ecc:tdd-guide`, poi `ecc:security-reviewer`.
+- [ ] **M0.3 Generatore di modelli sintetici** (fixture): disposizione reale delle chiavi con
+  tensori minuscoli; checkpoint a 28, 40 e 52 blocchi con i due prefissi; LoRA kohya e PEFT, con e
+  senza adaLN, con text encoder. Fatto quando: i file generati vengono letti da M0.2.
+  Agente: `ecc:tdd-guide`.
+- [ ] **M0.4 Profilo Anima a 28 blocchi** (`core/arch/`): riconoscimento, numero di blocchi letto
+  dal file, `block_of`, ordine dei blocchi, chiavi da conservare (`llm_adapter`), due prefissi.
+  Fatto quando: test sintetici; il test di integrazione riconosce i 4 checkpoint reali.
+  Agente: `ecc:tdd-guide`.
+- [ ] **M0.5 Mappa delle chiavi LoRA**: chiave kohya, PEFT o text encoder → chiave del checkpoint;
+  alpha da tensore, da metadati o pari al rank. Fatto quando: ogni chiave delle 293 LoRA reali trova
+  la sua chiave nel checkpoint (test di integrazione). Agenti: `ecc:tdd-guide`, `ecc:python-reviewer`.
+- [ ] **M0.6 Comando `anima-merger inspect`**: censimento di una cartella (una riga per file,
+  export CSV) costruito su M0.2–M0.5, al posto dello script provvisorio. Fatto quando: riproduce il
+  censimento del 2026-10-30 (293 file, stessi gruppi). Agente: `ecc:tdd-guide`.
+- [ ] **M0.7 Profili a 40 e 52 blocchi e manifest**: profili, manifest come file di dati,
+  composizione 28→52; fonte e licenza dei manifest (questione aperta 7 di `PLAN.md`) o
+  ricostruzione dai pesi. Richiede un modello a 40 e uno a 52 blocchi (chi li scarica: da
+  decidere). Fatto quando: i profili riconoscono i file reali; 28→40→52 uguale a 28→52.
+  Agenti: `ecc:architect` per la scelta sui manifest, `ecc:tdd-guide`.
+- [ ] **M0.8 Mappa dei blocchi**: norma della modifica per blocco e componente per ogni LoRA,
+  confronto tra gruppi, dati in CSV, sezione in `anima-format.md` con etichetta "probabile".
+  Fatto quando: prima mappa scritta, con le differenze tra gruppi e i loro limiti.
+  Agente: `ecc:python-reviewer`.
+- [ ] **M0.9 Chiusura**: review finale, `DOCS/CODEMAPS` (`/update-codemaps`), milestone
+  aggiornate. Fatto quando: review senza problemi CRITICAL o HIGH.
+  Agenti: `ecc:code-reviewer`, `ecc:doc-updater`.
+
 ## M1. Core e CLI (Fase 1, circa 2-3 giorni)
 
-- `pyproject.toml` (PySide6, safetensors, pydantic, pytest, pytest-qt, pytest-cov, ruff, mypy, bandit).
+- Dipendenze aggiunte all'ossatura di M0.1: torch, PySide6, pytest-qt (e quanto serve al core).
 - `core/io.py`, `core/lora_format.py` (kohya e PEFT, conversione nei due sensi),
   `core/precision.py` (lettura di modelli quantizzati in precisione piena, salvataggio fp8
   facoltativo), `core/remap.py` (F8), `core/safety.py`, `core/weights.py`.

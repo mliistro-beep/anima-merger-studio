@@ -6,8 +6,34 @@ Project rules come from [CLAUDE.md](../CLAUDE.md); progress is tracked in
 
 ## Development environment
 
-The project has no code yet: `pyproject.toml` and the dev setup arrive with milestone M1.
-This section will then list the prerequisites and the commands to create `.venv`.
+Prerequisites: Python 3.12 or newer (the project is developed on 3.14). Milestone M0 needs no
+torch or GPU: safetensors headers are read in pure Python.
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -e ".[dev]"
+```
+
+Checks (all must pass before a commit; the same list is in [CLAUDE.md](../CLAUDE.md)):
+
+| Command | Description |
+|---------|-------------|
+| `.venv/bin/pytest --cov` | Run all tests with coverage; fails under 80% |
+| `.venv/bin/ruff check src tests` | Lint (rules E, F, W, I, B, UP, SIM, T20; line length 100) |
+| `.venv/bin/ruff format src tests` | Format the code |
+| `.venv/bin/mypy` | Strict type check of `src/` |
+| `.venv/bin/bandit -c pyproject.toml -r src` | Security static analysis (tests excluded) |
+| `.venv/bin/pip-audit` | Check installed dependencies for known vulnerabilities |
+
+Tests marked `integration` read real Anima files from the folders listed in
+`ANIMA_MERGER_TEST_MODELS` (separated by `:`); without the variable they are skipped:
+
+```bash
+ANIMA_MERGER_TEST_MODELS=~/Modelli/Anima:~/LoRA/Anima .venv/bin/pytest -m integration
+```
+
+The Claude Code `post:quality-gate` hook runs `ruff` from PATH: keep the system-wide version
+equal to the one pinned in `pyproject.toml` (`pipx install ruff==0.17.1`).
 
 ## Workflow
 
