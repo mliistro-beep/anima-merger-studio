@@ -10,7 +10,15 @@ from anima_merger.core.blockmap import BlockMapError, CellKey, LoraBlockMap
 PATH = Path("/x/lora.safetensors")
 
 
-def build(energies: dict[CellKey, float], te: float = 0.0, te_modules: int = 0) -> LoraBlockMap:
+def build(
+    energies: dict[CellKey, float],
+    te: float = 0.0,
+    te_modules: int = 0,
+    *,
+    rank_min: int = 4,
+    rank_max: int = 4,
+    epoch: int | None = None,
+) -> LoraBlockMap:
     return LoraBlockMap.from_energies(
         PATH,
         "kohya",
@@ -18,6 +26,9 @@ def build(energies: dict[CellKey, float], te: float = 0.0, te_modules: int = 0) 
         {key: (1, energy) for key, energy in energies.items()},
         text_encoder_modules=te_modules,
         text_encoder_energy=te,
+        rank_min=rank_min,
+        rank_max=rank_max,
+        epoch=epoch,
     )
 
 
@@ -132,7 +143,14 @@ def test_a_block_past_the_end_is_refused() -> None:
 def test_a_block_count_below_one_is_refused() -> None:
     with pytest.raises(BlockMapError, match="block"):
         LoraBlockMap.from_energies(
-            PATH, "peft", 0, {}, text_encoder_modules=0, text_encoder_energy=0
+            PATH,
+            "peft",
+            0,
+            {},
+            text_encoder_modules=0,
+            text_encoder_energy=0,
+            rank_min=1,
+            rank_max=1,
         )
 
 
@@ -142,12 +160,45 @@ def test_inconsistent_shares_are_refused() -> None:
     key = CellKey.main(0, "mlp")
     cells[key] = type(cells[key])(key, 1, 1.0, 0.9)
     with pytest.raises(BlockMapError, match="share"):
-        LoraBlockMap(PATH, "kohya", 28, cells, 0, 0.0)
+        LoraBlockMap(PATH, "kohya", 28, cells, 0, 0.0, 4, 4)
 
 
 def test_a_cell_stored_under_another_key_is_refused() -> None:
     good = build({CellKey.main(0, "mlp"): 1.0})
     with pytest.raises(BlockMapError, match="key"):
         LoraBlockMap(
-            PATH, "kohya", 28, {CellKey.main(1, "mlp"): good.cells[CellKey.main(0, "mlp")]}, 0, 0.0
+            PATH,
+            "kohya",
+            28,
+            {CellKey.main(1, "mlp"): good.cells[CellKey.main(0, "mlp")]},
+            0,
+            0.0,
+            4,
+            4,
         )
+
+
+def test_ranks_and_epoch_are_kept() -> None:
+    result = build({CellKey.main(0, "mlp"): 1.0}, rank_min=2, rank_max=16, epoch=7)
+    assert (result.rank_min, result.rank_max, result.epoch) == (2, 16, 7)
+    assert build({CellKey.main(0, "mlp"): 1.0}).epoch is None
+
+
+@pytest.mark.parametrize("ranks", [(0, 4), (-1, 4), (5, 4), (4, 0)])
+def test_ranks_must_be_positive_and_ordered(ranks: tuple[int, int]) -> None:
+    with pytest.raises(BlockMapError, match="rank"):
+        build({CellKey.main(0, "mlp"): 1.0}, rank_min=ranks[0], rank_max=ranks[1])
+
+
+def test_a_negative_epoch_is_refused() -> None:
+    with pytest.raises(BlockMapError, match="epoch"):
+        build({CellKey.main(0, "mlp"): 1.0}, epoch=-1)
+
+
+def test_which_parts_a_lora_has() -> None:
+    plain = build({CellKey.main(0, "mlp"): 1.0})
+    assert (plain.has_adaln, plain.has_extra_modules, plain.has_text_encoder) == (False,) * 3
+    full = build(
+        {CellKey.main(0, "adaln"): 0.0, CellKey.of_group("final_layer"): 1.0}, te=1.0, te_modules=2
+    )
+    assert (full.has_adaln, full.has_extra_modules, full.has_text_encoder) == (True,) * 3

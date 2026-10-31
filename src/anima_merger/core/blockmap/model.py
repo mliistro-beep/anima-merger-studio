@@ -105,8 +105,18 @@ class LoraBlockMap:
     cells: Mapping[CellKey, Cell]  # read-only, in layout order
     text_encoder_modules: int
     text_encoder_energy: float  # 0.0 when the LoRA has no text encoder part
+    rank_min: int  # over all modules, text encoder included
+    rank_max: int
+    epoch: int | None = None  # ss_epoch of the metadata; None when absent or not a whole number
 
     def __post_init__(self) -> None:
+        if not 1 <= self.rank_min <= self.rank_max:
+            raise BlockMapError(
+                f"the ranks must satisfy 1 <= rank_min <= rank_max, not {self.rank_min} and "
+                f"{self.rank_max}. This is a bug of the program: please report it"
+            )
+        if self.epoch is not None and self.epoch < 0:
+            raise BlockMapError(f"the epoch must be 0 or more, not {self.epoch}")
         if self.block_count < 1:
             raise BlockMapError(f"a block count must be 1 or more, not {self.block_count}")
         _check_energy(self.text_encoder_energy, "the text encoder")
@@ -135,6 +145,9 @@ class LoraBlockMap:
         *,
         text_encoder_modules: int,
         text_encoder_energy: float,
+        rank_min: int,
+        rank_max: int,
+        epoch: int | None = None,
     ) -> "LoraBlockMap":
         """A map from (module count, energy) per cell; the shares are worked out here."""
         for key, (_, energy) in energies.items():
@@ -144,7 +157,17 @@ class LoraBlockMap:
             key: Cell(key, modules, energy, energy / total if total > 0 else 0.0)
             for key, (modules, energy) in energies.items()
         }
-        return cls(path, file_format, block_count, cells, text_encoder_modules, text_encoder_energy)
+        return cls(
+            path,
+            file_format,
+            block_count,
+            cells,
+            text_encoder_modules,
+            text_encoder_energy,
+            rank_min,
+            rank_max,
+            epoch,
+        )
 
     @property
     def dit_energy(self) -> float:
@@ -162,6 +185,20 @@ class LoraBlockMap:
     def is_null(self) -> bool:
         """True when the DiT update is exactly zero: every share is 0, there is nothing to map."""
         return self.dit_energy == 0.0
+
+    @property
+    def has_adaln(self) -> bool:
+        """True when the LoRA has adaLN modulation modules in its blocks."""
+        return any(key.component == "adaln" for key in self.cells)
+
+    @property
+    def has_extra_modules(self) -> bool:
+        """True when it has modules outside the main blocks (embedders, adapter, final layer)."""
+        return any(key.is_extra for key in self.cells)
+
+    @property
+    def has_text_encoder(self) -> bool:
+        return self.text_encoder_modules > 0
 
     @property
     def extra_share(self) -> float:

@@ -193,3 +193,29 @@ def test_a_block_module_without_a_component_is_refused(tmp_path: Path) -> None:
     )
     with pytest.raises(BlockMapError, match="no component"):
         lora_block_map(read_header(path), bad)
+
+
+def test_ranks_come_from_every_module_text_encoder_included(tmp_path: Path) -> None:
+    path = write_const_lora(tmp_path / NAME, {MLP: 0.5}, rank=8, text_encoder=True)
+    result = map_of(path)
+    assert (result.rank_min, result.rank_max) == (8, 8)
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [("5", 5), ("0", 0), (" 12 ", 12), ("-1", None), ("3.5", None), ("abc", None), ("", None)],
+)
+def test_epoch_is_read_from_metadata_and_never_raises(
+    tmp_path: Path, value: str, expected: int | None
+) -> None:
+    path = write_const_lora(tmp_path / NAME, {MLP: 0.5}, metadata={"ss_epoch": value})
+    assert map_of(path).epoch == expected
+
+
+def test_epoch_is_none_without_metadata(tmp_path: Path) -> None:
+    assert map_of(write_const_lora(tmp_path / NAME, {MLP: 0.5})).epoch is None
+
+
+def test_an_absurdly_long_epoch_text_is_none(tmp_path: Path) -> None:
+    path = write_const_lora(tmp_path / NAME, {MLP: 0.5}, metadata={"ss_epoch": "9" * 5000})
+    assert map_of(path).epoch is None

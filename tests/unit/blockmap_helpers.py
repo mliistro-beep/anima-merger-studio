@@ -56,9 +56,11 @@ def write_const_lora(
     alpha: float | None = None,
     blocks: int = 28,
     nan_in: str | None = None,
+    metadata: Mapping[str, str] | None = None,
 ) -> Path:
     """Write a LoRA; `fills` maps a module path to its constant, `extras` adds modules outside
-    the main blocks as path -> (out, in); `nan_in` puts a NaN in the down matrix of that path."""
+    the main blocks as path -> (out, in); `nan_in` puts a NaN in the down matrix of that path;
+    `metadata` is the safetensors metadata (for example ss_epoch)."""
     fills = fills or {}
     everything = list(lora_modules(blocks, modules=modules, text_encoder=text_encoder))
     everything += [LoraModule(p, o, i) for p, (o, i) in (extras or {}).items()]
@@ -82,4 +84,4 @@ def write_const_lora(
             data[key] = _floats(shape[0] * shape[1], value)
         if nan_in == mod.path:
             data[keys[0]] = struct.pack("<f", float("nan")) + data[keys[0]][4:]
-    return write_safetensors(path, tensors, None, data=data)
+    return write_safetensors(path, tensors, metadata, data=data)

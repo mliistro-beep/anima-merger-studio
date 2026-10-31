@@ -204,7 +204,25 @@ a 40 e 52 blocchi. M0.8 si può iniziare con le LoRA attuali e va ripetuta dopo 
     Prima anteprima (non conclusiva: personaggi tutti dello stesso trainer, epoche contate come
     file separati): personaggi con quota MLP più alta (44% contro 38-39% degli stili) e picco nei
     blocchi 15-17; stili più distribuiti sui blocchi.
-  - [ ] **M0.8c** file delle etichette, gruppi, confronto, CSV dei risultati.
+  - [x] **M0.8c** file delle etichette, gruppi, confronto, CSV dei risultati.
+    Completata il 2026-10-31. Scelte dell'utente: l'unità statistica è la cartella (media delle
+    epoche casella per casella; una cartella con file di due tipi conta come due unità); gruppi
+    per tipo e automatici (formato con le parti presenti, rank massimo) con n, media, mediana,
+    p25 e p75 (interpolazione lineare come numpy); la nota artist solo nel CSV per file;
+    validazione del file etichette con pydantic (dipendenza `pydantic>=2.14`, plugin mypy);
+    file info JSON per la riproducibilità, hash SHA-256 dei LoRA facoltativi.
+    File: `core/safe_write.py` (scrittura sicura comune, usata ora anche dal CSV di M0.6, i cui
+    test passano senza modifiche), `core/blockmap/labels.py`, `groups.py`, `csv_out.py`,
+    `info_out.py`, `hashing.py`; `LoraBlockMap` ha in più `rank_min`, `rank_max` ed `epoch` (da
+    `ss_epoch`, vuota se non è un intero valido). Il file etichette: limite 1 MiB e 10.000 righe,
+    tipi esatti (minuscoli), percorsi assoluti, niente doppioni né caratteri di controllo, errori
+    con il numero di riga; un LoRA prende l'etichetta della cartella elencata più vicina sopra di
+    lui. Non si sovrascrivono mai i LoRA né il file etichette, nemmeno tramite link.
+    1106 test unitari, copertura 100%; integrazione 43 test (nuovo: il file etichette reale è
+    valido e copre ogni LoRA). Giro reale sotto limite di 8 GB: 301 LoRA mappate in 156 s, hash
+    in 64 s, picco 290 MB; 72 unità (46 character, 21 style, 2 concept, 2 detail, 1 other).
+    Quote mediane per componente: character self 30% cross 26% MLP 44% adaLN 0% (intervallo
+    p25-p75 stretto: stesso trainer); style 29/28/39/0 (p75 adaLN 17%); detail con adaLN al 26%.
   - [ ] **M0.8d** comando `anima-merger blockmap`.
   - [ ] **M0.8e** prova reale con limite di memoria, sezione in `anima-format.md`, spiegazioni,
     review `ecc:python-reviewer` ed `ecc:security-reviewer`.
@@ -342,6 +360,28 @@ testo esiste in italiano e in inglese.
   più grande di qualsiasi tensore di Anima, il file non è quello che sembra; "memoria
   insufficiente" → chiudere altri programmi e riprovare; "il file è cambiato" → era ancora in
   copia o download, aspettare e riprovare. Etichetta: certo.
+- [ ] **M0.8c, file delle etichette**: CSV UTF-8 con intestazione `path,type,note`, una riga per
+  cartella di addestramento con il percorso completo (virgolette se contiene una virgola); tipo
+  tra character, style, concept, detail, other; nota facoltativa (per esempio `artist`) che
+  compare solo nella tabella per file e non forma gruppi. Ogni LoRA prende l'etichetta della
+  cartella elencata più vicina sopra di lui; senza cartella elencata è "unlabeled". Gli errori
+  dicono la riga da correggere. Etichetta: certo.
+- [ ] **M0.8c, unità e gruppi**: ogni addestramento (cartella) conta una volta, qualunque sia il
+  numero di epoche salvate: le epoche si mediano casella per casella. Gruppi per tipo, per
+  formato (formato del file più le parti presenti: adaLN, moduli extra, text encoder, per esempio
+  `kohya+adaln+te`) e per rank massimo. Una LoRA che non cambia nulla nel DiT resta fuori dai
+  gruppi ed è contata a parte. Etichetta: certo.
+- [ ] **M0.8c, statistiche**: per ogni casella, blocco, componente e per i moduli extra: numero di
+  addestramenti (n), media, mediana, 25° e 75° percentile (interpolazione lineare, come numpy).
+  Con pochi addestramenti (n = 1, 2 o 3) i numeri sono indicativi, non conclusivi. Un posto senza
+  moduli conta 0. Etichetta: certo per il metodo, "da verificare su Anima" per il significato.
+- [ ] **M0.8c, file info e hash**: JSON con data e ora (UTC), versioni di app, Python, torch, numpy
+  e pydantic, SHA-256 del file etichette, cartelle analizzate, conteggi (mappate, saltate per
+  motivo, nulle, addestramenti per gruppo) e se sono stati calcolati gli hash: tenerlo accanto
+  alle tabelle per poter ripetere il giro. Hash SHA-256 di ogni LoRA facoltativi: lenti su una
+  collezione grande (circa 1 minuto per 300 file), ma provano quali file esatti sono stati
+  analizzati. Le tabelle si scrivono in un file `.partial` nascosto e si rinominano solo a fine
+  lavoro; un file esistente si sostituisce solo con il permesso. Etichetta: certo.
 
 ## M1. Core e CLI (Fase 1, circa 2-3 giorni)
 
@@ -402,6 +442,17 @@ testo esiste in italiano e in inglese.
   heatmap, griglie di immagini.
 - Libreria LoRA: nome reale, trigger word, tag, anteprime, ricerca e filtri, tipo, generazione e
   formato; ricerca su Civitai per hash solo se l'utente la attiva (questione aperta 9).
+- Libreria LoRA, scheda "impostazioni di addestramento" (idea dell'utente del 2026-10-31): i
+  metadati `ss_*` scritti da kohya sd-scripts (ottimizzatore, learning rate e scheduler, dim e
+  alpha, epoca e passi, batch, seed, immagini e ripetizioni, risoluzione, noise offset,
+  campionamento dei timestep, modello base con hash, ore di inizio e fine). Etichetta "probabile":
+  sono i valori dichiarati dallo strumento, non misurati (`ss_output_name` si è già visto
+  sbagliato), e altri strumenti o siti ne scrivono pochi o li tolgono. Quando mancano, dai pesi:
+  rank, alpha, formato, dtype e parti addestrate (certo); strumento usato (probabile); forza
+  dell'addestramento dalla norma, utile solo come confronto (probabile); rank effettivo dallo
+  spettro SVD (da verificare su Anima). Learning rate, passi, ottimizzatore e dataset non si
+  ricavano dai pesi. `ss_tag_frequency` (tag delle didascalie con il conteggio) serve anche al
+  test con i tag del dataset descritto in "Dopo la 0.1".
 - Storico: ricerca, richiamo delle impostazioni anche da un'immagine generata, import di ricette
   di altri strumenti dove il formato lo permette.
 - Modalità Semplice e Avanzata; scheda di spiegazione su ogni parametro (cosa fa, effetto tipico,
@@ -438,3 +489,12 @@ testo esiste in italiano e in inglese.
   con l'Effective Block Analyzer (F7) e la riproducibilità. Per questo, a ogni ripetizione della
   mappa si conservano il CSV dei risultati, il file delle etichette, gli hash dei file e le
   versioni dell'app e di torch.
+  Idea dell'utente (2026-10-31), dopo F7: per le LoRA di cui si ha il dataset, generare con gli
+  stessi tag del dataset e con prompt mai visti in addestramento, e misurare la somiglianza con le
+  immagini del dataset (soggetto per i personaggi, resa per gli stili, per esempio con
+  embedding CLIP o DINOv2). Serve a: verificare la mappa con un numero (spegnere un gruppo di
+  blocchi e misurare quanto cala la somiglianza), legare la mappa di ogni epoca alla sua qualità,
+  distinguere memorizzazione e generalizzazione. Per questo la mappa tiene le epoche separate.
+  Limiti: i dataset esistono solo per le LoRA dell'utente; per la parte pubblicabile usare
+  personaggi di fantasia o soggetti con consenso, non persone reali riconoscibili (consenso e
+  regole etiche di riviste e conferenze).
