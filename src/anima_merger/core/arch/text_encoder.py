@@ -111,6 +111,31 @@ class TextEncoderProfile:
         return self.spec.label
 
 
+def text_encoder_matches(
+    shapes: Mapping[str, tuple[int, ...]], profile: TextEncoderProfile | None = None
+) -> bool:
+    """True when `shapes` (file key -> shape) is exactly the layout of the text encoder.
+
+    The key set must equal the profile's, every rank must be the layout's, the named sizes
+    (E, Q, K...) are read from the file and must all be at least 1, and every shape must follow
+    from them. Dtypes and values are not looked at.
+    """
+    layout = build_text_encoder_profile() if profile is None else profile
+    if shapes.keys() != layout.tensors.keys():
+        return False
+    if any(len(shapes[key]) != len(spec.shape) for key, spec in layout.tensors.items()):
+        return False
+    sizes: dict[str, int] = {}
+    for key, spec in layout.tensors.items():
+        # `defines` may be shorter than the shape: most specs define no size at all.
+        for symbol, size in zip(spec.defines, shapes[key], strict=False):
+            if symbol is not None:
+                sizes.setdefault(symbol, size)
+    if any(size < 1 for size in sizes.values()):
+        return False
+    return all(spec.expected_shape(sizes) == shapes[key] for key, spec in layout.tensors.items())
+
+
 @cache
 def build_text_encoder_profile(spec: TextEncoderSpec = QWEN3_0_6B) -> TextEncoderProfile:
     """The profile of a text encoder (cached: immutable)."""

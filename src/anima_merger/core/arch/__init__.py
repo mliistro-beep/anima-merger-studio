@@ -36,6 +36,8 @@ from anima_merger.core.arch.profile import (
     OpaqueGroup,
     VariantSpec,
     build_profile,
+    generation_containing_block,
+    lora_generation,
 )
 from anima_merger.core.arch.text_encoder import (
     QWEN3_0_6B,
@@ -43,6 +45,7 @@ from anima_merger.core.arch.text_encoder import (
     TextEncoderProfile,
     TextEncoderSpec,
     build_text_encoder_profile,
+    text_encoder_matches,
 )
 
 __all__ = [
@@ -79,6 +82,9 @@ __all__ = [
     "build_profile",
     "build_text_encoder_profile",
     "detect_anima",
+    "generation_containing_block",
     "kohya_module_name",
+    "lora_generation",
     "strip_prefix",
+    "text_encoder_matches",
 ]

@@ -1,7 +1,8 @@
 """Listing of the real model files that the integration tests may open.
 
-Only files named exactly "*.safetensors" are listed. Partial downloads ("*.safetensors.part0",
-"*.safetensors.joining", ...) and anything else are never returned, so no test reads them.
+Only files whose name ends in ".safetensors" (any letter case) are listed. Partial downloads
+("*.safetensors.part0", "*.safetensors.joining", ...) and anything else are never returned, so
+no test reads them.
 
 Files are classified from the content of the header (never from the file size): an Anima
 checkpoint has the llm_adapter marker key under one of the two known prefixes; a LoRA has kohya
@@ -33,9 +34,10 @@ _LORA_BLOCK = re.compile(r"^(?:lora_unet_|diffusion_model\.)blocks[_.](\d+)[_.]"
 
 
 def safetensors_files(dirs: tuple[Path, ...]) -> list[Path]:
-    """Sorted, de-duplicated regular files named "*.safetensors" under `dirs`, recursively."""
+    """Sorted, de-duplicated regular files whose name ends in ".safetensors" (any letter case)
+    under `dirs`, recursively."""
     return sorted(
-        {p for d in dirs for p in d.rglob(f"*{SUFFIX}") if p.name.endswith(SUFFIX) and p.is_file()}
+        {p for d in dirs for p in d.rglob("*") if p.name.lower().endswith(SUFFIX) and p.is_file()}
     )
 
 

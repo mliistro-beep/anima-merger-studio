@@ -18,19 +18,20 @@ from tests.unit.arch_helpers import add_connector
 from tests.unit.arch_helpers import header_of as arch_header
 
 
-def test_only_files_named_exactly_dot_safetensors_are_listed(tmp_path: Path) -> None:
+def test_only_files_ending_in_dot_safetensors_any_case_are_listed(tmp_path: Path) -> None:
     tensors = {"a": ("U8", (1,))}
     (tmp_path / "sub" / "deep").mkdir(parents=True)
     wanted = [
         write_safetensors(tmp_path / "a.safetensors", tensors),
         write_safetensors(tmp_path / "sub" / "deep" / "b.safetensors", tensors),
+        write_safetensors(tmp_path / "c.SAFETENSORS", tensors),
     ]
     for name in (
         "a.safetensors.part0",
         "a.safetensors.part7",
         "a.safetensors.joining",
         "a.safetensors.tmp",
-        "c.SAFETENSORS",
+        "c.SAFETENSORS.part0",
         "d.txt",
     ):
         (tmp_path / name).write_bytes(b"x")

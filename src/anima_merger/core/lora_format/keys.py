@@ -176,7 +176,7 @@ def resolve_modules(
     """
     table = profile.lora_by_kohya if scan.file_format == "kohya" else profile.lora_targets
     resolved, stray = _match(table, scan.modules)
-    _check_blocks(path, profile, stray)
+    _check_blocks(path, profile, table, stray)
     unmatched = [key for name in stray for key in scan.modules[name].present()]
     unmatched += scan.unknown
     if unmatched:
@@ -236,20 +236,32 @@ def _match(
     return resolved, stray
 
 
-def _check_blocks(path: Path, profile: ArchProfile, names: list[str]) -> None:
+def _check_blocks(
+    path: Path, profile: ArchProfile, table: Mapping[str, LoraTarget], names: list[str]
+) -> None:
+    """LoraBlockOutOfRange when unmatched names are Anima modules of blocks past the profile.
+
+    A name counts only if it would match the table with a valid block index: `single_blocks_30`
+    of a Flux LoRA is another model, not a block 30 of Anima.
+    """
     indexes = []
     for name in names:
         match = None if _ADAPTER_NAME in name else _BLOCK_INDEX.search(name)
-        if match and int(match.group(1)) >= profile.block_count:
+        if match is None or int(match.group(1)) < profile.block_count:
+            continue
+        probe = name[: match.start(1)] + "0" + name[match.end(1) :]
+        if probe in table:
             indexes.append(int(match.group(1)))
     if indexes:
         raise LoraBlockOutOfRange(
             message(
                 path,
-                f"this LoRA has modules in block {max(indexes)}, but {profile.generation.label} "
-                f"has {profile.block_count} blocks (0 to {profile.block_count - 1}); it was made "
-                "for a larger Anima generation",
-                "Use a LoRA made for this model. Converting a LoRA between Anima generations "
-                "will come in a later version of this app",
-            )
+                f"this is a LoRA for a larger Anima generation: it has modules in block "
+                f"{max(indexes)}, but {profile.generation.label} has {profile.block_count} "
+                f"blocks (0 to {profile.block_count - 1}), and this version cannot use it yet",
+                "Wait for the support of that generation, or use a LoRA made for this model. "
+                "Converting a LoRA between Anima generations will come in a later version "
+                "of this app",
+            ),
+            max(indexes),
         )

@@ -30,6 +30,10 @@ class LoraShapeMismatch(LoraFormatError):
 class LoraBlockOutOfRange(LoraFormatError):
     """The LoRA has modules in blocks beyond the ones of the Anima generation in use."""
 
+    def __init__(self, message: str, highest_block: int) -> None:
+        super().__init__(message)
+        self.highest_block = highest_block  # the largest block index found past the profile
+
 
 class UnsupportedLoraType(LoraFormatError):
     """A LoRA variant that is not a plain low-rank pair (LoHa, LoKr, DoRA, OFT, full diffs)."""

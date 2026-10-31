@@ -116,6 +116,26 @@ def test_block_beyond_the_profile(tmp_path: Path, fmt: str) -> None:
     assert "28 blocks" in message
     assert "larger Anima generation" in message
     assert "later version" in message
+    assert "cannot use it yet" in message
+    assert caught.value.highest_block == 29
+
+
+def test_the_highest_block_is_the_largest_index_found(tmp_path: Path) -> None:
+    def alter(shapes: Shapes) -> None:
+        shapes["lora_unet_blocks_28_mlp_layer1.lora_down.weight"] = (2, 8)
+        shapes["lora_unet_blocks_45_mlp_layer1.lora_down.weight"] = (2, 8)
+
+    header = altered(tmp_path, alter)
+    with pytest.raises(LoraBlockOutOfRange) as caught:
+        parse_lora(header, PROFILE)
+    assert caught.value.highest_block == 45
+
+
+def test_a_block_index_in_a_name_of_another_model_is_a_plain_mismatch(tmp_path: Path) -> None:
+    def alter(shapes: Shapes) -> None:
+        shapes["lora_unet_single_blocks_30_linear1.lora_down.weight"] = (2, 8)
+
+    fail(tmp_path, LoraKeyMismatch, alter)
 
 
 def test_one_block_beyond_the_profile_among_valid_modules(tmp_path: Path) -> None:

@@ -91,6 +91,18 @@ GENERATIONS: Mapping[int, GenerationSpec] = MappingProxyType(
 )
 
 
+def lora_generation() -> GenerationSpec:
+    """The generation LoRA files are read against: the smallest one this version supports."""
+    return min((g for g in GENERATIONS.values() if g.supported), key=lambda g: g.blocks)
+
+
+def generation_containing_block(index: int) -> GenerationSpec | None:
+    """The smallest known generation that has a main block with this index, else None."""
+    return min(
+        (g for g in GENERATIONS.values() if index < g.blocks), key=lambda g: g.blocks, default=None
+    )
+
+
 @dataclass(frozen=True, eq=False)
 class ArchProfile:
     """What an Anima generation looks like, without any key prefix.

@@ -15,6 +15,10 @@ requires-python = ">=3.12"
 # M0 reads safetensors headers in pure Python; torch, PySide6 and pydantic come with M1.
 dependencies = []
 
+[project.scripts]
+# M1 will point this at main.py, which opens the GUI when there is no subcommand.
+anima-merger = "anima_merger.cli:main"
+
 [project.optional-dependencies]
 dev = [
     "pytest>=8",
@@ -64,3 +68,7 @@ src = ["src", "tests"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "SIM", "T20"]
+
+[tool.ruff.lint.per-file-ignores]
+# The command line is the only place of src/ that prints.
+"src/anima_merger/cli.py" = ["T20"]

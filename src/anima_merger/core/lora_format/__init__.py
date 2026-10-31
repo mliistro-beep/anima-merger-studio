@@ -16,6 +16,7 @@ from anima_merger.core.lora_format.errors import (
 )
 from anima_merger.core.lora_format.model import AlphaSource, LoraFileFormat, LoraModule, ParsedLora
 from anima_merger.core.lora_format.parse import parse_lora
+from anima_merger.core.lora_format.recognize import count_anima_modules
 
 __all__ = [
     "AlphaSource",
@@ -30,5 +31,6 @@ __all__ = [
     "MixedLoraFormats",
     "ParsedLora",
     "UnsupportedLoraType",
+    "count_anima_modules",
     "parse_lora",
 ]

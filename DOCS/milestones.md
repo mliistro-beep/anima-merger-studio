@@ -125,9 +125,36 @@ a 40 e 52 blocchi. M0.8 si può iniziare con le LoRA attuali e va ripetuta dopo 
   (DoRA PEFT e LoCon riconosciute come tipi non supportati, errore `FileChanged` se il file cambia
   durante la lettura). Margine del rank nel test di M0.2 portato a +2 dimensioni (un text encoder
   VL ha convoluzioni 3D). 615 test unitari e 26 di integrazione, copertura 100%.
-- [ ] **M0.6 Comando `anima-merger inspect`**: censimento di una cartella (una riga per file,
+- [x] **M0.6 Comando `anima-merger inspect`**: censimento di una cartella (una riga per file,
   export CSV) costruito su M0.2–M0.5, al posto dello script provvisorio. Fatto quando: riproduce il
   censimento del 2026-10-30 (293 file, stessi gruppi). Agente: `ecc:tdd-guide`.
+  Completata il 2026-10-31, in cinque parti (a: analisi; b: CSV; c: comando; d: test sui file
+  reali; e: review). `core/inspect/`: `inspect_file` e `inspect_paths(paths, *, recursive,
+  progress, cancel, on_report)` (ogni scheda anche man mano, per la futura GUI), otto tipi di file
+  (checkpoint, LoRA, text encoder, generazione non supportata, non Anima, LoRA rifiutata,
+  checkpoint rifiutato, illeggibile) e un gruppo per i riepiloghi; mai fermarsi a un errore; link
+  a cartelle non seguiti, link a file contati una volta; `.ckpt/.pt/.pth/.bin` elencati e mai
+  aperti; estensioni senza distinzione di maiuscole. LoRA di altri modelli (anche LoHa/LoKr)
+  riconosciute contando i moduli Anima (zero = non Anima); LoRA per più di 28 blocchi come
+  generazione non supportata (`unsupported-lora-<n>`); generazione delle LoRA presa dai profili
+  (`lora_generation`), non scritta nel codice. Text encoder Qwen3 0.6B riconosciuto da chiavi e
+  forme (`text_encoder_matches`). `core/jobs.py` (avanzamento, annullamento). CSV: 24 colonne
+  fisse, UTF-8, punto decimale, apostrofo davanti alle celle che sembrano formule, nomi non UTF-8
+  con `\xNN`; scritto in un file temporaneo nascosto unico e pubblicato senza sovrascrivere
+  (`os.link`) se non richiesto; destinazione controllata prima della lettura
+  (`check_csv_destination`). CLI con argparse (`cli.py`, `cli_format.py`, `python -m
+  anima_merger`): righe allineate, messaggio sotto ogni file problematico, avvisi sull'alpha,
+  riepilogo per gruppo e tipo, caratteri di controllo neutralizzati, avanzamento solo su
+  terminale, codici d'uscita 0/1/2/130/141. Review `ecc:python-reviewer` (un HIGH: nome non UTF-8
+  che faceva fallire il CSV) e `ecc:security-reviewer` (PASS con lo stesso punto come MEDIUM):
+  corretti tutti i punti approvati; lasciati di proposito l'eco degli argomenti sbagliati di
+  argparse e i caratteri invisibili non di controllo. Prova d'uscita sui file reali (311 file, 43
+  link a cartelle saltati): kohya 289 (le 281 del censimento più 8 aggiunte il 2026-10-31), kohya
+  con adaLN 6, kohya con text encoder 1, PEFT con adaLN 5, checkpoint a 28 blocchi 2 (base,
+  aesthetic), Qwen3 0.6B 1, non supportati 3 (2.9B a 40, 3.8B e 3.8B v1.1 a 52), non Anima 4
+  (Flux Kontext, Z-Image, clip_l, Qwen3-VL 4B); avviso sull'alpha sulle 2 LoRA PEFT attese. 886
+  test unitari e 38 di integrazione (`test_inspect_real.py` confronta ogni file con la
+  classificazione indipendente, senza conteggi fissi), copertura 100%.
 - [ ] **M0.7 Profili a 40 e 52 blocchi e manifest**: profili, manifest come file di dati,
   composizione 28→52; fonte e licenza dei manifest (questione aperta 7 di `PLAN.md`) o
   ricostruzione dai pesi. Richiede un modello a 40 e uno a 52 blocchi (chi li scarica: da
@@ -220,6 +247,50 @@ testo esiste in italiano e in inglese.
   danneggiato o modificato a mano, riscaricarlo o usarlo come l'ha salvato lo strumento di
   addestramento; "forme incoerenti" → file danneggiato o per un altro modello; "alpha non valido"
   (negativo, non numerico, illeggibile) → riscaricare il file o correggere l'alpha nei metadati.
+- [ ] **M0.6, il comando `anima-merger inspect`**: dice cos'è ogni file di modello di una o più
+  cartelle; legge solo gli header (veloce, quasi niente memoria) e non modifica nulla, tranne il
+  CSV richiesto. Opzioni: `--csv FILE` (tabella per il foglio di calcolo, scritta solo a
+  censimento finito), `--overwrite` (sostituisce un CSV esistente; senza, il file esistente è
+  rifiutato subito e lasciato com'è; vale solo con `--csv`), `--no-recursive` (solo le cartelle
+  indicate, non le sottocartelle), `--summary-only` (solo il riepilogo: i problemi dei singoli
+  file restano nel CSV). Etichetta: certo.
+- [ ] **M0.6, tipi e gruppi**: checkpoint e LoRA utilizzabili; text encoder (il Qwen3 0.6B di
+  Anima, non si mescola); generazione non supportata (Anima a 40 o 52 blocchi, o LoRA fatta per
+  quei modelli: il numero è la generazione più piccola che contiene il blocco più alto trovato;
+  aspettare il supporto o usare file a 28 blocchi); non Anima (Flux, SDXL, Z-Image, altri text
+  encoder, LoRA di altri modelli: sono risultati, non errori); LoRA o checkpoint rifiutati e file
+  illeggibili (il messaggio dice cosa fare). Suffissi dei gruppi LoRA: `adaln` (allena anche le
+  modulazioni dei blocchi), `te` (ha una parte text encoder), `extra` (moduli fuori dai blocchi).
+  Etichetta: certo; "probabile" la generazione attribuita a una LoRA per più blocchi.
+- [ ] **M0.6, colonne della riga e del CSV**: gruppo, dimensione (potenze di 1000: 1 GB =
+  1.000.000.000 byte), dettaglio (blocchi, variante; per le LoRA formato, rank, scala = alpha /
+  rank, cioè il fattore per cui viene moltiplicata la modifica), percorso. Nel CSV una cella vuota
+  vuol dire "non si applica a questo tipo di file"; virgola come separatore e punto per i decimali.
+  Etichetta: certo.
+- [ ] **M0.6, avvisi sull'alpha**: "i metadati dicono alpha X, ma il file applica la scala Y":
+  ComfyUI e Krita applicano Y, quindi la LoRA ha quella forza; strumenti che si fidano dei
+  metadati mostrerebbero un altro valore. "Alpha dei metadati illeggibile": ignorato, la forza
+  viene dai tensori. Etichetta: certo.
+- [ ] **M0.6, cosa non viene letto**: link a cartelle non seguiti (creano cicli e doppioni; i file
+  si leggono dalla cartella originale), link a file mancanti; file `.ckpt`, `.pt`, `.pth`, `.bin`
+  mai aperti per sicurezza (possono eseguire codice: usare la versione `.safetensors`); download a
+  metà (`.safetensors.part0`) non elencati; cartelle illeggibili elencate nel riepilogo
+  (controllare i permessi); lo stesso file raggiunto da più link contato una volta; estensioni
+  riconosciute anche in maiuscolo. Etichetta: certo.
+- [ ] **M0.6, CSV**: l'apostrofo all'inizio di una cella è messo apposta perché il foglio di
+  calcolo non esegua come formula un nome o un messaggio che inizia con `=`, `+`, `-` o `@`; non fa
+  parte del nome. Nomi con byte non validi appaiono come `\xNN` (nel terminale `\udcNN`). Il file
+  viene scritto in un file nascosto `.<nome>.<casuale>.partial` nella stessa cartella e rinominato
+  alla fine: un residuo di un'interruzione è innocuo e si può cancellare. Errori: estensione non
+  `.csv`, cartella inesistente, destinazione che è un link, una cartella, un file speciale o uno
+  dei file analizzati, file già esistente, disco pieno o permessi (cosa fare per ciascuno).
+  Etichetta: certo.
+- [ ] **M0.6, codici d'uscita e annullamento**: 0 censimento completato (anche con file non Anima
+  o rifiutati), 1 percorso o CSV non validi o CSV non scrivibile, 2 riga di comando sbagliata, 130
+  annullato con Ctrl+C (il messaggio dice se il CSV era già stato scritto), 141 il programma che
+  leggeva l'output l'ha chiuso prima (per esempio `| head`: non è un errore del censimento). Nomi
+  con caratteri di controllo mostrati come `\x1b` e simili, perché un nome costruito apposta non
+  possa manovrare il terminale. Etichetta: certo.
 
 ## M1. Core e CLI (Fase 1, circa 2-3 giorni)
 
@@ -296,6 +367,12 @@ testo esiste in italiano e in inglese.
   GPL-3.0-or-later (decisa il 2026-10-30) con `THIRD_PARTY_NOTICES.md` per le parti di terzi.
 - Criterio di uscita: release 0.1 provata su modelli reali delle tre generazioni; mappa dei
   blocchi confermata o corretta con l'Effective Block Analyzer.
+- Limiti noti da correggere prima della release (priorità bassa, annotati il 2026-10-31):
+  - M0.6: una LoHa/LoKr che tocca solo blocchi oltre il 27 risulta "non Anima" invece di
+    "generazione non supportata" (`count_anima_modules` conta zero moduli perché quei blocchi
+    non sono nel profilo a 28).
+  - M0.6: un nome di file con byte non UTF-8 appare in due forme diverse, `\udcNN` nel terminale
+    (`safe_text` in `cli_format.py`) e `\xNN` nel CSV (`csv_rows.py`): usare una sola forma.
 - Stato: da iniziare.
 
 ## Dopo la 0.1
