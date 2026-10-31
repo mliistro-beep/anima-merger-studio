@@ -6,13 +6,26 @@ Project rules come from [CLAUDE.md](../CLAUDE.md); progress is tracked in
 
 ## Development environment
 
-Prerequisites: Python 3.12 or newer (the project is developed on 3.14). Milestone M0 needs no
-torch or GPU: safetensors headers are read in pure Python.
+Prerequisites: Python 3.12 or newer (the project is developed on 3.14). torch is a runtime
+dependency (`torch>=2.9`, the first release with Python 3.14 wheels), together with numpy
+(torch warns at every import without it); no GPU is needed.
 
 ```bash
 python3 -m venv .venv
+.venv/bin/pip install torch --index-url https://download.pytorch.org/whl/cpu
 .venv/bin/pip install -e ".[dev]"
+.venv/bin/pip install -U setuptools
 ```
+
+The CPU wheel goes first on purpose: the tests need no GPU, and the default CUDA build of torch
+is several GB. Check with `.venv/bin/python -c "import torch; print(torch.version.cuda)"`, which
+must print `None`. The CPU index serves an old setuptools (78.1.0, with known advisories), so run
+`.venv/bin/pip install -U setuptools` afterwards; `pip-audit` must then report no vulnerabilities.
+`pip-audit` cannot check the CPU build of torch (its `+cpu` version is not on PyPI): when torch is
+upgraded, read the torch security advisories on GitHub
+(`https://github.com/pytorch/pytorch/security/advisories`) by hand. The exact versions the app
+installs for users are pinned by the runtime installer, not by `pyproject.toml`, which only sets
+the lowest versions that work.
 
 Checks (all must pass before a commit; the same list is in [CLAUDE.md](../CLAUDE.md)):
 

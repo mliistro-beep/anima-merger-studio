@@ -12,8 +12,12 @@ license = "GPL-3.0-or-later"
 license-files = ["LICENSE"]
 authors = [{ name = "Mauro Liistro" }]
 requires-python = ">=3.12"
-# M0 reads safetensors headers in pure Python; torch, PySide6 and pydantic come with M1.
-dependencies = []
+# torch reads and combines the weights (core/io_tensor_data.py). 2.9 is the first release with
+# wheels for Python 3.14 (cp314); PySide6 and pydantic come with M1. For development install the
+# CPU wheel first (see DOCS/CONTRIBUTING.md): the default PyPI wheel pulls the multi-GB CUDA build.
+# numpy is not imported by the app today, but torch warns at every import when it is missing and
+# uses it for conversions; 2.3.2 is the first release with cp314 wheels.
+dependencies = ["torch>=2.9", "numpy>=2.3.2"]
 
 [project.scripts]
 # M1 will point this at main.py, which opens the GUI when there is no subcommand.
@@ -67,7 +71,15 @@ target-version = "py312"
 src = ["src", "tests"]
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "I", "B", "UP", "SIM", "T20"]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "T20", "TID251"]
+
+# CLAUDE.md, Security: model files are read only as .safetensors; pickle-based loading is never
+# used. bandit flags `pickle` but not torch's loaders, so the linter enforces the rule (TID251).
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"pickle".msg = "Never load pickle data: model files are read only as .safetensors"
+"torch.load".msg = "torch.load unpickles data: read model files only as .safetensors"
+"torch.jit.load".msg = "torch.jit.load unpickles data: read model files only as .safetensors"
+"torch.serialization".msg = "torch.serialization unpickles data: use .safetensors only"
 
 [tool.ruff.lint.per-file-ignores]
 # The command line is the only place of src/ that prints.

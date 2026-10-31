@@ -164,6 +164,40 @@ a 40 e 52 blocchi. M0.8 si può iniziare con le LoRA attuali e va ripetuta dopo 
   confronto tra gruppi, dati in CSV, sezione in `anima-format.md` con etichetta "probabile".
   Fatto quando: prima mappa scritta, con le differenze tra gruppi e i loro limiti.
   Agente: `ecc:python-reviewer`.
+  Decisioni del 2026-10-31 (dopo una ricerca: ComfyUI, kohya sd-scripts, lora-inspector, sd-mecha
+  e il nodo NKD LoRA Control usano torch, e NKD misura proprio la norma di Frobenius della
+  modifica per blocco; nessuno ha pubblicato una mappa per un DiT come Anima):
+  - torch diventa dipendenza di runtime (era già previsto nel venv dell'app, anche senza
+    anteprime); numpy scartato perché non ha il BF16. Per leggere i tensori non serve la
+    libreria `safetensors`: si riusa il nostro lettore (header già validato, file aperto senza
+    mmap, controllo che il file non sia cambiato) e torch converte i byte; la libreria si
+    rivaluta per la scrittura (M1).
+  - I tipi delle LoRA (character, style, concept, detail, other) vengono da un file CSV di
+    etichette `path,type,note` fuori dal repository (`~/.cache/anima-merger-dev/lora-labels.csv`),
+    scritto insieme all'utente cartella per cartella; la riga di una cartella vale per tutti i
+    file sotto. Le cartelle con `@` sono stili di un artista (`style`, nota `artist`); la nota per
+    ora è ignorata e passerà alla Libreria LoRA (M4). Tipi di 301 LoRA: 42 cartelle character,
+    21 style (8 artist), 2 concept, 2 detail, 1 other.
+  - [x] **M0.8a** torch nelle dipendenze, lettura di un tensore alla volta in fp32.
+    Agenti: `ecc:tdd-guide`, poi `ecc:security-reviewer`.
+    Completata il 2026-10-31: dipendenze `torch>=2.9` e `numpy>=2.3.2` (senza numpy torch avvisa
+    a ogni import); nel venv di sviluppo torch 2.15.0 CPU e setuptools aggiornato (quello
+    dell'indice CPU ha avvisi noti). `core/io_tensor_data.py`: `open_tensors(header)` apre il file
+    una volta, senza mmap, con il controllo di file cambiato; `read(key)` restituisce un tensore
+    fp32 nuovo da F32/F16/BF16/F64, rifiuta altri dtype, NaN e infiniti, tensori oltre 256 MiB
+    (il più grande reale è 132 MB in fp32; picco massimo 896 MiB), e trasforma la memoria
+    insufficiente in `TensorReadError`. Limite documentato: un file sostituito con uno della
+    stessa dimensione e un header della stessa lunghezza non viene rilevato (solo valori
+    sbagliati). Review di sicurezza PASS (0 CRITICAL/HIGH), 2 MEDIUM e 3 LOW corretti, il LOW sulla
+    maschera del controllo dei valori lasciato di proposito. Regola ruff TID251 che vieta
+    `pickle`, `torch.load`, `torch.jit.load` e `torch.serialization`. 946 test unitari, copertura
+    100%; integrazione 41 test sui file reali (3 nuovi: ogni tensore di una LoRA kohya, kohya con
+    adaLN e PEFT) sotto limite di memoria 8 GB.
+  - [ ] **M0.8b** norma della modifica per modulo, somma per blocco e componente, quote.
+  - [ ] **M0.8c** file delle etichette, gruppi, confronto, CSV dei risultati.
+  - [ ] **M0.8d** comando `anima-merger blockmap`.
+  - [ ] **M0.8e** prova reale con limite di memoria, sezione in `anima-format.md`, spiegazioni,
+    review `ecc:python-reviewer` ed `ecc:security-reviewer`.
 - [ ] **M0.9 Chiusura**: review finale, `DOCS/CODEMAPS` (`/update-codemaps`), milestone
   aggiornate. Fatto quando: review senza problemi CRITICAL o HIGH.
   Agenti: `ecc:code-reviewer`, `ecc:doc-updater`.
@@ -291,6 +325,13 @@ testo esiste in italiano e in inglese.
   leggeva l'output l'ha chiuso prima (per esempio `| head`: non è un errore del censimento). Nomi
   con caratteri di controllo mostrati come `\x1b` e simili, perché un nome costruito apposta non
   possa manovrare il terminale. Etichetta: certo.
+- [ ] **M0.8a, errori nella lettura dei pesi**: "valori NaN o infiniti" → il file è danneggiato
+  (download interrotto o salvataggio sbagliato), riscaricarlo o risalvarlo; "dtype non letto"
+  (interi, FP8...) → il file non contiene pesi in un formato che l'app usa, probabilmente non è
+  un modello o è una variante quantizzata; "oltre il limite di dimensione" → un tensore molto
+  più grande di qualsiasi tensore di Anima, il file non è quello che sembra; "memoria
+  insufficiente" → chiudere altri programmi e riprovare; "il file è cambiato" → era ancora in
+  copia o download, aspettare e riprovare. Etichetta: certo.
 
 ## M1. Core e CLI (Fase 1, circa 2-3 giorni)
 
