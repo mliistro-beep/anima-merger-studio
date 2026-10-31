@@ -193,7 +193,17 @@ a 40 e 52 blocchi. M0.8 si può iniziare con le LoRA attuali e va ripetuta dopo 
     `pickle`, `torch.load`, `torch.jit.load` e `torch.serialization`. 946 test unitari, copertura
     100%; integrazione 41 test sui file reali (3 nuovi: ogni tensore di una LoRA kohya, kohya con
     adaLN e PEFT) sotto limite di memoria 8 GB.
-  - [ ] **M0.8b** norma della modifica per modulo, somma per blocco e componente, quote.
+  - [x] **M0.8b** norma della modifica per modulo, somma per blocco e componente, quote.
+    Completata il 2026-10-31: pacchetto `core/blockmap/` (7 file, 539 righe). `delta_energy`
+    calcola `‖scale · up @ down‖²` in float64 con le matrici rank × rank; `LoraBlockMap` somma per
+    energia (caselle blocco × componente più caselle extra per i moduli fuori dai blocchi; quote
+    sul totale del DiT, il text encoder a parte); `lora_block_map` per un file, `block_map_paths`
+    per le cartelle, con i file non mappabili saltati con il motivo. 1010 test unitari, copertura
+    100%; integrazione 42 test. Giro reale: 301 LoRA mappate, 10 file saltati con il motivo giusto
+    (3 non LoRA, 4 non Anima, 3 a 40/52 blocchi), circa 0,5 s per file, meno di 300 MB.
+    Prima anteprima (non conclusiva: personaggi tutti dello stesso trainer, epoche contate come
+    file separati): personaggi con quota MLP più alta (44% contro 38-39% degli stili) e picco nei
+    blocchi 15-17; stili più distribuiti sui blocchi.
   - [ ] **M0.8c** file delle etichette, gruppi, confronto, CSV dei risultati.
   - [ ] **M0.8d** comando `anima-merger blockmap`.
   - [ ] **M0.8e** prova reale con limite di memoria, sezione in `anima-format.md`, spiegazioni,
@@ -422,3 +432,9 @@ testo esiste in italiano e in inglese.
 - Ottimizzazione automatica dei pesi per blocco (bayesiana, con punteggio estetico).
 - LoRA attiva solo per una parte degli step (richiede di estendere l'inferenza).
 - "Adjust" di dettaglio, contrasto e colore, da ricercare con la mappa dei blocchi.
+- Valutare un articolo (paper) sulla mappa dei blocchi di Anima (decisione dell'utente del
+  2026-10-31: non prioritaria, da valutare a software finito). Nessuno ha pubblicato una mappa
+  per un DiT come Anima. Servono: più LoRA di tipi e trainer diversi, la conferma degli effetti
+  con l'Effective Block Analyzer (F7) e la riproducibilità. Per questo, a ogni ripetizione della
+  mappa si conservano il CSV dei risultati, il file delle etichette, gli hash dei file e le
+  versioni dell'app e di torch.

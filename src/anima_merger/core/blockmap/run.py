@@ -1,0 +1,103 @@
+"""block_map_paths: a block map for every 28-block LoRA under the given files and folders.
+
+The inputs are scanned like `inspect_paths` does (same validation and same leftovers). For each
+file the header is read and the LoRA is parsed against the 28-block profile; if that works the
+map is computed. If it does not, `inspect_file` (which reads the header once more, only for the
+files that are skipped) says what the file is, and that becomes the reason it is skipped. A
+problem with one file never stops the run; `Cancelled` does.
+"""
+
+import os
+from collections.abc import Iterable
+from pathlib import Path
+
+from anima_merger.core.arch import build_profile, lora_generation
+from anima_merger.core.blockmap.compute import lora_block_map
+from anima_merger.core.blockmap.errors import BlockMapError
+from anima_merger.core.blockmap.model import LoraBlockMap
+from anima_merger.core.blockmap.result import (
+    BlockMapResult,
+    MapFn,
+    SkippedFile,
+    SkipReason,
+    reason_for_kind,
+)
+from anima_merger.core.inspect import FileKind, inspect_file
+from anima_merger.core.inspect.scan import scan_inputs
+from anima_merger.core.io import SafetensorsHeaderError, read_header
+from anima_merger.core.io_tensor import FileChanged
+from anima_merger.core.jobs import CancelFn, Cancelled, ProgressFn
+from anima_merger.core.lora_format import LoraFormatError, parse_lora
+
+_DAMAGED_ADVICE = "Save or download the file again"
+
+
+def block_map_paths(
+    paths: Iterable[str | os.PathLike[str]],
+    *,
+    recursive: bool = True,
+    on_map: MapFn | None = None,
+    progress: ProgressFn | None = None,
+    cancel: CancelFn | None = None,
+) -> BlockMapResult:
+    """Maps in path order, the files that were skipped with a reason, and what the scan left out.
+
+    A bad input path raises InspectPathError before anything is scanned. `on_map(map)` is called
+    with each map as soon as it is made, then `progress(done, total)` once per file; `cancel()`
+    is asked before each file and between the modules of a file: when it returns True,
+    `Cancelled` is raised.
+    """
+    scan = scan_inputs(paths, recursive=recursive)
+    maps: list[LoraBlockMap] = []
+    skipped: list[SkippedFile] = []
+    for done, path in enumerate(scan.files, start=1):
+        if cancel is not None and cancel():
+            raise Cancelled
+        outcome = _map_file(path, cancel)
+        if isinstance(outcome, SkippedFile):
+            skipped.append(outcome)
+        else:
+            maps.append(outcome)
+            if on_map is not None:
+                on_map(outcome)
+        if progress is not None:
+            progress(done, len(scan.files))
+    return BlockMapResult(
+        maps=tuple(maps),
+        skipped=tuple(skipped),
+        skipped_links=scan.skipped_links,
+        ignored=scan.ignored,
+        unreadable_folders=scan.unreadable_folders,
+    )
+
+
+def _map_file(path: Path, cancel: CancelFn | None) -> LoraBlockMap | SkippedFile:
+    try:
+        header = read_header(path)
+    except (SafetensorsHeaderError, OSError):
+        return _explain(path)
+    try:
+        parsed = parse_lora(header, build_profile(lora_generation()))
+    except (LoraFormatError, FileChanged, OSError):
+        return _explain(path)
+    try:
+        return lora_block_map(header, parsed, cancel=cancel)
+    except (SafetensorsHeaderError, BlockMapError, FileChanged, OSError) as error:
+        # TensorReadError is a SafetensorsHeaderError: NaN or infinite values, a tensor that
+        # is missing or too large, a file that changed or ended early.
+        return SkippedFile(path.absolute(), SkipReason.DAMAGED, f"{error}. {_DAMAGED_ADVICE}")
+
+
+def _explain(path: Path) -> SkippedFile:
+    """Why the file has no map, from the inspector's verdict."""
+    report = inspect_file(path)
+    reason = reason_for_kind(report.kind)
+    text = report.message or _KIND_TEXT.get(report.kind, "this file is not a LoRA for Anima")
+    return SkippedFile(report.path, reason, text)
+
+
+_KIND_TEXT = {
+    FileKind.CHECKPOINT: "this is an Anima checkpoint, not a LoRA. Choose a LoRA file",
+    FileKind.TEXT_ENCODER: "this is the text encoder, not a LoRA. Choose a LoRA file",
+    FileKind.LORA: "the file changed while it was being read. Run the command again",
+}
