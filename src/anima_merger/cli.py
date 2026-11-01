@@ -27,9 +27,8 @@ from typing import TextIO
 
 from anima_merger import __version__
 from anima_merger.cli_format import format_summary, report_lines, safe_text
+from anima_merger.core.errors import AnimaMergerError
 from anima_merger.core.inspect import (
-    CsvExportError,
-    InspectPathError,
     InspectResult,
     check_csv_destination,
     inspect_paths,
@@ -299,7 +298,7 @@ def _inspect(args: argparse.Namespace) -> int:
     except KeyboardInterrupt:
         print(_cancel_text(args.csv is not None, csv_path), file=sys.stderr)
         return EXIT_CANCELLED
-    except (InspectPathError, CsvExportError) as exc:
+    except AnimaMergerError as exc:
         print_error(str(exc))
         return EXIT_BAD_INPUT
     return EXIT_OK

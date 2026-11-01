@@ -29,8 +29,6 @@ from anima_merger.cli_format import safe_text
 from anima_merger.core.blockmap import (
     BlockMapResult,
     GroupsReport,
-    HashError,
-    LabelsError,
     LoraLabels,
     block_map_paths,
     group_maps,
@@ -44,7 +42,7 @@ from anima_merger.core.blockmap import (
     write_info,
     write_skipped_table,
 )
-from anima_merger.core.inspect import InspectPathError
+from anima_merger.core.errors import AnimaMergerError
 from anima_merger.core.jobs import Cancelled
 from anima_merger.core.messages import message
 from anima_merger.core.safe_write import SafeWriteError, check_destination
@@ -203,7 +201,7 @@ def run_blockmap(args: argparse.Namespace) -> int:
     except (KeyboardInterrupt, Cancelled):
         print(_cancel_text(args.out, written), file=sys.stderr)
         return EXIT_CANCELLED
-    except (InspectPathError, LabelsError, HashError, SafeWriteError) as exc:
+    except AnimaMergerError as exc:
         print_error(_failure_text(exc, written))
         return EXIT_BAD_INPUT
     return EXIT_OK

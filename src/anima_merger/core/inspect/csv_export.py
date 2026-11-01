@@ -10,17 +10,17 @@ import os
 from collections.abc import Iterator
 from pathlib import Path
 
-from anima_merger.core.inspect.csv_destination import CsvExportError, check_csv_destination
+from anima_merger.core.inspect.csv_destination import check_csv_destination
 from anima_merger.core.inspect.csv_rows import csv_rows
 from anima_merger.core.inspect.report import InspectResult
 from anima_merger.core.messages import message
-from anima_merger.core.safe_write import publish_checked
+from anima_merger.core.safe_write import SafeWriteError, publish_checked
 
 
 def _checked_not_inspected(result: InspectResult, path: Path) -> None:
     inspected = {report.path.resolve() for report in result.reports}
     if path.resolve() in inspected:
-        raise CsvExportError(
+        raise SafeWriteError(
             message(
                 path,
                 "the destination is one of the inspected files",
@@ -38,7 +38,7 @@ def write_csv(
 ) -> Path:
     """Write the inspection as CSV to `dest` and return its absolute path.
 
-    Raises CsvExportError for a bad destination, an existing file without `overwrite`, text that
+    Raises SafeWriteError for a bad destination, an existing file without `overwrite`, text that
     cannot be encoded or a file system failure. Nothing is left behind on failure.
     """
     target = check_csv_destination(dest, overwrite=overwrite)

@@ -15,7 +15,7 @@ import pytest
 
 from anima_merger.core.blockmap import BlockMapResult, LoraBlockMap, SkipReason, block_map_paths
 from anima_merger.core.inspect import FileKind
-from tests.integration.test_inspect_real import real_result
+from tests.integration.inspect_real_helpers import real_result
 from tests.real_files import safetensors_files
 
 pytestmark = pytest.mark.integration

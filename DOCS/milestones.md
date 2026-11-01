@@ -25,7 +25,7 @@ rivedere dopo M0.
 - Criterio di uscita: i profili riconoscono tutti i file di test (28, 40 e 52 blocchi) e mappano
   ogni chiave LoRA su una chiave del checkpoint; prima mappa dei blocchi con le differenze tra
   gruppi, scritta in `anima-format.md` con l'etichetta "probabile" finché F7 non la conferma.
-- Stato: in corso.
+- Stato: completata il 2026-11-01 (dettagli nelle voci M0.1-M0.9).
   - Fatto il 2026-10-30: ricognizione degli header su 2 checkpoint, il text encoder e 293 LoRA
     (262 dell'utente in `~/LoRA/Anima`, 31 da Civitai); risultati e livelli di controllo in
     [anima-format.md](anima-format.md). Verificato anche che l'inferenza di sd-scripts accetta
@@ -33,8 +33,8 @@ rivedere dopo M0.
   - Fatto anche: piano, regole ECC in `.claude/rules/ecc/`, `CLAUDE.md`, `DOCS/`, repository git
     e repository GitHub privato `mliistro-beep/anima-merger-studio` (primo commit `6b280fc` su
     `main`), licenza GPL-3.0-or-later.
-  - Restano: profili e manifest con test, modelli a 40 e 52 blocchi, mappa dei blocchi (dopo i
-    nuovi download da Civitai).
+  - Poi fatti anche: profili e manifest con test, modelli a 40 e 52 blocchi scaricati in
+    `~/Modelli/Anima/` (M0.7), mappa dei blocchi sulla collezione completa (M0.8).
 
 ### Componenti di M0
 
@@ -279,9 +279,18 @@ a 40 e 52 blocchi. M0.8 si può iniziare con le LoRA attuali e va ripetuta dopo 
     delle correzioni, righe per file e gruppi identici; `dit_rank_max` coincide con `rank_max` su
     tutti i file reali. Risultati e limiti in `anima-format.md`, sezione "Block map of LoRAs":
     resta "probabile" finché F7 non la conferma.
-- [ ] **M0.9 Chiusura**: review finale, `DOCS/CODEMAPS` (`/update-codemaps`), milestone
+- [x] **M0.9 Chiusura**: review finale, `DOCS/CODEMAPS` (`/update-codemaps`), milestone
   aggiornate. Fatto quando: review senza problemi CRITICAL o HIGH.
   Agenti: `ecc:code-reviewer`, `ecc:doc-updater`.
+  Completata il 2026-11-01. Review su tutti i moduli: nessun CRITICAL o HIGH, 5 MEDIUM. Corretti
+  su decisione dell'utente: base comune `AnimaMergerError` (`core/errors.py`) per le sei famiglie
+  di errori, catturata dalla CLI, e tolto l'alias `CsvExportError`; stato di M0 aggiornato; nota in
+  `CLAUDE.md` su cosa esiste già. Corretto anche quanto la review aveva dato per buono: quattro
+  moduli di test importavano da altri test, ora gli helper stanno in moduli propri. Rimandati a M1
+  i due rilievi qui sotto, sezione M1. Lasciati: la scritta "28-block" fissa nei testi e due
+  funzioni appena oltre le 50 righe (`read_header`, `scan_keys`).
+  1355 test unitari, copertura 100%; integrazione 45 test, nessuno saltato; ruff, mypy, bandit e
+  pip-audit puliti. Mappe in `DOCS/CODEMAPS/` (`INDEX.md`, `core.md`, `cli.md`, `tests.md`).
 
 ## Spiegazioni per l'utente (da scrivere in `guide/`)
 
@@ -486,6 +495,10 @@ testo esiste in italiano e in inglese.
 
 ## M1. Core e CLI (Fase 1, circa 2-3 giorni)
 
+- Primi passi, dalla review di M0.9: `core/safe_write.py` oggi scrive solo testo con messaggi da
+  CSV, va diviso in una parte binaria (file `.partial`, pubblicazione) e una di testo prima di
+  scrivere safetensors; le regole su cos'è una LoRA stanno sia in `core/inspect/classify.py` sia in
+  `core/blockmap/run.py`, vanno unite in una sola funzione prima di aggiungere un terzo utilizzatore.
 - Dipendenze aggiunte all'ossatura di M0.1: torch, PySide6, pytest-qt (e quanto serve al core).
 - `core/io.py`, `core/lora_format.py` (kohya e PEFT, conversione nei due sensi),
   `core/precision.py` (lettura di modelli quantizzati in precisione piena, salvataggio fp8

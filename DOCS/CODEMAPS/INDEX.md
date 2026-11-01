@@ -1,0 +1,95 @@
+Last updated: 2026-11-01
+
+# Codemap index - Anima Merger Studio
+
+Package `anima-merger` 0.1.0.dev0, Python 3.12+ (developed on 3.14). Source of truth: the code
+under `src/anima_merger/`.
+
+## What the app is today
+
+A command line tool with two commands, `inspect` and `blockmap`. There is no GUI yet: `ui/` does
+not exist, and `anima-merger` with no command prints the help and exits with 2. The GUI is
+planned for M4. The core operations are pure Python callables under `core/`, which the CLI calls
+the same way a future GUI would.
+
+Operations available today:
+
+- `inspect PATH...`: say what each model file is (Anima checkpoint, LoRA, text encoder, not Anima,
+  rejected, unreadable), from the safetensors header only; optional CSV export.
+- `blockmap PATH...`: for each LoRA of the 28-block generation, the size of its weight update per
+  block and component; optional labels file, output tables, SHA-256 hashes.
+
+Not present: merge, bake, LoRA apply/merge/extract, remap, precision and format conversion,
+compatibility checks, previews, library, history, bootstrap/installer.
+
+## Codemaps
+
+| File | Covers |
+|------|--------|
+| [core.md](core.md) | `src/anima_merger/core/`: packages, public API, dependencies, error hierarchy, data files |
+| [cli.md](cli.md) | `cli.py`, `cli_format.py`, `cli_blockmap.py`, `cli_blockmap_format.py`: commands, lazy imports, exit codes |
+| [tests.md](tests.md) | `tests/`: layout, helpers, synthetic models, markers, `ANIMA_MERGER_TEST_MODELS` |
+
+## Dependency direction
+
+```
+cli.py ──> cli_format.py ──> core.arch, core.inspect
+  └─ (lazy, blockmap only) cli_blockmap.py ──> cli_blockmap_format.py ──> cli_format.py, core.arch
+                           └─> core.blockmap  (imports torch)
+
+core.inspect ──> core.lora_format ──> core.arch ──> core.io, core.messages
+core.blockmap ──> core.inspect (result, scan), core.lora_format, core.arch, core.io_tensor_data (torch)
+core.io  ──> core.errors        core.jobs and core.escape: no internal dependencies
+```
+
+Rules visible in the code (checked by static import analysis and a runtime check):
+
+- `core/` never imports Qt. No module under `src/` imports PySide6.
+- `cli` imports neither torch, numpy nor pydantic. The `blockmap` command loads them on use.
+- `core.inspect` is free of torch, numpy and pydantic.
+- Only three modules import torch: `core/io_tensor_data.py`, `core/blockmap/norms.py`,
+  `core/blockmap/info_out.py`. pydantic is used by `core/blockmap/labels.py`,
+  `core/blockmap/info_out.py` and `core/arch/manifest_files.py` (the last one lazily).
+
+## Entry points
+
+- Console script `anima-merger` = `anima_merger.cli:main` (`pyproject.toml`).
+- `python -m anima_merger` runs `__main__.py`, which calls the same `main`.
+- Package version: `anima_merger.__version__` = `0.1.0.dev0`.
+
+## Running the checks
+
+Commands from `CLAUDE.md` and `DOCS/CONTRIBUTING.md`, run from the repository root:
+
+```bash
+QT_QPA_PLATFORM=offscreen .venv/bin/pytest --cov     # tests, coverage fail_under = 80
+.venv/bin/ruff check src tests
+.venv/bin/ruff format src tests
+.venv/bin/mypy                                       # strict, files = src, tests
+.venv/bin/bandit -c pyproject.toml -r src
+.venv/bin/pip-audit
+ANIMA_MERGER_TEST_MODELS=DIR1:DIR2 .venv/bin/pytest -m integration   # real files, optional
+```
+
+The `QT_QPA_PLATFORM` variable is set in `CLAUDE.md` for the future GUI tests; no test uses Qt yet.
+
+## Size (lines, `wc -l`)
+
+- `src/anima_merger/**/*.py`: 6,560 lines (all modules, from the working tree).
+- `tests/**/*.py`: 11,731 lines of `test_*.py` files; helpers add more.
+- Tests collected: 1,400 (`pytest --collect-only`), of which 45 carry the `integration` marker.
+
+## Planned layout not present yet
+
+Compared with the planned tree in `CLAUDE.md`:
+
+- Missing top-level files: `launcher.py`, `src/anima_merger/main.py` (the GUI entry point).
+- Missing packages: `bootstrap/`, `guide/`, `library/`, `history/`, `preview/`, `runtime_scripts/`,
+  `ui/`.
+- Missing core modules: `remap`, `precision`, `safety`, `weights`, `methods`, `merge_ckpt`,
+  `lora_apply`, `lora_merge`, `lora_extract`, `analyze`, `compat`, `compat_fix`. Present under
+  `core/`: `arch/`, `io.py`, `io_tensor.py`, `io_tensor_data.py`, `lora_format/`, `inspect/`,
+  `blockmap/`, `safe_write.py`, `errors.py`, `jobs.py`, `messages.py`, `escape.py`.
+- Missing tests: `tests/e2e/` (no pytest-qt tests, no `e2e` marker), `tests/fixtures/`.
+- `DOCS/milestones.md`, `DOCS/anima-format.md`, `DOCS/CONTRIBUTING.md` exist; `PLAN.md` is at the
+  root.

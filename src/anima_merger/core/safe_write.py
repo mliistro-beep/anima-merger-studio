@@ -22,6 +22,7 @@ from collections.abc import Callable, Iterable, Sequence
 from pathlib import Path
 from typing import TextIO
 
+from anima_merger.core.errors import AnimaMergerError
 from anima_merger.core.messages import message
 
 DEFAULT_SUFFIX = ".csv"
@@ -31,7 +32,7 @@ _PERMISSIONS = 0o666  # reduced by the umask when the file is created
 _CREATE = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0)
 
 
-class SafeWriteError(ValueError):
+class SafeWriteError(AnimaMergerError):
     """The file could not be written; the message says why and what to do."""
 
 

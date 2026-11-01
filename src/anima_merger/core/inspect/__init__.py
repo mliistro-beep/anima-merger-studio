@@ -5,7 +5,7 @@ never loaded.
 """
 
 from anima_merger.core.inspect.classify import inspect_file
-from anima_merger.core.inspect.csv_destination import CsvExportError, check_csv_destination
+from anima_merger.core.inspect.csv_destination import check_csv_destination
 from anima_merger.core.inspect.csv_export import write_csv
 from anima_merger.core.inspect.csv_rows import CSV_COLUMNS, csv_rows
 from anima_merger.core.inspect.kinds import FileKind
@@ -22,7 +22,6 @@ from anima_merger.core.inspect.scan import InspectPathError
 __all__ = [
     "CSV_COLUMNS",
     "CheckpointDetail",
-    "CsvExportError",
     "FileKind",
     "FileReport",
     "InspectPathError",

@@ -6,8 +6,10 @@ echoed, so a message stays small whatever the file contains. The helpers that bu
 are in core/messages.py.
 """
 
+from anima_merger.core.errors import AnimaMergerError
 
-class LoraFormatError(ValueError):
+
+class LoraFormatError(AnimaMergerError):
     """Base of the errors raised when a file is not a plain LoRA this version can read."""
 
 

@@ -11,12 +11,14 @@ import pytest
 from anima_merger import __version__
 from anima_merger import cli as cli_module
 from anima_merger.cli import main
+from anima_merger.core.errors import AnimaMergerError
 from anima_merger.core.inspect import InspectResult
 from anima_merger.core.jobs import ProgressFn
 from tests.st_files import write_raw, write_safetensors
 from tests.synthetic import write_checkpoint, write_lora
 from tests.unit import inspect_helpers
 from tests.unit.arch_helpers import add_connector, tiny_shapes, write_shapes
+from tests.unit.cli_helpers import ClosedPipe
 
 
 def _run(capsys: pytest.CaptureFixture[str], *argv: str | Path) -> tuple[int, str, str]:
@@ -337,6 +339,29 @@ def test_unexpected_errors_are_not_swallowed(
         main(["inspect", str(tmp_path)])
 
 
+def test_any_expected_failure_is_shown_as_a_message_with_exit_1(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def failing(*_args: object, **_kw: object) -> None:
+        raise AnimaMergerError("something is wrong. Do this")
+
+    monkeypatch.setattr(cli_module, "inspect_paths", failing)
+    code, _, err = _run(capsys, "inspect", tmp_path)
+    assert code == 1
+    assert "something is wrong. Do this" in err and "Traceback" not in err
+
+
+def test_a_programming_error_still_propagates_from_inspect(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def broken(*_args: object, **_kw: object) -> None:
+        raise KeyError("bug")
+
+    monkeypatch.setattr(cli_module, "inspect_paths", broken)
+    with pytest.raises(KeyError):
+        main(["inspect", str(tmp_path)])
+
+
 def test_an_empty_folder_prints_only_the_summary(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -435,27 +460,6 @@ def test_a_file_name_that_is_not_utf8_does_not_break_the_csv(
 # --- closed output pipe ------------------------------------------------------------------
 
 
-class _ClosedPipe:
-    """A stdout whose reader went away (`| head`)."""
-
-    def __init__(self, *, fail_on_write: bool) -> None:
-        self._fail_on_write = fail_on_write
-
-    def write(self, text: str) -> int:
-        if self._fail_on_write:
-            raise BrokenPipeError(32, "Broken pipe")
-        return len(text)
-
-    def flush(self) -> None:
-        raise BrokenPipeError(32, "Broken pipe")
-
-    def isatty(self) -> bool:
-        return False
-
-    def fileno(self) -> int:
-        return 1
-
-
 @pytest.mark.parametrize("fail_on_write", [True, False])
 def test_a_closed_output_pipe_ends_quietly_with_141(
     tmp_path: Path,
@@ -465,7 +469,7 @@ def test_a_closed_output_pipe_ends_quietly_with_141(
 ) -> None:
     redirected: list[tuple[int, int]] = []
     monkeypatch.setattr(os, "dup2", lambda src, dst: redirected.append((src, dst)))
-    monkeypatch.setattr(sys, "stdout", _ClosedPipe(fail_on_write=fail_on_write))
+    monkeypatch.setattr(sys, "stdout", ClosedPipe(fail_on_write=fail_on_write))
     code = main(["inspect", str(_two_files(tmp_path))])
     assert code == 141
     assert capsys.readouterr().err == ""

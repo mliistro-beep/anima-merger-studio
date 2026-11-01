@@ -14,12 +14,13 @@ import pytest
 from anima_merger import cli_blockmap as bm
 from anima_merger.cli import main
 from anima_merger.core.blockmap import BlockMapResult, HashError
+from anima_merger.core.errors import AnimaMergerError
 from anima_merger.core.jobs import ProgressFn
 from anima_merger.core.safe_write import SafeWriteError
 from tests.st_files import write_raw
 from tests.synthetic import write_checkpoint
 from tests.unit.blockmap_helpers import MLP, write_const_lora
-from tests.unit.test_cli import _ClosedPipe
+from tests.unit.cli_helpers import ClosedPipe
 
 OUTPUTS = ("files.csv", "groups.csv", "skipped.csv", "info.json")
 ATTN1 = "blocks.1.self_attn.q_proj"
@@ -383,6 +384,24 @@ def test_unexpected_errors_are_not_swallowed(scene: Scene, monkeypatch: pytest.M
         main(["blockmap", str(scene.root)])
 
 
+def test_any_expected_failure_is_shown_as_a_message_with_exit_1(
+    scene: Scene, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(bm, "block_map_paths", _raiser(AnimaMergerError("odd. Do this")))
+    code, out, err = _run(capsys, scene.root, "--out", scene.out)
+    assert code == 1 and out == ""
+    assert err.startswith("anima-merger: error: odd. Do this")
+    assert "Traceback" not in err and "Already written" not in err
+
+
+def test_a_programming_error_still_propagates_from_blockmap(
+    scene: Scene, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(bm, "block_map_paths", _raiser(KeyError("bug")))
+    with pytest.raises(KeyError):
+        main(["blockmap", str(scene.root)])
+
+
 # --- Ctrl+C ------------------------------------------------------------------------------
 
 
@@ -498,7 +517,7 @@ def test_a_closed_output_pipe_ends_quietly_with_141(
 ) -> None:
     redirected: list[tuple[int, int]] = []
     monkeypatch.setattr(os, "dup2", lambda src, dst: redirected.append((src, dst)))
-    monkeypatch.setattr(sys, "stdout", _ClosedPipe(fail_on_write=fail_on_write))
+    monkeypatch.setattr(sys, "stdout", ClosedPipe(fail_on_write=fail_on_write))
     code = main(["blockmap", str(scene.root), "--out", str(scene.out)])
     assert code == 141
     assert capsys.readouterr().err == ""
@@ -641,7 +660,7 @@ def test_a_closed_pipe_during_the_summary_still_writes_the_tables_and_exits_141(
 ) -> None:
     redirected: list[tuple[int, int]] = []
     monkeypatch.setattr(os, "dup2", lambda src, dst: redirected.append((src, dst)))
-    monkeypatch.setattr(sys, "stdout", _ClosedPipe(fail_on_write=fail_on_write))
+    monkeypatch.setattr(sys, "stdout", ClosedPipe(fail_on_write=fail_on_write))
     code = main(["blockmap", str(scene.root), "--out", str(scene.out)])
     assert code == 141
     assert sorted(p.name for p in scene.out.iterdir()) == sorted(OUTPUTS)
@@ -653,7 +672,7 @@ def test_a_closed_pipe_without_out_just_ends_with_141(
     scene: Scene, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(os, "dup2", lambda *_a: None)
-    monkeypatch.setattr(sys, "stdout", _ClosedPipe(fail_on_write=True))
+    monkeypatch.setattr(sys, "stdout", ClosedPipe(fail_on_write=True))
     assert main(["blockmap", str(scene.root)]) == 141
 
 
@@ -661,7 +680,7 @@ def test_a_failed_write_after_a_closed_pipe_is_still_reported(
     scene: Scene, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(os, "dup2", lambda *_a: None)
-    monkeypatch.setattr(sys, "stdout", _ClosedPipe(fail_on_write=True))
+    monkeypatch.setattr(sys, "stdout", ClosedPipe(fail_on_write=True))
     monkeypatch.setattr(bm, "write_group_table", _raiser(SafeWriteError("disk full. Free space")))
     code = main(["blockmap", str(scene.root), "--out", str(scene.out)])
     assert code == 1 and "disk full" in capsys.readouterr().err

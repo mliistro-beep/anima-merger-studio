@@ -1,0 +1,162 @@
+Last updated: 2026-11-01
+
+# Core codemap - `src/anima_merger/core/`
+
+**Entry points:** `core/inspect/run.py::inspect_paths`, `core/blockmap/run.py::block_map_paths`,
+`core/lora_format/parse.py::parse_lora`, `core/arch/detect.py::detect_anima`.
+Rule (CLAUDE.md): no Qt in `core/`; every operation is callable from the CLI and from tests.
+
+## Packages and modules
+
+| Module | Role | Main public API | Depends on (internal) |
+|--------|------|-----------------|------------------------|
+| `errors.py` | Root of the expected failures | `AnimaMergerError(ValueError)` | none |
+| `io.py` | Safetensors header reader, pure Python, never reads tensor data | `read_header(path, max_header_bytes)`, `SafetensorsHeader`, `TensorInfo`, `SafetensorsHeaderError`, `DTYPE_SIZES`, `open_regular`, `short_text` | errors |
+| `io_tensor.py` | Reads a few scalar tensors (LoRA alphas), one open per file | `read_scalars(header, keys)`, `ScalarReadError`, `FileChanged` | io |
+| `io_tensor_data.py` | Reads whole tensors one at a time as float32; **imports torch** | `open_tensors(header, max_tensor_bytes)` (context manager), `TensorReader`, `TensorReadError`, `DEFAULT_MAX_TENSOR_BYTES` (256 MiB) | io, io_tensor |
+| `messages.py` | Builds "what is wrong / what to do" text | `message(path, problem, advice)`, `count_phrase` | io |
+| `escape.py` | Makes file-system text safe to save (surrogates to escapes) | `escape_surrogates(text)` | none |
+| `jobs.py` | Progress and cancellation shared by long operations | `ProgressFn`, `CancelFn`, `Cancelled` (`Exception`, not an AnimaMergerError) | none |
+| `safe_write.py` | Writes a table or text with no half-written result (`.partial` temp file, hard-link publish) | `check_destination`, `publish_checked`, `write_csv_rows`, `write_text_file`, `SafeWriteError` | errors, messages |
+| `arch/` | Anima generations as data; recognition of a checkpoint; LoRA target names; block manifests | see below | io, messages (detect only) |
+| `lora_format/` | Plain LoRA files (kohya and PEFT) read against the arch profiles | `parse_lora`, `count_anima_modules`, `ParsedLora`, `LoraModule`, `MAX_LORA_RANK` (4096) | arch, io, io_tensor, messages |
+| `inspect/` | Classify model files from headers, report, CSV export | `inspect_file`, `inspect_paths`, `write_csv`, `check_csv_destination`, `csv_rows`, `CSV_COLUMNS`, `FileKind`, `FileReport`, `InspectResult` | arch, lora_format, io, io_tensor, safe_write, messages, jobs |
+| `blockmap/` | Per-block, per-component size of a LoRA's update; groups; tables | see below | arch, lora_format, inspect, io, io_tensor_data (torch), safe_write, jobs, messages, escape |
+
+### arch/
+
+| Module | Role |
+|--------|------|
+| `profile.py` | `GENERATIONS` table (28 -> `anima-2b`, 40 -> `anima-2.9b`, 52 -> `anima-3.8b`, all `supported=True`), `GenerationSpec`, `VariantSpec`, `SEMANTIC_CONNECTOR` (opaque group `anima_v2_connector`), `build_profile(generation, variant)` (cached), `ArchProfile`, `lora_generation()` (smallest supported = 28 blocks), `generation_containing_block`, `find_variant` |
+| `layout.py` | Declarative key layout shared by generations: `TensorSpec`, `Component` (`self_attn`, `cross_attn`, `mlp`, `adaln`), `Kind`, `MAIN_BLOCK`, `ADAPTER_BLOCK` (6 adapter blocks), `FIXED_TENSORS`, `POS_EMBEDDER_TENSORS` (extra for 40 and 52) |
+| `detect.py` | `detect_anima(header, generations)`: prefix (`net.` or `model.diffusion_model.`), block count read from the file, structure and shape checks, key classification; engine for all generations, no per-generation code |
+| `model.py` | Result of recognition: `AnimaModel`, `KeyInfo`, `PREFIXES`, `MARKER_KEY` (`llm_adapter.blocks.0.cross_attn.q_proj.weight`), `strip_prefix`, `add_prefix` |
+| `lora_names.py` | `LoraTarget`, `build_lora_targets(tensors, part, omit)`, `kohya_module_name`, `KOHYA_UNET_PREFIX` (`lora_unet`), `KOHYA_TE_PREFIX` (`lora_te`), `PEFT_DIT_PREFIX`, `LoraPart` (`dit`, `text_encoder`) |
+| `text_encoder.py` | Qwen3 0.6B text encoder as data: `QWEN3_0_6B` (`TextEncoderSpec`), `build_text_encoder_profile`, `text_encoder_matches(shapes, profile)`, `TE_SIZE_NAMES` |
+| `manifest.py` | `BlockManifest` (frozen), `validate_manifest`, `compose(first, second)`, `manifest_between(old, new)` (composes known steps; pure, no pydantic) |
+| `manifest_files.py` | Loads `manifests/anima_<old>_to_<new>.json` through `importlib.resources`; `load_step`, `parse_manifest`, `ManifestFile` (pydantic, imported lazily by `manifest.py`) |
+| `errors.py` | `ArchitectureError` and its subclasses, `ManifestError` and its subclasses (see error hierarchy) |
+| `__init__.py` | Re-exports the public names, with `__all__` |
+
+### blockmap/
+
+| Module | Role |
+|--------|------|
+| `model.py` | `CellKey`, `Cell`, `EnergySummary`, `LoraBlockMap` (frozen; `cells` read-only, in layout order), `COMPONENTS`. Energy is \|\|dW\|\|^2 at strength 1; shares sum to 1 over the DiT; the text encoder is kept out of the shares |
+| `compute.py` | `lora_block_map(header, parsed, progress, cancel)`, `epoch_of(header)` (reads `ss_epoch`) |
+| `norms.py` | `delta_energy(down, up, scale)` on torch tensors; **imports torch** |
+| `run.py` | `block_map_paths(paths, recursive, on_map, progress, cancel)`: one map per 28-block LoRA found; other files become `SkippedFile` with a `SkipReason` |
+| `result.py` | `BlockMapResult`, `SkippedFile`, `SkipReason` (StrEnum), `reason_for_kind`, `MapFn` |
+| `groups.py` | `group_maps(maps, labels)`, `group_typed(typed)`, `GroupsReport`, `GroupStats`, `Stats`, `quantile`, `UNLABELED` |
+| `labels.py` | Labels CSV: `read_labels(path)`, `label_for`, `label_usage`, `LoraLabels`, `LabelRow`, `LabelUsage`, `LabelType` (`character`, `style`, `concept`, `detail`, `other`); header `path,type,note`; pydantic models; limits 1 MiB and 10,000 rows |
+| `hashing.py` | `sha256_of_file` and `hash_files(paths, progress, cancel)`, streamed in 8 MiB chunks |
+| `csv_out.py` | Writes the tables: `write_file_table`, `write_group_table`, `write_skipped_table`, `protected_files`, row builders |
+| `info_out.py` | `info_document(...)` and `write_info(...)`: JSON of the run (time in UTC, versions, inputs); **imports torch, numpy and pydantic** at top level |
+| `errors.py` | `BlockMapError` and `InvalidFactors` (see error hierarchy) |
+| `__init__.py` | Re-exports with `__all__`; importing the package loads torch (`norms.py`, `info_out.py`) |
+
+### inspect/
+
+| Module | Role |
+|--------|------|
+| `kinds.py` | `FileKind` (StrEnum: `checkpoint`, `lora`, `text_encoder`, `unsupported_generation`, `not_anima`, `lora_rejected`, `checkpoint_rejected`, `unreadable`), group-name builders (`checkpoint_group`, `lora_group`, `unsupported_group`, ...), feature names (`adaln`, `extra`, `te`) |
+| `classify.py` | `inspect_file(path)`: reads one header, returns a `FileReport` |
+| `report.py` | `CheckpointDetail`, `LoraDetail`, `FileReport`, `InspectResult` (frozen), `ReportFn` |
+| `scan.py` | `scan_inputs(paths, recursive)`: validates inputs, walks folders, never follows folder links; `.ckpt .pt .pth .bin` are only recorded (`ignored`), never opened; `FileScan`, `InspectPathError` |
+| `run.py` | `inspect_paths(paths, recursive, on_report, progress, cancel)`: one report per file, never stops at one bad file |
+| `csv_rows.py` | `CSV_COLUMNS` (fixed, 24), `csv_rows(result)`; cells that look like formulas get an apostrophe |
+| `csv_export.py` | `write_csv(result, dest, overwrite)` |
+| `csv_destination.py` | `check_csv_destination(dest, overwrite)`: checks the name before the scan; creates nothing |
+
+### lora_format/
+
+| Module | Role |
+|--------|------|
+| `parse.py` | `parse_lora(header, profile, text_encoder)`: DiT part against the Anima profile, text encoder part (kohya `lora_te_*`) against Qwen3 0.6B |
+| `keys.py` | `scan_keys`, `resolve_modules`, `resolve_text_encoder`, `ModuleKeys`, `KeyScan`: sorts keys into modules; refuses LoHa, LoKr, DoRA, LoCon, OFT and full-weight diffs (`_VARIANT_MARKERS`) |
+| `model.py` | `LoraModule`, `ParsedLora` (frozen), `LoraFileFormat` (`kohya`, `peft`), `AlphaSource` (`tensor`, `rank`) |
+| `alpha.py` | `read_alphas`, `resolve_alpha`, `metadata_alpha` (`ss_network_alpha`, informational only); alpha read the way ComfyUI reads it |
+| `shapes.py` | `module_rank`, `fit_sizes`, `LoraLayout` (Protocol), `MAX_LORA_RANK` |
+| `recognize.py` | `count_anima_modules(header, profile, text_encoder)`: says whether a LoRA has anything for Anima |
+| `errors.py` | `LoraFormatError` and subclasses |
+
+### io and friends
+
+- `io.py` limits: header at most 16 MiB, at most 200,000 tensors, rank at most 8. Only regular files
+  are opened (FIFOs and devices refused).
+- `io_tensor_data.py`: opens the file once per `with` block, checks size and length prefix against
+  the header (`FileChanged`), refuses NaN and infinite values by default, little-endian hosts only.
+- `safe_write.py`: temp file `.<name>.<random>.partial` created exclusively; published with a hard
+  link (fails if the target exists) or, with `overwrite`, an atomic rename.
+
+## Data flow
+
+```
+path -> scan_inputs -> read_header (io) -> detect_anima (arch) -> FileReport (inspect)
+                                      \-> count_anima_modules / parse_lora (lora_format)
+LoRA file -> parse_lora -> ParsedLora -> open_tensors (io_tensor_data, torch) -> lora_block_map
+          -> LoraBlockMap -> group_maps (+ read_labels) -> GroupsReport -> csv_out / info_out
+```
+
+## Data files
+
+- `core/arch/manifests/anima_28_to_40.json`: `old_blocks` 28, `new_blocks` 40, 12 `insertions`
+  (new block -> source block), `source` text (Gazingstars123/Anima-2.9B expand_manifest.json).
+- `core/arch/manifests/anima_40_to_52.json`: `old_blocks` 40, `new_blocks` 52, 12 `insertions`,
+  `source` text (metadata of lylogummy/Anima-3.8B).
+- The manifests are read with `importlib.resources`, validated by `ManifestFile` (extra keys
+  forbidden), and then by `validate_manifest`. Both files are packaged (`pyproject.toml`
+  `package-data`).
+- The generation table itself is Python data (`arch/profile.py`), not a file.
+- Labels CSV is user input (not packaged): header `path,type,note`.
+
+## Error hierarchy
+
+Base: `AnimaMergerError(ValueError)` in `core/errors.py`.
+
+```
+AnimaMergerError
+├── SafetensorsHeaderError              (io.py)
+│   ├── ScalarReadError                 (io_tensor.py)
+│   ├── FileChanged                     (io_tensor.py)
+│   └── TensorReadError                 (io_tensor_data.py)
+├── ArchitectureError                   (arch/errors.py)
+│   ├── NotAnimaModel
+│   ├── LoraNotCheckpoint
+│   ├── MixedPrefixes
+│   ├── IncompleteModel
+│   ├── InconsistentShapes
+│   ├── UnsupportedGeneration
+│   └── ManifestError
+│       ├── InvalidManifest
+│       ├── CannotRemapDown
+│       └── UnknownBlockCount
+├── LoraFormatError                     (lora_format/errors.py)
+│   ├── LoraKeyMismatch, MixedLoraFormats, IncompleteLoraModule, LoraShapeMismatch,
+│   │   LoraBlockOutOfRange, UnsupportedLoraType, InvalidLoraAlpha
+├── BlockMapError                       (blockmap/errors.py)
+│   ├── InvalidFactors
+│   ├── LabelsError                     (blockmap/labels.py)
+│   └── HashError                       (blockmap/hashing.py)
+├── SafeWriteError                      (safe_write.py)
+└── InspectPathError                    (inspect/scan.py)
+
+Outside the hierarchy: Cancelled(Exception) (jobs.py); plain ValueError for programming errors
+(e.g. non-positive max_tensor_bytes).
+```
+
+Other code paths: `pydantic.ValidationError` is converted to `InvalidManifest` (manifest_files)
+and to `LabelsError` (labels). The text of every typed error says what is wrong and what to do.
+
+## External dependencies (from `pyproject.toml`)
+
+- torch >= 2.9: `io_tensor_data.py`, `blockmap/norms.py`, `blockmap/info_out.py`.
+- numpy >= 2.3.2: `blockmap/info_out.py` (imported at top level, to record its version in the info file).
+- pydantic >= 2.14: `blockmap/labels.py`, `blockmap/info_out.py`, `arch/manifest_files.py` (the last one lazily).
+- Standard library only elsewhere (`struct`, `json`, `csv`, `hashlib`, `secrets`, `unicodedata`, ...).
+
+## Related areas
+
+- [cli.md](cli.md): the command line that calls these operations.
+- [tests.md](tests.md): tests for each package, synthetic models, real-file integration.
+- [INDEX.md](INDEX.md): overview and dependency direction.

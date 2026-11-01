@@ -24,6 +24,8 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import Any
 
+from anima_merger.core.errors import AnimaMergerError
+
 # About 30x the largest header of the real Anima files (539 KB); parsing a header at the cap
 # can take several hundred MB for a moment, so the cap stays well below the 100 MiB of the
 # reference library.
@@ -67,7 +69,7 @@ DTYPE_SIZES: Mapping[str, int] = MappingProxyType(
 )
 
 
-class SafetensorsHeaderError(ValueError):
+class SafetensorsHeaderError(AnimaMergerError):
     """The file is not a valid safetensors file (the message names the file and the problem)."""
 
 

@@ -13,7 +13,6 @@ import subprocess
 import sys
 from collections import Counter
 from collections.abc import Iterator
-from functools import cache
 from pathlib import Path
 
 import pytest
@@ -23,11 +22,11 @@ from anima_merger.core.inspect import (
     FileKind,
     FileReport,
     InspectResult,
-    inspect_paths,
     write_csv,
 )
 from anima_merger.core.io import SafetensorsHeader
 from anima_merger.core.io_tensor import read_scalars
+from tests.integration.inspect_real_helpers import real_result
 from tests.real_files import (
     LoraSpec,
     checkpoint_prefix,
@@ -47,11 +46,6 @@ ALPHA_TOLERANCE = 0.01  # the rule of ParsedLora.metadata_alpha_disagrees (BF16 
 PLAIN_DECIMAL = re.compile(r"[0-9]+(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?")
 DOWN_SUFFIXES = (".lora_down.weight", ".lora_A.weight")
 MAIN_BLOCK = re.compile(r"^(?:lora_unet_|diffusion_model\.)blocks[_.]\d+[_.]")
-
-
-@cache
-def real_result(dirs: tuple[Path, ...]) -> InspectResult:
-    return inspect_paths(dirs)
 
 
 def by_real_path(result: InspectResult) -> dict[Path, FileReport]:

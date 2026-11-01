@@ -226,7 +226,7 @@ def test_the_groups_table_is_long_format(scene: Scene) -> None:
 
 
 def test_extra_cells_get_their_group_name_as_key() -> None:
-    from tests.unit.test_blockmap_groups import EXTRA, MLP0, mk
+    from tests.unit.blockmap_groups_helpers import EXTRA, MLP0, mk
 
     report = group_maps([mk("/r/a/x.safetensors", {MLP0: 1.0, EXTRA: 1.0})], None)
     keys = [r[4] for r in group_rows(report) if r[3] == "cell"]
@@ -314,7 +314,7 @@ def test_the_labels_file_is_never_overwritten(scene: Scene) -> None:
 
 
 def test_a_lora_file_is_never_overwritten_by_the_tables(tmp_path: Path) -> None:
-    from tests.unit.test_blockmap_groups import MLP0, mk
+    from tests.unit.blockmap_groups_helpers import MLP0, mk
 
     victim = tmp_path / "x.csv"
     victim.write_text("model data")

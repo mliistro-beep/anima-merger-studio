@@ -1,0 +1,133 @@
+Last updated: 2026-11-01
+
+# Tests codemap - `tests/`
+
+**Entry points:** `tests/conftest.py` (fixtures), `pyproject.toml` (`[tool.pytest.ini_options]`:
+`testpaths = ["tests"]`, `addopts = "-ra --strict-markers"`, one registered marker).
+
+## Counts (from `pytest --collect-only`, without `ANIMA_MERGER_TEST_MODELS`)
+
+- 1,400 tests collected: 1,355 in `tests/unit/`, 45 in `tests/integration/`.
+- `tests/**/test_*.py`: 59 files, 11,731 lines (49 unit, 10 integration).
+- `tests/e2e/` does not exist; no test uses Qt or pytest-qt.
+- Decorators: 123 `parametrize`, 2 `skipif`, 10 module-level `pytestmark = integration`.
+
+## Layout
+
+```
+tests/
+├── conftest.py              fixtures: fixtures_dir, real_models_dirs (ANIMA_MERGER_TEST_MODELS)
+├── __init__.py
+├── real_files.py            classify real files from their headers (checkpoints, LoRAs, text encoder)
+├── st_files.py              write raw or malformed safetensors files (header bytes, sizes)
+├── synthetic/               tiny synthetic Anima files with the real key layout
+│   ├── dims.py              SyntheticDims: TINY_DIMS and REAL_DIMS
+│   ├── layout.py            checkpoint_layout (28/40/52 blocks, 2 prefixes), lora_layout, modules
+│   ├── values.py            deterministic values per dtype (seeded), scalar encoding
+│   └── writers.py           write_checkpoint, write_lora (kohya, PEFT, with/without adaLN and TE)
+├── unit/                    49 test files + 7 helper modules
+│   └── arch_helpers.py, blockmap_helpers.py, blockmap_groups_helpers.py, cli_helpers.py,
+│       inspect_helpers.py, lora_helpers.py, synthetic_helpers.py
+└── integration/             10 files, marker `integration`
+    ├── inspect_real_helpers.py
+    └── test_*.py            (see table below)
+```
+
+Note: `unit/` holds 7 helper modules (`*_helpers.py`) and `integration/` one (`inspect_real_helpers.py`);
+they are not collected as tests.
+
+## Unit tests by area (file prefix)
+
+| Prefix | Covers |
+|--------|--------|
+| `test_arch_*` (10 files) | detection, generations, errors, LoRA names, manifests, manifest files, profile, text encoder, variants |
+| `test_io_*`, `test_st_files`, `test_real_files` | safetensors header reader, tensor data reader, scalar reader |
+| `test_lora_format_*`, `test_lora_rank_limit` | LoRA errors, model, parser, recognizer, text encoder part |
+| `test_inspect_*` (6 files) | file classification, paths, CSV rows, CSV destination, CSV write, groups |
+| `test_blockmap_*` (7 files) | compute, CSV output, groups, labels, model, norms, run |
+| `test_cli*` (5 files) | CLI parsing, encoding, inspect text, blockmap text and options |
+| `test_safe_write`, `test_jobs`, `test_messages`, `test_escape_surrogates`, `test_errors` | shared helpers |
+| `test_synthetic_*`, `test_text_encoder_match` | the synthetic generator itself and text encoder matching |
+| `test_package` | `__version__` and installed metadata |
+
+## Integration tests
+
+Marker `integration` (set with `pytestmark` in each file). Eight files read real files through the
+`real_models_dirs` fixture and skip when the variable is unset. `test_blockmap_labels_real.py` reads
+real LoRA files from the folders of a developer-local labels file and skips when that file is
+absent. `test_cli_script.py` needs no model files.
+
+| File | Reads real files | Notes |
+|------|------------------|-------|
+| `test_arch_real.py` | yes | profiles recognize the real checkpoints |
+| `test_io_header_real.py` | yes | header reader on real files |
+| `test_io_tensor_data_real.py` | yes | tensor reader |
+| `test_lora_format_real.py` | yes | LoRA parser |
+| `test_manifests_real.py` | yes | manifest data against real files |
+| `test_synthetic_matches_real.py` | yes | synthetic layouts match real key layout and shapes |
+| `test_inspect_real.py` | yes | `inspect` on real folders |
+| `test_blockmap_real.py` | yes | block map on real LoRAs |
+| `test_blockmap_labels_real.py` | yes, from the labels file | reads `~/.cache/anima-merger-dev/lora-labels.csv` (not `ANIMA_MERGER_TEST_MODELS`); skipped if absent |
+| `test_cli_script.py` | no | runs the installed `anima-merger` script (next to `sys.executable`) as a subprocess with an argument list, on synthetic files (inspect, missing path, no arguments) |
+
+`inspect_real_helpers.py` is imported by `test_inspect_real.py` and `test_blockmap_real.py`.
+
+## Fixtures and the models variable
+
+- `real_models_dirs` (conftest): reads `ANIMA_MERGER_TEST_MODELS`, splits on `os.pathsep`, expands
+  `~`, resolves. Unset or empty: the test is skipped. A named folder that does not exist: the test
+  fails (not skipped), so a typo is visible.
+- `fixtures_dir` (conftest): returns `tests/fixtures`. That folder does not exist, and nothing in
+  `tests/` uses the fixture; it is a leftover of the planned layout.
+- Running the real-file tests:
+
+```bash
+ANIMA_MERGER_TEST_MODELS=~/Modelli/Anima:~/LoRA/Anima .venv/bin/pytest -m integration
+```
+
+  Without the variable, `pytest -m integration` still collects 45 tests; the real-file ones skip.
+
+- Real model files are never copied into the repository; `.gitignore` excludes `*.safetensors`,
+  `*.ckpt`, `*.pt`, `*.bin` and `*.partial`.
+
+## Synthetic models
+
+`tests/synthetic/` writes small files with the real key names, prefixes and block counts, so the
+unit tests can run without real models:
+
+- checkpoints for 28 blocks (prefixes `net.` and `model.diffusion_model.`), 40 and 52 blocks
+  (`net.`), via `checkpoint_layout` and `write_checkpoint`;
+- LoRA files in kohya and PEFT formats, with and without adaLN modules, with a text encoder part,
+  via `lora_layout` and `write_lora`;
+- `TINY_DIMS` for speed, `REAL_DIMS` for the real shapes; values are deterministic from a seed.
+
+Synthetic files are written into pytest's `tmp_path` (checked for `test_synthetic_writers.py`), not into the repository.
+
+## Markers and options
+
+- `integration`: registered in `pyproject.toml`. `--strict-markers` makes an unknown marker an
+  error.
+- No `e2e` marker exists yet (CLAUDE.md plans it for pytest-qt tests under `tests/e2e/`).
+- Coverage: `pytest --cov` with `source = anima_merger`, branch coverage, `fail_under = 80`.
+- Command used for the checks: `QT_QPA_PLATFORM=offscreen .venv/bin/pytest --cov`.
+
+## Surprises and deviations from CLAUDE.md
+
+- CLAUDE.md lists `tests/fixtures/` and `tests/e2e/` in the planned layout. Neither exists. The
+  `fixtures_dir` fixture points at the missing folder.
+- CLAUDE.md asks for "unit tests on tiny synthetic models" in `tests/unit/`; that is how the
+  synthetic generator is used, and the generator itself lives in `tests/synthetic/`, outside
+  both `unit/` and `integration/`.
+- CLAUDE.md asks for "80% minimum coverage (ui/ and main.py excluded)". The coverage config has
+  no `omit`, which is correct today because neither exists.
+- `test_blockmap_labels_real.py` takes its real files from a developer-local cache path, not from
+  `ANIMA_MERGER_TEST_MODELS`, so it does not follow the rule in CLAUDE.md for integration tests.
+- Marker `integration` is documented as "read real model files or touch the filesystem". The
+  `test_cli_script.py` tests touch the filesystem only and are not skipped without the models
+  variable.
+
+## Related areas
+
+- [core.md](core.md): the modules these tests cover.
+- [cli.md](cli.md): the commands exercised by `test_cli*` and `test_cli_script.py`.
+- [INDEX.md](INDEX.md): overview and how to run the checks.

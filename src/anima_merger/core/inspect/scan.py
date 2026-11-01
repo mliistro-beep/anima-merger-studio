@@ -15,13 +15,14 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
+from anima_merger.core.errors import AnimaMergerError
 from anima_merger.core.messages import message
 
 SAFETENSORS_SUFFIX = ".safetensors"
 PICKLE_SUFFIXES = (".ckpt", ".pt", ".pth", ".bin")
 
 
-class InspectPathError(ValueError):
+class InspectPathError(AnimaMergerError):
     """A path given to the inspector does not exist or is not something it can look at."""
 
 

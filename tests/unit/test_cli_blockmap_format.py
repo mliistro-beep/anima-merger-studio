@@ -13,7 +13,7 @@ from anima_merger.core.blockmap import BlockMapResult, SkippedFile, SkipReason
 from anima_merger.core.blockmap.groups import group_maps
 from anima_merger.core.blockmap.labels import LabelUsage
 from anima_merger.core.blockmap.model import CellKey
-from tests.unit.test_blockmap_groups import ADALN0, ATTN0, MLP0, MLP1, labels_of, mk
+from tests.unit.blockmap_groups_helpers import ADALN0, ATTN0, MLP0, MLP1, labels_of, mk
 
 
 def result_of(

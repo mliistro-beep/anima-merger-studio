@@ -9,14 +9,13 @@ live in core/safe_write.py, shared with the block map outputs.
 import os
 from pathlib import Path
 
-from anima_merger.core.safe_write import DEFAULT_SUFFIX, SafeWriteError, check_destination
+from anima_merger.core.safe_write import DEFAULT_SUFFIX, check_destination
 
 CSV_SUFFIX = DEFAULT_SUFFIX
-CsvExportError = SafeWriteError
 
 
 def check_csv_destination(dest: str | os.PathLike[str], *, overwrite: bool) -> Path:
-    """The absolute path of `dest` if the export may write there, else CsvExportError.
+    """The absolute path of `dest` if the export may write there, else SafeWriteError.
 
     An existing file is accepted only with `overwrite`.
     """

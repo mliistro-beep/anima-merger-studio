@@ -1,0 +1,114 @@
+Last updated: 2026-11-01
+
+# CLI codemap - `anima-merger`
+
+**Entry points:** `anima_merger.cli:main` (console script `anima-merger`, `pyproject.toml`);
+`__main__.py` (`python -m anima_merger`) calls the same `main`.
+**Modules:** `cli.py` (344 lines), `cli_format.py` (228), `cli_blockmap.py` (207),
+`cli_blockmap_format.py` (173).
+
+The command line is the only frontend today. It parses arguments, calls the operations in
+`core/`, prints the text built by the `*_format` modules, and returns an exit code. Only `cli.py`
+and `cli_blockmap.py` print; the format modules return plain strings.
+
+```
+anima-merger
+├── inspect PATH... [--csv FILE] [--overwrite] [--no-recursive] [--summary-only]
+└── blockmap PATH... [--labels FILE] [--out DIR] [--hash] [--no-recursive]
+```
+
+Usage errors (argparse): `--overwrite` without `--csv`; `--hash` without `--out`. Running with no
+command prints the help and exits 2. `--version` prints `anima-merger 0.1.0.dev0`. Help texts with
+exit codes are in `cli.py` (`_EXIT_CODES_HELP`, `_BLOCKMAP_EXIT_CODES_HELP`) and in the
+descriptions `_INSPECT_DESCRIPTION` and `_BLOCKMAP_DESCRIPTION`.
+
+## Modules
+
+| Module | Role | Imports from the package |
+|--------|------|--------------------------|
+| `cli.py` | Parser (argparse, two sub-parsers), `main`, the `inspect` run, progress and error printing shared with `cli_blockmap` | `cli_format`, `core.errors`, `core.inspect` (top); `cli_blockmap` (lazy, inside `main`); `core.jobs` (type) |
+| `cli_format.py` | Text of `inspect`: lines per file, warnings, summary, the "left out" note. Plain strings | `core.arch` (`find_variant`, `lora_generation`), `core.inspect`, `core.inspect.kinds`, `core.inspect.scan` |
+| `cli_blockmap.py` | `run_blockmap(args)`: labels, destinations, scan and maps, hashes, groups, summary, the four output files | `cli` (exit codes, progress, `print_error`), `cli_blockmap_format`, `cli_format`, `core.blockmap` (torch), `core.safe_write`, `core.messages`, `core.jobs` |
+| `cli_blockmap_format.py` | Text of `blockmap`: group table, summary, skipped/labels notes, "Tables written to" line | `cli_format`, `core.arch` (`Component`); `core.blockmap` only under `TYPE_CHECKING` |
+
+Public functions:
+
+- `cli.py`: `main(argv=None) -> int`, `progress_for(stream, phase)`, `clear_progress(stream)`,
+  `print_error(text)`.
+- `cli_format.py`: `safe_text`, `format_size`, `describe(report)`, `warning_lines(report)`,
+  `report_lines(reports)`, `format_summary(result, csv_path)`, `left_out_lines(...)`.
+- `cli_blockmap.py`: `run_blockmap(args)`; constants `FILES_NAME`, `GROUPS_NAME`, `SKIPPED_NAME`,
+  `INFO_NAME`, `OUTPUT_NAMES` (write order).
+- `cli_blockmap_format.py`: `top_blocks(group, count=3)`, `group_table_lines(report)`,
+  `tables_written_line(out_dir)`, `summary_lines(result, report, usage)`.
+
+## Lazy imports and why
+
+`cli.py` imports `anima_merger.cli_blockmap` inside `main()`, only when the `blockmap` command is
+used. Reason (stated in the module docstring): `cli_blockmap` pulls in `core.blockmap`, which
+imports torch, numpy and pydantic and takes seconds to load; `inspect` and `--help` must stay fast.
+
+Measured at runtime (this session, bytecode writing disabled):
+
+- `import anima_merger.cli`: torch, numpy and pydantic are not loaded.
+- `import anima_merger.cli_blockmap`: torch, numpy and pydantic are loaded.
+
+`cli_blockmap_format.py` imports the block map types only under `TYPE_CHECKING`, so its tests
+and its text building do not load torch. It needs `core.arch`, which is pure Python.
+
+## Flow of each command
+
+`inspect` (`cli._inspect`):
+1. If `--csv`: `check_csv_destination` before the scan (fails early, creates nothing).
+2. `inspect_paths` with a progress callback on stderr (only when stderr is a terminal).
+3. If `--csv`: `write_csv` (no overwrite unless `--overwrite`).
+4. Print the per-file lines (unless `--summary-only`), then the summary.
+
+`blockmap` (`cli_blockmap.run_blockmap`), in this order:
+1. Read `--labels` (if given).
+2. Check `--out` (the folder must exist, must not be created; existing outputs are refused).
+3. `block_map_paths` and `hash_files` (with `--hash`, only with `--out`).
+4. `group_maps`, then print the summary (before any write, so it is seen even if a write fails).
+5. Write `files.csv`, `groups.csv`, `skipped.csv`, then `info.json` last. An `info.json` on disk
+   means the set is complete.
+6. Print `Tables written to ...`.
+
+## Exit codes
+
+| Code | Constant | `inspect` | `blockmap` |
+|------|----------|-----------|------------|
+| 0 | `EXIT_OK` | run completed; unusable files are results, not errors | run completed; unmapped files are listed in `skipped.csv`; 0 also when no LoRA could be mapped |
+| 1 | `EXIT_BAD_INPUT` | a path, or the CSV destination, is not valid; CSV not written | a path, the labels file or `--out` is not valid; a file cannot be hashed; a write fails (the message lists files already written) |
+| 2 | `EXIT_USAGE` | wrong command line (argparse, or no command) | wrong command line (e.g. `--hash` without `--out`) |
+| 130 | `EXIT_CANCELLED` | Ctrl+C; no half-written CSV left | Ctrl+C or `Cancelled`; the message lists outputs already written |
+| 141 | `EXIT_PIPE_CLOSED` | reader closed the pipe (128 + SIGPIPE); output discarded with `_discard_stdout` | the same, but the tables are written before the error is raised |
+
+Other codes are not produced by the CLI. Any uncaught exception other than `AnimaMergerError`
+(and, for `blockmap`, `KeyboardInterrupt` and `Cancelled`) is a traceback, not a code.
+
+## Output and safety
+
+- `safe_text` (`cli_format.py`) neutralizes control and format characters in every string that
+  comes from outside (file names, messages) before it is printed.
+- `main()` switches stdout and stderr to `errors="backslashreplace"` when they support it, so an
+  unencodable file name is shown escaped instead of crashing.
+- Progress goes to stderr and only on a terminal (`\r` line, cleared at the end).
+
+## Surprises and deviations from CLAUDE.md
+
+- CLAUDE.md says `print()` is allowed only in `cli.py`. `cli_blockmap.py` also prints; the
+  exception is written in `pyproject.toml` (`per-file-ignores` for `T20`), and the file comment
+  says it is "the blockmap run".
+- `cli.py` also holds helpers that `cli_blockmap.py` imports (`print_error`, `progress_for`,
+  `clear_progress`, exit constants). The shared helpers therefore sit in the module that is
+  imported first.
+- `__main__.py` and the console script both call `cli.main`; `main` returns the code and
+  `__main__` calls `sys.exit`.
+- The console script points to `cli:main` now. `pyproject.toml` says that M1 will point it at a
+  `main.py` that opens the GUI when there is no subcommand. That file does not exist yet.
+
+## Related areas
+
+- [core.md](core.md): the operations and the errors these modules print.
+- [tests.md](tests.md): `tests/unit/test_cli*.py`, `tests/integration/test_cli_script.py`.
+- [INDEX.md](INDEX.md): overview.

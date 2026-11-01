@@ -8,7 +8,6 @@ import pytest
 
 from anima_merger.core.inspect import (
     CSV_COLUMNS,
-    CsvExportError,
     FileKind,
     FileReport,
     InspectResult,
@@ -16,6 +15,7 @@ from anima_merger.core.inspect import (
     csv_export,
     write_csv,
 )
+from anima_merger.core.safe_write import SafeWriteError
 
 
 def _result(*paths: Path) -> InspectResult:
@@ -56,30 +56,30 @@ def test_extension_is_case_insensitive(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize("name", ["out.txt", "out", "out.csv.bak"])
 def test_wrong_extension_is_refused(tmp_path: Path, name: str) -> None:
-    with pytest.raises(CsvExportError, match=r"\.csv"):
+    with pytest.raises(SafeWriteError, match=r"\.csv"):
         write_csv(_result(), tmp_path / name)
     assert list(tmp_path.iterdir()) == []
 
 
 def test_safetensors_destination_is_refused(tmp_path: Path) -> None:
-    with pytest.raises(CsvExportError, match="csv"):
+    with pytest.raises(SafeWriteError, match="csv"):
         write_csv(_result(), tmp_path / "m.safetensors")
 
 
 def test_missing_parent_is_refused(tmp_path: Path) -> None:
-    with pytest.raises(CsvExportError, match="folder"):
+    with pytest.raises(SafeWriteError, match="folder"):
         write_csv(_result(), tmp_path / "nope" / "out.csv")
 
 
 def test_parent_that_is_a_file_is_refused(tmp_path: Path) -> None:
     (tmp_path / "f").write_text("x")
-    with pytest.raises(CsvExportError, match="folder"):
+    with pytest.raises(SafeWriteError, match="folder"):
         write_csv(_result(), tmp_path / "f" / "out.csv")
 
 
 def test_directory_destination_is_refused(tmp_path: Path) -> None:
     (tmp_path / "d.csv").mkdir()
-    with pytest.raises(CsvExportError, match="folder"):
+    with pytest.raises(SafeWriteError, match="folder"):
         write_csv(_result(), tmp_path / "d.csv", overwrite=True)
 
 
@@ -87,7 +87,7 @@ def test_symlink_destination_is_refused_and_target_untouched(tmp_path: Path) -> 
     target = tmp_path / "target.csv"
     target.write_text("keep")
     (tmp_path / "link.csv").symlink_to(target)
-    with pytest.raises(CsvExportError, match="link"):
+    with pytest.raises(SafeWriteError, match="link"):
         write_csv(_result(), tmp_path / "link.csv", overwrite=True)
     assert target.read_text() == "keep"
 
@@ -95,14 +95,14 @@ def test_symlink_destination_is_refused_and_target_untouched(tmp_path: Path) -> 
 def test_special_file_destination_is_refused(tmp_path: Path) -> None:
     fifo = tmp_path / "pipe.csv"
     os.mkfifo(fifo)
-    with pytest.raises(CsvExportError, match="regular"):
+    with pytest.raises(SafeWriteError, match="regular"):
         write_csv(_result(), fifo, overwrite=True)
 
 
 def test_inspected_file_destination_is_refused(tmp_path: Path) -> None:
     source = tmp_path / "model.csv"  # odd name, but it is an inspected source
     source.write_text("model")
-    with pytest.raises(CsvExportError, match="inspected"):
+    with pytest.raises(SafeWriteError, match="inspected"):
         write_csv(_result(source), source, overwrite=True)
     assert source.read_text() == "model"
 
@@ -110,7 +110,7 @@ def test_inspected_file_destination_is_refused(tmp_path: Path) -> None:
 def test_existing_destination_without_overwrite_is_kept(tmp_path: Path) -> None:
     dest = tmp_path / "out.csv"
     dest.write_text("old")
-    with pytest.raises(CsvExportError, match="already exists"):
+    with pytest.raises(SafeWriteError, match="already exists"):
         write_csv(_result(), dest)
     assert dest.read_text() == "old"
     assert not (tmp_path / "out.csv.partial").exists()
@@ -169,7 +169,7 @@ def test_failure_in_the_middle_of_the_write_removes_the_temporary_file(
         raise OSError(5, "Input/output error")
 
     monkeypatch.setattr(csv_export, "csv_rows", boom)
-    with pytest.raises(CsvExportError, match="could not be written"):
+    with pytest.raises(SafeWriteError, match="could not be written"):
         write_csv(_result(), tmp_path / "out.csv")
     assert list(tmp_path.iterdir()) == []
 
@@ -188,7 +188,7 @@ def test_publishing_without_overwrite_keeps_a_destination_created_in_the_meantim
     monkeypatch.setattr(
         "anima_merger.core.inspect.csv_export.check_csv_destination", check_then_race
     )
-    with pytest.raises(CsvExportError, match="already exists"):
+    with pytest.raises(SafeWriteError, match="already exists"):
         write_csv(_result(), dest)
     assert dest.read_text() == "someone else"
     assert [p.name for p in tmp_path.iterdir()] == ["out.csv"]
@@ -204,7 +204,7 @@ def test_text_that_cannot_be_encoded_is_a_typed_error_with_the_cause(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(csv_export, "csv_rows", lambda _result: (("bad\udcff",),))
-    with pytest.raises(CsvExportError, match="could not be encoded") as info:
+    with pytest.raises(SafeWriteError, match="could not be encoded") as info:
         write_csv(_result(), tmp_path / "out.csv")
     assert isinstance(info.value.__cause__, UnicodeEncodeError)
     assert list(tmp_path.iterdir()) == []
@@ -218,7 +218,7 @@ def test_a_csv_module_error_is_a_typed_error_with_the_cause(
             raise csv.Error("bad row")
 
     monkeypatch.setattr(csv, "writer", lambda _handle: Broken())
-    with pytest.raises(CsvExportError, match="could not be encoded") as info:
+    with pytest.raises(SafeWriteError, match="could not be encoded") as info:
         write_csv(_result(), tmp_path / "out.csv")
     assert isinstance(info.value.__cause__, csv.Error)
     assert list(tmp_path.iterdir()) == []
@@ -231,7 +231,7 @@ def test_failure_while_syncing_leaves_nothing(
         raise OSError(28, "No space left on device")
 
     monkeypatch.setattr(os, "fsync", boom)
-    with pytest.raises(CsvExportError, match="space") as info:
+    with pytest.raises(SafeWriteError, match="space") as info:
         write_csv(_result(), tmp_path / "out.csv")
     assert isinstance(info.value.__cause__, OSError)
     assert list(tmp_path.iterdir()) == []
@@ -247,7 +247,7 @@ def test_failure_while_replacing_leaves_old_dest_and_no_partial(
         raise PermissionError(13, "denied")
 
     monkeypatch.setattr(os, "replace", boom)
-    with pytest.raises(CsvExportError) as info:
+    with pytest.raises(SafeWriteError) as info:
         write_csv(_result(), dest, overwrite=True)
     assert isinstance(info.value.__cause__, PermissionError)
     assert dest.read_text() == "old"
@@ -265,7 +265,7 @@ def test_failure_while_creating_partial_is_a_typed_error(
         return real_open(path, *args, **kwargs)
 
     monkeypatch.setattr(os, "open", boom)
-    with pytest.raises(CsvExportError, match="permission"):
+    with pytest.raises(SafeWriteError, match="permission"):
         write_csv(_result(), tmp_path / "out.csv")
 
 
@@ -298,7 +298,7 @@ def test_link_fallback_still_refuses_an_existing_dest(
     monkeypatch.setattr(
         "anima_merger.core.inspect.csv_export.check_csv_destination", check_then_race
     )
-    with pytest.raises(CsvExportError, match="already exists"):
+    with pytest.raises(SafeWriteError, match="already exists"):
         write_csv(_result(), dest)
     assert dest.read_text() == "old"
     assert [p.name for p in tmp_path.iterdir()] == ["out.csv"]

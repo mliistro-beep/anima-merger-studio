@@ -4,8 +4,10 @@ The messages are built with the helpers of core/messages.py: they name the file,
 wrong and what the user can do about it, and shorten what they echo from the file.
 """
 
+from anima_merger.core.errors import AnimaMergerError
 
-class ArchitectureError(ValueError):
+
+class ArchitectureError(AnimaMergerError):
     """Base of the errors raised when a file does not fit an Anima architecture profile."""
 
 

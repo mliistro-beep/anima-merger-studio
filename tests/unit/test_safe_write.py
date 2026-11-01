@@ -6,7 +6,6 @@ from pathlib import Path
 
 import pytest
 
-from anima_merger.core.inspect import CsvExportError
 from anima_merger.core.safe_write import (
     SafeWriteError,
     check_destination,
@@ -15,10 +14,6 @@ from anima_merger.core.safe_write import (
 )
 
 ROWS = [["a", "b"], ["1,5", 'say "hi"'], ["日本語", "line\nbreak"]]
-
-
-def test_the_csv_error_is_the_shared_error() -> None:
-    assert CsvExportError is SafeWriteError
 
 
 def test_rows_round_trip_through_csv_reader(tmp_path: Path) -> None:
