@@ -7,7 +7,8 @@ key is (folder, type)). Files with no label have the type "unlabeled". Maps whos
 exactly zero (`is_null`) carry no information: they are left out and listed separately.
 
 Groups: by `type`; by `format` (file format plus which parts the LoRA has: adaln, extra modules,
-text encoder, for example `kohya+adaln+te`); by `rank` (the largest rank of the file, exact).
+text encoder, for example `kohya+adaln+te`); by `rank` (the largest rank of the DiT modules,
+exact; the rank of the text encoder part does not count).
 A folder is a unit of every group its files belong to. The artist `note` is not a group.
 
 For every cell of a group (and for the by-block, by-component and extra-modules views) the
@@ -114,7 +115,7 @@ def _type_order(name: str) -> tuple[int, str]:
 _KINDS: tuple[tuple[str, Callable[[LoraBlockMap, str], str], Callable[[str], object]], ...] = (
     ("type", lambda m, t: t, _type_order),
     ("format", lambda m, t: _format_name(m), str),
-    ("rank", lambda m, t: str(m.rank_max), int),
+    ("rank", lambda m, t: str(m.grouping_rank), int),
 )
 
 

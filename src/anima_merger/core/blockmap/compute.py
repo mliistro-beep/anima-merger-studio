@@ -72,6 +72,7 @@ def lora_block_map(
         rank_min=min(ranks),
         rank_max=max(ranks),
         epoch=epoch_of(header),
+        dit_rank_max=max((m.rank for m in parsed.modules), default=None),
     )
 
 

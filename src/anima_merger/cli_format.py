@@ -26,26 +26,32 @@ from anima_merger.core.inspect.scan import PICKLE_SUFFIXES
 _INDENT = "    "
 _SIZE_BASE = 1000
 _SIZE_UNITS = ("KB", "MB", "GB", "TB")
-_ESCAPED_CATEGORIES = frozenset({"Cc", "Zl", "Zp"})  # controls, line and paragraph separators
-_BIDI_CODES = (0x061C, 0x200E, 0x200F, *range(0x202A, 0x202F), *range(0x2066, 0x206A))
-_BIDI_CONTROLS = frozenset(chr(code) for code in _BIDI_CODES)  # text direction overrides
+# controls, format characters (zero-width, text direction overrides, tags), line and paragraph
+# separators
+_ESCAPED_CATEGORIES = frozenset({"Cc", "Cf", "Zl", "Zp"})
 _BYTE_LIMIT = 0xFF
+_BMP_LIMIT = 0xFFFF
 _LORA_FEATURE_LABELS = {FEATURE_ADALN: "adaLN", FEATURE_EXTRA: "extra", FEATURE_TEXT_ENCODER: "TE"}
 
 
+def _hex_escape(code: int) -> str:
+    if code <= _BYTE_LIMIT:
+        return f"\\x{code:02x}"
+    return f"\\u{code:04x}" if code <= _BMP_LIMIT else f"\\U{code:08x}"
+
+
 def _escape(char: str) -> str:
-    code = ord(char)
     category = unicodedata.category(char)
-    if category in _ESCAPED_CATEGORIES or char in _BIDI_CONTROLS:
-        return f"\\x{code:02x}" if code <= _BYTE_LIMIT else f"\\u{code:04x}"
-    if category == "Cs":  # a byte that is not valid UTF-8 in a file name (surrogateescape)
-        return f"\\u{code:04x}"
+    if category in _ESCAPED_CATEGORIES or category == "Cs":
+        # Cs: a byte that is not valid UTF-8 in a file name (surrogateescape)
+        return _hex_escape(ord(char))
     return char
 
 
 def safe_text(text: str) -> str:
-    """`text` with control characters, line separators, text-direction overrides and invalid
-    bytes shown as `\\xNN` / `\\uNNNN`; everything else, accents and emoji included, unchanged.
+    """`text` with control characters, invisible format characters (zero-width, text-direction
+    overrides, tags), line separators and invalid bytes shown as `\\xNN` / `\\uNNNN` /
+    `\\UNNNNNNNN`; everything else, accents, Japanese text and emoji included, unchanged.
     """
     return "".join(_escape(char) for char in text)
 

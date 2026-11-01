@@ -13,8 +13,10 @@ from anima_merger.core.blockmap.labels import (
     MAX_LABELS_BYTES,
     LabelRow,
     LabelsError,
+    LabelUsage,
     LoraLabels,
     label_for,
+    label_usage,
     read_labels,
 )
 
@@ -199,3 +201,51 @@ def test_a_relative_lora_path_is_made_absolute(
 def test_a_path_that_is_not_text_is_refused() -> None:
     with pytest.raises(ValidationError, match="text"):
         LabelRow(path=5, type="style")
+
+
+# --- which rows and files the labels reached ----------------------------------------------
+
+
+def test_usage_counts_labeled_and_unlabeled_files_and_lists_unused_rows() -> None:
+    labels = labels_of(("/loras/a", "style"), ("/gone", "other"), ("/loras/b", "detail"))
+    paths = [
+        Path("/loras/a/1.safetensors"),
+        Path("/loras/a/deep/2.safetensors"),
+        Path("/elsewhere/3.safetensors"),
+    ]
+    usage = label_usage(labels, paths)
+    assert usage == LabelUsage(2, 1, (Path("/gone"), Path("/loras/b")))
+
+
+def test_a_row_shadowed_by_a_closer_row_is_unused_when_it_labels_no_file() -> None:
+    labels = labels_of(("/loras", "other"), ("/loras/a", "style"))
+    usage = label_usage(labels, [Path("/loras/a/1.safetensors")])
+    assert usage.unused_rows == (Path("/loras"),)
+
+
+def test_usage_of_nothing_and_of_no_rows() -> None:
+    assert label_usage(labels_of(("/x", "style")), []) == LabelUsage(0, 0, (Path("/x"),))
+    assert label_usage(labels_of(), [Path("/a/b.safetensors")]) == LabelUsage(0, 1, ())
+
+
+def test_usage_is_immutable() -> None:
+    with pytest.raises(AttributeError):
+        label_usage(labels_of(), []).labeled_files = 3  # type: ignore[misc]
+
+
+# --- characters that must not be in a path or a note --------------------------------------
+
+
+@pytest.mark.parametrize("char", ["\u200b", "\u202e", "\u2028", "\u2029", "\U000e0041"])
+def test_format_and_separator_characters_are_refused_like_controls(
+    tmp_path: Path, char: str
+) -> None:
+    with pytest.raises(LabelsError, match="line 2.*invisible characters"):
+        read_labels(write(tmp_path, f"{HEADER}/loras,style,bad{char}note\n"))
+    with pytest.raises(LabelsError, match="line 2.*invisible characters"):
+        read_labels(write(tmp_path, f"{HEADER}/loras/a{char}b,style,\n"))
+
+
+def test_accents_and_japanese_text_are_still_accepted(tmp_path: Path) -> None:
+    labels = read_labels(write(tmp_path, f"{HEADER}/loras/caf\u00e9,style,\u30e2\u30c7\u30eb\n"))
+    assert labels.rows[0].note == "\u30e2\u30c7\u30eb"

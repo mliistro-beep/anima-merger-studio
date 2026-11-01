@@ -160,7 +160,7 @@ a 40 e 52 blocchi. M0.8 si può iniziare con le LoRA attuali e va ripetuta dopo 
   ricostruzione dai pesi. Richiede un modello a 40 e uno a 52 blocchi (chi li scarica: da
   decidere). Fatto quando: i profili riconoscono i file reali; 28→40→52 uguale a 28→52.
   Agenti: `ecc:architect` per la scelta sui manifest, `ecc:tdd-guide`.
-- [ ] **M0.8 Mappa dei blocchi**: norma della modifica per blocco e componente per ogni LoRA,
+- [x] **M0.8 Mappa dei blocchi**: norma della modifica per blocco e componente per ogni LoRA,
   confronto tra gruppi, dati in CSV, sezione in `anima-format.md` con etichetta "probabile".
   Fatto quando: prima mappa scritta, con le differenze tra gruppi e i loro limiti.
   Agente: `ecc:python-reviewer`.
@@ -238,8 +238,28 @@ a 40 e 52 blocchi. M0.8 si può iniziare con le LoRA attuali e va ripetuta dopo 
     `personaggio_b_Anima_Test1`, poi etichettata `character` (persona reale, LoRA da foto).
     I 44 link saltati puntano a cartelle già lette direttamente. L'uscita 141 è provata solo dai
     test unitari. Review rimandata a M0.8e su decisione dell'utente.
-  - [ ] **M0.8e** prova reale con limite di memoria, sezione in `anima-format.md`, spiegazioni,
+  - [x] **M0.8e** prova reale con limite di memoria, sezione in `anima-format.md`, spiegazioni,
     review `ecc:python-reviewer` ed `ecc:security-reviewer`.
+    Completata il 2026-11-01. Review: nessun CRITICAL, 3 HIGH e 5 MEDIUM dalla review Python,
+    1 MEDIUM e 4 LOW dalla review di sicurezza; la matematica dell'energia è risultata corretta.
+    Ripetuti da noi su file sintetici il traceback con terminale non UTF-8, il giro perso per un
+    nome con byte non UTF-8 e il processo ucciso con rank enorme (rank 8192 = 2,2 GB; rank 16384
+    con limite di 1 GB = uscita 137). Corretti su decisione dell'utente: escape dei caratteri non
+    stampabili sul terminale e nelle tabelle (`core/escape.py`), riassunto stampato prima delle
+    scritture, limite `MAX_LORA_RANK = 4096` (vale anche per `inspect`) e memoria esaurita trattata
+    come file danneggiato, conteggio delle etichette usate, gruppo `rank` sul solo DiT (nuova
+    colonna `dit_rank_max` in `files.csv`), "top blocks" senza blocchi a zero, apostrofo davanti
+    alle note che sembrano formule, `input_folders` diventa `inputs`, escape dei caratteri
+    invisibili, test con valori casuali contro il prodotto completo `up @ down`.
+    Lasciati di proposito: hash in una seconda lettura e giro fermato se un file sparisce durante
+    gli hash (limiti documentati in `anima-format.md`), percorsi completi nelle tabelle, altri LOW
+    con effetti trascurabili.
+    1232 test unitari, copertura 100%; integrazione 43 test. Giro finale sotto limite di 8 GB:
+    306 LoRA, 73 unità, 0 saltate, 220 s con gli hash, picco 283 MB, output in
+    `~/.cache/anima-merger-dev/m08e-final/` con il file etichette usato. Rispetto al giro prima
+    delle correzioni, righe per file e gruppi identici; `dit_rank_max` coincide con `rank_max` su
+    tutti i file reali. Risultati e limiti in `anima-format.md`, sezione "Block map of LoRAs":
+    resta "probabile" finché F7 non la conferma.
 - [ ] **M0.9 Chiusura**: review finale, `DOCS/CODEMAPS` (`/update-codemaps`), milestone
   aggiornate. Fatto quando: review senza problemi CRITICAL o HIGH.
   Agenti: `ecc:code-reviewer`, `ecc:doc-updater`.
@@ -413,6 +433,25 @@ testo esiste in italiano e in inglese.
   (controllare il file o togliere `--hash`, nessuna tabella scritta); scrittura fallita a metà o
   Ctrl+C (il messaggio elenca i file già scritti, il set è incompleto senza `info.json`). Codici
   0, 1, 2, 130, 141 e avanzamento `map 12/301`, `hash 5/301` su terminale. Etichetta: certo.
+- [ ] **M0.8e, limite di rank e memoria**: una LoRA con rank oltre 4096 viene rifiutata, in `inspect` e
+  in `blockmap`, perché il calcolo richiederebbe troppa memoria; le LoRA normali restano molto sotto
+  (qui al massimo 64). Cosa fare: il file è danneggiato o non è una LoRA normale, riscaricarlo o
+  usarne un altro. Se la memoria finisce durante il calcolo, il file viene saltato e il giro continua:
+  chiudere altri programmi e riprovare. Etichetta: certo.
+- [ ] **M0.8e, riga delle etichette**: `Labels: N LoRA labeled, M not labeled` e l'elenco delle righe
+  che non hanno trovato LoRA. Non è un errore: il file può citare cartelle non analizzate. Se nessuna
+  LoRA riceve un'etichetta, controllare i percorsi. Una riga è inutilizzata anche quando una riga più
+  vicina ai file ha preso tutte le LoRA della cartella. Etichetta: certo.
+- [ ] **M0.8e, come leggere le tabelle**: il gruppo `rank` usa il rank massimo del DiT (`dit_rank_max`),
+  mentre `rank_min` e `rank_max` valgono per tutto il file; "top blocks" salta i blocchi a zero e può
+  mostrarne meno di 3; i nomi con caratteri particolari appaiono con sequenze come `\xff`; una nota che
+  inizia con `=`, `+`, `-` o `@` riceve un apostrofo per non diventare una formula nel foglio di calcolo.
+  Etichetta: certo.
+- [ ] **M0.8e, limiti della mappa**: i numeri misurano la grandezza della modifica, non l'effetto
+  visibile; con un solo trainer parte delle differenze può venire dal trainer; `--hash` rilegge i file
+  dopo la mappa, quindi un file sostituito nel frattempo avrebbe un hash diverso; le tabelle contengono
+  i percorsi completi, quindi rivelano nome utente e cartelle se condivise. Etichetta: probabile per il
+  significato dei numeri, certo per il resto.
 
 ## M1. Core e CLI (Fase 1, circa 2-3 giorni)
 

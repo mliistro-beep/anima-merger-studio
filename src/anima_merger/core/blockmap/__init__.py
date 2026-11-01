@@ -25,8 +25,10 @@ from anima_merger.core.blockmap.info_out import info_document, write_info
 from anima_merger.core.blockmap.labels import (
     LabelRow,
     LabelsError,
+    LabelUsage,
     LoraLabels,
     label_for,
+    label_usage,
     read_labels,
 )
 from anima_merger.core.blockmap.model import (
@@ -58,6 +60,7 @@ __all__ = [
     "HashError",
     "InvalidFactors",
     "LabelRow",
+    "LabelUsage",
     "LabelsError",
     "LoraBlockMap",
     "LoraLabels",
@@ -72,6 +75,7 @@ __all__ = [
     "hash_files",
     "info_document",
     "label_for",
+    "label_usage",
     "lora_block_map",
     "protected_files",
     "read_labels",

@@ -83,6 +83,7 @@ def test_a_run_writes_the_four_files_and_prints_the_summary(
     assert out.startswith("3 LoRA mapped, 3 units, 0 skipped.")
     assert "kind" in out and "Reliability: probable." in out
     assert out.rstrip().endswith(f"Tables written to: {scene.out}")
+    assert f"\n\nTables written to: {scene.out}" in out  # a section of its own
 
 
 def test_without_out_nothing_is_written(scene: Scene, capsys: pytest.CaptureFixture[str]) -> None:
@@ -349,7 +350,8 @@ def test_a_failed_write_reports_what_was_already_written(
 ) -> None:
     monkeypatch.setattr(bm, "write_skipped_table", _raiser(SafeWriteError("disk full. Free space")))
     code, out, err = _run(capsys, scene.root, "--out", scene.out)
-    assert code == 1 and out == ""
+    assert code == 1 and out.startswith("3 LoRA mapped")  # the summary was already shown
+    assert "Tables written" not in out
     assert "disk full" in err
     assert "files.csv" in err and "groups.csv" in err
     assert "stay on disk" in err and "info.json is missing" in err
@@ -421,10 +423,19 @@ def test_ctrl_c_while_writing_lists_the_files_already_written(
     assert "info.json is missing" in err and "Traceback" not in err
 
 
-def test_ctrl_c_while_printing_says_the_set_is_complete(
+def test_ctrl_c_while_printing_the_summary_says_no_file_was_written(
     scene: Scene, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(bm, "summary_lines", _raiser(KeyboardInterrupt()))
+    code, _, err = _run(capsys, scene.root, "--out", scene.out)
+    assert code == 130 and "no output file was written" in err
+    assert list(scene.out.iterdir()) == []
+
+
+def test_ctrl_c_while_printing_the_last_line_says_the_set_is_complete(
+    scene: Scene, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(bm, "tables_written_line", _raiser(KeyboardInterrupt()))
     code, _, err = _run(capsys, scene.root, "--out", scene.out)
     assert code == 130 and "all the output files" in err
     assert sorted(p.name for p in scene.out.iterdir()) == sorted(OUTPUTS)
@@ -564,3 +575,167 @@ def test_the_summary_formatter_does_not_load_torch() -> None:
         "import sys, anima_merger.cli_blockmap_format; sys.exit(int('torch' in sys.modules))"
     )
     assert done.returncode == 0, done.stderr
+
+
+# --- summary before the writes -----------------------------------------------------------
+
+
+def test_the_summary_is_printed_before_the_tables_are_written(
+    scene: Scene, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    seen: list[str] = []
+
+    def spy(*_args: object, **_kw: object) -> Path:
+        seen.append(capsys.readouterr().out)
+        return scene.out / "x"
+
+    monkeypatch.setattr(bm, "write_file_table", spy)
+    monkeypatch.setattr(bm, "write_group_table", spy)
+    monkeypatch.setattr(bm, "write_skipped_table", spy)
+    monkeypatch.setattr(bm, "write_info", spy)
+    code, out, _ = _run(capsys, scene.root, "--out", scene.out)
+    assert code == 0
+    assert seen[0].startswith("3 LoRA mapped") and "Tables written" not in seen[0]
+    assert out.strip() == f"Tables written to: {scene.out}"
+
+
+def test_the_summary_is_flushed_before_the_writes(
+    scene: Scene, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    events: list[str] = []
+
+    class Recorder:
+        def write(self, text: str) -> int:
+            return len(text)
+
+        def flush(self) -> None:
+            events.append("flush")
+
+        def isatty(self) -> bool:
+            return False
+
+    def spy(*_args: object, **_kw: object) -> Path:
+        events.append("write")
+        return scene.out / "x"
+
+    monkeypatch.setattr(sys, "stdout", Recorder())
+    monkeypatch.setattr(bm, "write_file_table", spy)
+    monkeypatch.setattr(bm, "write_group_table", spy)
+    monkeypatch.setattr(bm, "write_skipped_table", spy)
+    monkeypatch.setattr(bm, "write_info", spy)
+    assert main(["blockmap", str(scene.root), "--out", str(scene.out)]) == 0
+    assert events[0] == "flush" and events[1] == "write"
+
+
+@pytest.mark.parametrize("fail_on_write", [True, False])
+def test_a_closed_pipe_during_the_summary_still_writes_the_tables_and_exits_141(
+    scene: Scene,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+    fail_on_write: bool,
+) -> None:
+    redirected: list[tuple[int, int]] = []
+    monkeypatch.setattr(os, "dup2", lambda src, dst: redirected.append((src, dst)))
+    monkeypatch.setattr(sys, "stdout", _ClosedPipe(fail_on_write=fail_on_write))
+    code = main(["blockmap", str(scene.root), "--out", str(scene.out)])
+    assert code == 141
+    assert sorted(p.name for p in scene.out.iterdir()) == sorted(OUTPUTS)
+    assert capsys.readouterr().err == ""
+    assert len(redirected) == 1 and redirected[0][1] == 1
+
+
+def test_a_closed_pipe_without_out_just_ends_with_141(
+    scene: Scene, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(os, "dup2", lambda *_a: None)
+    monkeypatch.setattr(sys, "stdout", _ClosedPipe(fail_on_write=True))
+    assert main(["blockmap", str(scene.root)]) == 141
+
+
+def test_a_failed_write_after_a_closed_pipe_is_still_reported(
+    scene: Scene, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(os, "dup2", lambda *_a: None)
+    monkeypatch.setattr(sys, "stdout", _ClosedPipe(fail_on_write=True))
+    monkeypatch.setattr(bm, "write_group_table", _raiser(SafeWriteError("disk full. Free space")))
+    code = main(["blockmap", str(scene.root), "--out", str(scene.out)])
+    assert code == 1 and "disk full" in capsys.readouterr().err
+
+
+# --- names that are not valid UTF-8 --------------------------------------------------------
+
+
+def test_a_lora_name_that_is_not_utf8_does_not_lose_the_run(
+    scene: Scene, capsys: pytest.CaptureFixture[str]
+) -> None:
+    good = scene.root / "plain" / os.fsdecode(b"good\xff.safetensors")
+    broken = scene.root / "plain" / os.fsdecode(b"broken\xff.safetensors")
+    try:
+        write_const_lora(good, {MLP: 0.5})
+        write_raw(broken, b"not safetensors at all")
+    except OSError:
+        pytest.skip("this file system refuses names that are not valid UTF-8")
+    code, out, err = _run(capsys, scene.root, "--out", scene.out)
+    assert code == 0 and err == ""
+    assert sorted(p.name for p in scene.out.iterdir()) == sorted(OUTPUTS)
+    for name in OUTPUTS:
+        (scene.out / name).read_bytes().decode("utf-8")
+    assert any(
+        r["path"].endswith("good\\xff.safetensors") for r in _read_csv(scene.out / "files.csv")
+    )
+    assert any(
+        r["path"].endswith("broken\\xff.safetensors") for r in _read_csv(scene.out / "skipped.csv")
+    )
+    assert "broken\\udcff.safetensors" in out  # on the terminal, through safe_text
+
+
+# --- the labels line and the label counts ----------------------------------------------------
+
+
+def test_the_labels_line_is_printed_only_with_labels(
+    scene: Scene, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _, out, _ = _run(capsys, scene.root, "--labels", scene.labels)
+    assert "Labels: 1 LoRA labeled, 2 not labeled." in out
+    assert "matched nothing" not in out
+    _, out, _ = _run(capsys, scene.root)
+    assert "Labels:" not in out
+
+
+def test_labels_that_match_nothing_are_reported_without_changing_the_exit_code(
+    scene: Scene, capsys: pytest.CaptureFixture[str]
+) -> None:
+    wrong = scene.out.parent / "wrong.csv"
+    wrong.write_text(f"path,type,note\n/nowhere/at/all,style,\n{scene.root}x,other,\n", "utf-8")
+    code, out, _ = _run(capsys, scene.root, "--labels", wrong, "--out", scene.out)
+    assert code == 0
+    assert "Labels: 0 LoRA labeled, 3 not labeled, 2 rows of the labels file matched nothing" in out
+    assert "No LoRA got a label" in out and "/nowhere/at/all" in out
+    info = json.loads((scene.out / "info.json").read_text(encoding="utf-8"))
+    counts = info["counts"]
+    assert (counts["labeled_files"], counts["unlabeled_files"], counts["unused_label_rows"]) == (
+        0,
+        3,
+        2,
+    )
+
+
+def test_label_counts_in_the_info_file(scene: Scene, capsys: pytest.CaptureFixture[str]) -> None:
+    _run(capsys, scene.root, "--labels", scene.labels, "--out", scene.out)
+    counts = json.loads((scene.out / "info.json").read_text(encoding="utf-8"))["counts"]
+    assert (counts["labeled_files"], counts["unlabeled_files"], counts["unused_label_rows"]) == (
+        1,
+        2,
+        0,
+    )
+
+
+def test_label_counts_are_null_without_labels(
+    scene: Scene, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _run(capsys, scene.root, "--out", scene.out)
+    info = json.loads((scene.out / "info.json").read_text(encoding="utf-8"))
+    assert info["counts"]["labeled_files"] is None
+    assert info["counts"]["unlabeled_files"] is None
+    assert info["counts"]["unused_label_rows"] is None
+    assert info["inputs"] == [str(scene.root)] and "input_folders" not in info

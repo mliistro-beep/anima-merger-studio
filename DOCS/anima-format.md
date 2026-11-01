@@ -155,6 +155,53 @@ original base v1.0 format) with the option to keep the prefix of model A:
   output must never drop the `llm_adapter` keys.
 - Forge: not installed here, not checked.
 
+## Block map of LoRAs (M0.8)
+
+Where a LoRA concentrates its change to the DiT, measured from its weights with
+`anima-merger blockmap`. Reliability: the method is certain, the meaning is **probable** until the
+Effective Block Analyzer (F7) confirms it on generated images. The numbers say where the LoRA
+changes the model, not what is visible in the image.
+
+Method: for each module the energy is `||scale * up @ down||^2` with `scale = alpha / rank`,
+computed in float64 from the rank x rank Gram matrices. Energies are summed per block and
+component (`self_attn`, `cross_attn`, `mlp`, `adaln`, with extras apart) and divided by the DiT
+total, so the shares of a LoRA add up to 1; the text encoder part stays outside the total. The
+statistical unit of a group is the training folder, with its epochs averaged cell by cell.
+
+Run of 2026-11-01: 306 LoRA, 73 training folders, 28 blocks, hand-made type labels (the labels file
+and `info.json` were kept with the tables). Median share, with p25-p75 in brackets:
+
+| Type | n | self_attn | cross_attn | mlp | adaln |
+|---|---|---|---|---|---|
+| character | 47 | 29.9% (29.5-30.4) | 26.3% (25.4-26.7) | 43.8% (43.3-44.7) | 0% (0-0) |
+| style | 21 | 29.1% (27.7-31.1) | 28.1% (24.0-29.8) | 39.0% (36.6-40.0) | 0% (0-17.4) |
+
+| Block | 0 | 5 | 10 | 14 | 15 | 16 | 17 | 18 | 20 | 26 | 27 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| character | 1.3% | 2.4% | 3.2% | 4.8% | 6.2% | 5.9% | 6.6% | 5.0% | 4.0% | 4.8% | 3.6% |
+| style | 1.8% | 3.2% | 3.8% | 4.5% | 4.8% | 5.0% | 5.0% | 4.1% | 3.6% | 3.7% | 2.4% |
+
+What can be read from it (all probable):
+
+- Characters and styles peak in the same blocks, 15 to 17; the peak is sharper for characters.
+- Characters give more weight to the MLP (44% against 39%), styles slightly more to cross-attention.
+- adaLN follows how the LoRA was trained more than its type: 0% in the `kohya` group, 22% in
+  `kohya+adaln`, 18% in `peft+adaln`.
+
+Limits:
+
+- Nearly all the characters come from one trainer with similar settings, so the narrow ranges and
+  part of the difference from styles may come from the trainer and not from the type.
+- Groups with few folders (concept 2, detail 2, other 1) are only indicative.
+- Energy measures the size of the change in weight space. A large change is not necessarily a
+  visible one, and the blocks may interact.
+- Only 28-block LoRAs are mapped; 40 and 52-block files are skipped until M0.7.
+- The rank group uses the largest DiT rank. A rank above 4096 is refused, because the Gram matrices
+  would need too much memory (real files here reach 64).
+- With `--hash` the files are read a second time after mapping, so a file replaced between the two
+  reads would get a hash that does not match its map.
+- The tables and `info.json` hold full paths: they reveal the user name and folder layout if shared.
+
 ## Still to verify with real runs
 
 - How much of a light LoRA survives bf16 rounding after a bake (math in fp32, output in bf16).

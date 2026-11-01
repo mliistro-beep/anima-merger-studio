@@ -106,14 +106,21 @@ class LoraBlockMap:
     text_encoder_modules: int
     text_encoder_energy: float  # 0.0 when the LoRA has no text encoder part
     rank_min: int  # over all modules, text encoder included
-    rank_max: int
+    rank_max: int  # the same: the whole file; see dit_rank_max and grouping_rank
     epoch: int | None = None  # ss_epoch of the metadata; None when absent or not a whole number
+    dit_rank_max: int | None = None  # largest rank of the DiT modules; None: no DiT modules
 
     def __post_init__(self) -> None:
         if not 1 <= self.rank_min <= self.rank_max:
             raise BlockMapError(
                 f"the ranks must satisfy 1 <= rank_min <= rank_max, not {self.rank_min} and "
                 f"{self.rank_max}. This is a bug of the program: please report it"
+            )
+        if self.dit_rank_max is not None and not 1 <= self.dit_rank_max <= self.rank_max:
+            raise BlockMapError(
+                f"dit_rank_max must satisfy 1 <= dit_rank_max <= rank_max, not "
+                f"{self.dit_rank_max} and {self.rank_max}. "
+                "This is a bug of the program: please report it"
             )
         if self.epoch is not None and self.epoch < 0:
             raise BlockMapError(f"the epoch must be 0 or more, not {self.epoch}")
@@ -148,6 +155,7 @@ class LoraBlockMap:
         rank_min: int,
         rank_max: int,
         epoch: int | None = None,
+        dit_rank_max: int | None = None,
     ) -> "LoraBlockMap":
         """A map from (module count, energy) per cell; the shares are worked out here."""
         for key, (_, energy) in energies.items():
@@ -167,7 +175,15 @@ class LoraBlockMap:
             rank_min,
             rank_max,
             epoch,
+            dit_rank_max,
         )
+
+    @property
+    def grouping_rank(self) -> int:
+        """The rank the `rank` group uses: the largest of the DiT modules, so a large text
+        encoder rank does not move a LoRA to another group. A file with no DiT modules has no
+        DiT rank, and the largest rank of the file stands in (such a file is never grouped)."""
+        return self.rank_max if self.dit_rank_max is None else self.dit_rank_max
 
     @property
     def dit_energy(self) -> float:

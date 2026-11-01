@@ -38,8 +38,13 @@ from anima_merger.core.io_tensor import FileChanged
 # in float32); the biggest MLP weight is 8192 x 2048 (67 MB in float32); LoRA tensors are tiny.
 # 256 MiB is about twice the largest of them. A read holds the raw bytes, the float32 result and
 # the bool mask of the finite check at the same time: at the limit that is 896 MiB for F16/BF16
-# (256 + 512 + 128), 576 MiB for F32 and 416 MiB for F64, so a damaged header cannot ask for
-# gigabytes. Callers that need more (a text encoder embedding in F32) pass `max_tensor_bytes`.
+# (256 + 512 + 128), 576 MiB for F32 and 416 MiB for F64: that bounds ONE read, not the work done
+# with the result. The block map holds the down and up matrices of a module together and works on
+# float64 copies of both plus two rank x rank Gram matrices, so a damaged header that declares two
+# tensors of the limit and a rank of MAX_LORA_RANK (4096, see core/lora_format/shapes.py) can still
+# need about 3.5 GiB (2 x 512 MiB in float32, 2 x 1 GiB in float64, 3 x 128 MiB of Gram matrices
+# and their product). Without the rank limit the Gram matrices alone could ask for far more.
+# Callers that need more (a text encoder embedding in F32) pass `max_tensor_bytes`.
 DEFAULT_MAX_TENSOR_BYTES = 256 * 1024 * 1024
 
 _LENGTH_BYTES = 8

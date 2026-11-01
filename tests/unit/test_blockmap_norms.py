@@ -40,9 +40,14 @@ def test_the_energy_is_never_negative_even_for_a_cancelling_update() -> None:
 
 
 def test_float32_inputs_are_summed_in_float64() -> None:
-    down = torch.full((1, 1), 1e-3)
-    up = torch.full((1, 1), 1e3)
-    assert delta_energy(down, up, 1.0) == pytest.approx(1.0, rel=1e-6)
+    generator = torch.Generator().manual_seed(3)
+    down = torch.randn(8, 512, generator=generator)  # float32
+    up = torch.randn(512, 8, generator=generator)
+    exact = float((((up.double() @ down.double()) * 0.75) ** 2).sum())
+    in_float32 = float((((up @ down) * 0.75) ** 2).sum())  # what summing in float32 gives
+    # the float32 way is off by far more than the tolerance below, so this test tells them apart
+    assert abs(in_float32 - exact) > 1e-9 * exact
+    assert delta_energy(down, up, 0.75) == pytest.approx(exact, rel=1e-12)
 
 
 @pytest.mark.parametrize(

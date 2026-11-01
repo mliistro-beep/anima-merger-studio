@@ -12,6 +12,8 @@ import hashlib
 import io
 import os
 import unicodedata
+from collections.abc import Iterable
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal, get_args
 
@@ -33,8 +35,13 @@ class LabelsError(BlockMapError):
     """The labels file cannot be used; the message names the line and what to change."""
 
 
+_FORBIDDEN_CATEGORIES = frozenset({"Cc", "Cf", "Zl", "Zp"})  # controls, invisible, separators
+
+
 def _has_control_characters(text: str) -> bool:
-    return any(unicodedata.category(char) == "Cc" for char in text)
+    """True for control characters, invisible format characters (zero-width, text direction
+    overrides, tags) and line or paragraph separators; accents and other letters are fine."""
+    return any(unicodedata.category(char) in _FORBIDDEN_CATEGORIES for char in text)
 
 
 class LabelRow(BaseModel):
@@ -53,7 +60,7 @@ class LabelRow(BaseModel):
             raise ValueError("the path must be text")
         text = os.fspath(value)
         if _has_control_characters(text):
-            raise ValueError("the path has control characters: remove them")
+            raise ValueError("the path has control or invisible characters: remove them")
         if not os.path.isabs(text):
             raise ValueError("the path must be absolute (start it with /): write the full folder")
         return Path(os.path.normpath(text))
@@ -64,7 +71,9 @@ class LabelRow(BaseModel):
         if len(value) > MAX_NOTE_CHARS:
             raise ValueError(f"the note is too long (at most {MAX_NOTE_CHARS} characters)")
         if _has_control_characters(value):
-            raise ValueError("the note has control characters (such as line breaks): remove them")
+            raise ValueError(
+                "the note has control or invisible characters (such as line breaks): remove them"
+            )
         return value
 
 
@@ -190,3 +199,32 @@ def label_for(labels: LoraLabels, lora_path: str | os.PathLike[str]) -> LabelRow
     folders = set(file_path.parents)
     matches = [row for row in labels.rows if row.path in folders]
     return max(matches, key=lambda row: len(row.path.parts), default=None)
+
+
+@dataclass(frozen=True)
+class LabelUsage:
+    """What the labels did to a set of LoRA files (information, never an error)."""
+
+    labeled_files: int  # files that got the label of a row
+    unlabeled_files: int  # files with no row above them
+    unused_rows: tuple[Path, ...]  # folders of the rows that labeled no file, in file order
+
+
+def label_usage(labels: LoraLabels, lora_paths: Iterable[str | os.PathLike[str]]) -> LabelUsage:
+    """Count the files that got a label and the rows that labeled none of them.
+
+    A row is unused when no file got its label: its folder holds none of the files, or a row of
+    a closer folder took them. The labels file may legitimately list folders that were not
+    scanned, so unused rows are information, not a problem.
+    """
+    used: set[Path] = set()
+    labeled = unlabeled = 0
+    for path in lora_paths:
+        row = label_for(labels, path)
+        if row is None:
+            unlabeled += 1
+        else:
+            labeled += 1
+            used.add(row.path)
+    unused = tuple(row.path for row in labels.rows if row.path not in used)
+    return LabelUsage(labeled, unlabeled, unused)

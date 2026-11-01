@@ -75,14 +75,28 @@ _BLOCKMAP_DESCRIPTION = """\
 Show where each LoRA changes the Anima model. Every LoRA with 28 blocks is read and its
 update to the transformer is split into shares by block (0 to 27) and by part (self
 attention, cross attention, mlp, adaLN); the shares of a LoRA add up to 100%. LoRA are then
-grouped by type (from the --labels file), by format and by rank. The unit of a group is the
-training folder, not the file: the epochs saved in one folder count as one run.
+grouped by type (from the --labels file), by format and by rank. The rank of a LoRA, for the
+rank groups, is the largest rank of its transformer modules (the text encoder part does not
+count); files.csv has it in dit_rank_max, next to rank_min and rank_max, which cover the whole
+file. The unit of a group is the training folder, not the file: the epochs saved in one folder
+count as one run.
 
-The terminal shows, for each group, the median share of each part and the three blocks with
-the most change. With --out four files are written there: files.csv (one row per LoRA),
-groups.csv (the statistics of every group), skipped.csv (the files that could not be mapped,
-with the reason) and info.json (how the run was made, written last). Files are never
-overwritten: if one already exists, choose another folder. Your LoRA files are only read.
+The terminal shows, for each group, the median share of each part and the (up to) three blocks
+with the most change; blocks whose median share is 0 are not listed, so the cell can show fewer
+blocks or none. With --labels a line says how many LoRA got a label, how many did not and which
+rows of the labels file matched no LoRA; that is information, not an error (the labels file may
+list folders you did not scan), but if no LoRA got a label, check the paths in it. The summary is
+printed first, then the tables are written.
+
+With --out four files are written there: files.csv (one row per LoRA), groups.csv (the
+statistics of every group), skipped.csv (the files that could not be mapped, with the reason)
+and info.json (how the run was made, with the counts of labeled and unlabeled LoRA, written
+last). A file name that is not valid UTF-8 is written with \\xNN escapes for its bad bytes, and a
+note of the labels file that starts with = + - or @ gets a leading ' in files.csv, so a
+spreadsheet does not read it as a formula. Files are never overwritten: if one already exists,
+choose another folder. Your LoRA files are only read. A LoRA whose rank is above 4096 is
+refused as damaged or not a normal LoRA (real ones are far below), and a LoRA that needs more
+memory than the computer has is skipped as damaged while the run continues.
 
 Reliability: probable. The numbers say where the LoRA changes the model, not what you will
 see in the image. Groups with few units are only indicative. Reading all the tensors takes
@@ -97,7 +111,9 @@ except the CSV you ask for.
 
 Each file gets one line: group, size (powers of 1000: KB, MB, GB), a short detail, and the
 path. Files with a problem get an explanation on the next line; LoRAs whose metadata alpha
-differs from the alpha actually applied get a warning line. A summary closes the output.
+differs from the alpha actually applied get a warning line; a LoRA with a rank above 4096 is
+rejected as damaged or not a normal LoRA (real ones are far below). A name the terminal cannot
+show is printed with \\uXXXX escapes. A summary closes the output.
 """
 
 
@@ -123,7 +139,8 @@ def _add_blockmap_parser(
         metavar="FILE",
         help="a CSV file (path,type,note) saying which type of LoRA lives in which training "
         "folder; without it every LoRA is 'unlabeled' and only the format and rank groups "
-        "are informative",
+        "are informative. The summary then says how many LoRA got a label and which rows "
+        "matched none (information only)",
     )
     parser.add_argument(
         "--out",
@@ -284,8 +301,21 @@ def _discard_stdout() -> None:
         os.close(devnull)
 
 
+def _escape_unencodable_text() -> None:
+    """Make stdout and stderr write what their encoding cannot represent as `\\uXXXX` escapes.
+
+    A file name with Japanese characters on a Latin-1 terminal must be shown escaped, not end
+    the run with a traceback. Streams without `reconfigure` (test captures) are left as they are.
+    """
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if callable(reconfigure):
+            reconfigure(errors="backslashreplace")
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Run the command line and return the exit code."""
+    _escape_unencodable_text()
     try:
         args = _parse(argv)
     except SystemExit as exit_request:  # help, version and usage errors end the parse

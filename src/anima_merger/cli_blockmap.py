@@ -3,9 +3,11 @@
 Imported by `cli` only when the command is used, because the block map code loads torch.
 
 Order of the run: labels, destinations (so a bad `--out` fails before minutes of work), scan and
-maps, hashes, groups, then the four files in a fixed order with `info.json` last, so that an
-`info.json` on disk means the set is complete. Nothing is overwritten and `--out` is never
-created.
+maps, hashes, groups, the summary on the terminal, then the four files in a fixed order with
+`info.json` last, so that an `info.json` on disk means the set is complete, and finally the
+`Tables written to` line. The summary comes first so it is seen even if a write fails, and a
+closed output pipe during the summary does not stop the writes. Nothing is overwritten and
+`--out` is never created.
 """
 
 import argparse
@@ -22,7 +24,7 @@ from anima_merger.cli import (
     print_error,
     progress_for,
 )
-from anima_merger.cli_blockmap_format import summary_lines
+from anima_merger.cli_blockmap_format import summary_lines, tables_written_line
 from anima_merger.cli_format import safe_text
 from anima_merger.core.blockmap import (
     BlockMapResult,
@@ -34,6 +36,7 @@ from anima_merger.core.blockmap import (
     group_maps,
     hash_files,
     info_document,
+    label_usage,
     protected_files,
     read_labels,
     write_file_table,
@@ -161,6 +164,23 @@ def _write_steps(
     ]
 
 
+def _print_summary(
+    result: BlockMapResult, report: GroupsReport, labels: LoraLabels | None
+) -> BrokenPipeError | None:
+    """Print the summary and flush it; a closed pipe is returned, not raised.
+
+    The tables are the real result of the run: a reader that went away (`| head`) must not
+    make them be lost, so the caller writes them first and raises the error afterwards.
+    """
+    usage = None if labels is None else label_usage(labels, [m.path for m in result.maps])
+    try:
+        print("\n".join(summary_lines(result, report, usage)))
+        sys.stdout.flush()  # a closed pipe is found here, not at interpreter exit
+    except BrokenPipeError as error:
+        return error
+    return None
+
+
 def run_blockmap(args: argparse.Namespace) -> int:
     """Run the command for the parsed `args` and return the exit code."""
     written: list[str] = []  # names of the outputs on disk, in the order written
@@ -170,13 +190,16 @@ def run_blockmap(args: argparse.Namespace) -> int:
             _check_out_dir(args.out)
         result, hashes = _map_and_hash(args)
         report = group_maps(result.maps, labels)
+        closed_pipe = _print_summary(result, report, labels)  # before the writes: see it early
         if args.out is not None:
             for name, write in _write_steps(args, result, report, labels, hashes):
                 write()
                 written.append(name)
-        out_dir = None if args.out is None else Path(os.path.abspath(args.out))
-        print("\n".join(summary_lines(result, report, out_dir)))
-        sys.stdout.flush()  # a closed pipe is found here, not at interpreter exit
+        if closed_pipe is not None:
+            raise closed_pipe  # main() ends the run with the closed-pipe exit code
+        if args.out is not None:
+            print(f"\n{tables_written_line(Path(os.path.abspath(args.out)))}")
+            sys.stdout.flush()
     except (KeyboardInterrupt, Cancelled):
         print(_cancel_text(args.out, written), file=sys.stderr)
         return EXIT_CANCELLED

@@ -26,8 +26,7 @@ reaches Python with lone surrogates; they are written as `\\xNN` (the byte: `bad
 or `\\uNNNN`, so the file can always be encoded.
 """
 
-import re
-
+from anima_merger.core.escape import escape_surrogates
 from anima_merger.core.inspect.report import FileReport, InspectResult
 
 CSV_COLUMNS: tuple[str, ...] = (
@@ -61,23 +60,13 @@ _FORMULA_STARTS = ("=", "+", "-", "@", "\t", "\r")
 _LORA_CELLS = 12
 _CHECKPOINT_CELLS = 5
 _NO_CELLS = ("",)
-_SURROGATES = re.compile(r"[\ud800-\udfff]")
-_ESCAPED_BYTES = range(0xDC80, 0xDD00)  # what os.fsdecode gives for bytes that are not UTF-8
-_FIRST_ESCAPED_BYTE = 0xDC00
-
-
-def _escape_surrogate(match: re.Match[str]) -> str:
-    code = ord(match.group())
-    if code in _ESCAPED_BYTES:
-        return f"\\x{code - _FIRST_ESCAPED_BYTE:02x}"
-    return f"\\u{code:04x}"
 
 
 def _text(value: str | None) -> str:
     """Outside text as a cell: empty for None, with a leading quote if it could be a formula."""
     if value is None:
         return ""
-    value = _SURROGATES.sub(_escape_surrogate, value)
+    value = escape_surrogates(value)
     return "'" + value if value.startswith(_FORMULA_STARTS) else value
 
 

@@ -32,6 +32,7 @@ def mk(
     fmt: str = "kohya",
     rank_max: int = 8,
     te: int = 0,
+    dit_rank_max: int | None = None,
 ) -> LoraBlockMap:
     return LoraBlockMap.from_energies(
         Path(path),
@@ -42,6 +43,7 @@ def mk(
         text_encoder_energy=1.0 if te else 0.0,
         rank_min=1,
         rank_max=rank_max,
+        dit_rank_max=dit_rank_max,
     )
 
 
@@ -227,3 +229,19 @@ def test_the_results_are_immutable() -> None:
         report.units = 5  # type: ignore[misc]
     with pytest.raises(TypeError):
         report.groups[0].cells[MLP0] = report.groups[0].cells[MLP1]  # type: ignore[index]
+
+
+def test_the_rank_group_is_the_largest_rank_of_the_dit_not_of_the_whole_file() -> None:
+    # DiT rank 16, text encoder rank 64: the file's largest rank is 64, the group is 16
+    maps = [
+        mk("/r/a/x.safetensors", {MLP0: 1.0}, rank_max=64, dit_rank_max=16, te=3),
+        mk("/r/b/x.safetensors", {MLP0: 1.0}, rank_max=16, dit_rank_max=16),
+    ]
+    report = group_maps(maps, None)
+    ranks = [(g.name, g.n) for g in report.groups if g.kind == "rank"]
+    assert ranks == [("16", 2)]
+
+
+def test_without_a_dit_rank_the_rank_group_falls_back_to_the_file_rank() -> None:
+    report = group_maps([mk("/r/a/x.safetensors", {MLP0: 1.0}, rank_max=8)], None)
+    assert [g.name for g in report.groups if g.kind == "rank"] == ["8"]

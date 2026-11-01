@@ -18,6 +18,7 @@ def build(
     rank_min: int = 4,
     rank_max: int = 4,
     epoch: int | None = None,
+    dit_rank_max: int | None = None,
 ) -> LoraBlockMap:
     return LoraBlockMap.from_energies(
         PATH,
@@ -29,6 +30,7 @@ def build(
         rank_min=rank_min,
         rank_max=rank_max,
         epoch=epoch,
+        dit_rank_max=dit_rank_max,
     )
 
 
@@ -202,3 +204,12 @@ def test_which_parts_a_lora_has() -> None:
         {CellKey.main(0, "adaln"): 0.0, CellKey.of_group("final_layer"): 1.0}, te=1.0, te_modules=2
     )
     assert (full.has_adaln, full.has_extra_modules, full.has_text_encoder) == (True,) * 3
+
+
+def test_the_dit_rank_is_optional_and_never_above_the_file_rank() -> None:
+    assert build({CellKey.main(0, "mlp"): 1.0}).dit_rank_max is None
+    result = build({CellKey.main(0, "mlp"): 1.0}, rank_min=2, rank_max=64, dit_rank_max=16)
+    assert result.dit_rank_max == 16 and result.rank_max == 64
+    for bad in (0, 65):
+        with pytest.raises(BlockMapError, match="dit_rank_max"):
+            build({CellKey.main(0, "mlp"): 1.0}, rank_min=2, rank_max=64, dit_rank_max=bad)

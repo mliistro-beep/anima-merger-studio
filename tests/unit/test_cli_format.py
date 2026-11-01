@@ -80,12 +80,31 @@ def _result(*reports: FileReport, **kwargs: tuple[Path, ...]) -> InspectResult:
         ("line" + chr(0x2028) + "sep" + chr(0x2029), "line\\u2028sep\\u2029"),
         ("flip" + chr(0x202E), "flip\\u202e"),
         ("lone\udc80", "lone\\udc80"),
+        ("zero" + chr(0x200B) + "width", "zero\\u200bwidth"),
+        ("joiner" + chr(0x200D) + chr(0xFEFF) + chr(0x2060), "joiner\\u200d\\ufeff\\u2060"),
+        ("tag" + chr(0xE0041), "tag\\U000e0041"),
+        ("soft" + chr(0xAD) + "hyphen", "soft\\xadhyphen"),
+        ("bidi" + chr(0x2066) + chr(0x061C), "bidi\\u2066\\u061c"),
         ("café モデル \U0001f600", "café モデル \U0001f600"),
         ("", ""),
     ],
 )
 def test_safe_text_escapes_what_could_drive_a_terminal(raw: str, expected: str) -> None:
     assert safe_text(raw) == expected
+
+
+def test_every_format_character_is_escaped_and_ordinary_text_is_not() -> None:
+    for code in range(0x110000):
+        char = chr(code)
+        category = unicodedata.category(char)
+        if category == "Cf":
+            assert safe_text(char) != char, hex(code)
+    for text in (
+        "caf\u00e9 na\u00efve \u00fcber",
+        "\u30e2\u30c7\u30eb\u3068\u753b\u50cf",
+        "\U0001f600",
+    ):
+        assert safe_text(text) == text
 
 
 def test_safe_text_output_is_printable_and_encodable() -> None:

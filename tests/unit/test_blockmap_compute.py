@@ -5,6 +5,7 @@ import math
 from pathlib import Path
 
 import pytest
+import torch
 
 from anima_merger.core.arch import build_profile, lora_generation
 from anima_merger.core.blockmap import (
@@ -15,11 +16,12 @@ from anima_merger.core.blockmap import (
     lora_block_map,
 )
 from anima_merger.core.io import read_header
-from anima_merger.core.io_tensor_data import TensorReadError
+from anima_merger.core.io_tensor_data import TensorReadError, open_tensors
 from anima_merger.core.jobs import Cancelled
 from anima_merger.core.lora_format import ParsedLora, parse_lora
-from tests.synthetic import TINY_DIMS, LoraFormat, lora_modules
+from tests.synthetic import TINY_DIMS, LoraFormat, lora_modules, write_lora
 from tests.unit.blockmap_helpers import MLP, find_module, module_energy, write_const_lora
+from tests.unit.lora_helpers import altered
 
 NAME = "lora.safetensors"
 
@@ -219,3 +221,52 @@ def test_epoch_is_none_without_metadata(tmp_path: Path) -> None:
 def test_an_absurdly_long_epoch_text_is_none(tmp_path: Path) -> None:
     path = write_const_lora(tmp_path / NAME, {MLP: 0.5}, metadata={"ss_epoch": "9" * 5000})
     assert map_of(path).epoch is None
+
+
+def test_the_dit_rank_leaves_out_the_text_encoder_rank(tmp_path: Path) -> None:
+    def widen_text_encoder(shapes: dict[str, tuple[int, ...]]) -> None:
+        for key, shape in shapes.items():
+            if key.startswith("lora_te_") and key.endswith(".lora_down.weight"):
+                shapes[key] = (64, shape[1])
+            elif key.startswith("lora_te_") and key.endswith(".lora_up.weight"):
+                shapes[key] = (shape[0], 64)
+
+    header = altered(tmp_path, widen_text_encoder, rank=16, text_encoder=True)
+    result = lora_block_map(header, parse_lora(header, build_profile(lora_generation())))
+    assert result.text_encoder_modules > 0
+    assert (result.rank_min, result.rank_max) == (16, 64)  # the whole file, as before
+    assert result.dit_rank_max == 16
+
+
+def test_a_lora_with_only_text_encoder_modules_still_works(tmp_path: Path) -> None:
+    def keep_text_encoder_only(shapes: dict[str, tuple[int, ...]]) -> None:
+        for key in [k for k in shapes if not k.startswith("lora_te_")]:
+            del shapes[key]
+
+    header = altered(tmp_path, keep_text_encoder_only, rank=8, text_encoder=True)
+    result = lora_block_map(header, parse_lora(header, build_profile(lora_generation())))
+    assert result.cells == {} and result.is_null
+    assert (result.rank_min, result.rank_max, result.dit_rank_max) == (8, 8, None)
+
+
+def test_the_energy_matches_the_full_matrix_product_of_non_constant_matrices(
+    tmp_path: Path,
+) -> None:
+    path = write_lora(
+        tmp_path / NAME, blocks=28, rank=4, alpha=2, dtype="F32", values="random", seed=7
+    )
+    header = read_header(path)
+    parsed = parse_lora(header, build_profile(lora_generation()))
+    result = lora_block_map(header, parsed)
+    expected: dict[CellKey, float] = {}
+    with open_tensors(header) as reader:
+        for module in parsed.modules:
+            down = reader.read(module.down_key).to(torch.float64)
+            up = reader.read(module.up_key).to(torch.float64)
+            assert not torch.all(down == down[0, 0])  # the values really vary
+            delta = (2 / 4) * (up @ down)  # the full out x in update at strength 1
+            key = CellKey.main(module.target.block, module.target.component)  # type: ignore[arg-type]
+            expected[key] = expected.get(key, 0.0) + float((delta * delta).sum())
+    assert set(result.cells) == set(expected)
+    for key, energy in expected.items():
+        assert result.cells[key].energy == pytest.approx(energy, rel=1e-9)

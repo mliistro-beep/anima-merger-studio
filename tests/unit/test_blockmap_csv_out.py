@@ -81,7 +81,7 @@ def scene(tmp_path: Path) -> Scene:
 
 def test_file_columns_are_stable_and_named() -> None:
     columns = file_columns()
-    assert columns[:11] == (
+    assert columns[:12] == (
         "path",
         "folder",
         "type",
@@ -90,19 +90,20 @@ def test_file_columns_are_stable_and_named() -> None:
         "file_format",
         "rank_min",
         "rank_max",
+        "dit_rank_max",
         "dit_norm",
         "text_encoder_norm",
         "extra_share",
     )
-    assert columns[11:15] == (
+    assert columns[12:16] == (
         "component_self_attn",
         "component_cross_attn",
         "component_mlp",
         "component_adaln",
     )
-    assert columns[15] == "block_00" and columns[42] == "block_27"
-    assert columns[43] == "b00_self_attn" and columns[-1] == "b27_adaln"
-    assert len(columns) == 11 + 4 + 28 + 112 == len(set(columns))
+    assert columns[16] == "block_00" and columns[43] == "block_27"
+    assert columns[44] == "b00_self_attn" and columns[-1] == "b27_adaln"
+    assert len(columns) == 12 + 4 + 28 + 112 == len(set(columns))
     assert file_columns(with_hash=True) == (*columns, "sha256")
 
 
@@ -122,6 +123,7 @@ def test_the_per_file_table_round_trips_through_csv_reader(scene: Scene) -> None
     assert e1["folder"] == str(scene.root / "styled")
     assert (plain["type"], plain["note"], plain["epoch"]) == ("unlabeled", "", "")
     assert (e1["rank_min"], e1["rank_max"], e2["rank_max"]) == ("2", "2", "8")
+    assert (e1["dit_rank_max"], e2["dit_rank_max"]) == ("2", "8")
     by_path = {m.path.name: m for m in scene.result.maps}
     m = by_path["e1.safetensors"]
     assert float(e1["dit_norm"]) == pytest.approx(m.dit_norm, rel=1e-9)
@@ -259,7 +261,7 @@ def test_the_info_file_records_how_the_run_was_made(scene: Scene) -> None:
     assert set(info["versions"]) == {"python", "torch", "numpy", "pydantic"}
     assert all(isinstance(v, str) and v for v in info["versions"].values())
     assert info["labels"] == {"path": str(scene.labels_path), "sha256": scene.labels.sha256}
-    assert info["input_folders"] == [str(scene.root)]
+    assert info["inputs"] == [str(scene.root)]
     assert info["hash_files"] is True
     assert info["recursive"] is True
     counts = info["counts"]
@@ -357,3 +359,92 @@ def test_labels_type_is_independent_of_the_note(scene: Scene) -> None:
     report = group_maps(scene.result.maps, labels)
     assert {g.name for g in report.groups if g.kind == "type"} == {"style", "unlabeled"}
     assert "artist" not in {g.name for g in report.groups}
+
+
+# --- names that are not valid UTF-8, and cells that could be formulas ---------------------
+
+
+def _bad_name(folder: Path, stem: str = "bad") -> Path:
+    path = folder / os.fsdecode(stem.encode() + b"\xff.safetensors")
+    try:
+        path.touch()
+    except OSError:
+        pytest.skip("this file system refuses names that are not valid UTF-8")
+    path.unlink()
+    return path
+
+
+def _all_four_tables(scene: Scene) -> list[Path]:
+    report = group_maps(scene.result.maps, scene.labels)
+    paths = [
+        write_file_table(scene.result.maps, scene.out / "files.csv", labels=scene.labels),
+        write_group_table(report, scene.out / "groups.csv"),
+        write_skipped_table(scene.result.skipped, scene.out / "skipped.csv"),
+        write_info(
+            info_document(
+                scene.result,
+                report,
+                scene.labels,
+                inputs=[scene.root],
+                recursive=True,
+                hashed=False,
+            ),
+            scene.out / "info.json",
+        ),
+    ]
+    return paths
+
+
+def test_a_name_that_is_not_utf8_is_escaped_in_maps_and_skipped(scene: Scene) -> None:
+    write_const_lora(_bad_name(scene.root / "plain", "good"), {MLP: 0.5})
+    write_raw(_bad_name(scene.root / "plain", "broken"), b"not safetensors at all")
+    scene.result = block_map_paths([scene.root])
+    for path in _all_four_tables(scene):
+        path.read_bytes().decode("utf-8")  # parses as UTF-8
+    files = read_csv(scene.out / "files.csv")
+    skipped = read_csv(scene.out / "skipped.csv")
+    assert any(r[0].endswith("good\\xff.safetensors") for r in files)
+    assert any(r[0].endswith("broken\\xff.safetensors") for r in skipped)
+
+
+def test_a_bad_name_in_the_inputs_is_escaped_in_the_info_file(scene: Scene) -> None:
+    folder = scene.root / os.fsdecode(b"dir\xff")
+    try:
+        folder.mkdir()
+    except OSError:
+        pytest.skip("this file system refuses names that are not valid UTF-8")
+    document = info_document(
+        scene.result,
+        group_maps(scene.result.maps, None),
+        None,
+        inputs=[folder],
+        recursive=True,
+        hashed=False,
+    )
+    path = write_info(document, scene.out / "info.json")
+    inputs = json.loads(path.read_text(encoding="utf-8"))["inputs"]
+    assert inputs[0].endswith("dir\\xff")
+
+
+@pytest.mark.parametrize("first", ["=", "+", "-", "@"])
+def test_a_note_that_could_be_a_formula_gets_a_leading_quote(tmp_path: Path, first: str) -> None:
+    root = tmp_path / "loras"
+    root.mkdir()
+    write_const_lora(root / "a.safetensors", {MLP: 0.5})
+    labels_path = tmp_path / "labels.csv"
+    labels_path.write_text(f'path,type,note\n{root},style,"{first}1+2"\n', encoding="utf-8")
+    labels = read_labels(labels_path)
+    result = block_map_paths([root])
+    rows = list(file_rows(result.maps, labels))
+    assert rows[1][rows[0].index("note")] == f"'{first}1+2"
+    assert labels.rows[0].note == f"{first}1+2"  # the labels themselves are unchanged
+
+
+def test_a_normal_note_is_unchanged(tmp_path: Path) -> None:
+    root = tmp_path / "loras"
+    root.mkdir()
+    write_const_lora(root / "a.safetensors", {MLP: 0.5})
+    labels_path = tmp_path / "labels.csv"
+    labels_path.write_text(f"path,type,note\n{root},style,artist - 2\n", encoding="utf-8")
+    rows = list(file_rows(block_map_paths([root]).maps, read_labels(labels_path)))
+    assert rows[1][rows[0].index("note")] == "artist - 2"

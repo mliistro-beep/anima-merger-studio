@@ -4,9 +4,15 @@ Every table is CSV (UTF-8, comma, `\\r\\n`) written by the shared safe writer: a
 published when complete, nothing overwritten without `overwrite`, and never a LoRA or the labels
 file (see `protected_files`). Numbers are written with 10 significant digits (`.10g`).
 
-Per-file columns: path, folder, type, note, epoch, file_format, rank_min, rank_max, dit_norm,
-text_encoder_norm, extra_share, the 4 component shares (`component_<name>`), the block shares
-(`block_NN`), one share per cell (`bNN_<component>`) and, when hashes are given, `sha256`.
+Per-file columns: path, folder, type, note, epoch, file_format, rank_min and
+rank_max (the smallest and largest rank of the whole file, text encoder included), dit_rank_max
+(the largest rank of the DiT modules, the one the `rank` group uses; empty without DiT modules),
+dit_norm, text_encoder_norm, extra_share, the 4 component shares (`component_<name>`), the block
+shares (`block_NN`), one share per cell (`bNN_<component>`) and, when hashes are given, `sha256`.
+A file name that is not valid UTF-8 is written with `\\xNN` escapes for its bad bytes (every cell of
+every table goes through `escape_surrogates`), and a `note` that starts with `=`, `+`, `-` or `@`
+gets a leading `'` in the per-file table, so a spreadsheet does not read it as a formula (the
+labels file itself is unchanged).
 Groups (long format): group_kind, group, n, view (cell, block, component, extra), key, mean,
 median, p25, p75. Skipped: path, reason, message.
 """
@@ -20,6 +26,7 @@ from anima_merger.core.blockmap.groups import UNLABELED, GroupsReport, Stats
 from anima_merger.core.blockmap.labels import LoraLabels, label_for
 from anima_merger.core.blockmap.model import COMPONENTS, CellKey, LoraBlockMap
 from anima_merger.core.blockmap.result import BlockMapResult, SkippedFile
+from anima_merger.core.escape import escape_surrogates
 from anima_merger.core.safe_write import write_csv_rows
 
 _FIXED_COLUMNS = (
@@ -31,12 +38,25 @@ _FIXED_COLUMNS = (
     "file_format",
     "rank_min",
     "rank_max",
+    "dit_rank_max",
     "dit_norm",
     "text_encoder_norm",
     "extra_share",
 )
 _GROUP_COLUMNS = ("group_kind", "group", "n", "view", "key", "mean", "median", "p25", "p75")
 _SKIPPED_COLUMNS = ("path", "reason", "message")
+_FORMULA_STARTS = ("=", "+", "-", "@")
+
+
+def _note_cell(note: str) -> str:
+    """A note as a cell: with a leading quote if a spreadsheet could read it as a formula."""
+    return "'" + note if note.startswith(_FORMULA_STARTS) else note
+
+
+def _escaped(rows: Iterable[Sequence[str]]) -> Iterator[list[str]]:
+    """The rows with every cell safe to encode as UTF-8 (see `escape_surrogates`)."""
+    for row in rows:
+        yield [escape_surrogates(cell) for cell in row]
 
 
 def _num(value: float) -> str:
@@ -75,11 +95,12 @@ def _file_row(
         str(m.path),
         str(m.path.parent),
         UNLABELED if row is None else row.type,
-        "" if row is None else row.note,
+        "" if row is None else _note_cell(row.note),
         "" if m.epoch is None else str(m.epoch),
         m.file_format,
         str(m.rank_min),
         str(m.rank_max),
+        "" if m.dit_rank_max is None else str(m.dit_rank_max),
         _num(m.dit_norm),
         _num(m.text_encoder_norm),
         _num(m.extra_share),
@@ -152,7 +173,7 @@ def write_file_table(
     """Write the per-file table; the maps and the labels file are protected as well."""
     guard = [*protected, *(m.path for m in maps), *([labels.source] if labels else [])]
     return write_csv_rows(
-        file_rows(maps, labels, hashes=hashes), dest, overwrite=overwrite, protected=guard
+        _escaped(file_rows(maps, labels, hashes=hashes)), dest, overwrite=overwrite, protected=guard
     )
 
 
@@ -164,7 +185,9 @@ def write_group_table(
     protected: Iterable[Path] = (),
 ) -> Path:
     """Write the group statistics; pass `protected_files(...)` as `protected`."""
-    return write_csv_rows(group_rows(report), dest, overwrite=overwrite, protected=protected)
+    return write_csv_rows(
+        _escaped(group_rows(report)), dest, overwrite=overwrite, protected=protected
+    )
 
 
 def write_skipped_table(
@@ -176,4 +199,6 @@ def write_skipped_table(
 ) -> Path:
     """Write the skipped files; they are protected, like the other `protected` files."""
     guard = [*protected, *(s.path for s in skipped)]
-    return write_csv_rows(skipped_rows(skipped), dest, overwrite=overwrite, protected=guard)
+    return write_csv_rows(
+        _escaped(skipped_rows(skipped)), dest, overwrite=overwrite, protected=guard
+    )

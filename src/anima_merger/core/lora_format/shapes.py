@@ -15,6 +15,8 @@ from anima_merger.core.io import TensorInfo, short_text
 from anima_merger.core.lora_format.errors import LoraShapeMismatch
 from anima_merger.core.messages import message
 
+MAX_LORA_RANK = 4096  # real LoRA have a rank of 4 to 256; above this the file is not a normal LoRA
+
 _ADVICE = (
     "The LoRA was probably made for a different model. Use a LoRA made for the same Anima "
     "generation as your checkpoint"
@@ -39,7 +41,11 @@ class LoraLayout(Protocol):
 
 
 def module_rank(path: Path, target: LoraTarget, down: TensorInfo, up: TensorInfo) -> int:
-    """The rank of a module: down is [rank, in], up is [out, rank], both plain matrices."""
+    """The rank of a module: down is [rank, in], up is [out, rank], both plain matrices.
+
+    Raises LoraShapeMismatch for a rank of 0, for different ranks in down and up, and for a rank
+    above MAX_LORA_RANK.
+    """
     for info in (down, up):
         if len(info.shape) != 2:
             raise LoraShapeMismatch(
@@ -67,6 +73,15 @@ def module_rank(path: Path, target: LoraTarget, down: TensorInfo, up: TensorInfo
                 path,
                 f"module {target.module} has rank 0, so it holds no change",
                 "The file is damaged or empty. Save or download it again",
+            )
+        )
+    if rank > MAX_LORA_RANK:
+        raise LoraShapeMismatch(
+            message(
+                path,
+                f"module {target.module} has rank {rank}, above the limit of {MAX_LORA_RANK}; "
+                "normal LoRA have a rank far below it (usually 4 to 256)",
+                "The file is damaged or is not a normal LoRA. Download it again or use another one",
             )
         )
     return rank

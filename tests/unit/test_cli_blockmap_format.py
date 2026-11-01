@@ -3,9 +3,15 @@
 import re
 from pathlib import Path
 
-from anima_merger.cli_blockmap_format import group_table_lines, summary_lines, top_blocks
+from anima_merger.cli_blockmap_format import (
+    group_table_lines,
+    summary_lines,
+    tables_written_line,
+    top_blocks,
+)
 from anima_merger.core.blockmap import BlockMapResult, SkippedFile, SkipReason
 from anima_merger.core.blockmap.groups import group_maps
+from anima_merger.core.blockmap.labels import LabelUsage
 from anima_merger.core.blockmap.model import CellKey
 from tests.unit.test_blockmap_groups import ADALN0, ATTN0, MLP0, MLP1, labels_of, mk
 
@@ -30,16 +36,14 @@ def two_unit_scene() -> BlockMapResult:
 
 def test_the_first_line_counts_maps_units_and_skipped() -> None:
     result = two_unit_scene()
-    lines = summary_lines(result, group_maps(result.maps, None), None)
+    lines = summary_lines(result, group_maps(result.maps, None))
     assert lines[0] == "2 LoRA mapped, 2 units, 0 skipped."
 
 
 def test_the_first_line_uses_singular_for_one_unit() -> None:
     maps = (mk("/r/a/x.safetensors", {MLP0: 1.0}),)
     result = result_of(maps)
-    assert summary_lines(result, group_maps(maps, None), None)[0] == (
-        "1 LoRA mapped, 1 unit, 0 skipped."
-    )
+    assert summary_lines(result, group_maps(maps, None))[0] == ("1 LoRA mapped, 1 unit, 0 skipped.")
 
 
 def test_the_table_has_one_row_per_group_in_report_order() -> None:
@@ -95,7 +99,12 @@ def test_top_blocks_are_the_three_highest_with_ties_to_the_lower_block() -> None
 
 
 def test_blocks_are_printed_without_leading_zeros() -> None:
-    maps = (mk("/r/a/x.safetensors", {CellKey.main(0, "mlp"): 2.0, MLP1: 1.0}),)
+    maps = (
+        mk(
+            "/r/a/x.safetensors",
+            {CellKey.main(0, "mlp"): 2.0, MLP1: 1.0, CellKey.main(2, "mlp"): 1.0},
+        ),
+    )
     (row,) = [ln for ln in group_table_lines(group_maps(maps, None)) if "unlabeled" in ln]
     assert row.split()[-3:] == ["0", "1", "2"]
 
@@ -119,7 +128,8 @@ def test_hostile_group_and_path_text_is_sanitized() -> None:
     result = result_of(
         maps, skipped, (Path("/l\x1bink"),), (Path("/p\x1bickle.ckpt"),), (Path("/f\x1bd"),)
     )
-    text = "\n".join(summary_lines(result, group_maps(maps, None), Path("/o\x1but")))
+    text = "\n".join(summary_lines(result, group_maps(maps, None)))
+    text += "\n" + tables_written_line(Path("/o\x1but"))
     assert "\x1b" not in text and "\x07" not in text
     assert "\\x1b" in text and "\\x0a" in text
 
@@ -136,7 +146,7 @@ def test_skipped_files_show_path_reason_and_message() -> None:
         ),
     )
     maps = (mk("/r/a/x.safetensors", {MLP0: 1.0}),)
-    lines = summary_lines(result_of(maps, skipped), group_maps(maps, None), None)
+    lines = summary_lines(result_of(maps, skipped), group_maps(maps, None))
     assert lines[0].endswith("2 skipped.")
     text = "\n".join(lines)
     assert "Skipped files" in text
@@ -148,14 +158,14 @@ def test_null_maps_are_listed_with_an_explanation() -> None:
     maps = (mk("/r/a/x.safetensors", {MLP0: 1.0}), mk("/r/n/null.safetensors", {}))
     report = group_maps(maps, None)
     assert report.null_maps
-    text = "\n".join(summary_lines(result_of(maps), report, None))
+    text = "\n".join(summary_lines(result_of(maps), report))
     assert "/r/n/null.safetensors" in text
     assert "change nothing in the DiT" in text and "left out of the groups" in text
 
 
 def test_what_the_scan_left_out_is_reported_like_inspect() -> None:
     result = result_of(links=(Path("/l"),), ignored=(Path("/p.ckpt"),), folders=(Path("/denied"),))
-    text = "\n".join(summary_lines(result, group_maps((), None), None))
+    text = "\n".join(summary_lines(result, group_maps((), None)))
     assert "Skipped links: 1" in text
     assert "Ignored pickle files: 1" in text
     assert "Folders that could not be read: 1" in text and "/denied" in text
@@ -165,33 +175,111 @@ def test_zero_maps_say_so_and_have_no_table() -> None:
     skipped = (
         SkippedFile(Path("/r/c.safetensors"), SkipReason.NOT_A_LORA, "a checkpoint. Choose a LoRA"),
     )
-    lines = summary_lines(result_of(skipped=skipped), group_maps((), None), Path("/out"))
+    lines = summary_lines(result_of(skipped=skipped), group_maps((), None))
     assert lines[0] == "No LoRA could be mapped."
     text = "\n".join(lines)
     assert "kind" not in text and "Reliability" not in text
     assert "/r/c.safetensors" in text and "Choose a LoRA" in text
-    assert lines[-1] == "Tables written to: /out"
+    assert not any(ln.startswith("Tables written to") for ln in lines)
 
 
-def test_the_footer_has_the_reliability_and_the_output_folder_only_when_given() -> None:
+def test_the_footer_has_the_reliability_and_never_the_output_folder() -> None:
     result = two_unit_scene()
     report = group_maps(result.maps, None)
-    without = summary_lines(result, report, None)
+    without = summary_lines(result, report)
     assert any(ln.startswith("Reliability: probable.") for ln in without)
     assert any("Medians do not add up to 100%" in ln for ln in without)
     assert not any(ln.startswith("Tables written to") for ln in without)
-    with_out = summary_lines(result, report, Path("/some/out"))
-    assert with_out[-1] == "Tables written to: /some/out"
+    assert tables_written_line(Path("/some/out")) == "Tables written to: /some/out"
 
 
 def test_the_table_has_a_title_saying_what_the_numbers_are() -> None:
     result = two_unit_scene()
-    lines = summary_lines(result, group_maps(result.maps, None), None)
+    lines = summary_lines(result, group_maps(result.maps, None))
     title = lines.index("Median share of the update, by group (n = training folders)")
     assert lines[title + 1].startswith("kind")
 
 
 def test_zero_maps_have_no_table_title() -> None:
     result = result_of()
-    text = "\n".join(summary_lines(result, group_maps((), None), None))
+    text = "\n".join(summary_lines(result, group_maps((), None)))
     assert "Median share" not in text
+
+
+def test_blocks_without_change_are_not_listed() -> None:
+    two = (mk("/r/a/x.safetensors", {CellKey.main(4, "mlp"): 3.0, CellKey.main(9, "mlp"): 1.0}),)
+    group = group_maps(two, None).groups[0]
+    assert top_blocks(group) == (4, 9)
+    (row,) = [ln for ln in group_table_lines(group_maps(two, None)) if "unlabeled" in ln]
+    assert row.endswith("4 9")
+
+
+def test_a_group_whose_median_share_is_zero_everywhere_has_an_empty_top_blocks_cell() -> None:
+    # two of three units have the energy elsewhere, so the median of block 3 is 0
+    maps = (
+        mk("/r/a/x.safetensors", {CellKey.main(3, "mlp"): 1.0}),
+        mk("/r/b/x.safetensors", {CellKey.main(5, "mlp"): 1.0}),
+        mk("/r/c/x.safetensors", {CellKey.main(7, "mlp"): 1.0}),
+    )
+    report = group_maps(maps, None)
+    group = report.groups[0]
+    assert top_blocks(group) == ()
+    (row,) = [ln for ln in group_table_lines(report) if ln.startswith("type")]
+    assert row.endswith("0%")  # no crash, nothing after the last number
+
+
+# --- the labels line ---------------------------------------------------------------------
+
+
+def _usage(labeled: int, unlabeled: int, *unused: str) -> LabelUsage:
+    return LabelUsage(labeled, unlabeled, tuple(Path(p) for p in unused))
+
+
+def test_the_labels_line_counts_labeled_unlabeled_and_unused_rows() -> None:
+    maps = (mk("/r/a/x.safetensors", {MLP0: 1.0}),)
+    lines = summary_lines(
+        result_of(maps), group_maps(maps, None), _usage(300, 6, "/gone/a", "/gone/b")
+    )
+    assert lines[2] == (
+        "Labels: 300 LoRA labeled, 6 not labeled, 2 rows of the labels file matched nothing"
+    )
+    text = "\n".join(lines)
+    assert "/gone/a" in text and "/gone/b" in text
+    assert "not an error" in text and "other folders" in text
+
+
+def test_the_labels_line_without_unused_rows_has_no_such_part_and_no_list() -> None:
+    maps = (mk("/r/a/x.safetensors", {MLP0: 1.0}),)
+    lines = summary_lines(result_of(maps), group_maps(maps, None), _usage(1, 0))
+    assert lines[2] == "Labels: 1 LoRA labeled, 0 not labeled."
+    assert "matched nothing" not in "\n".join(lines)
+
+
+def test_one_unused_row_is_singular() -> None:
+    maps = (mk("/r/a/x.safetensors", {MLP0: 1.0}),)
+    lines = summary_lines(result_of(maps), group_maps(maps, None), _usage(1, 0, "/gone"))
+    assert lines[2].endswith("1 row of the labels file matched nothing")
+
+
+def test_no_labeled_lora_is_said_plainly_with_what_to_check() -> None:
+    maps = (mk("/r/a/x.safetensors", {MLP0: 1.0}),)
+    text = "\n".join(summary_lines(result_of(maps), group_maps(maps, None), _usage(0, 1, "/x")))
+    assert "No LoRA got a label" in text
+    assert "check the paths in the labels file" in text
+
+
+def test_the_labels_line_is_absent_without_labels_and_the_no_lora_case_is_not_misleading() -> None:
+    maps = (mk("/r/a/x.safetensors", {MLP0: 1.0}),)
+    assert not any(
+        ln.startswith("Labels:") for ln in summary_lines(result_of(maps), group_maps(maps, None))
+    )
+    text = "\n".join(summary_lines(result_of(), group_maps((), None), _usage(0, 0, "/x")))
+    assert "No LoRA got a label" not in text and "Labels: 0 LoRA labeled" in text
+
+
+def test_unused_row_paths_are_sanitized() -> None:
+    maps = (mk("/r/a/x.safetensors", {MLP0: 1.0}),)
+    text = "\n".join(
+        summary_lines(result_of(maps), group_maps(maps, None), _usage(1, 0, "/g\x1b[2Jone"))
+    )
+    assert "\x1b" not in text and "/g\\x1b[2Jone" in text

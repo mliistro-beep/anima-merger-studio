@@ -5,12 +5,14 @@ from pathlib import Path
 
 import pytest
 
-from anima_merger.core.blockmap import BlockMapResult, SkipReason, block_map_paths
+from anima_merger.core.blockmap import BlockMapResult, SkipReason, block_map_paths, lora_block_map
 from anima_merger.core.inspect import InspectPathError
 from anima_merger.core.jobs import Cancelled
 from tests.st_files import write_raw
 from tests.synthetic import write_checkpoint, write_lora
 from tests.unit.blockmap_helpers import MLP, write_const_lora
+
+RUN = "anima_merger.core.blockmap.run"
 
 
 def make_folder(tmp_path: Path) -> Path:
@@ -143,3 +145,50 @@ def test_non_recursive_run_ignores_subfolders(tmp_path: Path) -> None:
     write_const_lora(folder / "sub" / "c.safetensors", {MLP: 0.5})
     assert len(block_map_paths([folder], recursive=False).maps) == 2
     assert len(block_map_paths([folder]).maps) == 3
+
+
+# --- limits: a huge rank, and a computation that runs out of memory -------------------------
+
+
+def test_a_lora_with_a_rank_above_the_limit_is_a_rejected_lora(tmp_path: Path) -> None:
+    from tests.unit.lora_helpers import altered
+
+    folder = make_folder(tmp_path)
+    header = altered(tmp_path, lambda shapes: None, rank=4097)
+    header.path.rename(folder / "huge.safetensors")
+    result = block_map_paths([folder])
+    assert reasons(result) == {"huge.safetensors": SkipReason.LORA_REJECTED}
+    assert "4097" in result.skipped[0].message and "4096" in result.skipped[0].message
+    assert len(result.maps) == 2
+
+
+@pytest.mark.parametrize("error", [MemoryError(), RuntimeError("not enough memory")])
+def test_running_out_of_memory_skips_the_file_and_the_run_continues(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, error: Exception
+) -> None:
+    folder = make_folder(tmp_path)
+    original = lora_block_map
+
+    def fail_for_b(header: object, parsed: object, **kwargs: object) -> object:
+        if parsed.path.name == "b.safetensors":  # type: ignore[attr-defined]
+            raise error
+        return original(header, parsed, **kwargs)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(f"{RUN}.lora_block_map", fail_for_b)
+    result = block_map_paths([folder])
+    assert [m.path.name for m in result.maps] == ["a.safetensors"]
+    (item,) = result.skipped
+    assert item.reason is SkipReason.DAMAGED
+    assert "more memory than" in item.message and "damaged" in item.message
+    assert "run continued" in item.message and "b.safetensors" in item.message
+
+
+def test_memory_errors_outside_the_computation_are_not_caught(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def boom(*_args: object, **_kw: object) -> None:
+        raise MemoryError
+
+    monkeypatch.setattr(f"{RUN}.parse_lora", boom)
+    with pytest.raises(MemoryError):
+        block_map_paths([make_folder(tmp_path)])

@@ -28,8 +28,16 @@ from anima_merger.core.io import SafetensorsHeaderError, read_header
 from anima_merger.core.io_tensor import FileChanged
 from anima_merger.core.jobs import CancelFn, Cancelled, ProgressFn
 from anima_merger.core.lora_format import LoraFormatError, parse_lora
+from anima_merger.core.messages import message
 
 _DAMAGED_ADVICE = "Save or download the file again"
+_MEMORY_PROBLEM = (
+    "the computation needs more memory than is available, or the file is damaged, and the run "
+    "continued with the other files"
+)
+_MEMORY_ADVICE = (
+    "Close other programs and run it again; if it fails again, save or download the file again"
+)
 
 
 def block_map_paths(
@@ -86,6 +94,14 @@ def _map_file(path: Path, cancel: CancelFn | None) -> LoraBlockMap | SkippedFile
         # TensorReadError is a SafetensorsHeaderError: NaN or infinite values, a tensor that
         # is missing or too large, a file that changed or ended early.
         return SkippedFile(path.absolute(), SkipReason.DAMAGED, f"{error}. {_DAMAGED_ADVICE}")
+    except (MemoryError, RuntimeError):
+        # Only the computation can run out of memory (torch raises RuntimeError for it): a
+        # damaged file may ask for matrices the machine cannot hold. Nothing else is caught here.
+        return SkippedFile(
+            path.absolute(),
+            SkipReason.DAMAGED,
+            message(path, _MEMORY_PROBLEM, _MEMORY_ADVICE),
+        )
 
 
 def _explain(path: Path) -> SkippedFile:
