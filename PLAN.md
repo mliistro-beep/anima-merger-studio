@@ -125,7 +125,7 @@ anima_merger_studio/
 │   │   ├── plan.py             # planner puro: stato → step mancanti
 │   │   └── runner.py           # esecuzione step + file marker
 │   ├── core/                   # nessun import Qt, testabile da solo
-│   │   ├── io.py               # lettura lazy safetensors (safe_open), scrittura a stream
+│   │   ├── io.py               # lettura lazy safetensors (lettore nostro, senza mmap), scrittura a stream
 │   │   ├── arch/               # ArchProfile, profili Anima 28/40/52, manifest (dati)
 │   │   ├── lora_format.py      # lettura kohya/PEFT, conversione tra i due
 │   │   ├── precision.py        # dtype, lettura di modelli quantizzati, salvataggio fp8
@@ -163,7 +163,7 @@ anima_merger_studio/
 
 ### Principi
 - **`core` è indipendente dalla UI**: ogni operazione è una funzione pura `(input, opzioni, progress, cancel) -> risultato`. La GUI e la CLI la chiamano allo stesso modo.
-- **Memoria**: tensori letti uno per volta con `safe_open`, calcolo per singolo tensore, scrittura progressiva. Picco di RAM pari a circa un tensore, non a un modello intero. Device a scelta (CPU/CUDA) e dtype di calcolo fp32, salvataggio in fp16/bf16/fp32 (fp8 facoltativo).
+- **Memoria**: tensori letti uno per volta con un lettore nostro (senza mmap, vedi M0.8a), calcolo per singolo tensore, scrittura progressiva. Picco di RAM pari a circa un tensore, non a un modello intero. Device a scelta (CPU/CUDA) e dtype di calcolo fp32, salvataggio in fp16/bf16/fp32 (fp8 facoltativo).
 - **Riproducibilità**: ogni file prodotto salva nei metadati safetensors la "ricetta" (sorgenti con hash, metodo, pesi per blocco, seed per i pesi casuali, versione dell'app). La ricetta si può ricaricare nella UI, anche dallo Storico o da un'immagine generata.
 - **Cancellazione sicura**: si scrive su `*.partial`, rinominato solo a fine job.
 - **Codice riusato da Lora Studio**: copiato e adattato, non importato; i test vengono copiati insieme al codice.

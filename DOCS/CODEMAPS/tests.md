@@ -16,7 +16,7 @@ Last updated: 2026-11-01
 
 ```
 tests/
-├── conftest.py              fixtures: fixtures_dir, real_models_dirs (ANIMA_MERGER_TEST_MODELS)
+├── conftest.py              fixtures: real_models_dirs (ANIMA_MERGER_TEST_MODELS)
 ├── __init__.py
 ├── real_files.py            classify real files from their headers (checkpoints, LoRAs, text encoder)
 ├── st_files.py              write raw or malformed safetensors files (header bytes, sizes)
@@ -77,8 +77,6 @@ absent. `test_cli_script.py` needs no model files.
 - `real_models_dirs` (conftest): reads `ANIMA_MERGER_TEST_MODELS`, splits on `os.pathsep`, expands
   `~`, resolves. Unset or empty: the test is skipped. A named folder that does not exist: the test
   fails (not skipped), so a typo is visible.
-- `fixtures_dir` (conftest): returns `tests/fixtures`. That folder does not exist, and nothing in
-  `tests/` uses the fixture; it is a leftover of the planned layout.
 - Running the real-file tests:
 
 ```bash
@@ -113,8 +111,7 @@ Synthetic files are written into pytest's `tmp_path` (checked for `test_syntheti
 
 ## Surprises and deviations from CLAUDE.md
 
-- CLAUDE.md lists `tests/fixtures/` and `tests/e2e/` in the planned layout. Neither exists. The
-  `fixtures_dir` fixture points at the missing folder.
+- CLAUDE.md lists `tests/fixtures/` and `tests/e2e/` in the planned layout. Neither exists.
 - CLAUDE.md asks for "unit tests on tiny synthetic models" in `tests/unit/`; that is how the
   synthetic generator is used, and the generator itself lives in `tests/synthetic/`, outside
   both `unit/` and `integration/`.

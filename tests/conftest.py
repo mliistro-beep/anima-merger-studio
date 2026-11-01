@@ -3,13 +3,7 @@ from pathlib import Path
 
 import pytest
 
-FIXTURES_DIR = Path(__file__).parent / "fixtures"
 REAL_MODELS_ENV = "ANIMA_MERGER_TEST_MODELS"
-
-
-@pytest.fixture
-def fixtures_dir() -> Path:
-    return FIXTURES_DIR
 
 
 @pytest.fixture
