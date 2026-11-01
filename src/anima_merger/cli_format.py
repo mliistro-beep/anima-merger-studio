@@ -175,22 +175,29 @@ def format_summary(result: InspectResult, csv_path: Path | None) -> list[str]:
 
 
 def _left_out_lines(result: InspectResult) -> list[str]:
+    return left_out_lines(result.skipped_links, result.ignored, result.unreadable_folders)
+
+
+def left_out_lines(
+    skipped_links: Sequence[Path], ignored: Sequence[Path], unreadable_folders: Sequence[Path]
+) -> list[str]:
+    """What a scan left out, in plain words: links, pickle files and unreadable folders."""
     lines = []
-    if result.skipped_links:
+    if skipped_links:
         lines.append(
-            f"Skipped links: {len(result.skipped_links)} (links to folders are not followed, "
+            f"Skipped links: {len(skipped_links)} (links to folders are not followed, "
             "and links to missing files cannot be inspected)"
         )
-    if result.ignored:
+    if ignored:
         extensions = ", ".join(PICKLE_SUFFIXES)
         lines.append(
-            f"Ignored pickle files: {len(result.ignored)} ({extensions} files are never opened, "
+            f"Ignored pickle files: {len(ignored)} ({extensions} files are never opened, "
             "for safety; use the .safetensors version of the model)"
         )
-    if result.unreadable_folders:
+    if unreadable_folders:
         lines.append(
-            f"Folders that could not be read: {len(result.unreadable_folders)} "
+            f"Folders that could not be read: {len(unreadable_folders)} "
             "(files inside them were not inspected; check their permissions):"
         )
-        lines += [f"  {safe_text(str(folder))}" for folder in result.unreadable_folders]
+        lines += [f"  {safe_text(str(folder))}" for folder in unreadable_folders]
     return lines

@@ -1,18 +1,21 @@
-"""The `anima-merger` command line. For now only `inspect`; the GUI comes with M1.
+"""The `anima-merger` command line: `inspect` and `blockmap`; the GUI comes with M1.
 
     anima-merger inspect PATH [PATH ...] [--csv FILE] [--overwrite] [--no-recursive]
                          [--summary-only]
+    anima-merger blockmap PATH [PATH ...] [--labels FILE] [--out DIR] [--hash] [--no-recursive]
 
-Exit codes:
-    0    the inspection completed (files that are not Anima, or are rejected, are results)
-    1    an input path or the CSV destination is not valid, or the CSV could not be written
+Exit codes (the same for both commands; the meaning of 0 and 1 is in each command's `--help`):
+    0    the run completed (files that are not usable are results, not errors)
+    1    an input path or a destination is not valid, or an output could not be written
     2    wrong command line (a usage error)
-    130  cancelled with Ctrl+C (no half-written CSV is left behind)
+    130  cancelled with Ctrl+C (no half-written output file is left behind)
     141  the program reading the output closed it early (`anima-merger inspect X | head`);
          128 + SIGPIPE, the usual shell code for a closed pipe
 
-This module only parses the command line and prints; the text is built by `cli_format` and
-the work is done by `core.inspect`.
+This module only parses the command line and runs `inspect`; its text is built by `cli_format`
+and the work is done by `core.inspect`. `blockmap` lives in `cli_blockmap` (run and print) and
+`cli_blockmap_format` (text), imported only when that command is used: it needs torch, which
+takes seconds to load, and `inspect` and `--help` must stay instant.
 """
 
 import argparse
@@ -54,6 +57,38 @@ exit codes:
        the inspection, the rest of the output was simply not wanted
 """
 
+_BLOCKMAP_EXIT_CODES_HELP = """\
+exit codes:
+  0    the run completed. Files that could not be mapped are results, not errors: they are
+       listed in the summary and in skipped.csv. Also 0 when no LoRA could be mapped at all
+  1    a path you gave, the labels file or the --out folder is not valid (for example an
+       output file already exists there), a file could not be hashed or an output could not be
+       written. If a write fails midway the message lists the files already written; they stay
+       on disk and the set is incomplete because info.json, written last, is missing
+  2    wrong command line (for example --hash without --out)
+  130  cancelled with Ctrl+C; the message says which output files were already written
+  141  the program reading the output (for example 'head') closed it early; not an error of
+       the run, the rest of the output was simply not wanted
+"""
+
+_BLOCKMAP_DESCRIPTION = """\
+Show where each LoRA changes the Anima model. Every LoRA with 28 blocks is read and its
+update to the transformer is split into shares by block (0 to 27) and by part (self
+attention, cross attention, mlp, adaLN); the shares of a LoRA add up to 100%. LoRA are then
+grouped by type (from the --labels file), by format and by rank. The unit of a group is the
+training folder, not the file: the epochs saved in one folder count as one run.
+
+The terminal shows, for each group, the median share of each part and the three blocks with
+the most change. With --out four files are written there: files.csv (one row per LoRA),
+groups.csv (the statistics of every group), skipped.csv (the files that could not be mapped,
+with the reason) and info.json (how the run was made, written last). Files are never
+overwritten: if one already exists, choose another folder. Your LoRA files are only read.
+
+Reliability: probable. The numbers say where the LoRA changes the model, not what you will
+see in the image. Groups with few units are only indicative. Reading all the tensors takes
+time (a minute or more for hundreds of LoRA); progress is shown on a terminal.
+"""
+
 _INSPECT_DESCRIPTION = """\
 Look at .safetensors model files and say what each one is: an Anima checkpoint, a LoRA, the
 text encoder, a model of another family, or a file the app cannot use yet, and why. Only the
@@ -66,11 +101,59 @@ differs from the alpha actually applied get a warning line. A summary closes the
 """
 
 
-def _build_parsers() -> tuple[argparse.ArgumentParser, argparse.ArgumentParser]:
+def _add_blockmap_parser(
+    commands: "argparse._SubParsersAction[argparse.ArgumentParser]",
+) -> argparse.ArgumentParser:
+    parser = commands.add_parser(
+        "blockmap",
+        help="show where each LoRA changes the model, by block and part",
+        description=_BLOCKMAP_DESCRIPTION,
+        epilog=_BLOCKMAP_EXIT_CODES_HELP,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    parser.add_argument(
+        "paths",
+        nargs="+",
+        metavar="PATH",
+        help="a .safetensors file or a folder; folders are searched for .safetensors files",
+    )
+    parser.add_argument(
+        "--labels",
+        type=Path,
+        metavar="FILE",
+        help="a CSV file (path,type,note) saying which type of LoRA lives in which training "
+        "folder; without it every LoRA is 'unlabeled' and only the format and rank groups "
+        "are informative",
+    )
+    parser.add_argument(
+        "--out",
+        type=Path,
+        metavar="DIR",
+        help="an existing folder where files.csv, groups.csv, skipped.csv and info.json are "
+        "written; nothing is overwritten, so none of them may exist there yet",
+    )
+    parser.add_argument(
+        "--hash",
+        action="store_true",
+        help="add the SHA-256 of every LoRA to files.csv, to identify exactly which files were "
+        "used (slower: every file is read once more); needs --out",
+    )
+    parser.add_argument(
+        "--no-recursive",
+        action="store_true",
+        help="look only in the folders you give, not in the folders inside them",
+    )
+    return parser
+
+
+def _build_parsers() -> tuple[
+    argparse.ArgumentParser, argparse.ArgumentParser, argparse.ArgumentParser
+]:
     parser = argparse.ArgumentParser(
         prog=PROG,
         description="Anima Merger Studio on the command line.",
-        epilog="Run 'anima-merger inspect --help' for the details of the inspect command.",
+        epilog="Commands: inspect, blockmap. Run 'anima-merger inspect --help' or "
+        "'anima-merger blockmap --help' for the details of a command.",
     )
     parser.add_argument("--version", action="version", version=f"{PROG} {__version__}")
     commands = parser.add_subparsers(dest="command", metavar="COMMAND")
@@ -111,39 +194,45 @@ def _build_parsers() -> tuple[argparse.ArgumentParser, argparse.ArgumentParser]:
         help="print only the summary (counts by group and kind), not a line per file; "
         "problems of single files are then visible only in the CSV",
     )
-    return parser, inspect_parser
+    return parser, inspect_parser, _add_blockmap_parser(commands)
 
 
 def _parse(argv: Sequence[str] | None) -> argparse.Namespace:
-    parser, inspect_parser = _build_parsers()
+    parser, inspect_parser, blockmap_parser = _build_parsers()
     args = parser.parse_args(argv)
     if args.command is None:
         parser.print_help()
         raise SystemExit(EXIT_USAGE)
-    if args.overwrite and args.csv is None:
+    if args.command == "inspect" and args.overwrite and args.csv is None:
         inspect_parser.error("--overwrite only makes sense together with --csv FILE")
+    if args.command == "blockmap" and args.hash and args.out is None:
+        blockmap_parser.error(
+            "--hash only makes sense together with --out DIR (the hashes are written in files.csv)"
+        )
     return args
 
 
-def _progress_for(stream: TextIO) -> ProgressFn | None:
-    """A callback that shows `done/total` in place, or None when `stream` is not a terminal."""
+def progress_for(stream: TextIO, phase: str | None = None) -> ProgressFn | None:
+    """A callback that shows `done/total` (after the `phase` name, if given) in place, or None
+    when `stream` is not a terminal."""
     if not stream.isatty():
         return None
+    prefix = "" if phase is None else f"{phase} "
 
     def show(done: int, total: int) -> None:
-        stream.write(f"\r{done}/{total}")
+        stream.write(f"\r{prefix}{done}/{total}")
         stream.flush()
 
     return show
 
 
-def _clear_progress(stream: TextIO) -> None:
+def clear_progress(stream: TextIO) -> None:
     if stream.isatty():
         stream.write(_CLEAR_LINE)
         stream.flush()
 
 
-def _error(text: str) -> None:
+def print_error(text: str) -> None:
     print(f"{PROG}: error: {safe_text(text)}", file=sys.stderr)
 
 
@@ -168,10 +257,10 @@ def _inspect(args: argparse.Namespace) -> int:
             check_csv_destination(args.csv, overwrite=args.overwrite)
         try:
             result = inspect_paths(
-                args.paths, recursive=not args.no_recursive, progress=_progress_for(sys.stderr)
+                args.paths, recursive=not args.no_recursive, progress=progress_for(sys.stderr)
             )
         finally:
-            _clear_progress(sys.stderr)
+            clear_progress(sys.stderr)
         if args.csv is not None:
             csv_path = write_csv(result, args.csv, overwrite=args.overwrite)
         _print_result(result, csv_path, summary_only=args.summary_only)
@@ -180,7 +269,7 @@ def _inspect(args: argparse.Namespace) -> int:
         print(_cancel_text(args.csv is not None, csv_path), file=sys.stderr)
         return EXIT_CANCELLED
     except (InspectPathError, CsvExportError) as exc:
-        _error(str(exc))
+        print_error(str(exc))
         return EXIT_BAD_INPUT
     return EXIT_OK
 
@@ -202,6 +291,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     except SystemExit as exit_request:  # help, version and usage errors end the parse
         return exit_request.code if isinstance(exit_request.code, int) else EXIT_USAGE
     try:
+        if args.command == "blockmap":
+            from anima_merger.cli_blockmap import run_blockmap  # loads torch: only this command
+
+            return run_blockmap(args)
         return _inspect(args)
     except BrokenPipeError:
         _discard_stdout()

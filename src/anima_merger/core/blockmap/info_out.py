@@ -2,8 +2,10 @@
 
 A JSON document (UTF-8, sorted keys, two-space indent) with the date and time (UTC), the versions
 of the app, Python, torch, numpy and pydantic, the SHA-256 of the labels file, the input folders,
-the counts (maps, skipped files by reason, null maps, units per group) and whether the SHA-256
-of every LoRA was computed (the per-file table has the `sha256` column only then).
+whether the folders were searched recursively, the counts (maps, skipped files by reason, null
+maps, units per group, and what the scan left out: skipped links, ignored pickle files and
+unreadable folders) and whether the SHA-256 of every LoRA was computed (the per-file table has the
+`sha256` column only then).
 """
 
 import json
@@ -43,6 +45,7 @@ def info_document(
     labels: LoraLabels | None,
     *,
     inputs: Iterable[str | os.PathLike[str]],
+    recursive: bool,
     hashed: bool,
     now: datetime | None = None,
 ) -> dict[str, object]:
@@ -52,10 +55,13 @@ def info_document(
     return {
         "app_version": anima_merger.__version__,
         "counts": {
+            "ignored": len(result.ignored),
             "mapped": len(result.maps),
             "null_maps": len(report.null_maps),
             "skipped": len(result.skipped),
             "skipped_by_reason": dict(sorted(by_reason.items())),
+            "skipped_links": len(result.skipped_links),
+            "unreadable_folders": len(result.unreadable_folders),
             "units": report.units,
             "units_per_group": {f"{g.kind}:{g.name}": g.n for g in report.groups},
         },
@@ -63,6 +69,7 @@ def info_document(
         "hash_files": hashed,
         "input_folders": [str(Path(os.path.abspath(p))) for p in inputs],
         "labels": None if labels is None else {"path": str(labels.source), "sha256": labels.sha256},
+        "recursive": recursive,
         "versions": _versions(),
     }
 

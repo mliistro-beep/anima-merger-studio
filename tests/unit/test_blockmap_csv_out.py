@@ -244,7 +244,13 @@ def test_the_skipped_table_has_path_reason_and_message(scene: Scene) -> None:
 def test_the_info_file_records_how_the_run_was_made(scene: Scene) -> None:
     report = group_maps(scene.result.maps, scene.labels)
     document = info_document(
-        scene.result, report, scene.labels, inputs=[scene.root], hashed=True, now=NOW
+        scene.result,
+        report,
+        scene.labels,
+        inputs=[scene.root],
+        recursive=True,
+        hashed=True,
+        now=NOW,
     )
     dest = write_info(document, scene.out / "info.json")
     info = json.loads(dest.read_text(encoding="utf-8"))
@@ -255,7 +261,10 @@ def test_the_info_file_records_how_the_run_was_made(scene: Scene) -> None:
     assert info["labels"] == {"path": str(scene.labels_path), "sha256": scene.labels.sha256}
     assert info["input_folders"] == [str(scene.root)]
     assert info["hash_files"] is True
+    assert info["recursive"] is True
     counts = info["counts"]
+    assert counts["skipped_links"] == 0 and counts["ignored"] == 0
+    assert counts["unreadable_folders"] == 0
     assert counts["mapped"] == 3 and counts["skipped"] == 1 and counts["null_maps"] == 0
     assert counts["skipped_by_reason"] == {"unreadable": 1}
     assert counts["units"] == 2
@@ -266,8 +275,11 @@ def test_the_info_file_records_how_the_run_was_made(scene: Scene) -> None:
 
 def test_the_info_file_without_labels_or_hashes(scene: Scene) -> None:
     report = group_maps(scene.result.maps, None)
-    document = info_document(scene.result, report, None, inputs=[scene.root], hashed=False, now=NOW)
+    document = info_document(
+        scene.result, report, None, inputs=[scene.root], recursive=False, hashed=False, now=NOW
+    )
     assert document["labels"] is None and document["hash_files"] is False
+    assert document["recursive"] is False
     first = write_info(document, scene.out / "a.json")
     second = write_info(document, scene.out / "b.json")
     assert first.read_bytes() == second.read_bytes()
@@ -275,7 +287,7 @@ def test_the_info_file_without_labels_or_hashes(scene: Scene) -> None:
 
 def test_the_info_file_can_be_plain_text(scene: Scene) -> None:
     document = info_document(
-        scene.result, group_maps([], None), None, inputs=[], hashed=False, now=NOW
+        scene.result, group_maps([], None), None, inputs=[], recursive=True, hashed=False, now=NOW
     )
     dest = write_info(document, scene.out / "info.txt", suffix=".txt")
     assert json.loads(dest.read_text(encoding="utf-8"))["counts"]["mapped"] == 3
@@ -324,7 +336,9 @@ def test_nothing_is_left_behind_when_a_write_fails(
         write_file_table(scene.result.maps, scene.out / "files.csv", labels=scene.labels)
     with pytest.raises(SafeWriteError, match="space"):
         write_info(
-            info_document(scene.result, group_maps([], None), None, inputs=[], hashed=False),
+            info_document(
+                scene.result, group_maps([], None), None, inputs=[], recursive=True, hashed=False
+            ),
             scene.out / "i.json",
         )
     assert list(scene.out.iterdir()) == []

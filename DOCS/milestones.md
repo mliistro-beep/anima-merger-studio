@@ -223,7 +223,21 @@ a 40 e 52 blocchi. M0.8 si può iniziare con le LoRA attuali e va ripetuta dopo 
     in 64 s, picco 290 MB; 72 unità (46 character, 21 style, 2 concept, 2 detail, 1 other).
     Quote mediane per componente: character self 30% cross 26% MLP 44% adaLN 0% (intervallo
     p25-p75 stretto: stesso trainer); style 29/28/39/0 (p75 adaLN 17%); detail con adaLN al 26%.
-  - [ ] **M0.8d** comando `anima-merger blockmap`.
+  - [x] **M0.8d** comando `anima-merger blockmap`.
+    Completata il 2026-11-01. Scelte dell'utente: `--out DIR` con nomi fissi (`files.csv`,
+    `groups.csv`, `skipped.csv` e per ultimo `info.json`, la cui presenza indica un set completo);
+    la cartella deve esistere e non c'è `--overwrite`, così non nasce un set misto di vecchi e
+    nuovi risultati; riassunto a una riga per gruppo con le mediane e i 3 blocchi più forti; in
+    `info.json` anche `recursive` e i conteggi di link saltati, file ignorati e cartelle
+    illeggibili; se non si mappa nessuna LoRA, uscita 0 con riga esplicita e tabelle scritte.
+    File: `cli_blockmap.py`, `cli_blockmap_format.py`; `cli.py` importa la parte con torch solo
+    per questo comando (`--help` resta a 0,05 s e 22 MB, con un test che lo controlla).
+    1167 test unitari, copertura 100%; integrazione 43 test. Giro reale sotto limite di 8 GB:
+    306 LoRA, 73 unità, 0 saltate, 239 s con gli hash, picco 282 MB. Le righe dei 301 LoRA già
+    presenti in M0.8c sono identiche, hash inclusi; le differenze vengono dai 5 file nuovi di
+    `personaggio_b_Anima_Test1`, poi etichettata `character` (persona reale, LoRA da foto).
+    I 44 link saltati puntano a cartelle già lette direttamente. L'uscita 141 è provata solo dai
+    test unitari. Review rimandata a M0.8e su decisione dell'utente.
   - [ ] **M0.8e** prova reale con limite di memoria, sezione in `anima-format.md`, spiegazioni,
     review `ecc:python-reviewer` ed `ecc:security-reviewer`.
 - [ ] **M0.9 Chiusura**: review finale, `DOCS/CODEMAPS` (`/update-codemaps`), milestone
@@ -382,6 +396,23 @@ testo esiste in italiano e in inglese.
   collezione grande (circa 1 minuto per 300 file), ma provano quali file esatti sono stati
   analizzati. Le tabelle si scrivono in un file `.partial` nascosto e si rinominano solo a fine
   lavoro; un file esistente si sostituisce solo con il permesso. Etichetta: certo.
+- [ ] **M0.8d, comando `blockmap`**: cosa fa (quanto ogni LoRA modifica il modello, per blocco e per
+  parte) e come leggere il riassunto: mediane per gruppo, `n` = cartelle di addestramento, le
+  mediane non sommano a 100%, i gruppi piccoli sono solo indicativi. Etichetta: probabile; i numeri
+  dicono dove la LoRA cambia il modello, non cosa si vedrà nell'immagine.
+- [ ] **M0.8d, opzioni**: `--labels` (senza, tutto è `unlabeled` e contano solo i gruppi per formato
+  e rank); `--out` (la cartella deve esistere, niente viene sovrascritto, `info.json` scritto per
+  ultimo indica un set completo); `--hash` (più lento, serve `--out`, prova quali file esatti sono
+  stati usati); `--no-recursive` (solo le cartelle indicate). Etichetta: certo.
+- [ ] **M0.8d, risultati senza mappa**: i file saltati sono risultati, non errori (uscita 0), ciascuno
+  con motivo e cosa fare; LoRA nulle (non cambiano nulla nel DiT, fuori dai gruppi); nessuna LoRA
+  mappata (uscita 0, tabelle vuote scritte); link a cartelle non seguiti, file pickle ignorati,
+  cartelle illeggibili elencate. Etichetta: certo.
+- [ ] **M0.8d, errori e uscite**: cartella `--out` assente o file già presente (scegliere un'altra
+  cartella o spostare i vecchi); file etichette non valido (il messaggio dice la riga); hash fallito
+  (controllare il file o togliere `--hash`, nessuna tabella scritta); scrittura fallita a metà o
+  Ctrl+C (il messaggio elenca i file già scritti, il set è incompleto senza `info.json`). Codici
+  0, 1, 2, 130, 141 e avanzamento `map 12/301`, `hash 5/301` su terminale. Etichetta: certo.
 
 ## M1. Core e CLI (Fase 1, circa 2-3 giorni)
 
