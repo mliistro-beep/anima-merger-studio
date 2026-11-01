@@ -1,12 +1,14 @@
 """detect_anima refuses what is not a valid 28-block Anima checkpoint, with a useful message."""
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from pathlib import Path
 
 import pytest
 
 from anima_merger.core.arch import (
+    GENERATIONS,
     ArchitectureError,
+    GenerationSpec,
     IncompleteModel,
     InconsistentShapes,
     LoraNotCheckpoint,
@@ -17,19 +19,24 @@ from anima_merger.core.arch import (
 )
 from anima_merger.core.io import read_header
 from tests.synthetic import PREFIX_AESTHETIC, write_lora
-from tests.unit.arch_helpers import Shapes, header_of, tiny_shapes, write_shapes
+from tests.unit.arch_helpers import NOT_YET, Shapes, header_of, tiny_shapes, write_shapes
 
 P = "net."
 Alter = Callable[[Shapes], None]
 
 
 def fail(
-    path: Path, error: type[ArchitectureError], alter: Alter | None = None, **kw: object
+    path: Path,
+    error: type[ArchitectureError],
+    alter: Alter | None = None,
+    *,
+    generations: Mapping[int, GenerationSpec] = GENERATIONS,
+    **kw: object,
 ) -> str:
     """Run detect_anima on a tiny file, expect `error`, check the common parts of the message."""
     header = header_of(path, alter, **kw)  # type: ignore[arg-type]
     with pytest.raises(error) as caught:
-        detect_anima(header)
+        detect_anima(header, generations=generations)
     message = str(caught.value)
     assert isinstance(caught.value, ArchitectureError)
     assert isinstance(caught.value, ValueError)
@@ -164,14 +171,14 @@ def test_later_generations_are_recognized_but_unsupported(
     tmp_path: Path, blocks: int, label: str
 ) -> None:
     path = tmp_path / "g.safetensors"
-    message = fail(path, UnsupportedGeneration, blocks=blocks)
+    message = fail(path, UnsupportedGeneration, blocks=blocks, generations=NOT_YET)
     assert f"{blocks} blocks ({label}) is recognized but not supported yet" in message
     assert "28 blocks" in message
 
 
 def test_unsupported_error_carries_the_data(tmp_path: Path) -> None:
     with pytest.raises(UnsupportedGeneration) as caught:
-        detect_anima(header_of(tmp_path / "g.safetensors", blocks=52))
+        detect_anima(header_of(tmp_path / "g.safetensors", blocks=52), generations=NOT_YET)
     assert caught.value.block_count == 52
     assert caught.value.generation == "anima-3.8b"
 
@@ -182,7 +189,13 @@ def test_unsupported_wins_over_missing_or_extra_keys(tmp_path: Path) -> None:
         shapes[P + "connector.proj.weight"] = (2, 2)
         del shapes[P + "blocks.3.mlp.layer1.weight"]
 
-    message = fail(tmp_path / "g.safetensors", UnsupportedGeneration, connector, blocks=52)
+    message = fail(
+        tmp_path / "g.safetensors",
+        UnsupportedGeneration,
+        connector,
+        blocks=52,
+        generations=NOT_YET,
+    )
     assert "52 blocks" in message
 
 

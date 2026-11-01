@@ -92,7 +92,7 @@ Messaggi chiari, prima di cominciare, per: architetture o generazioni incompatib
 | Anima-2.9B (agosto 2026, v1.1 a settembre) | 40 | community | 12 blocchi inseriti copiando quelli vicini; corrispondenza 28→40 pubblicata con il modello |
 | Anima-3.8B / "Pro52" | 52 | community | 40→52 ricostruita dalla community confrontando i pesi; la v1.1 ha un "Semantic Connector" (Qwen3.5 4B, chiavi `semantic_attentions.*` e connector) dentro il DiT |
 
-Sul disco dell'utente ci sono solo modelli a 28 blocchi: i file da 40 e 52 vanno scaricati per i test. I dati di queste generazioni vengono dalla ricerca del 2026-10-30 e vanno verificati sui file reali, come per il 2B.
+I file da 40 e 52 blocchi sono stati scaricati in `~/Modelli/Anima/` e i dati di queste generazioni verificati sui file reali (M0.7).
 
 ### Profilo di architettura
 L'app non codifica l'architettura a mano. Usa un **profilo di architettura** dichiarativo, con il numero di blocchi letto dal file:
@@ -231,6 +231,6 @@ Se il processo viene interrotto, al riavvio si riprende da dove si era fermato. 
 4. ~~Anteprima nella 0.1~~: sì, anticipata (F7).
 5. ~~Prefisso del checkpoint in output~~: **`net.` per default**, con l'opzione "mantieni il prefisso del modello A". sd-scripts e ComfyUI accettano entrambi i prefissi e sd-scripts salva con `net.`; le chiavi `llm_adapter` vanno sempre mantenute, perché ComfyUI riconosce Anima da quelle (dettagli in `DOCS/anima-format.md`). Forge non ancora verificato.
 6. Quanto dell'effetto di una LoRA leggera sopravvive all'arrotondamento bf16 dopo il bake.
-7. **Manifest delle generazioni**: da dove prenderli (pubblicati con Anima-2.9B; 40→52 ricostruito da ComfyUI-Anima-Remap) e con quale licenza; in alternativa ricostruirli noi confrontando i pesi, come ha fatto la community. Servono i file reali a 40 e 52 blocchi.
+7. ~~Manifest delle generazioni~~: **file di dati nostri con solo i numeri**, presi da `expand_manifest.json` di Anima-2.9B e dai metadati di Anima-3.8B, e confermati sui pesi reali (M0.7, dettagli in `DOCS/anima-format.md`). Licenza da riguardare prima di un'eventuale pubblicazione.
 8. Come le generazioni a 40 e 52 vengono caricate da sd-scripts, per le anteprime: se l'inferenza fissata le supporta o se serve un altro commit.
 9. **Civitai nella Libreria**: la ricerca per hash invia gli hash dei file a un servizio esterno, quindi resta disattivata finché l'utente non la attiva. Da verificare se funziona senza chiave API; se servisse una chiave, va custodita nel portachiavi di sistema, mai in chiaro (oggi `CLAUDE.md` dice che l'app non ha segreti: andrà aggiornato).

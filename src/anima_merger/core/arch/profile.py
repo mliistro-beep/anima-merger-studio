@@ -2,8 +2,11 @@
 
 A generation is a row of `GENERATIONS` (keyed by the number of main blocks, which is read from the
 file): its name, its label for messages, whether this version can work with it, and the tensors
-it has on top of the common layout (layout.py). Adding a generation (M0.7) is adding a row, and
-setting `supported` once its profile has been verified; the engine (detect.py) does not change.
+it has on top of the common layout (layout.py). Adding a generation is adding a row, and setting
+`supported` once its profile has been verified against real files; the engine (detect.py) does
+not change. All three known generations (28, 40 and 52 blocks) are supported; `supported=False`
+stays available for a row that is recognized but not usable yet, and for tests that inject a
+table with such a row.
 
 A generation may also know optional variants: the same layout plus one or more opaque groups
 (for example the Semantic Connector of Anima-3.8B v1.1). An opaque group is a whole subtree of
@@ -83,17 +86,31 @@ class GenerationSpec:
 GENERATIONS: Mapping[int, GenerationSpec] = MappingProxyType(
     {
         28: GenerationSpec("anima-2b", 28, "Anima 2B", True),
-        40: GenerationSpec("anima-2.9b", 40, "Anima-2.9B", False, POS_EMBEDDER_TENSORS),
+        40: GenerationSpec("anima-2.9b", 40, "Anima-2.9B", True, POS_EMBEDDER_TENSORS),
         52: GenerationSpec(
-            "anima-3.8b", 52, "Anima-3.8B", False, POS_EMBEDDER_TENSORS, (SEMANTIC_CONNECTOR,)
+            "anima-3.8b", 52, "Anima-3.8B", True, POS_EMBEDDER_TENSORS, (SEMANTIC_CONNECTOR,)
         ),
     }
 )
 
 
 def lora_generation() -> GenerationSpec:
-    """The generation LoRA files are read against: the smallest one this version supports."""
+    """The generation LoRA files are first read against: the smallest one this version supports.
+
+    This stays the 28-block generation (the smallest) on purpose. `inspect` reads a LoRA with it
+    first and moves to a larger generation only when the LoRA has a block past it; the block
+    map (blockmap) only covers LoRAs of this generation, because shares over different block
+    counts cannot be compared directly.
+    """
     return min((g for g in GENERATIONS.values() if g.supported), key=lambda g: g.blocks)
+
+
+def find_variant(name: str) -> VariantSpec | None:
+    """The variant of the table of generations with this name, else None."""
+    return next(
+        (v for g in GENERATIONS.values() for v in g.variants if v.name == name),
+        None,
+    )
 
 
 def generation_containing_block(index: int) -> GenerationSpec | None:

@@ -39,7 +39,11 @@ def test_every_real_lora_gets_a_valid_map_and_the_rest_is_skipped(
     result: BlockMapResult = block_map_paths(real_models_dirs, on_map=on_map)
     total = time.perf_counter() - start
 
-    wanted = {p for p, r in inspected.items() if r.kind is FileKind.LORA}
+    wanted = {
+        p
+        for p, r in inspected.items()
+        if r.kind is FileKind.LORA and r.lora is not None and r.lora.min_blocks == 28
+    }
     assert wanted, "need real 28-block LoRAs"
     mapped = {m.path.resolve() for m in result.maps}
     skipped = {s.path.resolve(): s for s in result.skipped}

@@ -529,6 +529,11 @@ def test_help_explains_the_command_the_options_and_the_exit_codes(
     ):
         assert word in out
     assert "--overwrite" not in out
+    text = " ".join(out.split())
+    assert "cannot be told apart from a 28-block one" in text
+    assert "wrong block numbers" in text
+    assert "Anima-2.9B or 3.8B, leave it out" in text
+    assert "at least" in text
 
 
 def test_the_top_level_help_lists_both_commands(capsys: pytest.CaptureFixture[str]) -> None:

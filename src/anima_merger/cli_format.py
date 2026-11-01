@@ -13,6 +13,7 @@ from collections import Counter
 from collections.abc import Sequence
 from pathlib import Path
 
+from anima_merger.core.arch import find_variant, lora_generation
 from anima_merger.core.inspect import CheckpointDetail, FileKind, FileReport, InspectResult
 from anima_merger.core.inspect.kinds import (
     FEATURE_ADALN,
@@ -78,8 +79,10 @@ def describe(report: FileReport) -> str:
     """The short detail of a line: blocks and variant, LoRA format and flags, or the error type."""
     if report.lora is not None:
         lora = report.lora
-        parts = [
-            lora.file_format,
+        parts: list[str] = [lora.file_format]
+        if lora.min_blocks is not None and lora.min_blocks != lora_generation().blocks:
+            parts.append(f"at least {lora.min_blocks} blocks")
+        parts += [
             f"rank {_range(lora.rank_min, lora.rank_max)}",
             f"scale {_range(lora.scale_min, lora.scale_max)}",
         ]
@@ -96,18 +99,34 @@ def describe(report: FileReport) -> str:
 
 def _describe_checkpoint(report: FileReport, ckpt: CheckpointDetail) -> str:
     if report.group == unsupported_lora_group(ckpt.block_count):
-        if ckpt.block_count is None:
-            return "LoRA, more blocks than any known generation"
-        return f"LoRA, {ckpt.block_count} blocks"
+        # a LoRA past every known generation has no block count; one in a known generation
+        # that this version cannot use has the count of that generation
+        return (
+            "LoRA, more blocks than any known generation"
+            if ckpt.block_count is None
+            else f"LoRA, at least {ckpt.block_count} blocks"
+        )
     text = f"{ckpt.block_count} blocks"
     return text if ckpt.variant is None else f"{text}, variant {ckpt.variant}"
 
 
+def _variant_warning(report: FileReport) -> list[str]:
+    """A warning for a checkpoint with a variant that needs more than the checkpoint itself."""
+    ckpt = report.checkpoint
+    variant = None if ckpt is None or ckpt.variant is None else find_variant(ckpt.variant)
+    if variant is None or report.kind is not FileKind.CHECKPOINT:
+        return []
+    return [
+        f"{_INDENT}warning: this checkpoint has the {variant.label}: {variant.requirements}. "
+        "The connector is preserved as it is in the file and is never merged or remapped"
+    ]
+
+
 def warning_lines(report: FileReport) -> list[str]:
-    """Indented warnings about the alpha written in the metadata of a LoRA."""
+    """Indented warnings: the variant of a checkpoint, or the alpha in the metadata of a LoRA."""
     lora = report.lora
     if lora is None:
-        return []
+        return _variant_warning(report)
     lines = []
     if lora.metadata_alpha_disagrees:
         scale = _range(lora.scale_min, lora.scale_max)

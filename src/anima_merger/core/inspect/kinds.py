@@ -3,9 +3,11 @@
 A kind says what the file is; a group is a short string that summaries and the CSV export count
 by. Group names never change once released. LoRA groups are the format plus the features the
 file has, in alphabetical order, joined with "+": `kohya`, `kohya+adaln`, `kohya+te`,
-`peft+adaln`, `kohya+adaln+te`, `kohya+adaln+extra+te`. Anima files of a generation this version
-cannot use: `unsupported-<blocks>` (checkpoints) and `unsupported-lora-<blocks>` or
-`unsupported-lora-unknown` (LoRAs).
+`peft+adaln`, `kohya+adaln+te`, `kohya+adaln+extra+te`; a LoRA of a larger generation (it has a
+block past the 28-block ones) ends with its block count: `kohya-40`, `kohya+adaln-52`. Anima
+checkpoints are `checkpoint-<blocks>` (plus `-<variant>`). Files of a generation this version
+cannot use: `unsupported-<blocks>` (checkpoints of an unknown block count) and
+`unsupported-lora-<blocks>` or `unsupported-lora-unknown` (LoRAs with blocks past 51).
 """
 
 from enum import StrEnum
@@ -17,7 +19,9 @@ class FileKind(StrEnum):
     CHECKPOINT = "checkpoint"  # an Anima checkpoint this version can work with
     LORA = "lora"  # a plain LoRA that fits the Anima 28-block profile
     TEXT_ENCODER = "text_encoder"  # the Qwen3 0.6B text encoder of Anima
-    UNSUPPORTED_GENERATION = "unsupported_generation"  # Anima checkpoint or LoRA, 40/52 blocks...
+    UNSUPPORTED_GENERATION = (
+        "unsupported_generation"  # Anima checkpoint of an unknown block count, LoRA past 51
+    )
     NOT_ANIMA = "not_anima"  # another model (Flux, SDXL, Z-Image...) or a LoRA for one
     LORA_REJECTED = "lora_rejected"  # a LoRA for Anima that cannot be used (LoHa, damaged...)
     CHECKPOINT_REJECTED = "checkpoint_rejected"  # an Anima checkpoint that is broken
@@ -64,7 +68,19 @@ def lora_features(*, adaln: bool, text_encoder: bool, extra: bool) -> list[str]:
     )
 
 
-def lora_group(file_format: LoraFileFormat, *, adaln: bool, text_encoder: bool, extra: bool) -> str:
-    """The format and the sorted features of a LoRA, joined with "+"."""
+def lora_group(
+    file_format: LoraFileFormat,
+    *,
+    adaln: bool,
+    text_encoder: bool,
+    extra: bool,
+    blocks: int | None = None,
+) -> str:
+    """The format and the sorted features of a LoRA, joined with "+".
+
+    `blocks` is given for a LoRA of a generation other than the base one: it ends the group
+    (`kohya+adaln-40`), so counts by group keep the generations apart.
+    """
     features = lora_features(adaln=adaln, text_encoder=text_encoder, extra=extra)
-    return "+".join([file_format, *features])
+    group = "+".join([file_format, *features])
+    return group if blocks is None else f"{group}-{blocks}"

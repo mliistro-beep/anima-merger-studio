@@ -1,0 +1,19 @@
+{
+  "old_blocks": 28,
+  "new_blocks": 40,
+  "insertions": {
+    "2": 1,
+    "5": 3,
+    "8": 5,
+    "11": 7,
+    "14": 9,
+    "17": 11,
+    "21": 14,
+    "24": 16,
+    "27": 18,
+    "30": 20,
+    "33": 22,
+    "36": 24
+  },
+  "source": "expand_manifest.json of Gazingstars123/Anima-2.9B"
+}

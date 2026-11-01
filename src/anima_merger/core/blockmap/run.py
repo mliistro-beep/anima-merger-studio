@@ -107,9 +107,26 @@ def _map_file(path: Path, cancel: CancelFn | None) -> LoraBlockMap | SkippedFile
 def _explain(path: Path) -> SkippedFile:
     """Why the file has no map, from the inspector's verdict."""
     report = inspect_file(path)
+    if report.kind is FileKind.LORA and report.lora is not None:
+        return _larger_lora(report.path, report.lora.min_blocks)
     reason = reason_for_kind(report.kind)
     text = report.message or _KIND_TEXT.get(report.kind, "this file is not a LoRA for Anima")
     return SkippedFile(report.path, reason, text)
+
+
+def _larger_lora(path: Path, blocks: int | None) -> SkippedFile:
+    """A usable LoRA of another generation than the 28-block one: skipped on purpose."""
+    if blocks is None or blocks == lora_generation().blocks:
+        # parsed once, then not: the file changed meanwhile (a LoRA with no block modules, size
+        # None, is parsed by the 28-block profile too)
+        return SkippedFile(path, SkipReason.DAMAGED, _KIND_TEXT[FileKind.LORA])
+    text = message(
+        path,
+        f"this LoRA has at least {blocks} blocks, and the block map only covers 28-block LoRA for "
+        "now, because shares over different block counts cannot be compared directly",
+        "Use 'anima-merger inspect' on it: inspect recognizes them. Map only 28-block LoRA",
+    )
+    return SkippedFile(path, SkipReason.UNSUPPORTED_GENERATION, text)
 
 
 _KIND_TEXT = {

@@ -40,9 +40,9 @@ Face):
 | Generation | Blocks | File | Tensors | Notes |
 |---|---|---|---|---|
 | Anima 2B: base, aesthetic, turbo | 28 | CircleStone Labs | 685 | turbo is distilled: CFG 1, 8-12 steps |
-| Anima-2.9B preview v1 | 40 | `Gazingstars123/Anima-2.9B` | 928 | the 685 of 2B with 40 blocks, plus `pos_embedder.{seq, dim_spatial_range, dim_temporal_range}` (RoPE buffers: copy, never blend); only the new layers were trained |
+| Anima-2.9B preview v1 | 40 | `Gazingstars123/Anima-2.9B` | 928 | the 685 of 2B with 40 blocks, plus `pos_embedder.{seq, dim_spatial_range, dim_temporal_range}` (RoPE buffers: copy, never blend); the 28 old blocks are unchanged, the new layers and part of `llm_adapter` were trained |
 | Anima-3.8B ("Pro52") | 52 | `lylogummy/Anima-3.8B`, `Anima-3.8B.safetensors` | 1168 | same layout with 52 blocks; built on Anima-2.9B preview v1, training only the inserted blocks (metadata `expansion_source`, `train_only_inserted_blocks`) |
-| Anima-3.8B v1.1 | 52 | same repo, `Anima-3.8B-v1.1.safetensors` | 1358 | the 1168 keys of Anima-3.8B unchanged, plus 190 keys of the "Semantic Connector" under `anima_v2_connector.` |
+| Anima-3.8B v1.1 | 52 | same repo, `Anima-3.8B-v1.1.safetensors` | 1358 | the 1168 key names of Anima-3.8B, with 35 blocks retrained, plus 190 keys of the "Semantic Connector" under `anima_v2_connector.` |
 
 Block manifests, both from the original sources:
 
@@ -61,6 +61,30 @@ Semantic Connector (Anima-3.8B v1.1), 190 BF16 tensors under `net.anima_v2_conne
 native `llm_adapter` frozen. It is evaluated at every denoising step and needs the separate
 Qwen3.5 4B text encoder and dedicated ComfyUI/Forge nodes. The app treats it as an opaque group:
 preserved, never merged and never remapped.
+
+Checked on the weights on 2026-11-01, comparing every tensor at the position the manifests give:
+
+| Step | Old blocks | Other tensors |
+|---|---|---|
+| base v1.0 -> 2.9B | 28 of 28 byte-identical | 76 of the 118 `llm_adapter` tensors differ, by up to 6.5% relative |
+| 2.9B -> 3.8B | 40 of 40 byte-identical | all identical |
+| 3.8B -> 3.8B v1.1 | 35 of the 52 blocks differ, by up to 7.6% relative (18 of the original 28) | all identical |
+
+So the manifests are certain. The changed blocks of v1.1 are exactly the list in its metadata key
+`qwen35_joint_dit_blocks`, while its `train_only_inserted_blocks: 1` is misleading. Likely effect
+(probable, to verify on generated images): a 28-block LoRA remapped to 2.9B or 3.8B meets its blocks
+unchanged but a different `llm_adapter`; on v1.1 it fits less well.
+
+The app keeps the two manifests as data in `core/arch/manifests/` (only block counts, insertion
+positions and source blocks, with the source named) and composes 28 -> 52 from them. Going down is
+refused. The weights are under the CircleStone Non-Commercial License and `expand_manifest.json`
+has no license of its own: the files hold only these few numbers, to review before any public
+release.
+
+The generation of a LoRA cannot be read from the file: `ss_base_model_version` is just `anima`, and
+a LoRA made for 40 blocks that touches only blocks under 28 looks like a 28-block one. The app
+reports only the smallest generation that holds its blocks (`at least N blocks`), so remapping (F8)
+must ask the user for the source generation.
 
 Rules taken from the existing tools (ComfyUI-Anima-Remap, Merge Studio):
 
@@ -195,7 +219,10 @@ Limits:
 - Groups with few folders (concept 2, detail 2, other 1) are only indicative.
 - Energy measures the size of the change in weight space. A large change is not necessarily a
   visible one, and the blocks may interact.
-- Only 28-block LoRAs are mapped; 40 and 52-block files are skipped until M0.7.
+- Only 28-block LoRAs are mapped, because shares over different block counts cannot be compared
+  directly; LoRAs with blocks above 27 are skipped with the reason. A LoRA for a larger generation
+  that touches only the first 28 blocks cannot be told apart, and would be mapped on the wrong block
+  numbers.
 - The rank group uses the largest DiT rank. A rank above 4096 is refused, because the Gram matrices
   would need too much memory (real files here reach 64).
 - With `--hash` the files are read a second time after mapping, so a file replaced between the two

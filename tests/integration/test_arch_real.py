@@ -5,16 +5,13 @@ Files are found through ANIMA_MERGER_TEST_MODELS and classified from their heade
 missing is a failure, not a skip.
 """
 
-from dataclasses import replace
 from pathlib import Path
 
 import pytest
 
 from anima_merger.core.arch import (
-    GENERATIONS,
     LoraNotCheckpoint,
     NotAnimaModel,
-    UnsupportedGeneration,
     detect_anima,
 )
 from anima_merger.core.io import SafetensorsHeader
@@ -30,8 +27,6 @@ from tests.synthetic import PREFIX_AESTHETIC, PREFIX_BASE
 pytestmark = pytest.mark.integration
 
 GENERATION_NAMES = {40: "anima-2.9b", 52: "anima-3.8b"}
-# Every generation marked supported, as M0.7 will do once the profiles are verified.
-ALL_SUPPORTED = {blocks: replace(spec, supported=True) for blocks, spec in GENERATIONS.items()}
 # Tensors of the real files: (blocks, with the Semantic Connector) -> count.
 TENSOR_COUNTS = {(40, False): 928, (52, False): 1168, (52, True): 1358}
 CONNECTOR_TENSORS = 190
@@ -65,46 +60,13 @@ def test_28_block_checkpoints_are_recognized(real_models_dirs: tuple[Path, ...])
 
 
 @pytest.mark.parametrize("blocks", [40, 52])
-def test_later_generations_are_recognized_and_refused(
-    real_models_dirs: tuple[Path, ...], blocks: int
-) -> None:
-    found = anima_headers(real_models_dirs, blocks)
-    assert found, f"need a real {blocks}-block Anima file"
-    for header, _ in found:
-        with pytest.raises(UnsupportedGeneration) as caught:
-            detect_anima(header)
-        assert caught.value.block_count == blocks
-        assert caught.value.generation == GENERATION_NAMES[blocks]
-        assert f"{blocks} blocks" in str(caught.value)
-
-
-def test_the_semantic_connector_file_is_named_in_the_refusal(
-    real_models_dirs: tuple[Path, ...],
-) -> None:
-    found = [
-        header
-        for header, prefix in anima_headers(real_models_dirs, 52)
-        if connector_keys(header, prefix)
-    ]
-    assert found, "need the real Anima-3.8B v1.1 file (with the Semantic Connector)"
-    for header in found:
-        with pytest.raises(UnsupportedGeneration) as caught:
-            detect_anima(header)
-        message = str(caught.value)
-        assert "Anima-3.8B v1.1" in message
-        assert "Qwen3.5 4B text encoder" in message
-        assert caught.value.variant == "semantic-connector"
-        assert caught.value.generation == "anima-3.8b"
-
-
-@pytest.mark.parametrize("blocks", [40, 52])
-def test_later_generations_validate_fully_once_marked_supported(
+def test_later_generations_are_detected_and_validate_fully(
     real_models_dirs: tuple[Path, ...], blocks: int
 ) -> None:
     found = anima_headers(real_models_dirs, blocks)
     assert found, f"need a real {blocks}-block Anima file"
     for header, prefix in found:
-        model = detect_anima(header, generations=ALL_SUPPORTED)
+        model = detect_anima(header)
         with_connector = bool(connector_keys(header, prefix))
         assert model.prefix == prefix
         assert model.generation == GENERATION_NAMES[blocks]
@@ -123,6 +85,38 @@ def test_later_generations_validate_fully_once_marked_supported(
         preserved = set(model.preserved_keys)
         assert set(opaque) <= preserved
         assert len(preserved) == 118 + 3 + len(opaque)
+
+
+def test_the_three_real_models_have_the_expected_generation_and_variant(
+    real_models_dirs: tuple[Path, ...],
+) -> None:
+    seen = set()
+    for blocks in (40, 52):
+        for header, _ in anima_headers(real_models_dirs, blocks):
+            model = detect_anima(header)
+            variant = None if model.variant is None else model.variant.name
+            seen.add((model.block_count, model.generation, variant, len(header.tensors)))
+    assert seen == {
+        (40, "anima-2.9b", None, 928),
+        (52, "anima-3.8b", None, 1168),
+        (52, "anima-3.8b", "semantic-connector", 1358),
+    }
+
+
+def test_the_semantic_connector_file_names_its_variant(
+    real_models_dirs: tuple[Path, ...],
+) -> None:
+    found = [
+        header
+        for header, prefix in anima_headers(real_models_dirs, 52)
+        if connector_keys(header, prefix)
+    ]
+    assert found, "need the real Anima-3.8B v1.1 file (with the Semantic Connector)"
+    for header in found:
+        model = detect_anima(header)
+        assert model.variant is not None
+        assert model.variant.name == "semantic-connector"
+        assert "Qwen3.5 4B text encoder" in model.variant.requirements
 
 
 def test_files_that_are_not_anima_are_refused(real_models_dirs: tuple[Path, ...]) -> None:

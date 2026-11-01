@@ -44,3 +44,19 @@ class UnsupportedGeneration(ArchitectureError):
         self.block_count = block_count
         self.generation = generation  # profile name, None when the block count is unknown
         self.variant = variant  # variant name when the file has one (Semantic Connector...)
+
+
+class ManifestError(ArchitectureError):
+    """Base of the errors about the block manifests between Anima generations."""
+
+
+class InvalidManifest(ManifestError):
+    """A manifest data file of the app is damaged or inconsistent."""
+
+
+class CannotRemapDown(ManifestError):
+    """A file made for more blocks was asked to become a generation with fewer blocks."""
+
+
+class UnknownBlockCount(ManifestError):
+    """A block count that is not one of the known Anima generations."""

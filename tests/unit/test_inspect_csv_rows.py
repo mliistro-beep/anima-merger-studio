@@ -212,3 +212,13 @@ def test_lone_surrogates_of_a_file_name_are_written_as_hex_escapes() -> None:
 def test_other_lone_surrogates_are_written_as_unicode_escapes() -> None:
     row = _row(_report(error_type="E", message="a\ud800b\udc10"))
     assert row["message"] == "a\\ud800b\\udc10"
+
+
+@pytest.mark.parametrize(("blocks", "name"), [(28, "anima-2b"), (40, "anima-2.9b"), (None, None)])
+def test_a_lora_row_leaves_block_count_and_generation_empty(
+    blocks: int | None, name: str | None
+) -> None:
+    lora = LoraDetail(**{**LORA.__dict__, "min_blocks": blocks, "min_generation": name})
+    row = _row(_report(kind=FileKind.LORA, lora=lora))
+    assert row["block_count"] == "" and row["generation"] == ""
+    assert row["variant"] == row["prefix"] == row["dtypes"] == ""

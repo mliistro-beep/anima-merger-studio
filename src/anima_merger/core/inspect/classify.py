@@ -8,7 +8,9 @@ import os
 from pathlib import Path
 
 from anima_merger.core.arch import (
+    GENERATIONS,
     ArchitectureError,
+    GenerationSpec,
     LoraNotCheckpoint,
     NotAnimaModel,
     UnsupportedGeneration,
@@ -43,6 +45,7 @@ from anima_merger.core.lora_format import (
     count_anima_modules,
     parse_lora,
 )
+from anima_merger.core.messages import message
 
 
 def inspect_file(path: str | os.PathLike[str]) -> FileReport:
@@ -133,15 +136,42 @@ def _unsupported_lora(header: SafetensorsHeader, exc: LoraBlockOutOfRange) -> Fi
     name = None if generation is None else generation.name
     detail = CheckpointDetail(blocks, name, None, None, _dtypes(header))
     group = unsupported_lora_group(blocks)
+    if generation is None:
+        exc = LoraBlockOutOfRange(_beyond_message(header, exc.highest_block), exc.highest_block)
     return _report(header, FileKind.UNSUPPORTED_GENERATION, group, exc=exc, checkpoint=detail)
 
 
-def _classify_lora(header: SafetensorsHeader) -> FileReport:
-    profile = build_profile(lora_generation())
+def _beyond_message(header: SafetensorsHeader, highest_block: int) -> str:
+    """What the user reads for a LoRA with a block past the largest known generation."""
+    largest = max(GENERATIONS.values(), key=lambda g: g.blocks)
+    return message(
+        header.path,
+        f"this LoRA has modules in block {highest_block}, but the largest known Anima "
+        f"generation is {largest.label} with {largest.blocks} blocks (0 to {largest.blocks - 1})",
+        "It is probably not an Anima LoRA, or it is for a generation this app does not know. "
+        "Use a LoRA made for a known generation",
+    )
+
+
+def _classify_lora(
+    header: SafetensorsHeader, generation: GenerationSpec | None = None
+) -> FileReport:
+    """Read the LoRA against the base generation; if it has a block past it, against the
+    smallest generation that has that block (its generation is the one of its highest block).
+
+    Known limit: this is only a lower bound. A LoRA made for 40 or 52 blocks that only touches
+    blocks under 28 looks like a 28-block one, because nothing in the file says otherwise.
+    """
+    base = lora_generation()
+    generation = base if generation is None else generation
+    profile = build_profile(generation)
     try:
         parsed = parse_lora(header, profile)
     except LoraBlockOutOfRange as exc:
-        return _unsupported_lora(header, exc)
+        larger = generation_containing_block(exc.highest_block)
+        if larger is None or not larger.supported:
+            return _unsupported_lora(header, exc)
+        return _classify_lora(header, larger)
     except (LoraKeyMismatch, UnsupportedLoraType, MixedLoraFormats) as exc:
         # A LoRA of another model has no Anima module at all, while an Anima LoRA that is
         # damaged, of another type or with a few strays still has some. Counting reads
@@ -151,18 +181,20 @@ def _classify_lora(header: SafetensorsHeader) -> FileReport:
         return _report(header, FileKind.LORA_REJECTED, GROUP_LORA_REJECTED, exc=exc)
     except (LoraFormatError, FileChanged, OSError) as exc:
         return _report(header, FileKind.LORA_REJECTED, GROUP_LORA_REJECTED, exc=exc)
-    detail = _lora_detail(parsed)
+    detail = _lora_detail(parsed, generation)
     group = lora_group(
         detail.file_format,
         adaln=detail.has_adaln,
         text_encoder=detail.text_encoder_modules > 0,
         extra=detail.has_extra_modules,
+        blocks=None if generation is base else generation.blocks,
     )
     return _report(header, FileKind.LORA, group, lora=detail)
 
 
-def _lora_detail(parsed: ParsedLora) -> LoraDetail:
+def _lora_detail(parsed: ParsedLora, generation: GenerationSpec) -> LoraDetail:
     modules = (*parsed.modules, *parsed.text_encoder_modules)
+    has_blocks = any(m.target.block is not None for m in parsed.modules)
     ranks = [m.rank for m in modules]
     scales = [m.scale for m in modules]
     return LoraDetail(
@@ -178,4 +210,6 @@ def _lora_detail(parsed: ParsedLora) -> LoraDetail:
         metadata_alpha=parsed.metadata_alpha,
         metadata_alpha_unreadable=parsed.metadata_alpha_unreadable,
         metadata_alpha_disagrees=parsed.metadata_alpha_disagrees,
+        min_blocks=generation.blocks if has_blocks else None,
+        min_generation=generation.name if has_blocks else None,
     )

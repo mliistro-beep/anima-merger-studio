@@ -14,8 +14,8 @@ from anima_merger.core.lora_format import LoraFileFormat
 class CheckpointDetail:
     """What the header says about an Anima checkpoint (usable or not yet supported).
 
-    For a LoRA of a larger generation (kind unsupported_generation) it holds the smallest known
-    generation that has the highest block the LoRA touches.
+    For a LoRA with blocks past every supported generation (kind unsupported_generation) it holds
+    the smallest known generation that has the highest block the LoRA touches, if any.
     """
 
     block_count: int | None  # None for a LoRA that goes beyond every known generation
@@ -27,7 +27,15 @@ class CheckpointDetail:
 
 @dataclass(frozen=True)
 class LoraDetail:
-    """What a plain LoRA that fits Anima looks like."""
+    """What a plain LoRA that fits Anima looks like.
+
+    `min_blocks` and `min_generation` are the smallest generation that holds the blocks the LoRA
+    touches: a lower bound, not a fact about what the LoRA was trained for. A 40-block LoRA that
+    only touches blocks under 28 looks like a 28-block one, and a LoRA with a block in 28-39
+    could also be for 52 blocks; nothing in the file tells them apart. Both are None for a LoRA
+    with no block modules (text encoder only). F8 (remap) must not take them as the source
+    generation of a LoRA.
+    """
 
     file_format: LoraFileFormat
     dit_modules: int
@@ -41,6 +49,8 @@ class LoraDetail:
     metadata_alpha: float | None  # ss_network_alpha written by the training tool
     metadata_alpha_unreadable: bool
     metadata_alpha_disagrees: bool  # the metadata alpha differs from the one applied
+    min_blocks: int | None = None  # blocks of the smallest generation that holds its blocks
+    min_generation: str | None = None  # profile name of that generation, e.g. "anima-2.9b"
 
 
 @dataclass(frozen=True)

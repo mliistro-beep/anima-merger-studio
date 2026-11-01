@@ -171,6 +171,15 @@ def test_what_the_scan_left_out_is_reported_like_inspect() -> None:
     assert "Folders that could not be read: 1" in text and "/denied" in text
 
 
+def test_the_table_comes_with_the_caveat_on_larger_loras_in_plain_words() -> None:
+    result = two_unit_scene()
+    text = " ".join("\n".join(summary_lines(result, group_maps(result.maps, None))).split())
+    assert "cannot be told apart from a 28-block one" in text
+    assert "wrong block numbers" in text
+    assert "Anima-2.9B or 3.8B, leave it out" in text
+    assert "probable" in text
+
+
 def test_zero_maps_say_so_and_have_no_table() -> None:
     skipped = (
         SkippedFile(Path("/r/c.safetensors"), SkipReason.NOT_A_LORA, "a checkpoint. Choose a LoRA"),
@@ -179,6 +188,7 @@ def test_zero_maps_say_so_and_have_no_table() -> None:
     assert lines[0] == "No LoRA could be mapped."
     text = "\n".join(lines)
     assert "kind" not in text and "Reliability" not in text
+    assert "told apart" not in text  # the caveat goes with the table only
     assert "/r/c.safetensors" in text and "Choose a LoRA" in text
     assert not any(ln.startswith("Tables written to") for ln in lines)
 

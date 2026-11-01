@@ -16,6 +16,7 @@ from anima_merger.core.jobs import ProgressFn
 from tests.st_files import write_raw, write_safetensors
 from tests.synthetic import write_checkpoint, write_lora
 from tests.unit import inspect_helpers
+from tests.unit.arch_helpers import add_connector, tiny_shapes, write_shapes
 
 
 def _run(capsys: pytest.CaptureFixture[str], *argv: str | Path) -> tuple[int, str, str]:
@@ -101,7 +102,7 @@ def test_each_kind_gets_its_line(tmp_path: Path, capsys: pytest.CaptureFixture[s
     assert lora.startswith("kohya+adaln+te")
     assert "kohya, rank 2, scale " in lora and "adaLN, TE" in lora
     (big,) = _lines_for(out, "big.safetensors")
-    assert big.startswith("unsupported-40") and "40 blocks" in big
+    assert big.startswith("checkpoint-40") and "40 blocks" in big
     (enc,) = _lines_for(out, "te.safetensors")
     assert enc.startswith("text-encoder-qwen3-0.6b")
 
@@ -109,7 +110,7 @@ def test_each_kind_gets_its_line(tmp_path: Path, capsys: pytest.CaptureFixture[s
 def test_failures_print_their_message_on_the_next_line(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    write_lora(tmp_path / "toobig.safetensors", blocks=40)
+    write_lora(tmp_path / "toobig.safetensors", blocks=60)
     write_safetensors(
         tmp_path / "flux.safetensors",
         {
@@ -122,7 +123,7 @@ def test_failures_print_their_message_on_the_next_line(
     assert code == 0  # not-Anima and rejected files are results, not errors
     lines = out.splitlines()
     for name, group in (
-        ("toobig", "unsupported-lora-40"),
+        ("toobig", "unsupported-lora-unknown"),
         ("flux", "not-anima"),
         ("junk", "unreadable"),
     ):
@@ -469,3 +470,37 @@ def test_a_closed_output_pipe_ends_quietly_with_141(
     assert code == 141
     assert capsys.readouterr().err == ""
     assert len(redirected) == 1 and redirected[0][1] == 1  # stdout now goes to devnull
+
+
+def test_a_semantic_connector_checkpoint_prints_its_warning(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    shapes = tiny_shapes(52)
+    add_connector(shapes)
+    write_shapes(tmp_path / "v11.safetensors", shapes)
+    code, out, _ = _run(capsys, "inspect", tmp_path)
+    assert code == 0
+    lines = out.splitlines()
+    index = next(i for i, ln in enumerate(lines) if ln.endswith("v11.safetensors"))
+    assert lines[index].startswith("checkpoint-52-semantic-connector")
+    assert "Qwen3.5 4B" in lines[index + 1] and "never merged or remapped" in lines[index + 1]
+
+
+def test_a_40_block_lora_is_listed_as_usable(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write_lora(tmp_path / "l40.safetensors", blocks=40)
+    code, out, _ = _run(capsys, "inspect", tmp_path)
+    assert code == 0
+    (line,) = _lines_for(out, "l40.safetensors")
+    assert line.startswith("kohya-40") and "at least 40 blocks" in line
+
+
+def test_inspect_help_explains_the_generation_of_a_lora(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    _, out, _ = _run(capsys, "inspect", "--help")
+    text = " ".join(out.split())
+    assert "highest block" in text and "looks like a 28-block" in text
+    assert "at least" in text
+    assert "recognized but" not in text

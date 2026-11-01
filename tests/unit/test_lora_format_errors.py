@@ -114,9 +114,9 @@ def test_block_beyond_the_profile(tmp_path: Path, fmt: str) -> None:
     assert message.startswith(repr(str(path)) + ": ")
     assert "block 29" in message
     assert "28 blocks" in message
-    assert "larger Anima generation" in message
-    assert "later version" in message
-    assert "cannot use it yet" in message
+    assert "(0 to 27)" in message
+    assert "Use a LoRA made for this generation" in message
+    assert "Wait for the support" not in message and "will come" not in message
     assert caught.value.highest_block == 29
 
 

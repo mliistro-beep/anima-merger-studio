@@ -38,6 +38,11 @@ RELIABILITY = (
     "not what you will see in the image."
 )
 MEDIANS_NOTE = "Medians do not add up to 100%. Groups with few units are only indicative."
+LARGER_LORA_NOTE = (
+    "Caution (probable): a LoRA made for a larger generation that only touches the first 28 "
+    "blocks cannot be told apart from a 28-block one, and its shares would land on the wrong "
+    "block numbers. If you know a LoRA was trained on Anima-2.9B or 3.8B, leave it out."
+)
 _SKIPPED_INTRO = (
     "Skipped files: {count} (not 28-block Anima LoRA that could be read; each entry says why "
     "and what to do):"
@@ -158,7 +163,7 @@ def summary_lines(
     sections = [_first_lines(result, report), _labels_lines(label_usage, len(result.maps))]
     if report.groups:
         sections.append([TABLE_TITLE, *group_table_lines(report)])
-        sections.append([RELIABILITY, MEDIANS_NOTE])
+        sections.append([RELIABILITY, MEDIANS_NOTE, LARGER_LORA_NOTE])
     sections.append(_skipped_lines(result))
     sections.append(_null_lines(report.null_maps))
     sections.append(left_out_lines(result.skipped_links, result.ignored, result.unreadable_folders))

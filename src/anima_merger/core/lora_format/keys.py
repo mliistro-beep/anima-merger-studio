@@ -256,12 +256,11 @@ def _check_blocks(
         raise LoraBlockOutOfRange(
             message(
                 path,
-                f"this is a LoRA for a larger Anima generation: it has modules in block "
-                f"{max(indexes)}, but {profile.generation.label} has {profile.block_count} "
-                f"blocks (0 to {profile.block_count - 1}), and this version cannot use it yet",
-                "Wait for the support of that generation, or use a LoRA made for this model. "
-                "Converting a LoRA between Anima generations will come in a later version "
-                "of this app",
+                f"this LoRA has modules in block {max(indexes)}, but "
+                f"{profile.generation.label} has {profile.block_count} blocks "
+                f"(0 to {profile.block_count - 1}), so it does not fit that generation",
+                "Use a LoRA made for this generation, or read it against a larger generation "
+                "that this app knows",
             ),
             max(indexes),
         )

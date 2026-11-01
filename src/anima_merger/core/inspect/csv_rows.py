@@ -8,8 +8,9 @@ Columns, in this order (stable, English snake_case):
     has_adaln, has_extra_modules, metadata_alpha,
     metadata_alpha_unreadable,
     metadata_alpha_disagrees                           plain LoRAs that fit Anima
-    block_count, generation, variant, prefix, dtypes   Anima checkpoints, and LoRAs of larger
-                                                       generations (block_count may be empty)
+    block_count, generation, variant, prefix, dtypes   Anima checkpoints only; empty for every
+                                                       LoRA (the generation of a LoRA is only
+                                                       a lower bound, so it is not exported)
     error_type, message                                files with a problem
 
 A value that does not apply, or is None, is an empty cell. Booleans are `true` / `false`, the

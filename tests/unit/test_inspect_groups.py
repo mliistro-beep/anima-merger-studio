@@ -74,3 +74,10 @@ def test_lora_features_are_sorted_and_shared_with_the_group() -> None:
     assert lora_features(adaln=True, text_encoder=True, extra=True) == ["adaln", "extra", "te"]
     assert lora_features(adaln=False, text_encoder=False, extra=False) == []
     assert lora_group("peft", adaln=True, text_encoder=True, extra=False) == "peft+adaln+te"
+
+
+def test_lora_group_of_a_larger_generation_ends_with_its_blocks() -> None:
+    assert lora_group("kohya", adaln=True, text_encoder=False, extra=False, blocks=40) == (
+        "kohya+adaln-40"
+    )
+    assert lora_group("peft", adaln=False, text_encoder=False, extra=False, blocks=52) == "peft-52"

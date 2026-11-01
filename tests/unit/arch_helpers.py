@@ -1,13 +1,21 @@
 """Helpers of the arch tests: write a synthetic checkpoint, optionally altered key by key."""
 
 from collections.abc import Callable, Mapping
+from dataclasses import replace
 from pathlib import Path
 
+from anima_merger.core.arch import GENERATIONS, GenerationSpec
 from anima_merger.core.io import SafetensorsHeader, read_header
 from tests.st_files import write_safetensors
 from tests.synthetic import PREFIX_BASE, checkpoint_layout
 
 Shapes = dict[str, tuple[int, ...]]
+
+# A table in which the 40 and 52 block rows are recognized but not supported: it keeps the
+# UnsupportedGeneration machinery tested now that the module table supports every generation.
+NOT_YET: Mapping[int, GenerationSpec] = {
+    blocks: replace(spec, supported=spec.blocks == 28) for blocks, spec in GENERATIONS.items()
+}
 
 
 def tiny_shapes(blocks: int = 28, *, prefix: str = PREFIX_BASE, pos: bool | None = None) -> Shapes:

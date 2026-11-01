@@ -122,10 +122,7 @@ def expected_kind(header: SafetensorsHeader) -> tuple[FileKind, str | None]:
     """(kind, group or None when the group is checked separately) from the independent view."""
     prefix = checkpoint_prefix(header)
     if prefix is not None:
-        blocks = count_blocks(header, prefix)
-        if blocks == 28:
-            return FileKind.CHECKPOINT, None
-        return FileKind.UNSUPPORTED_GENERATION, f"unsupported-{blocks}"
+        return FileKind.CHECKPOINT, None
     if is_text_encoder(header):
         return FileKind.TEXT_ENCODER, "text-encoder-qwen3-0.6b"
     if lora_spec(header) is not None:
@@ -165,7 +162,7 @@ def test_kind_and_group_follow_the_independent_classification(
     assert not problems, "\n".join(problems)
 
 
-def test_checkpoints_and_unsupported_files_carry_the_header_facts(
+def test_checkpoints_carry_the_header_facts(
     real_models_dirs: tuple[Path, ...],
 ) -> None:
     reports = by_real_path(real_result(real_models_dirs))
@@ -183,10 +180,9 @@ def test_checkpoints_and_unsupported_files_carry_the_header_facts(
         found = (detail.block_count, detail.variant is not None)
         if found != (blocks, has_variant):
             problems.append(f"{path}: {found}, header says {(blocks, has_variant)}")
-        if blocks == 28:
-            suffix = f"-{detail.variant}" if has_variant else ""
-            if detail.prefix != prefix or reports[path].group != f"checkpoint-28{suffix}":
-                problems.append(f"{path}: prefix {detail.prefix}, group {reports[path].group}")
+        suffix = f"-{detail.variant}" if has_variant else ""
+        if detail.prefix != prefix or reports[path].group != f"checkpoint-{blocks}{suffix}":
+            problems.append(f"{path}: prefix {detail.prefix}, group {reports[path].group}")
     assert not problems, "\n".join(problems)
 
 
@@ -243,7 +239,6 @@ def test_every_kind_of_file_is_present(real_models_dirs: tuple[Path, ...]) -> No
         "lora kohya",
         "lora peft",
         "text_encoder",
-        "unsupported_generation",
         "not_anima",
         "lora metadata alpha disagrees",
         "lora metadata alpha agrees",

@@ -155,11 +155,30 @@ a 40 e 52 blocchi. M0.8 si può iniziare con le LoRA attuali e va ripetuta dopo 
   (Flux Kontext, Z-Image, clip_l, Qwen3-VL 4B); avviso sull'alpha sulle 2 LoRA PEFT attese. 886
   test unitari e 38 di integrazione (`test_inspect_real.py` confronta ogni file con la
   classificazione indipendente, senza conteggi fissi), copertura 100%.
-- [ ] **M0.7 Profili a 40 e 52 blocchi e manifest**: profili, manifest come file di dati,
+- [x] **M0.7 Profili a 40 e 52 blocchi e manifest**: profili, manifest come file di dati,
   composizione 28→52; fonte e licenza dei manifest (questione aperta 7 di `PLAN.md`) o
   ricostruzione dai pesi. Richiede un modello a 40 e uno a 52 blocchi (chi li scarica: da
   decidere). Fatto quando: i profili riconoscono i file reali; 28→40→52 uguale a 28→52.
-  Agenti: `ecc:architect` per la scelta sui manifest, `ecc:tdd-guide`.
+  Agenti: `ecc:tdd-guide`, `ecc:python-reviewer` (`ecc:architect` saltato su decisione dell'utente:
+  con entrambe le fonti in mano la scelta era semplice).
+  Completata il 2026-11-01. Scelte dell'utente: supporto pieno ai tre modelli, v1.1 compreso, con
+  avviso sul Semantic Connector; manifest nostri con solo i numeri, senza `zeroed_tensors`, licenza
+  da riguardare prima di una pubblicazione; `blockmap` resta a 28 blocchi. La rimappatura dei file
+  resta a F8. File: `core/arch/manifest.py`, `manifest_files.py`, `manifests/*.json`.
+  Confronto sui pesi di ogni tensore (script fuori repo, risultati in
+  `~/.cache/anima-merger-dev/m07-weights/`, 165 s, picco 1,3 GB): base → 2.9B 28 blocchi su 28
+  identici al byte, ma 76 tensori su 118 di `llm_adapter` diversi; 2.9B → 3.8B tutto identico;
+  3.8B → v1.1 35 blocchi su 52 cambiati (18 dei 28 originali). Manifest quindi certi; effetto sulle
+  LoRA rimappate da verificare sulle immagini. Dettagli in `anima-format.md`.
+  Review `ecc:python-reviewer`: nessun CRITICAL o HIGH, 6 MEDIUM corretti su decisione dell'utente
+  (validazione di `BlockManifest`, generazione di una LoRA come limite minimo con `min_blocks` e
+  `min_generation`, avviso in `blockmap`, LoRA senza blocchi senza generazione, messaggio oltre il
+  blocco 51, righe scoperte) e il LOW sul controllo del pacchetto. I gruppi `unsupported-lora-40` e
+  `-52` diventano `kohya-40` e simili: si può, perché non c'è ancora stato un rilascio.
+  **Per F8**: la generazione di partenza di una LoRA non si legge dal file (`ss_base_model_version`
+  vale `anima` in 304 file su 306 e manca negli altri 2), quindi va chiesta all'utente.
+  1343 test unitari, copertura 100%; integrazione 45 test. `inspect` riconosce i tre modelli reali;
+  `blockmap` su 306 LoRA dà tabelle identiche al byte a quelle di M0.8e (228 s, picco 283 MB).
 - [x] **M0.8 Mappa dei blocchi**: norma della modifica per blocco e componente per ogni LoRA,
   confronto tra gruppi, dati in CSV, sezione in `anima-format.md` con etichetta "probabile".
   Fatto quando: prima mappa scritta, con le differenze tra gruppi e i loro limiti.
@@ -288,9 +307,8 @@ testo esiste in italiano e in inglese.
   (attenzione al testo), MLP e modulazioni adaLN; ordine dei cursori: x_embedder, t_embedder,
   llm_adapter, blocchi 0..N-1, final_layer. Effetto di ciascuno sull'immagine: "da verificare su
   Anima" finché la mappa dei blocchi (M0.8) e F7 non lo confermano.
-- [ ] **M0.4, 40 e 52 blocchi non ancora supportati**: il file è riconosciuto come Anima, ma
-  profili e corrispondenze tra generazioni arrivano con M0.7; per ora usare un checkpoint a 28
-  blocchi (base o aesthetic). Il testo si aggiorna quando M0.7 li abilita.
+- [ ] **M0.4, generazioni supportate**: dalla M0.7 i checkpoint a 28, 40 e 52 blocchi sono
+  utilizzabili; un numero di blocchi diverso non corrisponde a nessuna generazione nota.
 - [ ] **M0.4, cosa fare per ogni errore di riconoscimento**: "non è un checkpoint Anima" (Flux,
   Z-Image, SDXL, Cosmos senza llm_adapter) → scegliere un checkpoint Anima; "è una LoRA" → aprirla
   nelle pagine LoRA; "prefissi diversi" → file danneggiato o assemblato a mano, riscaricarlo o
@@ -337,8 +355,8 @@ testo esiste in italiano e in inglese.
   "da verificare su Anima" per i loader.
 - [ ] **M0.5, cosa fare per ogni errore di lettura di una LoRA**: "chiavi che non corrispondono"
   → la LoRA non è per Anima (Flux, SDXL...) o per un altro text encoder: usarne una fatta per
-  Anima; "fatta per una generazione più grande" (blocchi oltre il 27) → serve un checkpoint della
-  stessa generazione, la rimappatura arriva con F8; "tipo non supportato" (LoHa, LoKr, DoRA, OFT,
+  Anima; "non entra in questa generazione" (blocchi oltre quelli del profilo) → usare una LoRA
+  fatta per questa generazione; "tipo non supportato" (LoHa, LoKr, DoRA, OFT,
   differenze piene) → per ora solo LoRA semplici; "formati misti" e "modulo incompleto" → file
   danneggiato o modificato a mano, riscaricarlo o usarlo come l'ha salvato lo strumento di
   addestramento; "forme incoerenti" → file danneggiato o per un altro modello; "alpha non valido"
@@ -351,9 +369,9 @@ testo esiste in italiano e in inglese.
   indicate, non le sottocartelle), `--summary-only` (solo il riepilogo: i problemi dei singoli
   file restano nel CSV). Etichetta: certo.
 - [ ] **M0.6, tipi e gruppi**: checkpoint e LoRA utilizzabili; text encoder (il Qwen3 0.6B di
-  Anima, non si mescola); generazione non supportata (Anima a 40 o 52 blocchi, o LoRA fatta per
-  quei modelli: il numero è la generazione più piccola che contiene il blocco più alto trovato;
-  aspettare il supporto o usare file a 28 blocchi); non Anima (Flux, SDXL, Z-Image, altri text
+  Anima, non si mescola); checkpoint `checkpoint-28`, `-40`, `-52` e `-52-semantic-connector`;
+  LoRA con blocchi oltre il 27 `kohya-40` e simili, cioè "almeno N blocchi"; blocco oltre il 51:
+  generazione sconosciuta, probabilmente non è una LoRA per Anima; non Anima (Flux, SDXL, Z-Image, altri text
   encoder, LoRA di altri modelli: sono risultati, non errori); LoRA o checkpoint rifiutati e file
   illeggibili (il messaggio dice cosa fare). Suffissi dei gruppi LoRA: `adaln` (allena anche le
   modulazioni dei blocchi), `te` (ha una parte text encoder), `extra` (moduli fuori dai blocchi).
@@ -452,6 +470,19 @@ testo esiste in italiano e in inglese.
   dopo la mappa, quindi un file sostituito nel frattempo avrebbe un hash diverso; le tabelle contengono
   i percorsi completi, quindi rivelano nome utente e cartelle se condivise. Etichetta: probabile per il
   significato dei numeri, certo per il resto.
+- [ ] **M0.7, generazione di una LoRA**: il file non la dichiara, quindi si indica solo il minimo
+  ("at least 40 blocks"): una LoRA fatta per 40 blocchi che tocca solo i primi 28 sembra a 28, e una
+  con il blocco 30 potrebbe essere per 52. `blockmap` mappa solo le LoRA a 28 blocchi e salta le altre
+  col motivo; una LoRA per più blocchi non distinguibile finirebbe sui numeri di blocco sbagliati: se
+  si sa che è stata addestrata su 2.9B o 3.8B, va lasciata fuori. Etichetta: probabile.
+- [ ] **M0.7, Semantic Connector**: Anima-3.8B v1.1 richiede anche il text encoder Qwen3.5 4B e nodi
+  dedicati per ComfyUI o Forge; il connector resta com'è nel file, non si unisce né si rimappa.
+  Etichetta: certo.
+- [ ] **M0.7, compatibilità tra generazioni**: i vecchi blocchi di 2.9B e 3.8B sono identici al modello
+  base, ma `llm_adapter` di 2.9B è diverso; v1.1 ha cambiato 35 blocchi su 52, 18 dei 28 originali.
+  Una LoRA a 28 blocchi rimappata si adatta probabilmente meglio a 2.9B e 3.8B che a v1.1: certo il
+  confronto dei pesi, da verificare su Anima l'effetto sulle immagini. Una LoRA o un modello non si
+  rimappano mai verso meno blocchi: usare un modello di quella generazione o più grande.
 
 ## M1. Core e CLI (Fase 1, circa 2-3 giorni)
 

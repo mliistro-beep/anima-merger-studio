@@ -72,7 +72,10 @@ exit codes:
 """
 
 _BLOCKMAP_DESCRIPTION = """\
-Show where each LoRA changes the Anima model. Every LoRA with 28 blocks is read and its
+Show where each LoRA changes the Anima model. Only LoRA of the 28-block generation are mapped
+for now: shares over different block counts cannot be compared directly, so LoRA of at least
+40 or 52 blocks are skipped with a reason ('inspect' does recognize them). Every other LoRA is
+read and its
 update to the transformer is split into shares by block (0 to 27) and by part (self
 attention, cross attention, mlp, adaLN); the shares of a LoRA add up to 100%. LoRA are then
 grouped by type (from the --labels file), by format and by rank. The rank of a LoRA, for the
@@ -98,6 +101,10 @@ choose another folder. Your LoRA files are only read. A LoRA whose rank is above
 refused as damaged or not a normal LoRA (real ones are far below), and a LoRA that needs more
 memory than the computer has is skipped as damaged while the run continues.
 
+Caution (probable): a LoRA made for a larger generation (Anima-2.9B or 3.8B) that only touches
+the first 28 blocks cannot be told apart from a 28-block one, and its shares would land on the
+wrong block numbers. If you know a LoRA was trained on Anima-2.9B or 3.8B, leave it out.
+
 Reliability: probable. The numbers say where the LoRA changes the model, not what you will
 see in the image. Groups with few units are only indicative. Reading all the tensors takes
 time (a minute or more for hundreds of LoRA); progress is shown on a terminal.
@@ -105,13 +112,20 @@ time (a minute or more for hundreds of LoRA); progress is shown on a terminal.
 
 _INSPECT_DESCRIPTION = """\
 Look at .safetensors model files and say what each one is: an Anima checkpoint, a LoRA, the
-text encoder, a model of another family, or a file the app cannot use yet, and why. Only the
+text encoder, a model of another family, or a file the app cannot use, and why. Checkpoints of
+28, 40 and 52 blocks (Anima 2B, 2.9B and 3.8B) are usable. The Semantic Connector variant of
+Anima-3.8B v1.1 gets a warning: it also needs the separate Qwen3.5 4B text encoder and dedicated
+ComfyUI/Forge nodes, and the app keeps the connector as it is. Only the
 headers are read, so it is fast and uses almost no memory. Nothing is changed or written
 except the CSV you ask for.
 
 Each file gets one line: group, size (powers of 1000: KB, MB, GB), a short detail, and the
 path. Files with a problem get an explanation on the next line; LoRAs whose metadata alpha
-differs from the alpha actually applied get a warning line; a LoRA with a rank above 4096 is
+differs from the alpha actually applied get a warning line. A LoRA above 28
+blocks is shown as 'at least 40 blocks' (or 52): the size is a lower bound taken from its highest
+block (blocks 0-27: 28 blocks, 28-39: 40, 40-51: 52), not a fact about what it was trained for. A
+LoRA made for more blocks that only touches the first 28 looks like a 28-block one, because the
+file does not say otherwise (reliability: probable). A LoRA with a rank above 4096 is
 rejected as damaged or not a normal LoRA (real ones are far below). A name the terminal cannot
 show is printed with \\uXXXX escapes. A summary closes the output.
 """

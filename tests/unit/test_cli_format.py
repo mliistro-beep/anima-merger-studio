@@ -148,20 +148,47 @@ def test_a_checkpoint_shows_blocks_and_variant() -> None:
 
 
 def test_an_unsupported_generation_shows_its_block_count() -> None:
-    detail = CheckpointDetail(40, "anima-2.9b", None, None, ("BF16",))
+    detail = CheckpointDetail(30, None, None, None, ("BF16",))
     report = _report(FileKind.UNSUPPORTED_GENERATION, "u", checkpoint=detail)
-    assert describe(report) == "40 blocks"
+    assert describe(report) == "30 blocks"
 
 
-def test_a_lora_of_a_larger_generation_shows_its_block_count() -> None:
-    known = CheckpointDetail(40, "anima-2.9b", None, None, ("BF16",))
-    report = _report(FileKind.UNSUPPORTED_GENERATION, "unsupported-lora-40", checkpoint=known)
-    assert describe(report) == "LoRA, 40 blocks"
+def test_a_lora_beyond_every_known_generation_says_so() -> None:
     unknown = CheckpointDetail(None, None, None, None, ("BF16",))
     report = _report(
         FileKind.UNSUPPORTED_GENERATION, "unsupported-lora-unknown", checkpoint=unknown
     )
     assert describe(report) == "LoRA, more blocks than any known generation"
+
+
+def test_a_lora_above_28_blocks_says_at_least_and_a_28_one_says_nothing() -> None:
+    assert describe(_lora(min_blocks=40, min_generation="anima-2.9b")) == (
+        "kohya, at least 40 blocks, rank 4, scale 0.5"
+    )
+    assert describe(_lora(min_blocks=52, min_generation="anima-3.8b")).startswith(
+        "kohya, at least 52 blocks"
+    )
+    assert describe(_lora(min_blocks=28, min_generation="anima-2b")) == "kohya, rank 4, scale 0.5"
+    assert describe(_lora(min_blocks=None, min_generation=None)) == "kohya, rank 4, scale 0.5"
+
+
+def test_a_lora_of_a_known_but_unusable_generation_says_at_least() -> None:
+    detail = CheckpointDetail(64, None, None, None, ("BF16",))
+    report = _report(FileKind.UNSUPPORTED_GENERATION, "unsupported-lora-64", checkpoint=detail)
+    assert describe(report) == "LoRA, at least 64 blocks"
+
+
+def test_the_semantic_connector_gets_a_plain_warning() -> None:
+    detail = CheckpointDetail(52, "anima-3.8b", "semantic-connector", "net.", ("BF16",))
+    (line,) = warning_lines(_report(FileKind.CHECKPOINT, "c", checkpoint=detail))
+    assert line.startswith("    warning: ")
+    assert "Qwen3.5 4B text encoder" in line and "ComfyUI/Forge nodes" in line
+    assert "never merged or remapped" in line
+
+
+def test_a_plain_checkpoint_has_no_warning() -> None:
+    detail = CheckpointDetail(52, "anima-3.8b", None, "net.", ("BF16",))
+    assert warning_lines(_report(FileKind.CHECKPOINT, "c", checkpoint=detail)) == []
 
 
 def test_a_lora_shows_format_rank_scale_and_flags() -> None:

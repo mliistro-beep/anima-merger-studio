@@ -58,19 +58,18 @@ def test_a_28_block_checkpoint_is_recognized_with_either_prefix(
     assert detail.dtypes == ("BF16",)
 
 
-@pytest.mark.parametrize("blocks", [40, 52])
-def test_a_known_but_unsupported_generation_is_reported_as_such(
-    tmp_path: Path, blocks: int
+@pytest.mark.parametrize(("blocks", "generation"), [(40, "anima-2.9b"), (52, "anima-3.8b")])
+def test_a_40_or_52_block_checkpoint_is_usable_like_a_28_block_one(
+    tmp_path: Path, blocks: int, generation: str
 ) -> None:
     report = inspect_file(write_checkpoint(tmp_path / NAME, blocks=blocks))
-    assert report.kind is FileKind.UNSUPPORTED_GENERATION
-    assert report.group == f"unsupported-{blocks}"
-    assert report.error_type == "UnsupportedGeneration"
-    assert report.message
-    assert report.lora is None
-    assert report.checkpoint is not None
-    assert report.checkpoint.block_count == blocks
-    assert report.checkpoint.prefix is None
+    assert report.kind is FileKind.CHECKPOINT
+    assert report.group == f"checkpoint-{blocks}"
+    assert report.error_type is None and report.message is None and report.lora is None
+    detail = report.checkpoint
+    assert detail is not None
+    assert (detail.block_count, detail.generation, detail.variant) == (blocks, generation, None)
+    assert detail.prefix == "net."
 
 
 def test_the_semantic_connector_variant_is_named(tmp_path: Path) -> None:
@@ -78,7 +77,8 @@ def test_the_semantic_connector_variant_is_named(tmp_path: Path) -> None:
     add_connector(shapes)
     write_shapes(tmp_path / NAME, shapes)
     report = inspect_file(tmp_path / NAME)
-    assert report.kind is FileKind.UNSUPPORTED_GENERATION
+    assert report.kind is FileKind.CHECKPOINT
+    assert report.group == "checkpoint-52-semantic-connector"
     assert report.checkpoint is not None
     assert report.checkpoint.variant == "semantic-connector"
     assert report.checkpoint.generation == "anima-3.8b"
@@ -245,36 +245,61 @@ def test_loha_is_rejected_with_its_message(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(("blocks", "known"), [(40, 40), (52, 52), (45, 52)])
-def test_a_lora_for_a_larger_generation_is_unsupported_not_rejected(
+def test_a_lora_of_a_larger_generation_is_a_usable_lora_of_that_generation(
     tmp_path: Path, blocks: int, known: int
 ) -> None:
     report = inspect_file(write_lora(tmp_path / NAME, blocks=blocks))
-    assert report.kind is FileKind.UNSUPPORTED_GENERATION
-    assert report.group == f"unsupported-lora-{known}"
-    assert report.error_type == "LoraBlockOutOfRange"
-    assert report.lora is None
-    assert report.message is not None
-    assert "larger Anima generation" in report.message and "cannot use it yet" in report.message
-    detail = report.checkpoint
+    assert report.kind is FileKind.LORA
+    assert report.group == f"kohya-{known}"
+    assert report.error_type is None and report.message is None
+    assert report.checkpoint is None
+    detail = report.lora
     assert detail is not None
-    assert detail.block_count == known
-    assert detail.generation == GENERATIONS[known].name
-    assert detail.variant is None and detail.prefix is None
-    assert detail.dtypes and list(detail.dtypes) == sorted(detail.dtypes)
+    assert detail.min_blocks == known
+    assert detail.min_generation == GENERATIONS[known].name
+    assert detail.dit_modules > 0
     assert report.size_bytes == (tmp_path / NAME).stat().st_size
+
+
+def test_a_28_block_lora_reports_its_generation_and_keeps_its_group(tmp_path: Path) -> None:
+    report = inspect_file(write_lora(tmp_path / NAME, blocks=28))
+    assert report.group == "kohya"
+    assert report.lora is not None
+    assert (report.lora.min_blocks, report.lora.min_generation) == (28, "anima-2b")
+
+
+def test_a_larger_lora_keeps_its_features_in_the_group(tmp_path: Path) -> None:
+    path = write_lora(tmp_path / NAME, blocks=40, modules="with_adaln", text_encoder=True)
+    report = inspect_file(path)
+    assert report.group == "kohya+adaln+te-40"
+    assert report.lora is not None and report.lora.text_encoder_modules > 0
+
+
+def test_a_larger_lora_with_a_broken_module_is_rejected_against_its_generation(
+    tmp_path: Path,
+) -> None:
+    shapes = dict(lora_layout(40))
+    shapes["lora_unet_double_blocks_0_x.lora_down.weight"] = (2, 4)
+    report = inspect_file(header_from(tmp_path / NAME, shapes).path)
+    _failed(report, FileKind.LORA_REJECTED, "lora-rejected", "LoraKeyMismatch")
+    assert report.message is not None and "Anima-2.9B" in report.message
 
 
 def test_a_lora_beyond_every_known_generation_has_an_unknown_block_count(tmp_path: Path) -> None:
     report = inspect_file(write_lora(tmp_path / NAME, blocks=60))
+    assert report.error_type == "LoraBlockOutOfRange"
+    assert report.message is not None and "block 59" in report.message
     assert report.kind is FileKind.UNSUPPORTED_GENERATION
     assert report.group == "unsupported-lora-unknown"
     assert report.checkpoint is not None
     assert report.checkpoint.block_count is None and report.checkpoint.generation is None
 
 
-def test_a_lora_that_only_touches_blocks_past_the_supported_ones_is_not_foreign(
+def test_a_lora_that_only_touches_blocks_28_to_39_is_a_40_block_lora(
     tmp_path: Path,
 ) -> None:
+    """The generation is the one of the highest block; a 40-block LoRA that only touches
+    blocks under 28 cannot be told from a 28-block one (documented limit)."""
     shapes = {
         key: shape
         for key, shape in lora_layout(40).items()
@@ -282,8 +307,17 @@ def test_a_lora_that_only_touches_blocks_past_the_supported_ones_is_not_foreign(
     }
     assert shapes
     report = inspect_file(header_from(tmp_path / NAME, shapes).path)
-    assert report.kind is FileKind.UNSUPPORTED_GENERATION
-    assert report.group == "unsupported-lora-40"
+    assert report.kind is FileKind.LORA
+    assert report.group == "kohya-40"
+
+
+def test_a_40_block_lora_touching_only_the_first_blocks_looks_like_a_28_block_one(
+    tmp_path: Path,
+) -> None:
+    shapes = {key: shape for key, shape in lora_layout(40).items() if re.search(r"blocks_\d_", key)}
+    report = inspect_file(header_from(tmp_path / NAME, shapes).path)
+    assert report.kind is FileKind.LORA
+    assert report.group == "kohya"
 
 
 def test_a_flux_lora_with_many_blocks_is_still_not_anima(tmp_path: Path) -> None:
@@ -451,3 +485,47 @@ def test_reports_are_frozen(tmp_path: Path) -> None:
     assert report.lora is not None
     with pytest.raises(dataclasses.FrozenInstanceError):
         report.lora.rank_max = 9  # type: ignore[misc]
+
+
+def test_a_lora_past_block_51_says_the_largest_known_generation_from_the_table(
+    tmp_path: Path,
+) -> None:
+    report = inspect_file(write_lora(tmp_path / NAME, blocks=60))
+    top = max(GENERATIONS.values(), key=lambda g: g.blocks)
+    assert report.message is not None
+    text = " ".join(report.message.split())
+    assert "modules in block 59" in text
+    assert f"largest known Anima generation is {top.label} with {top.blocks} blocks" in text
+    assert f"(0 to {top.blocks - 1})" in text
+    assert "probably not an Anima LoRA" in text
+    assert "generation this app does not know" in text
+    assert "Use a LoRA made for a known generation" in text
+    assert "Wait for the support" not in text and "will come" not in text
+    assert "cannot use it yet" not in text
+
+
+def test_a_lora_with_only_text_encoder_modules_does_not_say_a_generation(
+    tmp_path: Path,
+) -> None:
+    shapes = {k: v for k, v in lora_layout(28, text_encoder=True).items() if "lora_te_" in k}
+    assert shapes
+    report = inspect_file(header_from(tmp_path / NAME, shapes).path)
+    assert report.kind is FileKind.LORA
+    assert report.lora is not None and report.lora.dit_modules == 0
+    assert report.lora.min_blocks is None and report.lora.min_generation is None
+    assert report.group == "kohya+te"
+
+
+def test_a_lora_in_a_known_generation_this_version_cannot_use_keeps_the_parser_message(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from anima_merger.core.arch import GenerationSpec
+    from anima_merger.core.inspect import classify
+
+    unusable = GenerationSpec("anima-x", 64, "Anima-X", False)
+    monkeypatch.setattr(classify, "generation_containing_block", lambda index: unusable)
+    report = inspect_file(write_lora(tmp_path / NAME, blocks=60))
+    assert report.group == "unsupported-lora-64"
+    assert report.checkpoint is not None and report.checkpoint.block_count == 64
+    assert report.message is not None and "block 59" in report.message
+    assert "largest known" not in report.message

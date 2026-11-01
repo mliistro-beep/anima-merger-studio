@@ -13,7 +13,9 @@ class SkipReason(StrEnum):
     UNREADABLE = "unreadable"  # not a safetensors file, or it could not be read
     NOT_A_LORA = "not_a_lora"  # an Anima checkpoint or the text encoder
     NOT_ANIMA = "not_anima"  # another model, or a LoRA for one
-    UNSUPPORTED_GENERATION = "unsupported_generation"  # 40 or 52 blocks
+    UNSUPPORTED_GENERATION = (
+        "unsupported_generation"  # a LoRA of 40 or 52 blocks (not mapped), or past every generation
+    )
     LORA_REJECTED = "lora_rejected"  # LoHa, LoKr, mixed formats, incomplete modules...
     DAMAGED = "damaged"  # a tensor is NaN, missing, too large, or the file changed
 

@@ -37,7 +37,7 @@ def test_maps_come_in_path_order_with_their_values(tmp_path: Path) -> None:
 def test_every_other_kind_of_file_is_skipped_with_a_reason(tmp_path: Path) -> None:
     folder = make_folder(tmp_path)
     write_checkpoint(folder / "ckpt.safetensors", blocks=28)
-    write_lora(folder / "big.safetensors", blocks=40)
+    write_lora(folder / "big.safetensors", blocks=60)
     write_raw(folder / "broken.safetensors", b"not safetensors at all")
     write_const_lora(folder / "nan.safetensors", {MLP: 0.5}, nan_in=MLP)
     result = block_map_paths([folder])
@@ -192,3 +192,66 @@ def test_memory_errors_outside_the_computation_are_not_caught(
     monkeypatch.setattr(f"{RUN}.parse_lora", boom)
     with pytest.raises(MemoryError):
         block_map_paths([make_folder(tmp_path)])
+
+
+@pytest.mark.parametrize("blocks", [40, 52])
+def test_a_larger_lora_is_skipped_because_the_map_covers_28_blocks_only(
+    tmp_path: Path, blocks: int
+) -> None:
+    folder = make_folder(tmp_path)
+    write_lora(folder / "big.safetensors", blocks=blocks)
+    result = block_map_paths([folder])
+    assert [m.path.name for m in result.maps] == ["a.safetensors", "b.safetensors"]
+    (skipped,) = result.skipped
+    assert skipped.reason is SkipReason.UNSUPPORTED_GENERATION
+    text = " ".join(skipped.message.split())
+    assert f"at least {blocks} blocks" in text
+    assert "only covers 28-block LoRA for now" in text
+    assert "cannot be compared directly" in text
+    assert "inspect recognizes them" in text
+
+
+@pytest.mark.parametrize("blocks", [40, 52])
+def test_a_larger_checkpoint_is_still_not_a_lora(tmp_path: Path, blocks: int) -> None:
+    folder = make_folder(tmp_path)
+    write_checkpoint(folder / "ckpt.safetensors", blocks=blocks)
+    result = block_map_paths([folder])
+    assert reasons(result) == {"ckpt.safetensors": SkipReason.NOT_A_LORA}
+
+
+def test_a_lora_beyond_every_generation_keeps_the_inspector_message(tmp_path: Path) -> None:
+    folder = make_folder(tmp_path)
+    write_lora(folder / "huge.safetensors", blocks=60)
+    (skipped,) = block_map_paths([folder]).skipped
+    assert skipped.reason is SkipReason.UNSUPPORTED_GENERATION
+    assert "block 59" in skipped.message and "Anima-3.8B" in skipped.message
+    assert "(0 to 51)" in skipped.message
+    assert "probably not an Anima LoRA" in skipped.message
+    assert "Wait for the support" not in skipped.message
+
+
+def test_a_28_block_lora_that_stops_parsing_is_reported_as_changed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from anima_merger.core.io_tensor import FileChanged
+
+    def changed(*args: object, **kwargs: object) -> None:
+        raise FileChanged(tmp_path / "a.safetensors")
+
+    monkeypatch.setattr(f"{RUN}.parse_lora", changed)
+    folder = make_folder(tmp_path)
+    result = block_map_paths([folder])
+    assert {s.reason for s in result.skipped} == {SkipReason.DAMAGED}
+    assert all("changed while it was being read" in s.message for s in result.skipped)
+
+
+def test_a_text_encoder_only_lora_that_stops_parsing_is_reported_as_changed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """No block modules: the size is unknown, and the message must never say 'None blocks'."""
+    from anima_merger.core.blockmap.run import _larger_lora
+
+    skipped = _larger_lora(tmp_path / "te.safetensors", None)
+    assert skipped.reason is SkipReason.DAMAGED
+    assert "None" not in skipped.message
+    assert "changed while it was being read" in skipped.message
