@@ -548,6 +548,50 @@ testo esiste in italiano e in inglese.
 - Criterio di uscita: installazione pulita e ripresa corretta dopo un'interruzione; griglia XYZ
   reale con 2 LoRA e un merge temporaneo; Effective Block Analyzer reale su una LoRA (test
   manuali con limite di memoria).
+- Prova da fare con F7 (richiesta dell'utente, 2026-11-03): cosa influenzano i blocchi 0-10 rispetto
+  ai 18-27, partendo da `personaggio_a_anima_test1`. Stesso seed, trigger `lsg` nel prompt e
+  gruppi di blocchi spenti (solo 0-10, solo 11-17, solo 18-27), con `personaggio_b_Anima_Test1`
+  come LoRA di confronto. Serve anche alla valutazione del paper (sezione "Dopo la 0.1").
+  - Dati di partenza (certi, misurati sui pesi, contro 34 LoRA con rank 32, alpha 16, LR 1e-4,
+    batch 1): norma 6,61 contro mediana 8,88, la più bassa; quote dei blocchi 0-10 / 11-17 / 18-27
+    35,6 / 35,0 / 29,4% contro 24,7 / 34,8 / 40,3%.
+  - Differenze di addestramento: 236 immagini, 3 ripetizioni, 7 epoche, 4956 step, contro i soliti
+    40-70, 10, 10; `caption_dropout_rate` 0,05 contro 0,1 nelle configurazioni di Citron trovate.
+  - Illustrazioni nel dataset: 14 immagini su 236 non hanno i tag `lsg`, `photo`, `realistic`,
+    `photorealistic`. Secondo l'utente sono illustrazioni con stili e soggetti diversi, messe di
+    proposito per ridurre l'effetto fotografico. Il dataset è ora in
+    `un disco esterno dell'utente`.
+  - Errore nel dataset (probabile): `0001.txt` e `0009.txt` non hanno un'immagine, mentre `001.png`
+    e `009.png` non sono in `original_dataset` e dividono la didascalia con `001.jpg` e `009.jpg`,
+    immagini diverse. Sembrano altre 2 illustrazioni addestrate con i tag di una foto, `lsg`
+    compreso: da confermare guardandole. Il conteggio torna con i metadati: 222 `lsg` su 236.
+  - Ipotesi (probabile): step e ripetizioni spiegano norma e quota 18-27 (previste 6,40 e 30,0%).
+    La stima viene da LoRA con 9-15 ripetizioni e la quota 0-10 resta sopra il previsto (35,6
+    contro 31,1%). Ripetizioni, illustrazioni, dropout e soggetto non si possono separare con
+    questo solo LoRA.
+  - Confronto con `blb_biancalabomb_V2_anima_test1` (2026-11-03; misure certe, sui pesi): stesso
+    TOML di `lsg`, soggetto diverso, 230 immagini, 4830 step, tag fotografici in tutte le 230
+    didascalie. Norma 6,31; quote 36,4 / 32,8 / 30,7%, cioè lo stesso spostamento. Quindi le
+    illustrazioni non servono a produrlo (probabile); un loro effetto minore non è escluso.
+  - Indizio (da verificare su Anima): i soli 3 LoRA con più di 69 immagini (`blb`, `lsg` e lo stile
+    `@bosrisv_anima_test3`: 221 immagini, 2 ripetizioni, 19 epoche, 8398 step, norma 8,94) hanno
+    tutti 35,6-38,2% nei blocchi 0-10 e 29,4-31,1% nei 18-27; gli altri 33 (25-69 immagini, almeno
+    90 passaggi per immagine) 19,9-27,4% e 38,9-49,1%. La quota 0-10 segue poco gli step (rango
+    0,16), la norma sì (0,72). Immagini e passaggi per immagine vanno insieme e non ci sono LoRA tra
+    69 e 221 immagini. Dropout 0,05 non escluso: quello di `@bosrisv` non è noto.
+  - Solo in `blb`: il blocco 8 pesa 4,96% contro mediana 2,46%, massimo degli altri 3,88% e 3,48% di
+    `lsg`, già dall'epoca 4. Causa non nota; il suo dataset non è stato aperto.
+  - Prova proposta, non lanciata (circa 3 ore di GPU): 65 immagini di `blb`, 3 ripetizioni, 25
+    epoche, circa 4875 step, stesso TOML per il resto. Se la quota 0-10 torna al 25% circa, il
+    profilo dipende da immagini o passaggi per immagine e non dal soggetto; se resta al 36% circa,
+    l'indizio cade. Non separa ancora immagini e passaggi per immagine. Non serve invece la variante
+    a 10 ripetizioni con gli stessi step: con 230 immagini diventa 10 x 2, quasi la stessa.
+  - Ipotesi (da verificare su Anima): i blocchi iniziali contano più per la struttura e quelli
+    finali per i dettagli. Viene dall'analogia con altri DiT, non da prove su Anima.
+  - Limite: è una persona reale, quindi vale per la prova interna e non per la parte pubblicabile.
+    Lo stesso limite va applicato a `blb`, dataset fotografico di un altro soggetto.
+  - Risultati e script: `~/.cache/anima-merger-dev/lsg-analysis/` e
+    `~/.cache/anima-merger-dev/blb-analysis/`, fuori dal repository.
 - Stato: da iniziare.
 
 ## M4. GUI e guida (Fase 4, circa 4-5 giorni)
