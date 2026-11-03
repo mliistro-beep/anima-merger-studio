@@ -402,7 +402,7 @@ def test_a_file_that_changes_or_cannot_be_read_while_reading_alphas_is_rejected(
     def fail(*_args: object, **_kwargs: object) -> None:
         raise error
 
-    monkeypatch.setattr("anima_merger.core.inspect.classify.parse_lora", fail)
+    monkeypatch.setattr("anima_merger.core.lora_format.identify.parse_lora", fail)
     report = inspect_file(path)
     _failed(report, FileKind.LORA_REJECTED, "lora-rejected", type(error).__name__)
 
@@ -520,10 +520,10 @@ def test_a_lora_in_a_known_generation_this_version_cannot_use_keeps_the_parser_m
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from anima_merger.core.arch import GenerationSpec
-    from anima_merger.core.inspect import classify
+    from anima_merger.core.lora_format import identify
 
     unusable = GenerationSpec("anima-x", 64, "Anima-X", False)
-    monkeypatch.setattr(classify, "generation_containing_block", lambda index: unusable)
+    monkeypatch.setattr(identify, "generation_containing_block", lambda index: unusable)
     report = inspect_file(write_lora(tmp_path / NAME, blocks=60))
     assert report.group == "unsupported-lora-64"
     assert report.checkpoint is not None and report.checkpoint.block_count == 64

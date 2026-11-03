@@ -530,12 +530,17 @@ giorni di calendario; le ore effettive non sono misurate. Passi, approvati uno a
 - M1.1 fatto il 2026-11-03: `core/atomic_file.py` e `core/safe_write.py` ridotto a CSV e testo, 1403
   test, copertura 100%; review di `ecc:python-reviewer`, problemi corretti. Un errore di
   lettura di una sorgente durante la scrittura non viene più attribuito al disco di destinazione.
+- M1.2 fatto il 2026-11-03: `identify_lora` in `core/lora_format/identify.py`, usata da `inspect` e
+  `blockmap`. Uscita identica prima e dopo su 314 LoRA reali e su 6 file non LoRA (checkpoint, text
+  encoder, VAE, Flux, Z-Image): CSV di `inspect`, `files.csv`, `groups.csv`, `skipped.csv`. Le LoRA a
+  40 e 52 blocchi e quelle danneggiate sono provate solo con i test sintetici. Nessuna nuova
+  spiegazione per l'utente: i messaggi non cambiano.
 - Criterio di uscita: merge per blocco e conversioni da CLI; test numerici (peso 0 = A, peso 1 =
   B) su modelli sintetici; rimappatura 28→40→52 uguale a 28→52 e rimappatura all'indietro
   rifiutata; PEFT → kohya → PEFT identico; il confronto trova i blocchi modificati in un modello
   sintetico e l'integrità segnala NaN e tensori a zero inseriti apposta; ogni combinazione
   incompatibile nota viene rifiutata con il suo messaggio; copertura >= 80%.
-- Stato: in corso (M1.1 fatto).
+- Stato: in corso (M1.1 e M1.2 fatti).
 
 ## M2. LoRA e compatibilità (Fase 2, circa 3-4 giorni)
 

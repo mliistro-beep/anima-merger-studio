@@ -20,7 +20,7 @@ Rule (CLAUDE.md): no Qt in `core/`; every operation is callable from the CLI and
 | `atomic_file.py` | Writes a binary file with no half-written result (visible `.partial` temp file, hard-link publish, folder sync); finds leftovers | `check_destination`, `check_not_protected`, `exists_error`, `write_atomic`, `leftover_partials`, `SafeWriteError` | errors, messages |
 | `safe_write.py` | CSV and text on top of `atomic_file.py`; re-exports its checks and error | `check_destination`, `publish_checked`, `write_csv_rows`, `write_text_file`, `SafeWriteError` | atomic_file, messages |
 | `arch/` | Anima generations as data; recognition of a checkpoint; LoRA target names; block manifests | see below | io, messages (detect only) |
-| `lora_format/` | Plain LoRA files (kohya and PEFT) read against the arch profiles | `parse_lora`, `count_anima_modules`, `ParsedLora`, `LoraModule`, `MAX_LORA_RANK` (4096) | arch, io, io_tensor, messages |
+| `lora_format/` | Plain LoRA files (kohya and PEFT) read against the arch profiles | `identify_lora`, `parse_lora`, `count_anima_modules`, `ParsedLora`, `LoraModule`, `MAX_LORA_RANK` (4096) | arch, io, io_tensor, messages |
 | `inspect/` | Classify model files from headers, report, CSV export | `inspect_file`, `inspect_paths`, `write_csv`, `check_csv_destination`, `csv_rows`, `CSV_COLUMNS`, `FileKind`, `FileReport`, `InspectResult` | arch, lora_format, io, io_tensor, safe_write, messages, jobs |
 | `blockmap/` | Per-block, per-component size of a LoRA's update; groups; tables | see below | arch, lora_format, inspect, io, io_tensor_data (torch), safe_write, jobs, messages, escape |
 

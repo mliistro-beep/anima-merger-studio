@@ -189,7 +189,7 @@ def test_memory_errors_outside_the_computation_are_not_caught(
     def boom(*_args: object, **_kw: object) -> None:
         raise MemoryError
 
-    monkeypatch.setattr(f"{RUN}.parse_lora", boom)
+    monkeypatch.setattr(f"{RUN}.identify_lora", boom)
     with pytest.raises(MemoryError):
         block_map_paths([make_folder(tmp_path)])
 
@@ -233,12 +233,17 @@ def test_a_lora_beyond_every_generation_keeps_the_inspector_message(tmp_path: Pa
 def test_a_28_block_lora_that_stops_parsing_is_reported_as_changed(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """A rejected verdict on a file that inspect then reads fine becomes a DAMAGED skip.
+
+    That FileChanged is turned into a verdict is proven in test_lora_identify.py.
+    """
     from anima_merger.core.io_tensor import FileChanged
+    from anima_merger.core.lora_format import RejectedLora
 
-    def changed(*args: object, **kwargs: object) -> None:
-        raise FileChanged(tmp_path / "a.safetensors")
+    def changed(*args: object, **kwargs: object) -> RejectedLora:
+        return RejectedLora(FileChanged(tmp_path / "a.safetensors"))
 
-    monkeypatch.setattr(f"{RUN}.parse_lora", changed)
+    monkeypatch.setattr(f"{RUN}.identify_lora", changed)
     folder = make_folder(tmp_path)
     result = block_map_paths([folder])
     assert {s.reason for s in result.skipped} == {SkipReason.DAMAGED}

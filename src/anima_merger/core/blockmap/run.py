@@ -1,17 +1,18 @@
 """block_map_paths: a block map for every 28-block LoRA under the given files and folders.
 
 The inputs are scanned like `inspect_paths` does (same validation and same leftovers). For each
-file the header is read and the LoRA is parsed against the 28-block profile; if that works the
-map is computed. If it does not, `inspect_file` (which reads the header once more, only for the
-files that are skipped) says what the file is, and that becomes the reason it is skipped. A
-problem with one file never stops the run; `Cancelled` does.
+file the header is read and `identify_lora` says what the LoRA is; a LoRA of the 28-block
+generation gets its map. A LoRA of a larger generation is skipped on purpose, from the same
+verdict. For any other file `inspect_file` (which reads the header once more, only for the files
+that are skipped) says what it is, and that becomes the reason it is skipped. A problem with one
+file never stops the run; `Cancelled` does.
 """
 
 import os
 from collections.abc import Iterable
 from pathlib import Path
 
-from anima_merger.core.arch import build_profile, lora_generation
+from anima_merger.core.arch import lora_generation
 from anima_merger.core.blockmap.compute import lora_block_map
 from anima_merger.core.blockmap.errors import BlockMapError
 from anima_merger.core.blockmap.model import LoraBlockMap
@@ -27,7 +28,7 @@ from anima_merger.core.inspect.scan import scan_inputs
 from anima_merger.core.io import SafetensorsHeaderError, read_header
 from anima_merger.core.io_tensor import FileChanged
 from anima_merger.core.jobs import CancelFn, Cancelled, ProgressFn
-from anima_merger.core.lora_format import LoraFormatError, parse_lora
+from anima_merger.core.lora_format import IdentifiedLora, identify_lora
 from anima_merger.core.messages import message
 
 _DAMAGED_ADVICE = "Save or download the file again"
@@ -84,12 +85,13 @@ def _map_file(path: Path, cancel: CancelFn | None) -> LoraBlockMap | SkippedFile
         header = read_header(path)
     except (SafetensorsHeaderError, OSError):
         return _explain(path)
-    try:
-        parsed = parse_lora(header, build_profile(lora_generation()))
-    except (LoraFormatError, FileChanged, OSError):
+    verdict = identify_lora(header)
+    if not isinstance(verdict, IdentifiedLora):
         return _explain(path)
+    if verdict.generation != lora_generation():
+        return _larger_lora(header.path, verdict.generation.blocks)
     try:
-        return lora_block_map(header, parsed, cancel=cancel)
+        return lora_block_map(header, verdict.parsed, cancel=cancel)
     except (SafetensorsHeaderError, BlockMapError, FileChanged, OSError) as error:
         # TensorReadError is a SafetensorsHeaderError: NaN or infinite values, a tensor that
         # is missing or too large, a file that changed or ended early.
