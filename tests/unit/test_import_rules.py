@@ -1,0 +1,80 @@
+"""Import rules of the core: what may load torch, and nothing under src/ may load Qt."""
+
+import ast
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+SRC = Path(__file__).resolve().parents[2] / "src" / "anima_merger"
+
+
+def loaded_after(statement: str) -> set[str]:
+    code = f"import sys; {statement}; print(' '.join(sorted(sys.modules)))"
+    done = subprocess.run(  # noqa: S603 - fixed argument list, no shell
+        [sys.executable, "-I", "-c", code], capture_output=True, text=True, check=True
+    )
+    return set(done.stdout.split())
+
+
+@pytest.mark.parametrize(
+    "module",
+    [
+        "anima_merger.core.inspect",
+        "anima_merger.core.lora_format",
+        "anima_merger.core.arch",
+        "anima_merger.core.io",
+        "anima_merger.core.io_write",
+        "anima_merger.core.io_tensor",
+    ],
+)
+def test_light_modules_do_not_load_torch(module: str) -> None:
+    assert "torch" not in loaded_after(f"import {module}")
+
+
+@pytest.mark.parametrize(
+    "module", ["anima_merger.core.precision", "anima_merger.core.lora_format.convert"]
+)
+def test_the_conversions_load_torch_and_nothing_else_heavy(module: str) -> None:
+    loaded = loaded_after(f"import {module}")
+    assert "torch" in loaded
+    assert not {"PySide6", "pydantic"} & loaded
+
+
+def test_importing_the_lora_format_package_does_not_import_the_conversion() -> None:
+    assert "anima_merger.core.lora_format.convert" not in loaded_after(
+        "import anima_merger.core.lora_format"
+    )
+
+
+def imported_roots(path: Path) -> set[str]:
+    roots: set[str] = set()
+    for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+        if isinstance(node, ast.Import):
+            roots.update(alias.name.split(".")[0] for alias in node.names)
+        elif isinstance(node, ast.ImportFrom) and node.module and node.level == 0:
+            roots.add(node.module.split(".")[0])
+    return roots
+
+
+def test_no_module_of_the_core_imports_qt() -> None:
+    # Only ui/ may import Qt (from M4 on); the core and the CLI never do.
+    offenders = [
+        str(path.relative_to(SRC))
+        for path in (SRC / "core").rglob("*.py")
+        if imported_roots(path) & {"PySide6", "PyQt5", "PyQt6", "shiboken6"}
+    ]
+    assert offenders == []
+
+
+def test_only_the_expected_modules_import_torch_directly() -> None:
+    importers = {
+        str(path.relative_to(SRC)) for path in SRC.rglob("*.py") if "torch" in imported_roots(path)
+    }
+    assert importers == {
+        "core/io_tensor_data.py",
+        "core/precision.py",
+        "core/blockmap/norms.py",
+        "core/blockmap/info_out.py",
+    }

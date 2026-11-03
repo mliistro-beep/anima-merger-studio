@@ -30,7 +30,12 @@ from anima_merger.core.inspect.kinds import (
     unsupported_lora_group,
 )
 from anima_merger.core.inspect.report import CheckpointDetail, FileReport, LoraDetail
-from anima_merger.core.io import SafetensorsHeader, SafetensorsHeaderError, read_header
+from anima_merger.core.io import (
+    SafetensorsHeader,
+    SafetensorsHeaderError,
+    read_header,
+    scaled_fp8_error,
+)
 from anima_merger.core.lora_format import (
     BeyondSupportedLora,
     NotAnimaLora,
@@ -56,6 +61,17 @@ def inspect_file(path: str | os.PathLike[str]) -> FileReport:
             message=str(exc),
         )
     return _classify(header)
+
+
+def classify_header(header: SafetensorsHeader) -> FileReport:
+    """The report of a file whose header was already read (no second read of the file)."""
+    return _classify(header)
+
+
+def _scaled_or(header: SafetensorsHeader, exc: Exception) -> Exception:
+    """The "fp8 scaled" error when the file is one, else `exc`: a scaled file fails the layout
+    checks because of its scale tensors, and "re-download it" would be the wrong advice."""
+    return scaled_fp8_error(header) or exc
 
 
 def _size_of(path: Path) -> int | None:
@@ -104,7 +120,12 @@ def _classify(header: SafetensorsHeader) -> FileReport:
             return _report(header, FileKind.TEXT_ENCODER, GROUP_TEXT_ENCODER)
         return _report(header, FileKind.NOT_ANIMA, GROUP_NOT_ANIMA, exc=exc)
     except ArchitectureError as exc:
-        return _report(header, FileKind.CHECKPOINT_REJECTED, GROUP_CHECKPOINT_REJECTED, exc=exc)
+        return _report(
+            header,
+            FileKind.CHECKPOINT_REJECTED,
+            GROUP_CHECKPOINT_REJECTED,
+            exc=_scaled_or(header, exc),
+        )
     variant = None if model.variant is None else model.variant.name
     detail = CheckpointDetail(
         model.block_count, model.generation, variant, model.prefix, model.dtypes
@@ -141,7 +162,12 @@ def _classify_lora(header: SafetensorsHeader) -> FileReport:
     if isinstance(verdict, NotAnimaLora):
         return _report(header, FileKind.NOT_ANIMA, GROUP_NOT_ANIMA, exc=verdict.error)
     if isinstance(verdict, RejectedLora):
-        return _report(header, FileKind.LORA_REJECTED, GROUP_LORA_REJECTED, exc=verdict.error)
+        return _report(
+            header,
+            FileKind.LORA_REJECTED,
+            GROUP_LORA_REJECTED,
+            exc=_scaled_or(header, verdict.error),
+        )
     generation = verdict.generation
     detail = _lora_detail(verdict.parsed, generation)
     group = lora_group(

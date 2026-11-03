@@ -47,6 +47,7 @@ from anima_merger.core.io import (
     METADATA_KEY,
     SafetensorsHeaderError,
     parse_header_bytes,
+    short_text,
 )
 from anima_merger.core.jobs import CancelFn, Cancelled, ProgressFn
 from anima_merger.core.messages import message
@@ -122,14 +123,14 @@ def _tensor_sizes(dest: Path, plan: Sequence[PlannedTensor]) -> tuple[int, ...]:
         if item.name in seen:
             raise _plan_error(
                 dest,
-                f"the tensor name {item.name!r} appears more than once",
+                f"the tensor name {short_text(item.name)} appears more than once",
                 "Every tensor needs its own name: remove the duplicate or rename it",
             )
         seen.add(item.name)
         if item.dtype not in DTYPE_SIZES:
             raise _plan_error(
                 dest,
-                f"tensor {item.name!r} has an unknown data type {item.dtype!r}",
+                f"tensor {short_text(item.name)} has an unknown data type {short_text(item.dtype)}",
                 f"Use one of: {', '.join(DTYPE_SIZES)}",
             )
         sizes.append(_tensor_size(dest, item))
@@ -137,7 +138,7 @@ def _tensor_sizes(dest: Path, plan: Sequence[PlannedTensor]) -> tuple[int, ...]:
             raise _plan_error(
                 dest,
                 f"the tensors together are too big for a safetensors file (over "
-                f"{_MAX_DATA_BYTES} bytes, reached at tensor {item.name!r})",
+                f"{_MAX_DATA_BYTES} bytes, reached at tensor {short_text(item.name)})",
                 "Write fewer tensors",
             )
     return tuple(sizes)
@@ -149,7 +150,7 @@ def _tensor_size(dest: Path, item: PlannedTensor) -> int:
     if not all(type(d) is int and 0 <= d <= _MAX_DATA_BYTES for d in dims):
         raise _plan_error(
             dest,
-            f"tensor {item.name!r} has an invalid shape {dims!r}",
+            f"tensor {short_text(item.name)} has an invalid shape {short_text(dims)}",
             "Every dimension must be a whole number, zero or more",
         )
     total = DTYPE_SIZES[item.dtype]
@@ -158,7 +159,8 @@ def _tensor_size(dest: Path, item: PlannedTensor) -> int:
         if total > _MAX_DATA_BYTES:  # stop early: the product is never computed in full
             raise _plan_error(
                 dest,
-                f"tensor {item.name!r} is too big: shape {dims!r} of {item.dtype} needs "
+                f"tensor {short_text(item.name)} is too big: shape {short_text(dims)} of "
+                f"{item.dtype} needs "
                 f"more than {_MAX_DATA_BYTES} bytes",
                 "Check the shape of the tensor",
             )
@@ -196,7 +198,7 @@ def _check_caps(dest: Path, plan: Sequence[PlannedTensor], metadata: Mapping[str
         if not isinstance(key, str) or not isinstance(value, str):
             raise _plan_error(
                 dest,
-                f"the metadata entry {key!r} is not a pair of texts",
+                f"the metadata entry {short_text(key)} is not a pair of texts",
                 "Metadata keys and values must be text",
             )
         characters += len(key) + len(value)
@@ -268,14 +270,16 @@ def _next_tensor(
     except StopIteration:
         raise _stream_error(
             dest,
-            f"the tensors ended after {i} of {len(plan)}: {planned.name!r} is missing",
+            f"the tensors ended after {i} of {len(plan)}: {short_text(planned.name)} is missing",
             _BUG_ADVICE,
         ) from None
     if name != planned.name:
         known = any(name == other.name for other in plan)
         what = "came out of order" if known else "is not in the plan"
         raise _stream_error(
-            dest, f"tensor {name!r} {what}: {planned.name!r} was expected here", _BUG_ADVICE
+            dest,
+            f"tensor {short_text(name)} {what}: {short_text(planned.name)} was expected here",
+            _BUG_ADVICE,
         )
     return data
 
@@ -284,7 +288,9 @@ def _write_tensor(
     dest: Path, handle: BinaryIO, data: "ReadableBuffer", planned: PlannedTensor, size: int
 ) -> None:
     not_contiguous = _stream_error(
-        dest, f"the data of tensor {planned.name!r} is not a contiguous block of bytes", _BUG_ADVICE
+        dest,
+        f"the data of tensor {short_text(planned.name)} is not a contiguous block of bytes",
+        _BUG_ADVICE,
     )
     try:
         view = memoryview(data)
@@ -296,7 +302,8 @@ def _write_tensor(
         if view.nbytes != size:
             raise _stream_error(
                 dest,
-                f"tensor {planned.name!r} has {view.nbytes} bytes but the plan needs {size} "
+                f"tensor {short_text(planned.name)} has {view.nbytes} bytes but the plan needs "
+                f"{size} "
                 f"({planned.dtype} {list(planned.shape)})",
                 _BUG_ADVICE,
             )
@@ -305,8 +312,8 @@ def _write_tensor(
         if view.format[:1] in _FOREIGN_ORDER:
             raise _stream_error(
                 dest,
-                f"the data of tensor {planned.name!r} is not in little-endian byte order "
-                f"(format {view.format!r})",
+                f"the data of tensor {short_text(planned.name)} is not in little-endian byte order "
+                f"(format {short_text(view.format)})",
                 "Convert the array to little-endian before handing it over",
             )
         # Contiguous, non-empty and not big-endian: the cast to bytes cannot fail.
@@ -370,7 +377,7 @@ class _Filler:
             raise _stream_error(
                 self._dest,
                 f"there are more tensors than planned (after {len(self._plan)}), "
-                f"for example {extra_name!r}",
+                f"for example {short_text(extra_name)}",
                 _BUG_ADVICE,
             )
         self._check_cancel()

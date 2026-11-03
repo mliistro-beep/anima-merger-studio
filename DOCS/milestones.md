@@ -416,7 +416,7 @@ testo esiste in italiano e in inglese.
   possa manovrare il terminale. Etichetta: certo.
 - [ ] **M0.8a, errori nella lettura dei pesi**: "valori NaN o infiniti" → il file è danneggiato
   (download interrotto o salvataggio sbagliato), riscaricarlo o risalvarlo; "dtype non letto"
-  (interi, FP8...) → il file non contiene pesi in un formato che l'app usa, probabilmente non è
+  (interi...) → il file non contiene pesi in un formato che l'app usa, probabilmente non è
   un modello o è una variante quantizzata; "oltre il limite di dimensione" → un tensore molto
   più grande di qualsiasi tensore di Anima, il file non è quello che sembra; "memoria
   insufficiente" → chiudere altri programmi e riprovare; "il file è cambiato" → era ancora in
@@ -492,6 +492,19 @@ testo esiste in italiano e in inglese.
   Una LoRA a 28 blocchi rimappata si adatta probabilmente meglio a 2.9B e 3.8B che a v1.1: certo il
   confronto dei pesi, da verificare su Anima l'effetto sulle immagini. Una LoRA o un modello non si
   rimappano mai verso meno blocchi: usare un modello di quella generazione o più grande.
+- [ ] **M1.4, precisione**: fp32 pesa il doppio di bf16 e fp16 senza migliorare un modello già in bf16;
+  bf16 e fp16 su `anima_baseV10` perdono meno dello 0,0001% (7945 valori su 2,09 miliardi diventano
+  zero in fp16). fp8 riduce il file alla metà di bf16 ma azzera circa il 10% dei valori con un errore
+  del 2,7%: permesso solo per i checkpoint, con avviso; sulle LoRA è rifiutato (14% azzerati, errore
+  6,5%): usare fp16 o bf16. Misure certe sui pesi, effetto sulle immagini da verificare su Anima. Errori:
+  valore troppo grande per il formato scelto; file fp8 scaled di ComfyUI rifiutato (senza applicare
+  le scale i pesi sarebbero sbagliati; il rilevamento è un controllo di buona fede, non una garanzia);
+  NaN o infiniti: file danneggiato; il text encoder e i modelli non Anima non si convertono.
+- [ ] **M1.4, kohya e PEFT**: cosa cambia: solo i nomi, tranne verso PEFT, dove la scala viene incorporata
+  nei pesi, così l'effetto resta lo stesso con ogni programma (differenza misurata fino allo 0,02% per
+  gli arrotondamenti). Tornando indietro l'effetto è uguale, i byte no. Una LoRA con text encoder non
+  si converte in PEFT. Dopo la conversione spariscono gli hash nei metadati che non sarebbero più
+  veri. Etichetta: certo sui pesi; il caricamento in ComfyUI è da verificare (M1.8).
 - [ ] **M1.3, salvataggio dei modelli**: il file viene scritto un tensore alla volta, quindi non serve
   memoria pari al modello. Un file esistente non viene mai sostituito: scegliere un altro nome; i
   modelli di partenza non possono essere la destinazione. Se lo spazio libero non basta, il lavoro
@@ -550,12 +563,21 @@ giorni di calendario; le ore effettive non sono misurate. Passi, approvati uno a
   di `ecc:python-reviewer` ed `ecc:security-reviewer`, problemi corretti. Non ancora provato:
   caricamento in ComfyUI (M1.8). Il codice è stato scritto prima dei test; i test delle correzioni
   prima del codice.
+- M1.4 fatto il 2026-11-04: `core/precision.py`, `core/lora_format/convert.py`, lettura di F8_E4M3 e
+  F8_E5M2, `read_raw`. Prove reali, limite 4 GB: 5 PEFT -> kohya -> PEFT con tensori identici (sui 4 file
+  che lo hanno si perde solo `sshs_legacy_hash`, che dipende dalla lunghezza dell'header); 6 kohya ->
+  PEFT con errore d'effetto fino a 2,06e-4 (scala 0,778) e 0 sulle scale esatte; `anima_baseV10` bf16 ->
+  fp32 -> bf16 identico; uscite fp32 7,79, fp16 3,89, fp8 1,95 GiB; picco 847 MiB per l'intera prova.
+  CSV di `inspect` identico su 314 LoRA reali. Review di `ecc:python-reviewer` (un problema grave:
+  fp8 scaled nel formato attuale di ComfyUI non riconosciuto) ed `ecc:security-reviewer`, corretti.
+  Non provati su file reali, assenti dal disco: un Anima in fp8 e il formato `.comfy_quant`, letto
+  solo nel codice di ComfyUI.
 - Criterio di uscita: merge per blocco e conversioni da CLI; test numerici (peso 0 = A, peso 1 =
   B) su modelli sintetici; rimappatura 28→40→52 uguale a 28→52 e rimappatura all'indietro
   rifiutata; PEFT → kohya → PEFT identico; il confronto trova i blocchi modificati in un modello
   sintetico e l'integrità segnala NaN e tensori a zero inseriti apposta; ogni combinazione
   incompatibile nota viene rifiutata con il suo messaggio; copertura >= 80%.
-- Stato: in corso (M1.1, M1.2 e M1.3 fatti).
+- Stato: in corso (M1.1, M1.2, M1.3 e M1.4 fatti).
 
 ## M2. LoRA e compatibilità (Fase 2, circa 3-4 giorni)
 

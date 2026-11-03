@@ -15,8 +15,9 @@ requires-python = ">=3.12"
 # torch reads and combines the weights (core/io_tensor_data.py). 2.9 is the first release with
 # wheels for Python 3.14 (cp314); PySide6 comes with M1. For development install the
 # CPU wheel first (see DOCS/CONTRIBUTING.md): the default PyPI wheel pulls the multi-GB CUDA build.
-# numpy is not imported by the app today, but torch warns at every import when it is missing and
-# uses it for conversions; 2.3.2 is the first release with cp314 wheels.
+# numpy is a runtime dependency: core/precision.py hands the bytes of an encoded tensor to the
+# writer with Tensor.numpy() (no copy), which fails without it, and torch warns at every import
+# when it is missing. numpy 2.3.2 is the first release with cp314 wheels.
 dependencies = ["torch>=2.9", "numpy>=2.3.2", "pydantic>=2.14"]
 
 [project.scripts]

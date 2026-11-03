@@ -168,6 +168,83 @@ def parse_header_bytes(
     return tensors, metadata
 
 
+class ScaledFp8File(SafetensorsHeaderError):
+    """A ComfyUI "fp8 scaled" file: its weights are wrong unless the stored scales are applied.
+
+    `problem` says what is wrong without the file name.
+    """
+
+    def __init__(self, path: Path, problem: str) -> None:
+        super().__init__(f"{str(path)!r}: {problem}")
+        self.problem = problem
+
+
+# Keys that only a scaled file has. ComfyUI (comfy/ops.py) stores `<layer>.weight_scale`,
+# `<layer>.weight_scale_2`, `<layer>.input_scale` and `<layer>.comfy_quant` (a U8 JSON tensor);
+# older files have `<layer>.scale_weight` and `<layer>.scale_input` and a `scaled_fp8` marker.
+_SCALED_MARKER = "scaled_fp8"
+_SCALE_SUFFIXES = (
+    ".scale_weight",
+    ".scale_input",
+    ".weight_scale",
+    ".weight_scale_2",
+    ".input_scale",
+    ".comfy_quant",
+)
+_FP8_DTYPES = frozenset({"F8_E4M3", "F8_E5M2"})
+_PLAIN_SIBLINGS = frozenset({"weight", "bias"})
+
+
+def _scaled_fp8_key(header: SafetensorsHeader) -> str | None:
+    """The first key that shows the file is scaled fp8, or None.
+
+    Two rules: the known key names, and a structural one for names this app does not know: an
+    fp8 tensor `<x>.weight` with a sibling `<x>.<y>` where y is neither `weight` nor `bias` is
+    taken as a weight with its scale.
+    """
+    siblings: dict[str, list[str]] = {}
+    fp8_weights: set[str] = set()
+    for key, info in header.tensors.items():
+        if key == _SCALED_MARKER or key.endswith((f".{_SCALED_MARKER}", *_SCALE_SUFFIXES)):
+            return key
+        prefix, _, last = key.rpartition(".")
+        if last not in _PLAIN_SIBLINGS:
+            siblings.setdefault(prefix, []).append(key)
+        elif last == "weight" and info.dtype in _FP8_DTYPES:
+            fp8_weights.add(prefix)
+    return next((keys[0] for prefix, keys in siblings.items() if prefix in fp8_weights), None)
+
+
+def is_scaled_fp8(header: SafetensorsHeader) -> bool:
+    """True when the keys are those of a ComfyUI "fp8 scaled" file.
+
+    Best effort: it goes by key names (see `_scaled_fp8_key`), so a scaled file written with
+    names this app has never seen, and no `.weight` sibling, is not detected. Header only.
+    """
+    return _scaled_fp8_key(header) is not None
+
+
+def scaled_fp8_error(header: SafetensorsHeader) -> ScaledFp8File | None:
+    """The error for a scaled fp8 file (None for any other file); built, not raised."""
+    key = _scaled_fp8_key(header)
+    if key is None:
+        return None
+    return ScaledFp8File(
+        header.path,
+        f"this looks like a ComfyUI fp8 scaled file (the key {short_text(key)} holds a scale): "
+        "its weights are stored together with scale tensors that must be multiplied in, and "
+        "this app does not apply them, so every value read would be silently wrong. Use the "
+        "unscaled version of the model (fp16, bf16, or plain fp8 without scale tensors)",
+    )
+
+
+def refuse_scaled_fp8(header: SafetensorsHeader) -> None:
+    """Raise ScaledFp8File when the file is a ComfyUI "fp8 scaled" one; the header is enough."""
+    error = scaled_fp8_error(header)
+    if error is not None:
+        raise error
+
+
 def open_regular(path: Path) -> tuple[BufferedReader, int]:
     """Open a regular file for reading and return it with its size, closing it on any failure."""
     try:

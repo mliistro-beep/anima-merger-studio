@@ -37,8 +37,8 @@ _TEXT_ENCODER_START = re.compile(re.escape(KOHYA_TE_PREFIX) + r"\d*_")
 
 _NO_MODULE = ("key that matches no module", "keys that match no module")
 
-_KOHYA_SUFFIXES = {"lora_down.weight": "down", "lora_up.weight": "up", "alpha": "alpha"}
-_PEFT_SUFFIXES = {".lora_A.weight": "down", ".lora_B.weight": "up", ".alpha": "alpha"}
+KOHYA_SUFFIXES = {"lora_down.weight": "down", "lora_up.weight": "up", "alpha": "alpha"}
+PEFT_SUFFIXES = {".lora_A.weight": "down", ".lora_B.weight": "up", ".alpha": "alpha"}
 
 # Parts of a key that mark a LoRA variant which is not a plain low-rank pair.
 _VARIANT_MARKERS = (
@@ -92,7 +92,7 @@ def _variant_names(keys: Iterable[str]) -> list[str]:
 def _kohya_parts(key: str) -> tuple[str, str] | None:
     """(module name, role) of a kohya key, or None when its suffix is not a LoRA tensor."""
     name, _, suffix = key.partition(".")
-    role = _KOHYA_SUFFIXES.get(suffix)
+    role = KOHYA_SUFFIXES.get(suffix)
     return None if role is None else (name, role)
 
 
@@ -103,7 +103,7 @@ def _split(key: str) -> tuple[LoraFileFormat, str, str] | None:
         return None if parts is None else ("kohya", *parts)
     if key.startswith(PEFT_DIT_PREFIX):
         rest = key[len(PEFT_DIT_PREFIX) :]
-        for suffix, role in _PEFT_SUFFIXES.items():
+        for suffix, role in PEFT_SUFFIXES.items():
             if rest.endswith(suffix):
                 return ("peft", rest[: -len(suffix)], role)
     return None

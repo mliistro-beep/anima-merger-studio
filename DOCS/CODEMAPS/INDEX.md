@@ -47,8 +47,9 @@ Rules visible in the code (checked by static import analysis and a runtime check
 - `core/` never imports Qt. No module under `src/` imports PySide6.
 - `cli` imports neither torch, numpy nor pydantic. The `blockmap` command loads them on use.
 - `core.inspect` is free of torch, numpy and pydantic.
-- Only three modules import torch: `core/io_tensor_data.py`, `core/blockmap/norms.py`,
-  `core/blockmap/info_out.py`. pydantic is used by `core/blockmap/labels.py`,
+- Only four modules import torch directly: `core/io_tensor_data.py`, `core/precision.py`,
+  `core/blockmap/norms.py`, `core/blockmap/info_out.py`; `core/lora_format/convert.py` reaches it
+  through `core/precision.py` and is not exported by `core/lora_format/__init__.py`. pydantic is used by `core/blockmap/labels.py`,
   `core/blockmap/info_out.py` and `core/arch/manifest_files.py` (the last one lazily).
 
 ## Entry points
@@ -86,9 +87,9 @@ Compared with the planned tree in `CLAUDE.md`:
 - Missing top-level files: `launcher.py`, `src/anima_merger/main.py` (the GUI entry point).
 - Missing packages: `bootstrap/`, `guide/`, `library/`, `history/`, `preview/`, `runtime_scripts/`,
   `ui/`.
-- Missing core modules: `remap`, `precision`, `safety`, `weights`, `methods`, `merge_ckpt`,
+- Missing core modules: `remap`, `safety`, `weights`, `methods`, `merge_ckpt`,
   `lora_apply`, `lora_merge`, `lora_extract`, `analyze`, `compat`, `compat_fix`. Present under
-  `core/`: `arch/`, `io.py`, `io_tensor.py`, `io_tensor_data.py`, `io_write.py`, `lora_format/`, `inspect/`,
+  `core/`: `arch/`, `io.py`, `io_tensor.py`, `io_tensor_data.py`, `io_write.py`, `precision.py`, `lora_format/`, `inspect/`,
   `blockmap/`, `atomic_file.py`, `safe_write.py`, `errors.py`, `jobs.py`, `messages.py`, `escape.py`.
 - Missing tests: `tests/e2e/` (no pytest-qt tests, no `e2e` marker), `tests/fixtures/`.
 - `DOCS/milestones.md`, `DOCS/anima-format.md`, `DOCS/CONTRIBUTING.md` exist; `PLAN.md` is at the

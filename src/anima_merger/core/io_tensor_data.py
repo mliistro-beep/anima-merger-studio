@@ -10,6 +10,13 @@ detected (the header is not read again). The reads stay inside the old offsets, 
 only wrong values (NaN and infinities are still refused), never a read outside the tensor; whoever
 can rewrite the user's model files already controls the model anyway.
 
+Besides the weights, `read_raw` gives the stored bytes of a tensor as they are, for tensors that
+do not change (integers, a tensor already in the target dtype); it checks NaN and infinity in
+weight dtypes like `read` does, unless told not to. fp8 weights (F8_E4M3, F8_E5M2) are
+read as float32 like the others. ComfyUI "fp8 scaled" files store weights that only mean something
+when multiplied by a scale tensor stored next to them: `open_tensors` refuses them (ScaledFp8File),
+so no operation can read their weights and silently get wrong values.
+
 Memory: a read holds the raw bytes of the tensor and the float32 result at the same time, then
 frees the raw bytes; the whole file is never in memory. safetensors stores little-endian values;
 torch reads native byte order, so this module supports little-endian machines only (x86, ARM).
@@ -17,6 +24,7 @@ torch reads native byte order, so this module supports little-endian machines on
 
 import struct
 import sys
+import warnings
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
@@ -30,6 +38,7 @@ from anima_merger.core.io import (
     SafetensorsHeaderError,
     TensorInfo,
     open_regular,
+    refuse_scaled_fp8,
     short_text,
 )
 from anima_merger.core.io_tensor import FileChanged
@@ -53,7 +62,11 @@ _TORCH_DTYPES = {
     "F32": torch.float32,
     "F16": torch.float16,
     "BF16": torch.bfloat16,
+    "F8_E4M3": torch.float8_e4m3fn,
+    "F8_E5M2": torch.float8_e5m2,
 }
+# The dtypes `read` converts to float32; the others can only be read raw.
+WEIGHT_DTYPES = frozenset(_TORCH_DTYPES)
 
 
 class TensorReadError(SafetensorsHeaderError):
@@ -62,6 +75,23 @@ class TensorReadError(SafetensorsHeaderError):
     def __init__(self, path: Path, problem: str) -> None:
         super().__init__(f"{str(path)!r}: {problem}")
         self.problem = problem
+
+
+class TensorValueTooLarge(TensorReadError):
+    """An F64 value is finite but does not fit float32, the math of this app."""
+
+
+def _holds_non_finite(stored: torch.Tensor) -> bool:
+    """True when `stored` (in the dtype of the file) has a NaN or an infinity."""
+    return not bool(torch.isfinite(stored).all())
+
+
+def _view(raw: bytes | bytearray, dtype: torch.dtype) -> torch.Tensor:
+    """The bytes as a tensor, without a copy. Nothing writes to it, so the read-only warning
+    torch gives for `bytes` does not apply."""
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", UserWarning)
+        return torch.frombuffer(raw, dtype=dtype)
 
 
 @dataclass
@@ -78,7 +108,9 @@ class TensorReader:
 
         The result is contiguous and owns its memory: it never aliases the file or any buffer
         of the reader, and each call returns a new tensor. NaN or infinite values (after the
-        conversion to float32) raise TensorReadError unless `require_finite` is False. A file
+        conversion to float32) raise TensorReadError unless `require_finite` is False. The check is
+        made on the stored dtype, so a real NaN or infinity in an F64 tensor is "damaged"; an F64
+        value that is finite but does not fit float32 raises TensorValueTooLarge instead. A file
         that ends early raises FileChanged.
         """
         path = self.header.path
@@ -86,39 +118,90 @@ class TensorReader:
             raise TensorReadError(
                 path, "the file was already closed. Read tensors inside the 'with' block"
             )
-        info = self._info(key)
+        info = self._info(key, weights=True)
         if info.nbytes == 0:
             return torch.empty(info.shape, dtype=torch.float32)
         try:
-            result, finite = self._load(info, require_finite)
+            result, problem = self._load(info, require_finite)
         except (MemoryError, RuntimeError) as error:
             # torch reports a failed CPU allocation as RuntimeError. A process under a hard
             # memory cap (cgroup) is killed instead and never gets here.
-            raise TensorReadError(
+            raise self._no_memory(key, info) from error
+        if problem == "too_large":
+            raise TensorValueTooLarge(
                 path,
-                f"there is not enough memory to read tensor {short_text(key)} "
-                f"({info.nbytes} bytes). Close other programs and try again",
-            ) from error
-        if not finite:
-            raise TensorReadError(
-                path,
-                f"tensor {short_text(key)} holds NaN or infinite values. The file is damaged: "
-                "download or save it again",
+                f"tensor {short_text(key)} holds a value too large for this app, which does its "
+                "math in float32 (largest value 3.4e38). Save the model again in fp32, bf16 or "
+                "fp16 with the tool that made it",
             )
+        if problem == "not_finite":
+            raise self._not_finite(key)
         return result
 
-    def _load(self, info: TensorInfo, require_finite: bool) -> tuple[torch.Tensor, bool]:
-        """The tensor as float32 and whether it passed the finite check (True when skipped)."""
+    def read_raw(self, key: str, *, require_finite: bool = True) -> bytes:
+        """The stored bytes of the tensor, little-endian as in the file, with no conversion.
+
+        For tensors that do not change (integers, or a weight already in the dtype it is saved
+        as). Any dtype is allowed. The checks are those of `read`: closed file, missing tensor,
+        size limit, FileChanged for a file that ends early, and, for a weight dtype (F64, F32,
+        F16, BF16, F8_E4M3, F8_E5M2), NaN or infinite values, which raise the same TensorReadError
+        unless `require_finite` is False. Tensors of any other dtype (integers, BOOL, F8_E8M0)
+        are never looked at.
+        """
+        if self._closed:
+            raise TensorReadError(
+                self.header.path,
+                "the file was already closed. Read tensors inside the 'with' block",
+            )
+        info = self._info(key, weights=False)
+        if info.nbytes == 0:
+            return b""
+        self._handle.seek(_LENGTH_BYTES + self.header.header_size + info.data_offsets[0])
+        try:
+            raw = self._handle.read(info.nbytes)
+        except MemoryError as error:
+            raise self._no_memory(key, info) from error
+        if len(raw) != info.nbytes:
+            raise FileChanged(self.header.path)
+        if require_finite and info.dtype in _TORCH_DTYPES:
+            try:
+                non_finite = _holds_non_finite(_view(raw, _TORCH_DTYPES[info.dtype]))
+            except (MemoryError, RuntimeError) as error:
+                raise self._no_memory(key, info) from error
+            if non_finite:
+                raise self._not_finite(key)
+        return raw
+
+    def _not_finite(self, key: str) -> TensorReadError:
+        return TensorReadError(
+            self.header.path,
+            f"tensor {short_text(key)} holds NaN or infinite values. The file is damaged: "
+            "download or save it again",
+        )
+
+    def _no_memory(self, key: str, info: TensorInfo) -> TensorReadError:
+        return TensorReadError(
+            self.header.path,
+            f"there is not enough memory to read tensor {short_text(key)} "
+            f"({info.nbytes} bytes). Close other programs and try again",
+        )
+
+    def _load(self, info: TensorInfo, require_finite: bool) -> tuple[torch.Tensor, str | None]:
+        """The tensor as float32 and the problem with its values: None, "not_finite" (a NaN or
+        infinity in the stored dtype) or "too_large" (finite in F64, infinite in float32)."""
         raw = bytearray(info.nbytes)
         self._handle.seek(_LENGTH_BYTES + self.header.header_size + info.data_offsets[0])
         if self._handle.readinto(raw) != info.nbytes:
             raise FileChanged(self.header.path)
-        stored = torch.frombuffer(raw, dtype=_TORCH_DTYPES[info.dtype]).reshape(info.shape)
+        stored = _view(raw, _TORCH_DTYPES[info.dtype]).reshape(info.shape)
+        if require_finite and _holds_non_finite(stored):
+            return stored, "not_finite"
         result = stored.to(torch.float32, copy=True)
-        finite = not require_finite or bool(torch.isfinite(result).all())
-        return result, finite
+        if require_finite and info.dtype == "F64" and _holds_non_finite(result):
+            return result, "too_large"
+        return result, None
 
-    def _info(self, key: str) -> TensorInfo:
+    def _info(self, key: str, *, weights: bool) -> TensorInfo:
         path = self.header.path
         label = f"tensor {short_text(key)}"
         info = self.header.tensors.get(key)
@@ -126,11 +209,11 @@ class TensorReader:
             raise TensorReadError(
                 path, f"there is no {label}. The file is not what it was expected to be"
             )
-        if info.dtype not in _TORCH_DTYPES:
+        if weights and info.dtype not in _TORCH_DTYPES:
             raise TensorReadError(
                 path,
                 f"{label} has dtype {info.dtype}, which is not a weight dtype this app reads "
-                "(F32, F16, BF16 or F64)",
+                "(F32, F16, BF16, F64, F8_E4M3 or F8_E5M2)",
             )
         if info.nbytes > self.max_tensor_bytes:
             raise TensorReadError(
@@ -148,13 +231,16 @@ def open_tensors(
 ) -> Iterator[TensorReader]:
     """Open the file of `header` once and give a reader; the file is closed on exit.
 
-    Raises FileChanged if the size or the length prefix differ from the header, and ValueError
-    if `max_tensor_bytes` is not positive. OSError from opening the file propagates unchanged.
+    Raises ScaledFp8File for a ComfyUI "fp8 scaled" file (the one place that refuses it, so no
+    operation can read such weights), FileChanged if the size or the length prefix differ from
+    the header, and ValueError if `max_tensor_bytes` is not positive.
+    OSError from opening the file propagates unchanged.
     """
     if max_tensor_bytes <= 0:
         raise ValueError("max_tensor_bytes must be positive")
     if sys.byteorder != "little":  # pragma: no cover - safetensors is little-endian only
         raise TensorReadError(header.path, "this app reads model files on little-endian CPUs only")
+    refuse_scaled_fp8(header)  # before the file is opened: nothing to close
     handle, size = open_regular(header.path)
     reader = TensorReader(header, max_tensor_bytes, handle)
     try:

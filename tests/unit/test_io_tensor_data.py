@@ -165,7 +165,7 @@ def test_missing_key(tmp_path: Path) -> None:
     assert "not what it was expected to be" in problem
 
 
-@pytest.mark.parametrize("dtype", ["I32", "U8", "BOOL", "F8_E4M3", "I64"])
+@pytest.mark.parametrize("dtype", ["I32", "U8", "BOOL", "F8_E8M0", "I64"])
 def test_unsupported_dtype(tmp_path: Path, dtype: str) -> None:
     path = write_safetensors(tmp_path / "a.safetensors", {"a": (dtype, (2,))})
     problem = fails(read_header(path)).problem
@@ -206,9 +206,12 @@ NOT_FINITE = [
     ("F64", struct.pack("<2d", 1.0, float("-inf"))),
     ("F64", struct.pack("<2d", 1.0, 1e300)),  # overflows float32 to inf
 ]
+# 1e300 is a real number in F64: it is refused too, but as "too large", not as "damaged" (see
+# test_conversion_safety.py).
+DAMAGED = NOT_FINITE[:-1]
 
 
-@pytest.mark.parametrize(("dtype", "raw"), NOT_FINITE)
+@pytest.mark.parametrize(("dtype", "raw"), DAMAGED)
 def test_not_finite_values_are_refused(tmp_path: Path, dtype: str, raw: bytes) -> None:
     header = one_tensor(tmp_path / "a.safetensors", dtype, (2,), raw)
     problem = fails(header).problem

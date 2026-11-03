@@ -4,7 +4,7 @@ Pure core (no Qt), the basis of the `inspect` command and of the CSV export. Ten
 never loaded.
 """
 
-from anima_merger.core.inspect.classify import inspect_file
+from anima_merger.core.inspect.classify import classify_header, inspect_file
 from anima_merger.core.inspect.csv_destination import check_csv_destination
 from anima_merger.core.inspect.csv_export import write_csv
 from anima_merger.core.inspect.csv_rows import CSV_COLUMNS, csv_rows
@@ -29,6 +29,7 @@ __all__ = [
     "LoraDetail",
     "ReportFn",
     "check_csv_destination",
+    "classify_header",
     "csv_rows",
     "inspect_file",
     "inspect_paths",

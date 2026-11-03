@@ -43,3 +43,7 @@ class UnsupportedLoraType(LoraFormatError):
 
 class InvalidLoraAlpha(LoraFormatError):
     """An alpha tensor that is negative, too large, not a finite number, or cannot be read."""
+
+
+class LoraNotConvertible(LoraFormatError):
+    """A LoRA that cannot be converted to the other format (the message says why and what to do)."""

@@ -18,6 +18,7 @@ Rule (CLAUDE.md): no Qt in `core/`; every operation is callable from the CLI and
 | `escape.py` | Makes file-system text safe to save (surrogates to escapes) | `escape_surrogates(text)` | none |
 | `jobs.py` | Progress and cancellation shared by long operations | `ProgressFn`, `CancelFn`, `Cancelled` (`Exception`, not an AnimaMergerError) | none |
 | `io_write.py` | Writes a safetensors file one tensor at a time from a plan; never overwrites; refuses early without disk space | `write_safetensors`, `PlannedTensor`, `SafetensorsPlanError`, `TensorStreamError` | atomic_file, io, jobs, messages |
+| `precision.py` | fp32, bf16, fp16, fp8 output one tensor at a time; refuses overflow; fp8 only for checkpoints; **imports torch** | `Precision`, `encode_tensor`, `convert_precision`, `PrecisionError`, `PrecisionOverflow`, `Fp8NotAllowed`, `UnsupportedSource` | io, io_tensor_data, io_write, inspect, arch |
 | `atomic_file.py` | Writes a binary file with no half-written result (visible `.partial` temp file, hard-link publish, folder sync); finds leftovers | `check_destination`, `check_not_protected`, `exists_error`, `write_atomic`, `leftover_partials`, `SafeWriteError` | errors, messages |
 | `safe_write.py` | CSV and text on top of `atomic_file.py`; re-exports its checks and error | `check_destination`, `publish_checked`, `write_csv_rows`, `write_text_file`, `SafeWriteError` | atomic_file, messages |
 | `arch/` | Anima generations as data; recognition of a checkpoint; LoRA target names; block manifests | see below | io, messages (detect only) |
@@ -78,6 +79,7 @@ Rule (CLAUDE.md): no Qt in `core/`; every operation is callable from the CLI and
 | `keys.py` | `scan_keys`, `resolve_modules`, `resolve_text_encoder`, `ModuleKeys`, `KeyScan`: sorts keys into modules; refuses LoHa, LoKr, DoRA, LoCon, OFT and full-weight diffs (`_VARIANT_MARKERS`) |
 | `model.py` | `LoraModule`, `ParsedLora` (frozen), `LoraFileFormat` (`kohya`, `peft`), `AlphaSource` (`tensor`, `rank`) |
 | `identify.py` | `identify_lora(header)`: the single rule on what a LoRA is and of which generation; returns `IdentifiedLora`, `BeyondSupportedLora`, `NotAnimaLora` or `RejectedLora` |
+| `convert.py` | `convert_lora_format`: kohya and PEFT in both directions, scale baked into `up` towards PEFT, text encoder part refused; reaches torch through `precision.py`, so not exported by the package |
 | `alpha.py` | `read_alphas`, `resolve_alpha`, `metadata_alpha` (`ss_network_alpha`, informational only); alpha read the way ComfyUI reads it |
 | `shapes.py` | `module_rank`, `fit_sizes`, `LoraLayout` (Protocol), `MAX_LORA_RANK` |
 | `recognize.py` | `count_anima_modules(header, profile, text_encoder)`: says whether a LoRA has anything for Anima |
@@ -128,7 +130,9 @@ AnimaMergerError
 ├── SafetensorsHeaderError              (io.py)
 │   ├── ScalarReadError                 (io_tensor.py)
 │   ├── FileChanged                     (io_tensor.py)
-│   └── TensorReadError                 (io_tensor_data.py)
+│   ├── TensorReadError                 (io_tensor_data.py)
+│   │   └── TensorValueTooLarge
+│   └── ScaledFp8File                   (io.py)
 ├── ArchitectureError                   (arch/errors.py)
 │   ├── NotAnimaModel
 │   ├── LoraNotCheckpoint
@@ -142,12 +146,14 @@ AnimaMergerError
 │       └── UnknownBlockCount
 ├── LoraFormatError                     (lora_format/errors.py)
 │   ├── LoraKeyMismatch, MixedLoraFormats, IncompleteLoraModule, LoraShapeMismatch,
-│   │   LoraBlockOutOfRange, UnsupportedLoraType, InvalidLoraAlpha
+│   │   LoraBlockOutOfRange, UnsupportedLoraType, InvalidLoraAlpha, LoraNotConvertible
 ├── BlockMapError                       (blockmap/errors.py)
 │   ├── InvalidFactors
 │   ├── LabelsError                     (blockmap/labels.py)
 │   └── HashError                       (blockmap/hashing.py)
 ├── SafeWriteError                      (atomic_file.py)
+├── PrecisionError                      (precision.py)
+│   ├── PrecisionOverflow, Fp8NotAllowed, UnsupportedSource
 ├── SafetensorsPlanError                (io_write.py)
 ├── TensorStreamError                   (io_write.py)
 └── InspectPathError                    (inspect/scan.py)
