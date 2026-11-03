@@ -272,7 +272,7 @@ def test_failure_while_creating_partial_is_a_typed_error(
 def test_link_unsupported_falls_back_to_replace(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    def no_link(*_a: object) -> None:
+    def no_link(*_a: object, **_k: object) -> None:
         raise PermissionError(1, "not permitted")
 
     monkeypatch.setattr(os, "link", no_link)
@@ -286,7 +286,7 @@ def test_link_fallback_still_refuses_an_existing_dest(
 ) -> None:
     dest = tmp_path / "out.csv"
 
-    def no_link(*_a: object) -> None:
+    def no_link(*_a: object, **_k: object) -> None:
         raise PermissionError(1, "not permitted")
 
     def check_then_race(path: Path, *, overwrite: bool) -> Path:

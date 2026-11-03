@@ -41,12 +41,12 @@ they are not collected as tests.
 | Prefix | Covers |
 |--------|--------|
 | `test_arch_*` (10 files) | detection, generations, errors, LoRA names, manifests, manifest files, profile, text encoder, variants |
-| `test_io_*`, `test_st_files`, `test_real_files` | safetensors header reader, tensor data reader, scalar reader |
+| `test_io_*`, `test_st_files`, `test_real_files` | safetensors header reader, tensor data reader, progressive writer, scalar reader |
 | `test_lora_format_*`, `test_lora_identify`, `test_lora_rank_limit` | LoRA errors, model, parser, recognizer, text encoder part, verdict on what a LoRA is |
 | `test_inspect_*` (6 files) | file classification, paths, CSV rows, CSV destination, CSV write, groups |
 | `test_blockmap_*` (7 files) | compute, CSV output, groups, labels, model, norms, run |
 | `test_cli*` (5 files) | CLI parsing, encoding, inspect text, blockmap text and options |
-| `test_atomic_file`, `test_safe_write`, `test_jobs`, `test_messages`, `test_escape_surrogates`, `test_errors` | shared helpers |
+| `test_atomic_file*`, `test_safe_write`, `test_jobs`, `test_messages`, `test_escape_surrogates`, `test_errors` | shared helpers |
 | `test_synthetic_*`, `test_text_encoder_match` | the synthetic generator itself and text encoder matching |
 | `test_package` | `__version__` and installed metadata |
 

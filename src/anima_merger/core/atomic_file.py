@@ -6,8 +6,10 @@ system umask applies, as for any file the user creates), flushed and synced, the
 without `overwrite` by a hard link that fails if the destination exists (no check-then-act race),
 with `overwrite` by an atomic rename. Where the file system has no hard links, the publish falls
 back to an existence check followed by a rename: another program that creates the destination in
-that tiny gap would be overwritten. The temporary file is removed on every outcome, and the
-folder is synced at the end so that a system crash cannot lose a file that was reported as done.
+that tiny gap would be overwritten. Just before publishing, the partial is compared (device and
+inode, not a link) with the file that was created, so one swapped in during the write is refused.
+The temporary file is removed on every outcome, and the folder is synced at the end so that a
+system crash cannot lose a file that was reported as done.
 
 Name of the temporary file: `<name>.<16 hex>.partial`, for example
 `model.safetensors.ab12cd34ef567890.partial`. It is deliberately visible (no leading dot): a merge
@@ -23,6 +25,7 @@ import errno
 import io
 import os
 import secrets
+import stat
 from collections.abc import Callable, Iterable
 from pathlib import Path
 from typing import TYPE_CHECKING, BinaryIO
@@ -46,6 +49,23 @@ _CREATE = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0)
 # Folder sync is "not possible here" (not a failure) with these errors: the file system does not
 # support it, or the folder may be written to but not opened (EACCES).
 _SYNC_UNSUPPORTED = frozenset({errno.EINVAL, errno.ENOTSUP, errno.EOPNOTSUPP, errno.EACCES})
+# Publishing falls back to a rename only when hard links are not available here. EACCES is in the
+# list because the partial was just created, so the folder is writable: if the rename cannot work
+# either, it fails with its own clear error. ENOSPC, EIO, EROFS and the like are real failures.
+_NO_HARD_LINKS = frozenset(
+    {
+        errno.EPERM,
+        errno.ENOTSUP,
+        errno.EOPNOTSUPP,
+        errno.EXDEV,
+        errno.EMLINK,
+        errno.ENOSYS,
+        errno.EACCES,
+    }
+)
+_LINK_OPTIONS: dict[str, bool] = (
+    {"follow_symlinks": False} if os.link in os.supports_follow_symlinks else {}
+)
 
 
 class SafeWriteError(AnimaMergerError):
@@ -57,6 +77,9 @@ def check_destination(dest: str | os.PathLike[str], *, overwrite: bool, suffix: 
 
     The name must end in `suffix` (case-insensitive), the folder must exist, and the destination
     must be a regular file (accepted only with `overwrite`) or not exist yet. Nothing is created.
+
+    The path is made absolute with `os.path.abspath`, which removes `..` lexically: `link/../x`
+    means the folder above `link` as written, not the folder above the link's target.
     """
     path = Path(os.path.abspath(dest))
     if path.suffix.lower() != suffix.lower():
@@ -255,14 +278,41 @@ def _publish(partial: Path, target: Path, *, overwrite: bool) -> None:
         os.replace(partial, target)
         return
     try:
-        os.link(partial, target)
+        os.link(partial, target, **_LINK_OPTIONS)
     except FileExistsError as exc:
         raise exists_error(target) from exc
-    except OSError:
+    except OSError as exc:
+        if exc.errno not in _NO_HARD_LINKS:
+            raise
         # No hard links here: check, then rename (a small race with other programs).
         if os.path.lexists(target):
             raise exists_error(target) from None
         os.replace(partial, target)
+
+
+def _identity(info: os.stat_result) -> tuple[int, int]:
+    return info.st_dev, info.st_ino
+
+
+def _check_partial_unchanged(partial: Path, target: Path, created: tuple[int, int]) -> None:
+    """Refuse to publish if the partial is no longer the file this run created.
+
+    Writing a large model takes minutes, and someone who can write in the folder could replace
+    the partial with a link or another file. The link or rename would then publish that instead.
+    """
+    try:
+        info = os.lstat(partial)
+    except OSError:
+        info = None
+    if info is None or not stat.S_ISREG(info.st_mode) or _identity(info) != created:
+        raise SafeWriteError(
+            message(
+                target,
+                "the temporary file was replaced while it was being written, so nothing was "
+                "published",
+                "Check who else can write in this folder, then write the file again",
+            )
+        )
 
 
 def _sync_error(target: Path, exc: OSError) -> SafeWriteError:
@@ -300,12 +350,20 @@ def _sync_folder(target: Path) -> None:
         raise _sync_error(target, exc) from exc
 
 
-def _finish(handle: _OutputHandle, partial: Path, target: Path, *, overwrite: bool) -> None:
+def _finish(
+    handle: _OutputHandle,
+    partial: Path,
+    target: Path,
+    created: tuple[int, int],
+    *,
+    overwrite: bool,
+) -> None:
     """Flush, sync, close and publish; an OSError here is a failure of the output disk."""
     try:
         handle.flush()
         os.fsync(handle.fileno())
         handle.close()
+        _check_partial_unchanged(partial, target, created)
         _publish(partial, target, overwrite=overwrite)
     except OSError as exc:
         raise _io_error(target, exc) from exc
@@ -329,8 +387,9 @@ def write_atomic(target: Path, fill: Callable[[BinaryIO], None], *, overwrite: b
     """
     partial, handle = _create_partial(target)
     try:
+        created = _identity(os.fstat(handle.fileno()))
         fill(handle)
-        _finish(handle, partial, target, overwrite=overwrite)
+        _finish(handle, partial, target, created, overwrite=overwrite)
     finally:
         handle.abandon()  # no flush; a no-op once `_finish` has closed the file
         with contextlib.suppress(OSError):  # best-effort cleanup, the real error is raised

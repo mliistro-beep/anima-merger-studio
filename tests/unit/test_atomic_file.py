@@ -420,7 +420,7 @@ def test_any_other_failure_wrapping_the_descriptor_also_cleans_up(
 
 
 def _no_links(monkeypatch: pytest.MonkeyPatch) -> None:
-    def refuse(*_a: object) -> None:
+    def refuse(*_a: object, **_k: object) -> None:
         raise PermissionError(errno.EPERM, "Operation not permitted")
 
     monkeypatch.setattr(os, "link", refuse)

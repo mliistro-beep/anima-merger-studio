@@ -139,15 +139,8 @@ def read_header(
                 f"file changed while reading: expected {header_size} header bytes, read {len(raw)}",
             )
 
-    parsed = _parse_json(file_path, raw)
-    metadata = _parse_metadata(file_path, parsed.pop(METADATA_KEY, None))
-    if len(parsed) > MAX_TENSORS:
-        raise _error(file_path, f"too many tensors ({len(parsed)}, the limit is {MAX_TENSORS})")
     buffer_size = file_size - _LENGTH_BYTES - header_size
-    tensors = {
-        name: _parse_entry(file_path, name, value, buffer_size) for name, value in parsed.items()
-    }
-    _check_layout(file_path, tensors, buffer_size)
+    tensors, metadata = parse_header_bytes(file_path, raw, buffer_size)
     return SafetensorsHeader(
         path=file_path,
         header_size=header_size,
@@ -155,6 +148,24 @@ def read_header(
         tensors=MappingProxyType(tensors),
         metadata=MappingProxyType(metadata),
     )
+
+
+def parse_header_bytes(
+    path: Path, raw: bytes, buffer_size: int
+) -> tuple[dict[str, TensorInfo], dict[str, str]]:
+    """Validate the JSON bytes of a header against a data buffer of `buffer_size` bytes.
+
+    The same rules as `read_header` (it calls this), usable on a header that has not been
+    written yet: the writer checks what it plans with the rules of the reader. `path` only names
+    the file in the error messages. Returns the tensors in header order and the metadata.
+    """
+    parsed = _parse_json(path, raw)
+    metadata = _parse_metadata(path, parsed.pop(METADATA_KEY, None))
+    if len(parsed) > MAX_TENSORS:
+        raise _error(path, f"too many tensors ({len(parsed)}, the limit is {MAX_TENSORS})")
+    tensors = {name: _parse_entry(path, name, value, buffer_size) for name, value in parsed.items()}
+    _check_layout(path, tensors, buffer_size)
+    return tensors, metadata
 
 
 def open_regular(path: Path) -> tuple[BufferedReader, int]:

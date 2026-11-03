@@ -17,6 +17,7 @@ Rule (CLAUDE.md): no Qt in `core/`; every operation is callable from the CLI and
 | `messages.py` | Builds "what is wrong / what to do" text | `message(path, problem, advice)`, `count_phrase` | io |
 | `escape.py` | Makes file-system text safe to save (surrogates to escapes) | `escape_surrogates(text)` | none |
 | `jobs.py` | Progress and cancellation shared by long operations | `ProgressFn`, `CancelFn`, `Cancelled` (`Exception`, not an AnimaMergerError) | none |
+| `io_write.py` | Writes a safetensors file one tensor at a time from a plan; never overwrites; refuses early without disk space | `write_safetensors`, `PlannedTensor`, `SafetensorsPlanError`, `TensorStreamError` | atomic_file, io, jobs, messages |
 | `atomic_file.py` | Writes a binary file with no half-written result (visible `.partial` temp file, hard-link publish, folder sync); finds leftovers | `check_destination`, `check_not_protected`, `exists_error`, `write_atomic`, `leftover_partials`, `SafeWriteError` | errors, messages |
 | `safe_write.py` | CSV and text on top of `atomic_file.py`; re-exports its checks and error | `check_destination`, `publish_checked`, `write_csv_rows`, `write_text_file`, `SafeWriteError` | atomic_file, messages |
 | `arch/` | Anima generations as data; recognition of a checkpoint; LoRA target names; block manifests | see below | io, messages (detect only) |
@@ -76,6 +77,7 @@ Rule (CLAUDE.md): no Qt in `core/`; every operation is callable from the CLI and
 | `parse.py` | `parse_lora(header, profile, text_encoder)`: DiT part against the Anima profile, text encoder part (kohya `lora_te_*`) against Qwen3 0.6B |
 | `keys.py` | `scan_keys`, `resolve_modules`, `resolve_text_encoder`, `ModuleKeys`, `KeyScan`: sorts keys into modules; refuses LoHa, LoKr, DoRA, LoCon, OFT and full-weight diffs (`_VARIANT_MARKERS`) |
 | `model.py` | `LoraModule`, `ParsedLora` (frozen), `LoraFileFormat` (`kohya`, `peft`), `AlphaSource` (`tensor`, `rank`) |
+| `identify.py` | `identify_lora(header)`: the single rule on what a LoRA is and of which generation; returns `IdentifiedLora`, `BeyondSupportedLora`, `NotAnimaLora` or `RejectedLora` |
 | `alpha.py` | `read_alphas`, `resolve_alpha`, `metadata_alpha` (`ss_network_alpha`, informational only); alpha read the way ComfyUI reads it |
 | `shapes.py` | `module_rank`, `fit_sizes`, `LoraLayout` (Protocol), `MAX_LORA_RANK` |
 | `recognize.py` | `count_anima_modules(header, profile, text_encoder)`: says whether a LoRA has anything for Anima |
@@ -90,7 +92,8 @@ Rule (CLAUDE.md): no Qt in `core/`; every operation is callable from the CLI and
 - `atomic_file.py`: temp file `<name>.<16 hex>.partial`, visible, created exclusively; published
   with a hard link (fails if the target exists) or, with `overwrite`, an atomic rename; the folder
   is synced at the end. A write or flush failure of the handle given to `fill` is a
-  `SafeWriteError`; any other exception from `fill` (`Cancelled`, a source read error) passes
+  `SafeWriteError`; just before publishing the partial must still be the file this run created;
+  any other exception from `fill` (`Cancelled`, a source read error) passes
   unchanged. `leftover_partials` lists what a killed run left and deletes nothing.
 - `safe_write.py`: UTF-8 text wrapper over `write_atomic`; only encoding failures of the output
   itself become the encoding error.
@@ -145,6 +148,8 @@ AnimaMergerError
 │   ├── LabelsError                     (blockmap/labels.py)
 │   └── HashError                       (blockmap/hashing.py)
 ├── SafeWriteError                      (atomic_file.py)
+├── SafetensorsPlanError                (io_write.py)
+├── TensorStreamError                   (io_write.py)
 └── InspectPathError                    (inspect/scan.py)
 
 Outside the hierarchy: Cancelled(Exception) (jobs.py); plain ValueError for programming errors

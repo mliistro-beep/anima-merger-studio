@@ -32,6 +32,9 @@ dev = [
     "mypy>=1.11",
     "bandit>=1.7",
     "pip-audit>=2.7",
+    # Reference implementation, used only by the tests to check that our own writer produces
+    # files it reads back. Nothing under src/ imports it.
+    "safetensors>=0.8",
 ]
 
 [tool.setuptools.packages.find]

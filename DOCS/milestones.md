@@ -492,6 +492,13 @@ testo esiste in italiano e in inglese.
   Una LoRA a 28 blocchi rimappata si adatta probabilmente meglio a 2.9B e 3.8B che a v1.1: certo il
   confronto dei pesi, da verificare su Anima l'effetto sulle immagini. Una LoRA o un modello non si
   rimappano mai verso meno blocchi: usare un modello di quella generazione o più grande.
+- [ ] **M1.3, salvataggio dei modelli**: il file viene scritto un tensore alla volta, quindi non serve
+  memoria pari al modello. Un file esistente non viene mai sostituito: scegliere un altro nome; i
+  modelli di partenza non possono essere la destinazione. Se lo spazio libero non basta, il lavoro
+  viene rifiutato subito con spazio richiesto e disponibile; un disco che si riempie comunque a metà
+  dà un errore e non lascia il file. Se qualcuno sostituisce il file temporaneo durante il lavoro,
+  il risultato non viene pubblicato: controllare chi può scrivere nella cartella. I metadati vengono
+  copiati così come sono. Etichetta: certo.
 - [ ] **M1.1, scrittura sicura**: durante il lavoro accanto alla destinazione compare
   `<nome>.<casuale>.partial`, visibile di proposito e grande quanto il file finale: alla fine
   diventa il risultato, e dopo un'interruzione o un blocco del sistema può restare e occupare spazio.
@@ -535,12 +542,20 @@ giorni di calendario; le ore effettive non sono misurate. Passi, approvati uno a
   encoder, VAE, Flux, Z-Image): CSV di `inspect`, `files.csv`, `groups.csv`, `skipped.csv`. Le LoRA a
   40 e 52 blocchi e quelle danneggiate sono provate solo con i test sintetici. Nessuna nuova
   spiegazione per l'utente: i messaggi non cambiano.
+- M1.3 fatto il 2026-11-03: `core/io_write.py`, scrittura nostra perché `safetensors.save_file`
+  (0.8.0) vuole tutti i tensori in memoria; la libreria resta solo per i test di compatibilità.
+  Prova reale, limite 2 GB: `anima_baseV10` (3,9 GiB, 685 tensori) riscritto in 17 s con picco di 93
+  MiB, tensori e dimensione identici; `blb` (840 tensori, 90 metadati) uguale. La libreria legge le
+  stesse chiavi e dà valori uguali su 120 tensori campione (prova prima delle ultime correzioni). Review
+  di `ecc:python-reviewer` ed `ecc:security-reviewer`, problemi corretti. Non ancora provato:
+  caricamento in ComfyUI (M1.8). Il codice è stato scritto prima dei test; i test delle correzioni
+  prima del codice.
 - Criterio di uscita: merge per blocco e conversioni da CLI; test numerici (peso 0 = A, peso 1 =
   B) su modelli sintetici; rimappatura 28→40→52 uguale a 28→52 e rimappatura all'indietro
   rifiutata; PEFT → kohya → PEFT identico; il confronto trova i blocchi modificati in un modello
   sintetico e l'integrità segnala NaN e tensori a zero inseriti apposta; ogni combinazione
   incompatibile nota viene rifiutata con il suo messaggio; copertura >= 80%.
-- Stato: in corso (M1.1 e M1.2 fatti).
+- Stato: in corso (M1.1, M1.2 e M1.3 fatti).
 
 ## M2. LoRA e compatibilità (Fase 2, circa 3-4 giorni)
 
