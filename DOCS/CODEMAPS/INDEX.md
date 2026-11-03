@@ -1,4 +1,4 @@
-Last updated: 2026-11-01
+Last updated: 2026-11-03
 
 # Codemap index - Anima Merger Studio
 
@@ -89,7 +89,7 @@ Compared with the planned tree in `CLAUDE.md`:
 - Missing core modules: `remap`, `precision`, `safety`, `weights`, `methods`, `merge_ckpt`,
   `lora_apply`, `lora_merge`, `lora_extract`, `analyze`, `compat`, `compat_fix`. Present under
   `core/`: `arch/`, `io.py`, `io_tensor.py`, `io_tensor_data.py`, `lora_format/`, `inspect/`,
-  `blockmap/`, `safe_write.py`, `errors.py`, `jobs.py`, `messages.py`, `escape.py`.
+  `blockmap/`, `atomic_file.py`, `safe_write.py`, `errors.py`, `jobs.py`, `messages.py`, `escape.py`.
 - Missing tests: `tests/e2e/` (no pytest-qt tests, no `e2e` marker), `tests/fixtures/`.
 - `DOCS/milestones.md`, `DOCS/anima-format.md`, `DOCS/CONTRIBUTING.md` exist; `PLAN.md` is at the
   root.

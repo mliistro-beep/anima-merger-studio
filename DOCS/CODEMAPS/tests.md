@@ -1,4 +1,4 @@
-Last updated: 2026-11-01
+Last updated: 2026-11-03
 
 # Tests codemap - `tests/`
 
@@ -46,7 +46,7 @@ they are not collected as tests.
 | `test_inspect_*` (6 files) | file classification, paths, CSV rows, CSV destination, CSV write, groups |
 | `test_blockmap_*` (7 files) | compute, CSV output, groups, labels, model, norms, run |
 | `test_cli*` (5 files) | CLI parsing, encoding, inspect text, blockmap text and options |
-| `test_safe_write`, `test_jobs`, `test_messages`, `test_escape_surrogates`, `test_errors` | shared helpers |
+| `test_atomic_file`, `test_safe_write`, `test_jobs`, `test_messages`, `test_escape_surrogates`, `test_errors` | shared helpers |
 | `test_synthetic_*`, `test_text_encoder_match` | the synthetic generator itself and text encoder matching |
 | `test_package` | `__version__` and installed metadata |
 

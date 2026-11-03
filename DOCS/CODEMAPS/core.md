@@ -1,4 +1,4 @@
-Last updated: 2026-11-01
+Last updated: 2026-11-03
 
 # Core codemap - `src/anima_merger/core/`
 
@@ -17,7 +17,8 @@ Rule (CLAUDE.md): no Qt in `core/`; every operation is callable from the CLI and
 | `messages.py` | Builds "what is wrong / what to do" text | `message(path, problem, advice)`, `count_phrase` | io |
 | `escape.py` | Makes file-system text safe to save (surrogates to escapes) | `escape_surrogates(text)` | none |
 | `jobs.py` | Progress and cancellation shared by long operations | `ProgressFn`, `CancelFn`, `Cancelled` (`Exception`, not an AnimaMergerError) | none |
-| `safe_write.py` | Writes a table or text with no half-written result (`.partial` temp file, hard-link publish) | `check_destination`, `publish_checked`, `write_csv_rows`, `write_text_file`, `SafeWriteError` | errors, messages |
+| `atomic_file.py` | Writes a binary file with no half-written result (visible `.partial` temp file, hard-link publish, folder sync); finds leftovers | `check_destination`, `check_not_protected`, `exists_error`, `write_atomic`, `leftover_partials`, `SafeWriteError` | errors, messages |
+| `safe_write.py` | CSV and text on top of `atomic_file.py`; re-exports its checks and error | `check_destination`, `publish_checked`, `write_csv_rows`, `write_text_file`, `SafeWriteError` | atomic_file, messages |
 | `arch/` | Anima generations as data; recognition of a checkpoint; LoRA target names; block manifests | see below | io, messages (detect only) |
 | `lora_format/` | Plain LoRA files (kohya and PEFT) read against the arch profiles | `parse_lora`, `count_anima_modules`, `ParsedLora`, `LoraModule`, `MAX_LORA_RANK` (4096) | arch, io, io_tensor, messages |
 | `inspect/` | Classify model files from headers, report, CSV export | `inspect_file`, `inspect_paths`, `write_csv`, `check_csv_destination`, `csv_rows`, `CSV_COLUMNS`, `FileKind`, `FileReport`, `InspectResult` | arch, lora_format, io, io_tensor, safe_write, messages, jobs |
@@ -86,8 +87,13 @@ Rule (CLAUDE.md): no Qt in `core/`; every operation is callable from the CLI and
   are opened (FIFOs and devices refused).
 - `io_tensor_data.py`: opens the file once per `with` block, checks size and length prefix against
   the header (`FileChanged`), refuses NaN and infinite values by default, little-endian hosts only.
-- `safe_write.py`: temp file `.<name>.<random>.partial` created exclusively; published with a hard
-  link (fails if the target exists) or, with `overwrite`, an atomic rename.
+- `atomic_file.py`: temp file `<name>.<16 hex>.partial`, visible, created exclusively; published
+  with a hard link (fails if the target exists) or, with `overwrite`, an atomic rename; the folder
+  is synced at the end. A write or flush failure of the handle given to `fill` is a
+  `SafeWriteError`; any other exception from `fill` (`Cancelled`, a source read error) passes
+  unchanged. `leftover_partials` lists what a killed run left and deletes nothing.
+- `safe_write.py`: UTF-8 text wrapper over `write_atomic`; only encoding failures of the output
+  itself become the encoding error.
 
 ## Data flow
 
@@ -138,7 +144,7 @@ AnimaMergerError
 │   ├── InvalidFactors
 │   ├── LabelsError                     (blockmap/labels.py)
 │   └── HashError                       (blockmap/hashing.py)
-├── SafeWriteError                      (safe_write.py)
+├── SafeWriteError                      (atomic_file.py)
 └── InspectPathError                    (inspect/scan.py)
 
 Outside the hierarchy: Cancelled(Exception) (jobs.py); plain ValueError for programming errors

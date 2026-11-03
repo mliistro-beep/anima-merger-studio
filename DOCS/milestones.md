@@ -403,7 +403,7 @@ testo esiste in italiano e in inglese.
 - [ ] **M0.6, CSV**: l'apostrofo all'inizio di una cella è messo apposta perché il foglio di
   calcolo non esegua come formula un nome o un messaggio che inizia con `=`, `+`, `-` o `@`; non fa
   parte del nome. Nomi con byte non validi appaiono come `\xNN` (nel terminale `\udcNN`). Il file
-  viene scritto in un file nascosto `.<nome>.<casuale>.partial` nella stessa cartella e rinominato
+  viene scritto in un file visibile `<nome>.<casuale>.partial` nella stessa cartella e rinominato
   alla fine: un residuo di un'interruzione è innocuo e si può cancellare. Errori: estensione non
   `.csv`, cartella inesistente, destinazione che è un link, una cartella, un file speciale o uno
   dei file analizzati, file già esistente, disco pieno o permessi (cosa fare per ciascuno).
@@ -441,7 +441,7 @@ testo esiste in italiano e in inglese.
   motivo, nulle, addestramenti per gruppo) e se sono stati calcolati gli hash: tenerlo accanto
   alle tabelle per poter ripetere il giro. Hash SHA-256 di ogni LoRA facoltativi: lenti su una
   collezione grande (circa 1 minuto per 300 file), ma provano quali file esatti sono stati
-  analizzati. Le tabelle si scrivono in un file `.partial` nascosto e si rinominano solo a fine
+  analizzati. Le tabelle si scrivono in un file `.partial` visibile e si rinominano solo a fine
   lavoro; un file esistente si sostituisce solo con il permesso. Etichetta: certo.
 - [ ] **M0.8d, comando `blockmap`**: cosa fa (quanto ogni LoRA modifica il modello, per blocco e per
   parte) e come leggere il riassunto: mediane per gruppo, `n` = cartelle di addestramento, le
@@ -492,28 +492,50 @@ testo esiste in italiano e in inglese.
   Una LoRA a 28 blocchi rimappata si adatta probabilmente meglio a 2.9B e 3.8B che a v1.1: certo il
   confronto dei pesi, da verificare su Anima l'effetto sulle immagini. Una LoRA o un modello non si
   rimappano mai verso meno blocchi: usare un modello di quella generazione o più grande.
+- [ ] **M1.1, scrittura sicura**: durante il lavoro accanto alla destinazione compare
+  `<nome>.<casuale>.partial`, visibile di proposito e grande quanto il file finale: alla fine
+  diventa il risultato, e dopo un'interruzione o un blocco del sistema può restare e occupare spazio.
+  Si può cancellare solo se nessun lavoro sulla stessa destinazione è in corso; il programma non lo
+  fa da solo (l'avviso arriva con il merge, M1.8). Limiti ed errori: nome oltre il limite del file
+  system (di solito 255 byte) e nomi entro 25 byte da quel limite vengono rifiutati: accorciarli;
+  disco pieno o errore di scrittura; file scritto ma cartella non sincronizzata: il file c'è, ma
+  dopo un blocco del sistema potrebbe non essere integro, quindi va controllato. Etichetta: certo.
 
-## M1. Core e CLI (Fase 1, circa 2-3 giorni)
+## M1. Core e CLI (Fase 1, circa 4-6 giorni)
 
-- Primi passi, dalla review di M0.9: `core/safe_write.py` oggi scrive solo testo con messaggi da
-  CSV, va diviso in una parte binaria (file `.partial`, pubblicazione) e una di testo prima di
-  scrivere safetensors; le regole su cos'è una LoRA stanno sia in `core/inspect/classify.py` sia in
-  `core/blockmap/run.py`, vanno unite in una sola funzione prima di aggiungere un terzo utilizzatore.
-- Dipendenze aggiunte all'ossatura di M0.1: torch, PySide6, pytest-qt (e quanto serve al core).
-- `core/io.py`, `core/lora_format.py` (kohya e PEFT, conversione nei due sensi),
-  `core/precision.py` (lettura di modelli quantizzati in precisione piena, salvataggio fp8
-  facoltativo), `core/remap.py` (F8), `core/safety.py`, `core/weights.py`.
-- `core/methods.py`: weighted sum, add difference, SLERP, Model Stock, cosine.
-- `core/merge_ckpt.py` (F1), anche tra generazioni diverse; ricette nei metadati; `cli.py`.
-- `core/analyze.py` (F5 su checkpoint): metadati, generazione rilevata e struttura; confronto tra
-  due modelli con differenza per blocco (norma L2 di delta, similarità coseno); controlli di
-  integrità (NaN/Inf, tensori a zero, dtype incoerenti); export JSON/CSV.
+Stima rivista il 2026-11-03 (era 2-3 giorni): M0 ne aveva stimati 1,5-2 e git mostra commit su 3
+giorni di calendario; le ore effettive non sono misurate. Passi, approvati uno alla volta:
+
+- M1.1, `core/atomic_file.py`: parte binaria di `core/safe_write.py` (controllo della destinazione,
+  file `.partial`, sync del file e della cartella, pubblicazione, pulizia); `safe_write.py` resta
+  per CSV e testo. Il `.partial` è visibile e con nome casuale (`nome.safetensors.abc123.partial`,
+  scelta dell'utente): un run interrotto non lascia file invisibili da 4 GB, e se il run successivo
+  sulla stessa destinazione trova dei resti li segnala senza cancellarli, perché potrebbero essere
+  di un altro processo attivo.
+- M1.2, `core/lora_format/identify.py`: una sola funzione per le regole su cos'è una LoRA, oggi sia
+  in `core/inspect/classify.py` sia in `core/blockmap/run.py`, a comportamento invariato.
+- M1.3: scrittura progressiva dei safetensors (rivalutare qui la libreria `safetensors`).
+- M1.4: `core/precision.py` (lettura di modelli quantizzati in precisione piena, salvataggio fp8
+  facoltativo) e conversione kohya e PEFT nei due sensi in `core/lora_format/` (la lettura c'è già).
+- M1.5: `core/safety.py`, `core/weights.py` (pesi per blocco).
+- M1.6, `core/methods.py`: weighted sum, add difference, SLERP, Model Stock, cosine; valutare
+  sd-mecha prima di scrivere codice.
+- M1.7: `core/remap.py` (F8).
+- M1.8: `core/merge_ckpt.py` (F1), anche tra generazioni diverse; ricette nei metadati; `cli.py`.
+- M1.9, `core/analyze.py` (F5 su checkpoint): metadati, generazione rilevata e struttura; confronto
+  tra due modelli con differenza per blocco (norma L2 di delta, similarità coseno); controlli di
+  integrità (NaN/Inf, tensori a zero, dtype incoerenti); export JSON/CSV. Test sui modelli reali e
+  chiusura.
+- Dipendenze: PySide6 e pytest-qt arrivano con la GUI in M4; torch c'è già da M0.8.
+- M1.1 fatto il 2026-11-03: `core/atomic_file.py` e `core/safe_write.py` ridotto a CSV e testo, 1403
+  test, copertura 100%; review di `ecc:python-reviewer`, problemi corretti. Un errore di
+  lettura di una sorgente durante la scrittura non viene più attribuito al disco di destinazione.
 - Criterio di uscita: merge per blocco e conversioni da CLI; test numerici (peso 0 = A, peso 1 =
   B) su modelli sintetici; rimappatura 28→40→52 uguale a 28→52 e rimappatura all'indietro
   rifiutata; PEFT → kohya → PEFT identico; il confronto trova i blocchi modificati in un modello
   sintetico e l'integrità segnala NaN e tensori a zero inseriti apposta; ogni combinazione
   incompatibile nota viene rifiutata con il suo messaggio; copertura >= 80%.
-- Stato: da iniziare.
+- Stato: in corso (M1.1 fatto).
 
 ## M2. LoRA e compatibilità (Fase 2, circa 3-4 giorni)
 
@@ -586,6 +608,15 @@ testo esiste in italiano e in inglese.
     profilo dipende da immagini o passaggi per immagine e non dal soggetto; se resta al 36% circa,
     l'indizio cade. Non separa ancora immagini e passaggi per immagine. Non serve invece la variante
     a 10 ripetizioni con gli stessi step: con 230 immagini diventa 10 x 2, quasi la stessa.
+  - Anteprime di `blb` (osservazione su una sola immagine per epoca, seed 42, prompt senza il trigger
+    `blb` e con `photo` e `realistic` nel negativo): le epoche 2 e 5 hanno la stessa composizione,
+    figura intera con raggiera di scintille; le altre tagliano alle cosce. Distanza tra la 2 e la 5:
+    19, contro 22-36 delle altre coppie (immagini a 64x64), esclusa la coppia 6-7 (8). Nei pesi della 5
+    non c'è nulla di anomalo. Ipotesi (probabile): la composizione salta tra due soluzioni con piccole
+    modifiche dei pesi. I pesi delle epoche 1-3 non ci sono più.
+  - Prova da fare insieme a F7, non lanciata: epoche 4, 5, 6 e finale di `blb`, stesso prompt, 4-6 seed
+    diversi. Se la figura intera compare a caso in tutte le epoche è un effetto del seed; se compare
+    soprattutto nella 5, l'epoca conta davvero.
   - Ipotesi (da verificare su Anima): i blocchi iniziali contano più per la struttura e quelli
     finali per i dettagli. Viene dall'analogia con altri DiT, non da prove su Anima.
   - Limite: è una persona reale, quindi vale per la prova interna e non per la parte pubblicabile.

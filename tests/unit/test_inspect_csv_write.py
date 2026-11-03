@@ -133,7 +133,7 @@ def test_an_old_leftover_partial_file_does_not_block_a_new_export(tmp_path: Path
     assert all(leftover.read_text() == "stale" for leftover in leftovers)  # not touched
 
 
-def test_the_temporary_file_is_unique_hidden_and_beside_the_destination(
+def test_the_temporary_file_is_unique_visible_and_beside_the_destination(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     seen: list[str] = []
@@ -150,7 +150,7 @@ def test_the_temporary_file_is_unique_hidden_and_beside_the_destination(
     assert len(partials) == 2 and partials[0] != partials[1]
     for partial in partials:
         assert partial.parent == tmp_path
-        assert partial.name.startswith(".out.csv.")
+        assert partial.name.startswith("out.csv.")
 
 
 def test_the_temporary_file_gets_the_default_permissions(tmp_path: Path) -> None:
@@ -169,8 +169,9 @@ def test_failure_in_the_middle_of_the_write_removes_the_temporary_file(
         raise OSError(5, "Input/output error")
 
     monkeypatch.setattr(csv_export, "csv_rows", boom)
-    with pytest.raises(SafeWriteError, match="could not be written"):
+    with pytest.raises(OSError, match="Input/output error") as info:  # the source, not the disk
         write_csv(_result(), tmp_path / "out.csv")
+    assert not isinstance(info.value, SafeWriteError)
     assert list(tmp_path.iterdir()) == []
 
 
@@ -210,7 +211,7 @@ def test_text_that_cannot_be_encoded_is_a_typed_error_with_the_cause(
     assert list(tmp_path.iterdir()) == []
 
 
-def test_a_csv_module_error_is_a_typed_error_with_the_cause(
+def test_a_csv_module_error_is_not_reported_as_an_encoding_failure(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     class Broken:
@@ -218,9 +219,8 @@ def test_a_csv_module_error_is_a_typed_error_with_the_cause(
             raise csv.Error("bad row")
 
     monkeypatch.setattr(csv, "writer", lambda _handle: Broken())
-    with pytest.raises(SafeWriteError, match="could not be encoded") as info:
+    with pytest.raises(csv.Error, match="bad row"):
         write_csv(_result(), tmp_path / "out.csv")
-    assert isinstance(info.value.__cause__, csv.Error)
     assert list(tmp_path.iterdir()) == []
 
 
