@@ -23,6 +23,9 @@ Rule (CLAUDE.md): no Qt in `core/`; every operation is callable from the CLI and
 | `weights_text.py` | Compact string: plain list in slider order or named form; refuses decimal commas | `parse_weights`, `format_weights`, `format_weight_list` | weights |
 | `weights_presets.py` | Neutral position presets, interpolation, random weights from a seed | `PRESETS`, `preset_weights`, `interpolate`, `random_weights` | weights |
 | `methods.py`, `methods_cosine.py`, `methods_errors.py`, `methods_registry.py` | Merge formulas, one tensor at a time, fp32: weighted sum, add difference, SLERP, Model Stock, cosine A and B (two passes); registry with plain descriptions; **`methods.py` imports torch** | `weighted_sum`, `add_difference`, `slerp`, `model_stock`, `model_stock_ratio`, `tensor_similarity`, `cosine_range`, `cosine_ratio`, `cosine_a`, `cosine_b`, `METHODS`, `MethodError` | errors, messages |
+| `merge_ckpt.py`, `merge_request.py`, `merge_plan.py`, `merge_tensors.py`, `merge_scan.py`, `merge_progress.py`, `merge_recipe.py`, `merge_snapshot.py`, `merge_errors.py` | Checkpoint merge one tensor at a time, cosine with a first pass, sources checked unchanged before publishing | `check_merge`, `merge_checkpoints`, `MergeRequest`, `MergeResult`, `MergeStats`, `MergeError` | safety, methods, weights, remap_merge_map, precision, io_write, recipe, hashing |
+| `recipe.py` | Recipe in the metadata key `anima_merger.recipe`: file names only, validated when read | `Recipe`, `read_recipe`, `parse_recipe`, `build_recipe`, `RecipeError` | pydantic, escape |
+| `hashing.py` | SHA-256 streamed from a regular file, cancellable per chunk | `sha256_of_file`, `hash_files`, `HashError` | io, jobs |
 | `remap_lora.py`, `remap_lora_source.py`, `remap_lora_names.py`, `remap_lora_text.py`, `remap_stamp.py`, `remap_keys.py`, `remap_write.py` | LoRA to a larger generation: only block numbers change, tensors byte for byte; source from the minimum or a metadata stamp (a default, never a limit) | `remap_lora`, `LoraRemapResult`, `read_stamp`, `with_stamp`, `write_renamed` | arch, lora_format, io_write, io_tensor_data |
 | `remap_checkpoint.py` | Prefix `net.` and `model.diffusion_model.`; refuses to expand a checkpoint alone | `convert_checkpoint_prefix`, `remap_checkpoint` | arch, io_write, io_tensor_data |
 | `remap_weights.py` | `BlockWeights` to more blocks: a new block takes the value of its source | `remap_weights` | arch, weights |
@@ -162,6 +165,11 @@ AnimaMergerError
 │   ├── LabelsError                     (blockmap/labels.py)
 │   └── HashError                       (blockmap/hashing.py)
 ├── SafeWriteError                      (atomic_file.py)
+├── MergeError                          (merge_errors.py)
+│   ├── InvalidMergeRequest, StoredDtypeNotSupported
+├── RecipeError                         (recipe.py)
+│   ├── InvalidRecipe, UnsupportedRecipeVersion
+├── HashError                           (hashing.py)
 ├── RemapError                          (remap_errors.py)
 │   ├── NothingToRemap, InvalidSourceGeneration, LoraNotRemappable, UnknownPrefix,
 │   │   CheckpointRemapNotSupported, KeyCollision, UnknownNewBlocksMode

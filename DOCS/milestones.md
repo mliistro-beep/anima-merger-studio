@@ -492,6 +492,15 @@ testo esiste in italiano e in inglese.
   Una LoRA a 28 blocchi rimappata si adatta probabilmente meglio a 2.9B e 3.8B che a v1.1: certo il
   confronto dei pesi, da verificare su Anima l'effetto sulle immagini. Una LoRA o un modello non si
   rimappano mai verso meno blocchi: usare un modello di quella generazione o più grande.
+- [ ] **M1.8a, merge e ricette**: cosa fa un merge per blocco; il modello più grande è A; i blocchi nuovi tengono
+  i valori di A, o con `from_source` prendono dal blocco d'origine (da verificare su Anima); `pos_embedder` e
+  Semantic Connector si copiano da A, anche con una precisione scelta, con avviso. La ricetta nei metadati: metodo,
+  pesi, nomi dei file (mai i percorsi) e hash; i metadati di A non vengono copiati: è un modello nuovo. Un nome con
+  caratteri insoliti viene registrato in forma escape, con avviso. Gli hash aggiungono circa 20 s per due modelli da
+  4 GB; dimostrano quali file sono stati usati in quel momento. Se una sorgente cambia durante il lavoro,
+  non viene pubblicato nulla (controllo di identità e data, non un nuovo hash). Avviso Turbo su un file derivato:
+  guarda solo le sorgenti dirette. Nel cosine l'intervallo comprende anche i tensori a peso 0: azzerare un blocco
+  non cambia gli altri. Caricamento in ComfyUI: certo per i file provati, effetto sulle immagini da verificare.
 - [ ] **M1.7, rimappatura**: una LoRA si porta a una generazione più grande: cambiano solo i numeri dei
   blocchi, i pesi restano identici. Certo: i blocchi vecchi di 2.9B e 3.8B sono uguali al modello base, tranne
   una parte di `llm_adapter`; da verificare su Anima: l'effetto sulle immagini, e su v1.1 si adatta peggio. La
@@ -630,12 +639,20 @@ giorni di calendario; le ore effettive non sono misurate. Passi, approvati uno a
   28->40->52 uguali a 28->52. Review di `ecc:python-reviewer` ed `ecc:security-reviewer`: mappatura corretta, un
   problema grave sul timbro (decideva da solo e non si poteva correggere), corretto. Non provato: caricamento
   delle LoRA rimappate in ComfyUI e il test in Krita con il 2.9B (alla chiusura di M1).
+- M1.8a fatto il 2026-11-04: `core/merge_*.py`, `recipe.py`, `hashing.py`. Merge reali, limite 4 GB, picco circa 1,1 GB:
+  base+aesthetic a peso 0 e 1 identici alle sorgenti, 0,5 in 65 s con hash, stessa ricetta e stessi tensori due
+  volte, solo blocchi 18-27 da B esatto, cosine 133 s, 2.9B+base 55 s, 3.8B v1.1+base con Semantic Connector tenuto.
+  ComfyUI di Krita (solo caricamento su CPU, senza generare): merge a 28 e a 40 blocchi riconosciuti come Anima; a
+  40 blocchi stesso avviso sui `pos_embedder` del 2.9B originale; LoRA kohya, PEFT e rimappate con 280 moduli, nessuna
+  chiave persa. Una LoRA a 28 non rimappata viene caricata su 40 senza avvisi, sui blocchi sbagliati. ComfyUI
+  occupa circa 11,8 GB su CPU per un modello: serve `dtype` bf16. Review di `ecc:python-reviewer` ed
+  `ecc:security-reviewer` (due problemi gravi: hash bloccato da una FIFO, nomi insoliti con errore grezzo), corretti.
 - Criterio di uscita: merge per blocco e conversioni da CLI; test numerici (peso 0 = A, peso 1 =
   B) su modelli sintetici; rimappatura 28→40→52 uguale a 28→52 e rimappatura all'indietro
   rifiutata; PEFT → kohya → PEFT identico; il confronto trova i blocchi modificati in un modello
   sintetico e l'integrità segnala NaN e tensori a zero inseriti apposta; ogni combinazione
   incompatibile nota viene rifiutata con il suo messaggio; copertura >= 80%.
-- Stato: in corso (M1.1-M1.7 fatti).
+- Stato: in corso (M1.1-M1.7 e M1.8a fatti).
 
 ## M2. LoRA e compatibilità (Fase 2, circa 3-4 giorni)
 

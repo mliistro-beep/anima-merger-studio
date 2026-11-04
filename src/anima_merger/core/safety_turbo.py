@@ -5,9 +5,16 @@ it apart. The only sign this app uses is the word "turbo" (any case) in the file
 folder) or in the metadata (a key or a value). A Turbo model that was renamed and has no such
 metadata cannot be recognized, and the messages say so. Reliability: probable.
 
-Known limit, for M1.8: the recipe this app writes into the metadata of its own outputs names the
-sources it was made from, so a merge of a Turbo file will be flagged by its recipe key. Excluding
-that key belongs to M1.8, when the recipe key exists; until then a metadata hit may be only that.
+The recipe this app writes into its own outputs (`core.recipe`) names the sources it was made
+from, so its key is never scanned as plain metadata. It is read instead: when a source file name
+holds the word, the output is reported as made from a Turbo source (a derived message, never "this
+is Turbo"). A recipe that cannot be read (damaged, too big, or from a newer version) is not
+ignored: the first `MAX_RECIPE_CHARS` characters of its text are searched for the word, and a hit
+gives the same derived message with the note that the recipe could not be read.
+
+Derivation is one level deep: the recipe lists the files the output was made from, not what those
+files were made from, so a merge of a merge of a Turbo is not traced (and a renamed copy of a
+Turbo source is not recognized either).
 """
 
 from collections.abc import Sequence
@@ -16,6 +23,7 @@ from typing import Final
 
 from anima_merger.core.io import short_text
 from anima_merger.core.messages import message
+from anima_merger.core.recipe import MAX_RECIPE_CHARS, RECIPE_KEY, RecipeError, parse_recipe
 from anima_merger.core.safety_types import (
     Code,
     Finding,
@@ -34,23 +42,40 @@ _HOW = "Turbo models are distilled: generate with CFG 1 and 8-12 steps"
 
 @dataclass(frozen=True)
 class TurboSign:
-    """Where the word was found: the file name, or a metadata key (`in_key`) or its value."""
+    """Where the word was found: the file name, a metadata key (`in_key`) or its value, or the
+    source names of the recipe (`sources`)."""
 
-    source: str  # "file name" or "metadata"
+    source: str  # "file name", "metadata" or "recipe"
     key: str | None = None  # the metadata key
     in_key: bool = False  # the word is in the key itself, not in its value
+    sources: tuple[str, ...] = ()  # file names of the recipe's sources that hold the word
+    unreadable: bool = False  # the recipe could not be read; the word is somewhere in its text
 
 
 def find_turbo(model: LoadedCheckpoint) -> TurboSign | None:
-    """The first sign of the word turbo (file name first, then metadata), else None."""
+    """The first sign of the word turbo (file name, metadata, then the recipe), else None."""
     if _WORD in model.header.path.name.lower():
         return TurboSign("file name")
     for key, value in model.header.metadata.items():
+        if key == RECIPE_KEY:
+            continue
         if _WORD in key.lower():
             return TurboSign("metadata", key, in_key=True)
         if _WORD in value.lower():
             return TurboSign("metadata", key)
-    return None
+    return _recipe_sign(model.header.metadata.get(RECIPE_KEY))
+
+
+def _recipe_sign(text: str | None) -> TurboSign | None:
+    if text is None:
+        return None
+    try:
+        recipe = parse_recipe(text)
+    except RecipeError:
+        found = _WORD in text[:MAX_RECIPE_CHARS].lower()
+        return TurboSign("recipe", unreadable=True) if found else None
+    names = tuple(s.file_name for s in recipe.sources if _WORD in s.file_name.lower())
+    return TurboSign("recipe", sources=names) if names else None
 
 
 def _where(sign: TurboSign) -> str:
@@ -66,22 +91,42 @@ def _where(sign: TurboSign) -> str:
     )
 
 
+def _finding(model: LoadedCheckpoint, sign: TurboSign) -> Finding:
+    if sign.source == "recipe":
+        listing = (
+            "its recipe could not be read by this version, but its text mentions Turbo"
+            if sign.unreadable
+            else "its recipe lists " + ", ".join(short_text(name) for name in sign.sources)
+        )
+        return warning(
+            Code.TURBO_DERIVED,
+            message(
+                model.header.path,
+                f"this model was made from a Turbo source: {listing}. The "
+                f"result is a mix, not necessarily a Turbo, so the usual settings may not fit: "
+                f"{_HOW}. {_LIMIT}",
+                "Generate a test with CFG 1 and 8-12 steps, then with the settings of the base "
+                "model, and compare the results before trusting it",
+            ),
+            Reliability.PROBABLE,
+        )
+    return warning(
+        Code.TURBO,
+        message(
+            model.header.path,
+            f"{_where(sign)}. {_HOW}. {_LIMIT}",
+            "Generate with CFG 1 and 8-12 steps with this model, and compare the result "
+            "with the original before trusting it",
+        ),
+        Reliability.PROBABLE,
+    )
+
+
 def turbo_findings(models: Sequence[LoadedCheckpoint]) -> list[Finding]:
     """A warning for each model flagged as Turbo, and one more if flagged and not are mixed."""
     signs = [find_turbo(m) for m in models]
     findings = [
-        warning(
-            Code.TURBO,
-            message(
-                model.header.path,
-                f"{_where(sign)}. {_HOW}. {_LIMIT}",
-                "Generate with CFG 1 and 8-12 steps with this model, and compare the result "
-                "with the original before trusting it",
-            ),
-            Reliability.PROBABLE,
-        )
-        for model, sign in zip(models, signs, strict=True)
-        if sign is not None
+        _finding(model, sign) for model, sign in zip(models, signs, strict=True) if sign is not None
     ]
     plain = [m for m, sign in zip(models, signs, strict=True) if sign is None]
     if findings and plain:

@@ -257,7 +257,7 @@ def convert_precision(
         progress=progress,
         cancel=cancel,
     )
-    return PrecisionResult(written, _warnings(precision, tally))
+    return PrecisionResult(written, precision_warnings(precision, tally))
 
 
 def _target_dtype(info: TensorInfo, precision: Precision) -> str:
@@ -273,13 +273,15 @@ def _converted(
             if _target_dtype(info, precision) == info.dtype:
                 yield info.name, reader.read_raw(info.name)
             else:
-                yield info.name, _encoded(reader, header.path, info, precision, tally)
+                yield info.name, encode_stored(reader, header.path, info, precision, tally)
 
 
-def _encoded(
+def encode_stored(
     reader: TensorReader, path: Path, info: TensorInfo, precision: Precision, tally: LossTally
 ) -> "ReadableBuffer":
-    """One tensor read from the source and encoded; its locals are freed on return."""
+    """One stored tensor read from `reader` and encoded in `precision`; its locals are freed on
+    return. An F64 tensor is narrowed to float32 and the values that vanish are counted in
+    `tally`, as `convert_precision` does; the merge uses it for the tensors it keeps from A."""
     lost = 0
     if info.dtype == "F64" and info.nbytes > 0:
         values, lost = _narrow_f64(reader.read_raw(info.name), path, info.name, info.shape)
@@ -312,7 +314,7 @@ def _narrow_f64(
     return narrow, int(((wide != 0) & (narrow == 0)).sum())
 
 
-def _warnings(precision: Precision, tally: LossTally) -> tuple[str, ...]:
+def precision_warnings(precision: Precision, tally: LossTally) -> tuple[str, ...]:
     if precision is Precision.FP8 and tally.converted == 0:
         return ("This file already stores its weights in fp8: nothing was converted by this step",)
     if precision is Precision.FP8:

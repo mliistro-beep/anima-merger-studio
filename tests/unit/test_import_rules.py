@@ -31,6 +31,9 @@ def loaded_after(statement: str) -> set[str]:
         "anima_merger.core.weights_text",
         "anima_merger.core.weights_presets",
         "anima_merger.core.safety",
+        "anima_merger.core.recipe",
+        "anima_merger.core.hashing",
+        "anima_merger.core.merge_errors",
         "anima_merger.core.remap_errors",
         "anima_merger.core.remap_keys",
         "anima_merger.core.remap_stamp",
@@ -94,6 +97,7 @@ def test_only_the_expected_modules_import_torch_directly() -> None:
         "core/io_tensor_data.py",
         "core/precision.py",
         "core/methods.py",
+        "core/merge_tensors.py",
         "core/blockmap/norms.py",
         "core/blockmap/info_out.py",
     }

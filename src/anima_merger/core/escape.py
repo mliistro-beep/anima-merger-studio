@@ -6,7 +6,13 @@ of them as an escape, so the name stays recognizable and the file can always be 
 """
 
 import re
+import unicodedata
 
+# Control, invisible (format, such as bidi overrides and zero-width joiners), surrogate,
+# private-use, unassigned and line or paragraph separator characters: text that cannot be
+# shown or stored faithfully.
+FORBIDDEN_CATEGORIES = frozenset({"Cc", "Cf", "Cs", "Co", "Cn", "Zl", "Zp"})
+_ELLIPSIS = "..."
 _SURROGATES = re.compile(r"[\ud800-\udfff]")
 _ESCAPED_BYTES = range(0xDC80, 0xDD00)  # what os.fsdecode gives for bytes that are not UTF-8
 _FIRST_ESCAPED_BYTE = 0xDC00
@@ -23,3 +29,31 @@ def escape_surrogates(text: str) -> str:
     """`text` with each lone surrogate shown as `\\xNN` (the original byte) or `\\uNNNN`;
     everything else, non-ASCII letters included, unchanged."""
     return _SURROGATES.sub(_escape, text)
+
+
+def _code(char: str) -> str:
+    code = ord(char)
+    if code in _ESCAPED_BYTES:
+        return f"<0x{code - _FIRST_ESCAPED_BYTE:02X}>"
+    return f"<U+{code:04X}>"
+
+
+def escape_for_record(name: str, *, limit: int) -> str:
+    """A file name in the form a recipe records it, always the same for the same name.
+
+    Each character of `FORBIDDEN_CATEGORIES`, and the backslash, is written as `<U+XXXX>` (its
+    code point, at least 4 hexadecimal digits); a byte that was not UTF-8 (a lone surrogate from
+    `os.fsdecode`) as `<0xNN>`, the byte itself. Everything else, accents and other scripts
+    included, stays. A result longer than `limit` characters keeps its start and its end around
+    `...`, so it has exactly `limit` characters. The form is for showing and recording, not
+    reversible: a real `<` in a name stays as it is.
+    """
+    text = "".join(
+        _code(char) if char == "\\" or unicodedata.category(char) in FORBIDDEN_CATEGORIES else char
+        for char in name
+    )
+    if len(text) <= limit:
+        return text
+    head = (limit - len(_ELLIPSIS)) // 2
+    tail = limit - len(_ELLIPSIS) - head
+    return text[:head] + _ELLIPSIS + text[-tail:]

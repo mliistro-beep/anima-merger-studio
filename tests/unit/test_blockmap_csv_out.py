@@ -6,19 +6,19 @@ import json
 import os
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 import pytest
 
 import anima_merger
+from anima_merger.core import hashing as hashing_module
 from anima_merger.core.blockmap import (
-    BlockMapError,
     BlockMapResult,
     CellKey,
     SkippedFile,
     SkipReason,
     block_map_paths,
 )
-from anima_merger.core.blockmap import hashing as hashing_module
 from anima_merger.core.blockmap.csv_out import (
     file_columns,
     file_rows,
@@ -30,9 +30,10 @@ from anima_merger.core.blockmap.csv_out import (
     write_skipped_table,
 )
 from anima_merger.core.blockmap.groups import group_maps
-from anima_merger.core.blockmap.hashing import hash_files, sha256_of_file
 from anima_merger.core.blockmap.info_out import info_document, write_info
 from anima_merger.core.blockmap.labels import LoraLabels, read_labels
+from anima_merger.core.hashing import HashError, hash_files, sha256_of_file
+from anima_merger.core.io import open_regular
 from anima_merger.core.jobs import Cancelled
 from anima_merger.core.safe_write import SafeWriteError
 from tests.st_files import write_raw
@@ -165,10 +166,11 @@ def test_sha256_reads_in_chunks_never_the_whole_file(
     path.write_bytes(b"x" * 100)
     monkeypatch.setattr(hashing_module, "CHUNK_BYTES", 16)
     sizes: list[int] = []
-    real_open = Path.open
+    real_open = open_regular
 
-    def spy(self: Path, *args: object, **kwargs: object) -> object:
-        handle = real_open(self, *args, **kwargs)  # type: ignore[call-overload]
+    def spy(path: Path) -> tuple[Any, int]:
+        opened, size = real_open(path)
+        handle: Any = opened
         real_read = handle.read
 
         def read(size: int = -1) -> bytes:
@@ -176,9 +178,9 @@ def test_sha256_reads_in_chunks_never_the_whole_file(
             return real_read(size)  # type: ignore[no-any-return]
 
         handle.read = read
-        return handle
+        return handle, size
 
-    monkeypatch.setattr(Path, "open", spy)
+    monkeypatch.setattr(hashing_module, "open_regular", spy)
     assert sha256_of_file(path) == hashlib.sha256(b"x" * 100).hexdigest()
     assert sizes and all(size == 16 for size in sizes)
 
@@ -196,7 +198,7 @@ def test_an_unreadable_file_is_a_typed_error_and_no_table_is_written(scene: Scen
     gone = scene.root / "plain" / "a.safetensors"
     paths = [m.path for m in scene.result.maps]
     gone.unlink()
-    with pytest.raises(BlockMapError, match="hash"):
+    with pytest.raises(HashError, match="hash"):
         hash_files(paths)
     assert list(scene.out.iterdir()) == []
 

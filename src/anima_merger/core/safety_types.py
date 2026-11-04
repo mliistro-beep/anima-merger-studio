@@ -42,6 +42,9 @@ class Code(StrEnum):
     CONNECTOR_MISMATCH = "connector_mismatch"
     TURBO = "turbo"
     TURBO_MIXED = "turbo_mixed"
+    TURBO_DERIVED = "turbo_derived"
+    LEFTOVER_PARTIALS = "leftover_partials"
+    RECORDED_NAME_DIFFERS = "recorded_name_differs"
     WEIGHTS_OUT_OF_RANGE = "weights_out_of_range"
 
 
