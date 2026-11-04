@@ -19,6 +19,10 @@ Rule (CLAUDE.md): no Qt in `core/`; every operation is callable from the CLI and
 | `jobs.py` | Progress and cancellation shared by long operations | `ProgressFn`, `CancelFn`, `Cancelled` (`Exception`, not an AnimaMergerError) | none |
 | `io_write.py` | Writes a safetensors file one tensor at a time from a plan; never overwrites; refuses early without disk space | `write_safetensors`, `PlannedTensor`, `SafetensorsPlanError`, `TensorStreamError` | atomic_file, io, jobs, messages |
 | `precision.py` | fp32, bf16, fp16, fp8 output one tensor at a time; refuses overflow; fp8 only for checkpoints; **imports torch** | `Precision`, `encode_tensor`, `convert_precision`, `PrecisionError`, `PrecisionOverflow`, `Fp8NotAllowed`, `UnsupportedSource` | io, io_tensor_data, io_write, inspect, arch |
+| `weights.py`, `weights_names.py`, `weights_errors.py`, `weights_data.py` | Per-block weights of one profile: global, ranges, blocks and extras, component factors (multiplied), single tensors; limit 10 also on the product | `BlockWeights`, `BlockRange`, `MAX_WEIGHT`, `WeightsError` | arch, messages |
+| `weights_text.py` | Compact string: plain list in slider order or named form; refuses decimal commas | `parse_weights`, `format_weights`, `format_weight_list` | weights |
+| `weights_presets.py` | Neutral position presets, interpolation, random weights from a seed | `PRESETS`, `preset_weights`, `interpolate`, `random_weights` | weights |
+| `safety.py`, `safety_types.py`, `safety_checkpoints.py`, `safety_lora.py`, `safety_output.py`, `safety_turbo.py` | Pure checks before an operation, from headers only: findings with level, stable code, message, reliability | `SafetyReport`, `Finding`, `Code`, `LoadedCheckpoint`, `check_checkpoints`, `check_distinct_files`, `check_lora_on_checkpoint`, `check_output_complete`, `check_merge_weights`, `SafetyCheckFailed` | arch, lora_format, io, weights |
 | `atomic_file.py` | Writes a binary file with no half-written result (visible `.partial` temp file, hard-link publish, folder sync); finds leftovers | `check_destination`, `check_not_protected`, `exists_error`, `write_atomic`, `leftover_partials`, `SafeWriteError` | errors, messages |
 | `safe_write.py` | CSV and text on top of `atomic_file.py`; re-exports its checks and error | `check_destination`, `publish_checked`, `write_csv_rows`, `write_text_file`, `SafeWriteError` | atomic_file, messages |
 | `arch/` | Anima generations as data; recognition of a checkpoint; LoRA target names; block manifests | see below | io, messages (detect only) |
@@ -152,6 +156,9 @@ AnimaMergerError
 │   ├── LabelsError                     (blockmap/labels.py)
 │   └── HashError                       (blockmap/hashing.py)
 ├── SafeWriteError                      (atomic_file.py)
+├── WeightsError                        (weights_errors.py)
+│   ├── InvalidWeightValue, InvalidWeightRange, UnknownWeightName, BlockCountMismatch, WeightsTextError
+├── SafetyCheckFailed                   (safety_types.py)
 ├── PrecisionError                      (precision.py)
 │   ├── PrecisionOverflow, Fp8NotAllowed, UnsupportedSource
 ├── SafetensorsPlanError                (io_write.py)

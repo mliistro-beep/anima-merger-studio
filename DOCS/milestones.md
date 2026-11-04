@@ -492,6 +492,21 @@ testo esiste in italiano e in inglese.
   Una LoRA a 28 blocchi rimappata si adatta probabilmente meglio a 2.9B e 3.8B che a v1.1: certo il
   confronto dei pesi, da verificare su Anima l'effetto sulle immagini. Una LoRA o un modello non si
   rimappano mai verso meno blocchi: usare un modello di quella generazione o più grande.
+- [ ] **M1.5, pesi per blocco**: i livelli (globale, gruppi, blocchi ed extra, componenti, singoli tensori);
+  blocco e componente si moltiplicano (0,6 x 0,5 = 0,3), un peso su un tensore vince su tutto; `pos_embedder`
+  e Semantic Connector si copiano da A e non hanno un peso; limite di +-10, anche sul prodotto; in un merge
+  fuori da 0-1 c'è solo un avviso. La stringa: lista nell'ordine dei cursori o per nome; numeri col punto,
+  liste che sembrano decimali con la virgola rifiutate, compreso `0,1,0,1,...`: scrivere `0.0,1.0`. I
+  pesi per 28 blocchi non valgono su 40 o 52 (conversione con M1.7). Preset dai nomi neutri: dicono dove
+  agiscono, non cosa cambiano; regolano `llm_adapter` a parte dalla cross-attention (da verificare su Anima).
+  Pesi casuali: stesso seed, stessi pesi; seed negativo rifiutato. Etichetta: certo sul calcolo.
+- [ ] **M1.5, controlli di sicurezza**: errori e avvisi prima di ogni operazione. Errori: forme diverse, LoRA
+  per una generazione più grande, modello A più piccolo di B, uscita a cui manca un tensore. Avvisi: generazioni
+  diverse (la corrispondenza è nota, l'effetto è da verificare), LoRA che verrà rimappata, fattore adaLN su una
+  LoRA che non ne ha, text encoder che non entra nel DiT, stesso file due volte, alpha nei metadati in
+  disaccordo, Semantic Connector presente in uno solo dei modelli, Turbo (probabile: si riconosce da nome o
+  metadati, un Turbo rinominato sfugge; una miscela può citarlo anche senza esserlo). I controlli non sono
+  esaustivi: provare sempre un'immagine di prova.
 - [ ] **M1.4, precisione**: fp32 pesa il doppio di bf16 e fp16 senza migliorare un modello già in bf16;
   bf16 e fp16 su `anima_baseV10` perdono meno dello 0,0001% (7945 valori su 2,09 miliardi diventano
   zero in fp16). fp8 riduce il file alla metà di bf16 ma azzera circa il 10% dei valori con un errore
@@ -538,6 +553,8 @@ giorni di calendario; le ore effettive non sono misurate. Passi, approvati uno a
 - M1.4: `core/precision.py` (lettura di modelli quantizzati in precisione piena, salvataggio fp8
   facoltativo) e conversione kohya e PEFT nei due sensi in `core/lora_format/` (la lettura c'è già).
 - M1.5: `core/safety.py`, `core/weights.py` (pesi per blocco).
+  Turbo: l'utente scaricherà un modello Turbo nei prossimi giorni (2026-11-04); quando c'è, analizzarlo
+  e confrontarlo con base e aesthetic, poi rivedere l'avviso, oggi basato solo su nome e metadati.
 - M1.6, `core/methods.py`: weighted sum, add difference, SLERP, Model Stock, cosine; valutare
   sd-mecha prima di scrivere codice.
 - M1.7: `core/remap.py` (F8).
@@ -572,12 +589,18 @@ giorni di calendario; le ore effettive non sono misurate. Passi, approvati uno a
   fp8 scaled nel formato attuale di ComfyUI non riconosciuto) ed `ecc:security-reviewer`, corretti.
   Non provati su file reali, assenti dal disco: un Anima in fp8 e il formato `.comfy_quant`, letto
   solo nel codice di ComfyUI.
+- M1.5 fatto il 2026-11-04: `core/weights*.py`, `core/safety*.py`, senza torch, solo header. Provato sugli
+  header reali: base con aesthetic senza avvisi; base con 2.9B e 3.8B come B dà errore, come A avviso; LoRA
+  `blb` su 28, 40 e 52 blocchi; uscita senza `llm_adapter` rifiutata. Review di `ecc:python-reviewer` (due
+  problemi gravi: pesi di un'altra generazione presi per copiati, A più piccolo solo un avviso), corretti.
+  Decisioni approvate dall'utente: limite anche sul prodotto, decimali con la virgola rifiutati, avviso
+  adaLN solo se il fattore è impostato. Turbo da rivedere col modello reale.
 - Criterio di uscita: merge per blocco e conversioni da CLI; test numerici (peso 0 = A, peso 1 =
   B) su modelli sintetici; rimappatura 28→40→52 uguale a 28→52 e rimappatura all'indietro
   rifiutata; PEFT → kohya → PEFT identico; il confronto trova i blocchi modificati in un modello
   sintetico e l'integrità segnala NaN e tensori a zero inseriti apposta; ogni combinazione
   incompatibile nota viene rifiutata con il suo messaggio; copertura >= 80%.
-- Stato: in corso (M1.1, M1.2, M1.3 e M1.4 fatti).
+- Stato: in corso (M1.1-M1.5 fatti).
 
 ## M2. LoRA e compatibilità (Fase 2, circa 3-4 giorni)
 

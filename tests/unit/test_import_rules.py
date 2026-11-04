@@ -27,6 +27,10 @@ def loaded_after(statement: str) -> set[str]:
         "anima_merger.core.io",
         "anima_merger.core.io_write",
         "anima_merger.core.io_tensor",
+        "anima_merger.core.weights",
+        "anima_merger.core.weights_text",
+        "anima_merger.core.weights_presets",
+        "anima_merger.core.safety",
     ],
 )
 def test_light_modules_do_not_load_torch(module: str) -> None:

@@ -1,0 +1,108 @@
+"""What the safety checks return: findings, a report, and the error for a report with errors.
+
+A check is a pure function of headers already read. It never raises for an expected
+combination: it returns findings. Messages are in English, say what is wrong and what to do.
+"""
+
+from dataclasses import dataclass
+from enum import StrEnum
+
+from anima_merger.core.arch import AnimaModel
+from anima_merger.core.errors import AnimaMergerError
+from anima_merger.core.io import SafetensorsHeader
+
+
+class Level(StrEnum):
+    ERROR = "error"  # the operation must not start
+    WARNING = "warning"  # the operation can start; the user is told
+
+
+class Reliability(StrEnum):
+    """How sure the claim of a finding is (the labels of the app)."""
+
+    CERTAIN = "certain"
+    PROBABLE = "probable"
+    TO_VERIFY = "to_verify"  # to verify on Anima
+
+
+class Code(StrEnum):
+    """Stable identifiers of the findings: tests and the UI match on them, not on the text."""
+
+    SHAPES_DIFFER = "shapes_differ"
+    LORA_GENERATION_TOO_LARGE = "lora_generation_too_large"
+    LORA_SIZES_MISMATCH = "lora_sizes_mismatch"
+    OUTPUT_DROPS_KEYS = "output_drops_keys"
+    GENERATIONS_DIFFER = "generations_differ"
+    LARGER_MODEL_NOT_A = "larger_model_not_a"
+    LORA_WILL_BE_REMAPPED = "lora_will_be_remapped"
+    LORA_WITHOUT_ADALN = "lora_without_adaln"
+    LORA_HAS_TEXT_ENCODER = "lora_has_text_encoder"
+    SAME_FILE_TWICE = "same_file_twice"
+    ALPHA_METADATA_DISAGREES = "alpha_metadata_disagrees"
+    CONNECTOR_MISMATCH = "connector_mismatch"
+    TURBO = "turbo"
+    TURBO_MIXED = "turbo_mixed"
+    WEIGHTS_OUT_OF_RANGE = "weights_out_of_range"
+
+
+@dataclass(frozen=True)
+class Finding:
+    """One thing a check found: what is wrong plus what to do, and how sure the claim is."""
+
+    level: Level
+    code: Code
+    message: str
+    reliability: Reliability
+
+
+def error(code: Code, message: str, reliability: Reliability = Reliability.CERTAIN) -> Finding:
+    return Finding(Level.ERROR, code, message, reliability)
+
+
+def warning(code: Code, message: str, reliability: Reliability = Reliability.CERTAIN) -> Finding:
+    return Finding(Level.WARNING, code, message, reliability)
+
+
+class SafetyCheckFailed(AnimaMergerError):
+    """A report had errors: the message holds all of them, one per line."""
+
+    def __init__(self, messages: tuple[str, ...]) -> None:
+        super().__init__("\n".join(messages))
+        self.messages = messages
+
+
+@dataclass(frozen=True)
+class SafetyReport:
+    """The findings of one or more checks, in the order they were found."""
+
+    findings: tuple[Finding, ...] = ()
+
+    @property
+    def errors(self) -> tuple[Finding, ...]:
+        return tuple(f for f in self.findings if f.level is Level.ERROR)
+
+    @property
+    def warnings(self) -> tuple[Finding, ...]:
+        return tuple(f for f in self.findings if f.level is Level.WARNING)
+
+    @property
+    def has_errors(self) -> bool:
+        return any(f.level is Level.ERROR for f in self.findings)
+
+    def raise_if_errors(self) -> None:
+        """Raise SafetyCheckFailed with every error message; warnings never raise."""
+        if self.has_errors:
+            raise SafetyCheckFailed(tuple(f.message for f in self.errors))
+
+    @classmethod
+    def combine(cls, *reports: "SafetyReport") -> "SafetyReport":
+        return cls(tuple(f for report in reports for f in report.findings))
+
+
+@dataclass(frozen=True)
+class LoadedCheckpoint:
+    """A recognized checkpoint and its header: the model says what it is, the header its shapes
+    and metadata. Both come from one read of the file; no tensor data is needed."""
+
+    model: AnimaModel
+    header: SafetensorsHeader
