@@ -492,6 +492,14 @@ testo esiste in italiano e in inglese.
   Una LoRA a 28 blocchi rimappata si adatta probabilmente meglio a 2.9B e 3.8B che a v1.1: certo il
   confronto dei pesi, da verificare su Anima l'effetto sulle immagini. Una LoRA o un modello non si
   rimappano mai verso meno blocchi: usare un modello di quella generazione o più grande.
+- [ ] **M1.6, metodi di merge**: weighted sum (miscela: certo come calcolo), add difference (trasferisce ciò
+  che B ha aggiunto a C; d'uso comune su altri modelli, da verificare su Anima), SLERP (interpolazione
+  sferica: su modelli vicini è quasi uguale al weighted sum), Model Stock (automatico, 3 modelli o più
+  derivati da A; serve che siano davvero imparentati), cosine A e B (automatici: i tensori più simili
+  restano al modello di riferimento, i più diversi prendono dall'altro; una lettura in più dei modelli).
+  Con i metodi automatici il peso dice quanto del risultato automatico applicare: 0 è sempre A. Errori:
+  valori non finiti (sorgente danneggiata o peso troppo grande), SLERP tra tensori di grandezza troppo
+  diversa: usare il weighted sum. Tutti: effetto sulle immagini da verificare su Anima.
 - [ ] **M1.5, pesi per blocco**: i livelli (globale, gruppi, blocchi ed extra, componenti, singoli tensori);
   blocco e componente si moltiplicano (0,6 x 0,5 = 0,3), un peso su un tensore vince su tutto; `pos_embedder`
   e Semantic Connector si copiano da A e non hanno un peso; limite di +-10, anche sul prodotto; in un merge
@@ -595,12 +603,22 @@ giorni di calendario; le ore effettive non sono misurate. Passi, approvati uno a
   problemi gravi: pesi di un'altra generazione presi per copiati, A più piccolo solo un avviso), corretti.
   Decisioni approvate dall'utente: limite anche sul prodotto, decimali con la virgola rifiutati, avviso
   adaLN solo se il fattore è impostato. Turbo da rivedere col modello reale.
+- M1.6 fatto il 2026-11-04: `core/methods*.py`, formule nostre; sd-mecha non adottato (MIT, ma porta scipy,
+  PyYAML, click e altro, non ha un profilo Anima tra i suoi file e ha un proprio percorso di lettura). Misure
+  del 2026-11-04 su `anima_baseV10` e `anima_aestheticV11`, 685 tensori comuni, limite 4 GB (certe sui pesi):
+  coseno per tensore circa 0,9999 (minimo 0,99985), differenza relativa mediana 0,3-0,6% nei blocchi, 0 in
+  `llm_adapter`; 101 tensori identici; SLERP contro weighted sum a 0,5 entro 0,004% (mediana 0,001%);
+  col cosine riscalato k mediano 0,22 / 0,27 / 0,07 nei blocchi 0-10 / 11-17 / 18-27; picco circa 1,2 GB.
+  Il cosine con formula assoluta darebbe k circa 0,0002, cioè A: da qui la scelta riscalata dell'utente.
+  Peso 0 = A e peso 1 = B identici su tutti i tensori. Model Stock provato solo con un terzo modello
+  sintetico: mancano 3 modelli imparentati. Review di `ecc:python-reviewer` (un problema grave: tensore
+  più diverso lasciato ad A con intervallo degenere), corretti.
 - Criterio di uscita: merge per blocco e conversioni da CLI; test numerici (peso 0 = A, peso 1 =
   B) su modelli sintetici; rimappatura 28→40→52 uguale a 28→52 e rimappatura all'indietro
   rifiutata; PEFT → kohya → PEFT identico; il confronto trova i blocchi modificati in un modello
   sintetico e l'integrità segnala NaN e tensori a zero inseriti apposta; ogni combinazione
   incompatibile nota viene rifiutata con il suo messaggio; copertura >= 80%.
-- Stato: in corso (M1.1-M1.5 fatti).
+- Stato: in corso (M1.1-M1.6 fatti).
 
 ## M2. LoRA e compatibilità (Fase 2, circa 3-4 giorni)
 

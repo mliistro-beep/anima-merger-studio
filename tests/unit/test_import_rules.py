@@ -79,6 +79,7 @@ def test_only_the_expected_modules_import_torch_directly() -> None:
     assert importers == {
         "core/io_tensor_data.py",
         "core/precision.py",
+        "core/methods.py",
         "core/blockmap/norms.py",
         "core/blockmap/info_out.py",
     }

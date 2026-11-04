@@ -22,6 +22,7 @@ Rule (CLAUDE.md): no Qt in `core/`; every operation is callable from the CLI and
 | `weights.py`, `weights_names.py`, `weights_errors.py`, `weights_data.py` | Per-block weights of one profile: global, ranges, blocks and extras, component factors (multiplied), single tensors; limit 10 also on the product | `BlockWeights`, `BlockRange`, `MAX_WEIGHT`, `WeightsError` | arch, messages |
 | `weights_text.py` | Compact string: plain list in slider order or named form; refuses decimal commas | `parse_weights`, `format_weights`, `format_weight_list` | weights |
 | `weights_presets.py` | Neutral position presets, interpolation, random weights from a seed | `PRESETS`, `preset_weights`, `interpolate`, `random_weights` | weights |
+| `methods.py`, `methods_cosine.py`, `methods_errors.py`, `methods_registry.py` | Merge formulas, one tensor at a time, fp32: weighted sum, add difference, SLERP, Model Stock, cosine A and B (two passes); registry with plain descriptions; **`methods.py` imports torch** | `weighted_sum`, `add_difference`, `slerp`, `model_stock`, `model_stock_ratio`, `tensor_similarity`, `cosine_range`, `cosine_ratio`, `cosine_a`, `cosine_b`, `METHODS`, `MethodError` | errors, messages |
 | `safety.py`, `safety_types.py`, `safety_checkpoints.py`, `safety_lora.py`, `safety_output.py`, `safety_turbo.py` | Pure checks before an operation, from headers only: findings with level, stable code, message, reliability | `SafetyReport`, `Finding`, `Code`, `LoadedCheckpoint`, `check_checkpoints`, `check_distinct_files`, `check_lora_on_checkpoint`, `check_output_complete`, `check_merge_weights`, `SafetyCheckFailed` | arch, lora_format, io, weights |
 | `atomic_file.py` | Writes a binary file with no half-written result (visible `.partial` temp file, hard-link publish, folder sync); finds leftovers | `check_destination`, `check_not_protected`, `exists_error`, `write_atomic`, `leftover_partials`, `SafeWriteError` | errors, messages |
 | `safe_write.py` | CSV and text on top of `atomic_file.py`; re-exports its checks and error | `check_destination`, `publish_checked`, `write_csv_rows`, `write_text_file`, `SafeWriteError` | atomic_file, messages |
@@ -156,6 +157,8 @@ AnimaMergerError
 │   ├── LabelsError                     (blockmap/labels.py)
 │   └── HashError                       (blockmap/hashing.py)
 ├── SafeWriteError                      (atomic_file.py)
+├── MethodError                         (methods_errors.py)
+│   ├── ShapeMismatch, InvalidMethodWeight, NonFiniteResult, TooFewModels, EmptySimilarities, InvalidTrim, UnknownMethod
 ├── WeightsError                        (weights_errors.py)
 │   ├── InvalidWeightValue, InvalidWeightRange, UnknownWeightName, BlockCountMismatch, WeightsTextError
 ├── SafetyCheckFailed                   (safety_types.py)
