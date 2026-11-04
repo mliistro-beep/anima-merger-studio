@@ -31,6 +31,13 @@ def loaded_after(statement: str) -> set[str]:
         "anima_merger.core.weights_text",
         "anima_merger.core.weights_presets",
         "anima_merger.core.safety",
+        "anima_merger.core.remap_errors",
+        "anima_merger.core.remap_keys",
+        "anima_merger.core.remap_stamp",
+        "anima_merger.core.remap_weights",
+        "anima_merger.core.remap_merge_map",
+        "anima_merger.core.remap_lora_names",
+        "anima_merger.core.remap_lora_text",
     ],
 )
 def test_light_modules_do_not_load_torch(module: str) -> None:
@@ -38,7 +45,14 @@ def test_light_modules_do_not_load_torch(module: str) -> None:
 
 
 @pytest.mark.parametrize(
-    "module", ["anima_merger.core.precision", "anima_merger.core.lora_format.convert"]
+    "module",
+    [
+        "anima_merger.core.precision",
+        "anima_merger.core.lora_format.convert",
+        "anima_merger.core.remap_write",
+        "anima_merger.core.remap_lora",
+        "anima_merger.core.remap_checkpoint",
+    ],
 )
 def test_the_conversions_load_torch_and_nothing_else_heavy(module: str) -> None:
     loaded = loaded_after(f"import {module}")

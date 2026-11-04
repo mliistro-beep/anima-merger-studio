@@ -23,6 +23,11 @@ Rule (CLAUDE.md): no Qt in `core/`; every operation is callable from the CLI and
 | `weights_text.py` | Compact string: plain list in slider order or named form; refuses decimal commas | `parse_weights`, `format_weights`, `format_weight_list` | weights |
 | `weights_presets.py` | Neutral position presets, interpolation, random weights from a seed | `PRESETS`, `preset_weights`, `interpolate`, `random_weights` | weights |
 | `methods.py`, `methods_cosine.py`, `methods_errors.py`, `methods_registry.py` | Merge formulas, one tensor at a time, fp32: weighted sum, add difference, SLERP, Model Stock, cosine A and B (two passes); registry with plain descriptions; **`methods.py` imports torch** | `weighted_sum`, `add_difference`, `slerp`, `model_stock`, `model_stock_ratio`, `tensor_similarity`, `cosine_range`, `cosine_ratio`, `cosine_a`, `cosine_b`, `METHODS`, `MethodError` | errors, messages |
+| `remap_lora.py`, `remap_lora_source.py`, `remap_lora_names.py`, `remap_lora_text.py`, `remap_stamp.py`, `remap_keys.py`, `remap_write.py` | LoRA to a larger generation: only block numbers change, tensors byte for byte; source from the minimum or a metadata stamp (a default, never a limit) | `remap_lora`, `LoraRemapResult`, `read_stamp`, `with_stamp`, `write_renamed` | arch, lora_format, io_write, io_tensor_data |
+| `remap_checkpoint.py` | Prefix `net.` and `model.diffusion_model.`; refuses to expand a checkpoint alone | `convert_checkpoint_prefix`, `remap_checkpoint` | arch, io_write, io_tensor_data |
+| `remap_weights.py` | `BlockWeights` to more blocks: a new block takes the value of its source | `remap_weights` | arch, weights |
+| `remap_merge_map.py` | For the merge: which key of the smaller model matches each key of A | `merge_key_map`, `MergeKeyMap`, `KeyMatch` | arch, weights |
+| `remap_errors.py` | Typed errors of the remap | `RemapError` and subclasses | errors |
 | `safety.py`, `safety_types.py`, `safety_checkpoints.py`, `safety_lora.py`, `safety_output.py`, `safety_turbo.py` | Pure checks before an operation, from headers only: findings with level, stable code, message, reliability | `SafetyReport`, `Finding`, `Code`, `LoadedCheckpoint`, `check_checkpoints`, `check_distinct_files`, `check_lora_on_checkpoint`, `check_output_complete`, `check_merge_weights`, `SafetyCheckFailed` | arch, lora_format, io, weights |
 | `atomic_file.py` | Writes a binary file with no half-written result (visible `.partial` temp file, hard-link publish, folder sync); finds leftovers | `check_destination`, `check_not_protected`, `exists_error`, `write_atomic`, `leftover_partials`, `SafeWriteError` | errors, messages |
 | `safe_write.py` | CSV and text on top of `atomic_file.py`; re-exports its checks and error | `check_destination`, `publish_checked`, `write_csv_rows`, `write_text_file`, `SafeWriteError` | atomic_file, messages |
@@ -157,6 +162,9 @@ AnimaMergerError
 │   ├── LabelsError                     (blockmap/labels.py)
 │   └── HashError                       (blockmap/hashing.py)
 ├── SafeWriteError                      (atomic_file.py)
+├── RemapError                          (remap_errors.py)
+│   ├── NothingToRemap, InvalidSourceGeneration, LoraNotRemappable, UnknownPrefix,
+│   │   CheckpointRemapNotSupported, KeyCollision, UnknownNewBlocksMode
 ├── MethodError                         (methods_errors.py)
 │   ├── ShapeMismatch, InvalidMethodWeight, NonFiniteResult, TooFewModels, EmptySimilarities, InvalidTrim, UnknownMethod
 ├── WeightsError                        (weights_errors.py)

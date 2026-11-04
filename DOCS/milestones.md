@@ -492,6 +492,16 @@ testo esiste in italiano e in inglese.
   Una LoRA a 28 blocchi rimappata si adatta probabilmente meglio a 2.9B e 3.8B che a v1.1: certo il
   confronto dei pesi, da verificare su Anima l'effetto sulle immagini. Una LoRA o un modello non si
   rimappano mai verso meno blocchi: usare un modello di quella generazione o più grande.
+- [ ] **M1.7, rimappatura**: una LoRA si porta a una generazione più grande: cambiano solo i numeri dei
+  blocchi, i pesi restano identici. Certo: i blocchi vecchi di 2.9B e 3.8B sono uguali al modello base, tranne
+  una parte di `llm_adapter`; da verificare su Anima: l'effetto sulle immagini, e su v1.1 si adatta peggio. La
+  generazione di partenza non si legge dal file: si assume la minima che contiene i blocchi, con avviso, e si
+  può indicarne una più alta. Il timbro nei metadati (`anima_merger.remapped_*`) è solo un valore predefinito,
+  può essere sbagliato o falsificato: se decide lui l'app lo dice, e la generazione indicata vince. Avviso
+  'sembra più piccola': una LoRA che tocca solo i blocchi bassi viene letta come di una generazione minore.
+  Non si rimappa all'indietro. Un checkpoint da solo non si porta a più blocchi: i blocchi nuovi sarebbero
+  copie, e mancano i `pos_embedder`; usare un merge con il modello più grande come A. Prefisso `net.` e
+  `model.diffusion_model.`: stesso modello, cambiano i nomi. Gli altri metadati non vengono aggiornati.
 - [ ] **M1.6, metodi di merge**: weighted sum (miscela: certo come calcolo), add difference (trasferisce ciò
   che B ha aggiunto a C; d'uso comune su altri modelli, da verificare su Anima), SLERP (interpolazione
   sferica: su modelli vicini è quasi uguale al weighted sum), Model Stock (automatico, 3 modelli o più
@@ -613,12 +623,19 @@ giorni di calendario; le ore effettive non sono misurate. Passi, approvati uno a
   Peso 0 = A e peso 1 = B identici su tutti i tensori. Model Stock provato solo con un terzo modello
   sintetico: mancano 3 modelli imparentati. Review di `ecc:python-reviewer` (un problema grave: tensore
   più diverso lasciato ad A con intervallo degenere), corretti.
+- M1.7 fatto il 2026-11-04: `core/remap_*.py`. Prove reali, limite 4 GB: `blb` e 2 LoRA PEFT 28->40->52 uguali a
+  28->52 in tensori e metadati; moduli tutti nel profilo a 40; nessun errore sui modelli a 40 e 52. `merge_key_map`
+  con base: sui 685 tensori corrispondenti 609 byte identici e 76 diversi tutti in `llm_adapter`, come misurato
+  in M0.7 (per 2.9B e 3.8B); su v1.1 354 tensori dei blocchi cambiano. Prefisso andata e ritorno identico. Pesi
+  28->40->52 uguali a 28->52. Review di `ecc:python-reviewer` ed `ecc:security-reviewer`: mappatura corretta, un
+  problema grave sul timbro (decideva da solo e non si poteva correggere), corretto. Non provato: caricamento
+  delle LoRA rimappate in ComfyUI e il test in Krita con il 2.9B (alla chiusura di M1).
 - Criterio di uscita: merge per blocco e conversioni da CLI; test numerici (peso 0 = A, peso 1 =
   B) su modelli sintetici; rimappatura 28→40→52 uguale a 28→52 e rimappatura all'indietro
   rifiutata; PEFT → kohya → PEFT identico; il confronto trova i blocchi modificati in un modello
   sintetico e l'integrità segnala NaN e tensori a zero inseriti apposta; ogni combinazione
   incompatibile nota viene rifiutata con il suo messaggio; copertura >= 80%.
-- Stato: in corso (M1.1-M1.6 fatti).
+- Stato: in corso (M1.1-M1.7 fatti).
 
 ## M2. LoRA e compatibilità (Fase 2, circa 3-4 giorni)
 
