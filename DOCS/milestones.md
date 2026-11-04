@@ -729,6 +729,9 @@ giorni di calendario; le ore effettive non sono misurate. Passi, approvati uno a
     90 passaggi per immagine) 19,9-27,4% e 38,9-49,1%. La quota 0-10 segue poco gli step (rango
     0,16), la norma sì (0,72). Immagini e passaggi per immagine vanno insieme e non ci sono LoRA tra
     69 e 221 immagini. Dropout 0,05 non escluso: quello di `@bosrisv` non è noto.
+  - Aggiornamento del 2026-11-04 (misure in `DOCS/anima-format.md`): `AnimaUltraM40k`, 61 immagini e 36 passaggi, ha 41,7% nei
+    blocchi 0-10; `sbh`, 196 immagini e 28 passaggi, 33,7%. Sembrano contare i passaggi per immagine più del numero di
+    immagini (probabile sui pesi; UltraM40k ha autore, rank e adaLN diversi). La prova con 65 immagini resta quella decisiva.
   - Solo in `blb`: il blocco 8 pesa 4,96% contro mediana 2,46%, massimo degli altri 3,88% e 3,48% di
     `lsg`, già dall'epoca 4. Causa non nota; il suo dataset non è stato aperto.
   - Prova proposta, non lanciata (circa 3 ore di GPU): 65 immagini di `blb`, 3 ripetizioni, 25

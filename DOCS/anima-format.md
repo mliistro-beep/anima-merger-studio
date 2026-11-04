@@ -234,6 +234,63 @@ Limits:
 - How much of a light LoRA survives bf16 rounding after a bake (math in fp32, output in bf16).
 - That extracted LoRAs with adaLN modules load correctly.
 
+## New files checked on 2026-11-04
+
+All numbers are measured on the weights; what they do to images is not verified. `inspect` read all of them;
+the ComfyUI code of Krita loads westernMix as `Anima` with 28 blocks and the Turbo and UltraM40k LoRA with no key
+left out (CPU, no image generated).
+
+`anima-turbo-lora-v0.2.safetensors` is a **LoRA, not a checkpoint**: PEFT, rank 32, BF16, 508 modules (448 of the
+blocks with adaLN, 60 of `llm_adapter`, which hold about 0% of the energy). Its only metadata is `format`. So the file
+gives no way to tell how it was made, and the only sign of Turbo is its name. Compared with other LoRA:
+
+| LoRA | Images | Passes per image | Rank | Norm | Blocks 0-10 / 11-17 / 18-27 | self / cross / mlp / adaLN |
+|---|---:|---:|---:|---:|---|---|
+| Turbo v0.2 | not stated | not stated | 32 | 0.79 | 27.2 / 21.3 / 51.4 | 17.5 / 15.8 / 25.8 / 40.9 |
+| median of 34 LoRA with the user's settings | 25-221 | 38 or more | 32 | 8.88 | 24.7 / 34.8 / 40.3 | 30 / 26 / 44 / 0 |
+
+Its norm is about a tenth of a character LoRA, 41% of it is in adaLN (time conditioning) and over half is in blocks
+18-27, the opposite of the shift below. Hypothesis (to verify on Anima): a distillation LoRA changes how time steps are
+handled more than what is drawn.
+
+`westernMixAnimaV30_v30.safetensors` is a checkpoint with 28 blocks, F16, prefix `model.diffusion_model.`, no NaN or zero
+tensors. Its metadata is a NeoMerger recipe: weighted sum, `model_a` JANIMAAnima v1.0, `model_b` westernMix v1.0, 28 block
+weights between 0.45 and 0.6; these are the file's words, not checked. Against base v1.0, relative distance per block goes
+from 1.09% (block 0) down to about 0.5% (blocks 24-27): early blocks moved most. Self and cross attention 0.93%, mlp 0.80%,
+adaLN 0.26%. It does not move towards aesthetic v1.1 (projection under 2% on every block), and is closer to base than
+to aesthetic. 37 of 118 `llm_adapter` tensors and a few tensors per block are byte-identical to base. A merge with
+base passes `merge --check` with no finding.
+
+Block map run of 2026-11-04: 322 LoRA, 80 training folders, all labeled (tables, `info.json` and the labels used are in
+`~/.cache/anima-merger-dev/new-analysis/blockmap2`). The medians hardly move compared with the run of 2026-11-01:
+
+| Type | n before, now | self_attn | cross_attn | mlp | adaln | Top blocks |
+|---|---|---|---|---|---|---|
+| character | 47, 52 | 29.9% | 26.3% | 43.8% | 0% | 17, 15, 16 |
+| style | 21, 21 | 29.1% | 28.1% | 39.0% | 0% | 17, 16, 15 |
+| concept | 2, 3 | 31.3% | 24.2% | 37.9% | 0% | 17, 16, 15 |
+| other | 1, 2 | 22.5% | 16.6% | 30.8% | 30.1% | 25, 26, 19 |
+
+Concept and other have too few folders to mean much, and "other" now holds two unrelated files (Turbo and `derhypetrain`).
+A median over a group hides the shift below: `blb`, `lsg` and `sbh` are 3 of the 52 characters.
+
+Block shift against training (0-10 share; before, the only LoRA below 90 passes per image also had over 200 images):
+
+| LoRA | Images | Passes | Trained by | 0-10 | 18-27 |
+|---|---:|---:|---|---:|---:|
+| `AnimaUltraM40k` | 61 | 36 | other author, rank 16, adaLN | 41.7 (38.5 without adaLN) | 28.9 |
+| `sbh_thesiobhanmiller` | 196 | 28 | the user, same TOML as `blb` | 33.7 | 31.5 |
+| `blb_biancalabomb_V2` | 230 | 21 | the user | 36.4 | 30.7 |
+| `personaggio_a` | 236 | 21 | the user | 35.6 | 29.4 |
+| `@bosrisv_anima_test3` | 221 | 38 | the user, a style | 38.2 | 31.1 |
+| `JuliePowerAnima` | 37 | 114 | other author, LR 5e-5, alpha = rank | 28.0 | 43.3 |
+| `Monster_concept` | 52 | 160 | other author, rank 8, Prodigy | 26.9 | 33.1 |
+
+UltraM40k is the first case that separates the two: few images and few passes, and the shift is there. All 5 LoRA with 40
+passes or fewer have 33.7-41.7% in blocks 0-10; those with 90-125 passes have 22.3-28.0%. Hypothesis (probable on the weights,
+one file with other settings): the number of times each image is seen matters, not the number of images. Trainer, LR, rank
+and adaLN differ, so this does not prove it. The planned test with 65 images of `blb` at 3 x 25 stays the way to settle it.
+
 ## Related projects
 
 - `AkiumAI/NeoMerger` (CC BY-NC 4.0, no code reuse): Anima block merge over the same 28 blocks
