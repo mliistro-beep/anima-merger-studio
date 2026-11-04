@@ -151,16 +151,36 @@ def curve_weights(profile: ArchProfile, points: Curve, low: float, high: float) 
     return BlockWeights(profile, blocks=values)
 
 
+def _ordered_bounds(low: float, high: float, hint: str = "") -> tuple[float, float]:
+    """The bounds, checked as weights, with the lower one not above the upper one."""
+    low = check_value(low, "the lower bound")
+    high = check_value(high, "the upper bound")
+    if low > high:
+        raise InvalidWeightValue(
+            f"the lower bound {low:g} is above the upper bound {high:g}. "
+            f"Use a lower bound that is not above the upper bound{hint}"
+        )
+    return low, high
+
+
 def preset_weights(
     profile: ArchProfile, name: str, *, low: float = 0.0, high: float = 1.0
 ) -> BlockWeights:
-    """The weights of a preset; `low` and `high` give the values of its curve 0 and 1."""
+    """The weights of a preset; `low` and `high` give the values of its curve 0 and 1.
+
+    `low` above `high` is refused, as for `random_weights`: a preset that falls already exists
+    (`ramp_down`), and swapped bounds are nearly always a typo. `interpolate` is not affected:
+    its `start` and `end` may be in any order.
+    """
     preset = PRESETS.get(name)
     if preset is None:
         raise UnknownWeightName(
             f"{short_text(name)} is not a preset: the presets are {', '.join(PRESETS)}. "
             "Choose one of them"
         )
+    low, high = _ordered_bounds(
+        low, high, " (for a shape that falls, use a preset that falls, such as ramp_down)"
+    )
     return curve_weights(profile, preset.points, low, high)
 
 
@@ -183,13 +203,7 @@ def random_weights(
             f"the seed is {seed}: a negative seed gives the same values as {-seed}, so two "
             "seeds would look different and not be. Use a whole number of 0 or more"
         )
-    low = check_value(low, "the lower bound")
-    high = check_value(high, "the upper bound")
-    if low > high:
-        raise InvalidWeightValue(
-            f"the lower bound {low:g} is above the upper bound {high:g}. "
-            "Use a lower bound that is not above the upper bound"
-        )
+    low, high = _ordered_bounds(low, high)
     # Reproducible exploration, not security.
     rng = random.Random(seed)  # nosec B311
     values = tuple(

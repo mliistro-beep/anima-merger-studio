@@ -1,32 +1,47 @@
-"""The `anima-merger` command line: `inspect` and `blockmap`; the GUI comes with M1.
+"""The `anima-merger` command line: `inspect`, `blockmap`, `merge`, `convert`, `remap`, `recipe`.
 
     anima-merger inspect PATH [PATH ...] [--csv FILE] [--overwrite] [--no-recursive]
                          [--summary-only]
     anima-merger blockmap PATH [PATH ...] [--labels FILE] [--out DIR] [--hash] [--no-recursive]
+    anima-merger merge MODEL MODEL [MODEL ...] --out FILE [--method NAME]
+                       [--weights TEXT | --preset NAME | --random-seed N] [--low X] [--high X]
+                       [--precision P] [--keep-prefix] [--new-blocks MODE] [--no-hash] [--check]
+    anima-merger convert FILE --out FILE (--precision P | --format F | --prefix PREFIX)
+    anima-merger remap LORA --out FILE --blocks N [--source-blocks N]
+    anima-merger recipe FILE
 
-Exit codes (the same for both commands; the meaning of 0 and 1 is in each command's `--help`):
+Exit codes (the same for every command; the meaning of 0 and 1 is in each command's `--help`):
     0    the run completed (files that are not usable are results, not errors)
-    1    an input path or a destination is not valid, or an output could not be written
+    1    an input path or a destination is not valid, an operation was refused, or an output
+         could not be written
     2    wrong command line (a usage error)
     130  cancelled with Ctrl+C (no half-written output file is left behind)
     141  the program reading the output closed it early (`anima-merger inspect X | head`);
          128 + SIGPIPE, the usual shell code for a closed pipe
 
-This module only parses the command line and runs `inspect`; its text is built by `cli_format`
-and the work is done by `core.inspect`. `blockmap` lives in `cli_blockmap` (run and print) and
-`cli_blockmap_format` (text), imported only when that command is used: it needs torch, which
-takes seconds to load, and `inspect` and `--help` must stay instant.
+This module parses the command line (the parsers of `merge`, `convert`, `remap` and `recipe` are
+in `cli_parsers`, their help in `cli_help`) and runs `inspect`; its text is built by `cli_format`
+and the work is done by `core.inspect`. The other commands live in `cli_blockmap`, `cli_merge`,
+`cli_convert`, `cli_remap` and `cli_recipe`, each with its text builder, and are imported only when
+the command runs (`_LAZY_COMMANDS`): most need torch, which takes seconds to load, and `inspect`,
+`recipe` and `--help` must stay instant. Printing goes through `print_lines` and `print_error`.
 """
 
 import argparse
 import os
 import sys
-from collections.abc import Sequence
+from collections.abc import Callable, Iterable, Sequence
+from importlib import import_module
 from pathlib import Path
-from typing import TextIO
+from typing import TextIO, cast
 
 from anima_merger import __version__
 from anima_merger.cli_format import format_summary, report_lines, safe_text
+from anima_merger.cli_parsers import (
+    SafeArgumentParser,
+    add_operation_parsers,
+    check_operation_args,
+)
 from anima_merger.core.errors import AnimaMergerError
 from anima_merger.core.inspect import (
     InspectResult,
@@ -43,6 +58,15 @@ EXIT_CANCELLED = 130
 EXIT_PIPE_CLOSED = 141  # 128 + SIGPIPE
 
 PROG = "anima-merger"
+# command -> (module, function): imported only when the command runs, so that `--help` and
+# `inspect` never load torch (and `recipe`, which does not need it, never loads pydantic first)
+_LAZY_COMMANDS = {
+    "blockmap": ("anima_merger.cli_blockmap", "run_blockmap"),
+    "merge": ("anima_merger.cli_merge", "run_merge"),
+    "convert": ("anima_merger.cli_convert", "run_convert"),
+    "remap": ("anima_merger.cli_remap", "run_remap"),
+    "recipe": ("anima_merger.cli_recipe", "run_recipe"),
+}
 _CLEAR_LINE = "\r\x1b[K"
 
 _EXIT_CODES_HELP = """\
@@ -131,7 +155,7 @@ show is printed with \\uXXXX escapes. A summary closes the output.
 
 
 def _add_blockmap_parser(
-    commands: "argparse._SubParsersAction[argparse.ArgumentParser]",
+    commands: "argparse._SubParsersAction[SafeArgumentParser]",
 ) -> argparse.ArgumentParser:
     parser = commands.add_parser(
         "blockmap",
@@ -177,13 +201,16 @@ def _add_blockmap_parser(
 
 
 def _build_parsers() -> tuple[
-    argparse.ArgumentParser, argparse.ArgumentParser, argparse.ArgumentParser
+    argparse.ArgumentParser,
+    argparse.ArgumentParser,
+    argparse.ArgumentParser,
+    dict[str, argparse.ArgumentParser],
 ]:
-    parser = argparse.ArgumentParser(
+    parser = SafeArgumentParser(
         prog=PROG,
         description="Anima Merger Studio on the command line.",
-        epilog="Commands: inspect, blockmap. Run 'anima-merger inspect --help' or "
-        "'anima-merger blockmap --help' for the details of a command.",
+        epilog="Commands: inspect, blockmap, merge, convert, remap, recipe. Run "
+        "'anima-merger COMMAND --help' for the details of a command.",
     )
     parser.add_argument("--version", action="version", version=f"{PROG} {__version__}")
     commands = parser.add_subparsers(dest="command", metavar="COMMAND")
@@ -224,11 +251,12 @@ def _build_parsers() -> tuple[
         help="print only the summary (counts by group and kind), not a line per file; "
         "problems of single files are then visible only in the CSV",
     )
-    return parser, inspect_parser, _add_blockmap_parser(commands)
+    blockmap_parser = _add_blockmap_parser(commands)
+    return parser, inspect_parser, blockmap_parser, add_operation_parsers(commands)
 
 
 def _parse(argv: Sequence[str] | None) -> argparse.Namespace:
-    parser, inspect_parser, blockmap_parser = _build_parsers()
+    parser, inspect_parser, blockmap_parser, operations = _build_parsers()
     args = parser.parse_args(argv)
     if args.command is None:
         parser.print_help()
@@ -239,6 +267,7 @@ def _parse(argv: Sequence[str] | None) -> argparse.Namespace:
         blockmap_parser.error(
             "--hash only makes sense together with --out DIR (the hashes are written in files.csv)"
         )
+    check_operation_args(args, operations)
     return args
 
 
@@ -264,6 +293,15 @@ def clear_progress(stream: TextIO) -> None:
 
 def print_error(text: str) -> None:
     print(f"{PROG}: error: {safe_text(text)}", file=sys.stderr)
+
+
+def print_lines(lines: Iterable[str], *, stderr: bool = False) -> None:
+    """Print `lines` (already safe to show) and flush, so a closed pipe is found right here."""
+    stream = sys.stderr if stderr else sys.stdout
+    text = "\n".join(lines)
+    if text:  # nothing to say: not even an empty line
+        print(text, file=stream)
+    stream.flush()
 
 
 def _print_result(result: InspectResult, csv_path: Path | None, *, summary_only: bool) -> None:
@@ -326,6 +364,14 @@ def _escape_unencodable_text() -> None:
             reconfigure(errors="backslashreplace")
 
 
+def _lazy_runner(command: str) -> Callable[[argparse.Namespace], int] | None:
+    """The `run_*` function of a command that needs torch, imported only now (it takes seconds)."""
+    if command not in _LAZY_COMMANDS:
+        return None
+    module, name = _LAZY_COMMANDS[command]
+    return cast(Callable[[argparse.Namespace], int], getattr(import_module(module), name))
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Run the command line and return the exit code."""
     _escape_unencodable_text()
@@ -334,10 +380,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     except SystemExit as exit_request:  # help, version and usage errors end the parse
         return exit_request.code if isinstance(exit_request.code, int) else EXIT_USAGE
     try:
-        if args.command == "blockmap":
-            from anima_merger.cli_blockmap import run_blockmap  # loads torch: only this command
-
-            return run_blockmap(args)
+        try:
+            runner = _lazy_runner(args.command)  # Ctrl+C here: torch is still loading
+        except KeyboardInterrupt:
+            print_lines(["Cancelled; nothing was written."], stderr=True)
+            return EXIT_CANCELLED
+        if runner is not None:
+            return runner(args)
         return _inspect(args)
     except BrokenPipeError:
         _discard_stdout()

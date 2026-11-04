@@ -75,3 +75,16 @@ def test_add_difference_text_matches_its_probable_label() -> None:
     assert info.reliability == "probabile"
     assert "other model families" in info.description
     assert "unverified on Anima images" in info.description
+
+
+def test_the_automatic_methods_are_the_ones_that_need_no_weights() -> None:
+    assert {name for name, info in METHODS.items() if not info.needs_weights} == {
+        "cosine_a",
+        "cosine_b",
+        "model_stock",
+    }
+    assert {name for name, info in METHODS.items() if info.needs_weights} == {
+        "weighted_sum",
+        "add_difference",
+        "slerp",
+    }

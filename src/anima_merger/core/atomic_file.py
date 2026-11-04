@@ -124,10 +124,37 @@ def check_destination(dest: str | os.PathLike[str], *, overwrite: bool, suffix: 
     return path
 
 
+MODEL_SUFFIX = ".safetensors"
+
+
 def exists_error(path: Path) -> SafeWriteError:
-    return SafeWriteError(
-        message(path, "the file already exists", "Choose another name or allow overwriting it")
-    )
+    """The file exists. Model files (`.safetensors`) are never overwritten, by any command, so
+    their advice does not offer overwriting; other files (a CSV) may be, with an option."""
+    if path.suffix.lower() == MODEL_SUFFIX:
+        advice = "Choose another name: models are never overwritten"
+    else:
+        advice = "Choose another name or allow overwriting it"
+    return SafeWriteError(message(path, "the file already exists", advice))
+
+
+def check_folder_writable(path: Path) -> None:
+    """Refuse a destination whose folder the program may not write to (`os.access`).
+
+    An early warning only: permissions can change, and some file systems answer wrongly (network
+    shares, ACLs), so the real write stays authoritative and its own errors are the final word.
+    Its use is to say "not writable" before minutes of work, and in a `--check` that creates
+    nothing.
+    """
+    folder = path.parent
+    if not os.access(folder, os.W_OK | os.X_OK):
+        raise SafeWriteError(
+            message(
+                path,
+                "the destination folder is not writable (no permission, or a read-only folder "
+                "or disk)",
+                "Choose another folder, or fix its permissions",
+            )
+        )
 
 
 def check_not_protected(path: Path, protected: Iterable[Path]) -> None:

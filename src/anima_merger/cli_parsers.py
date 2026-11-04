@@ -1,0 +1,249 @@
+"""The argument parsers of the operation commands: `merge`, `convert`, `remap` and `recipe`.
+
+Only argparse and the pure registries are imported here, so building the parsers (and `--help`)
+stays instant and never loads torch. The names of the precisions, LoRA formats and new-blocks
+modes are written here because their enums live in modules that need torch; a unit test checks
+that they match. The usage rules that need more than one option are in `cli_merge_usage`.
+"""
+
+import argparse
+from pathlib import Path
+from typing import Any, NoReturn
+
+from anima_merger.cli_format import safe_text
+from anima_merger.cli_help import (
+    CONVERT_EXIT_CODES,
+    MERGE_EXIT_CODES,
+    RECIPE_DESCRIPTION,
+    RECIPE_EXIT_CODES,
+    REMAP_EXIT_CODES,
+    convert_description,
+    merge_description,
+    remap_description,
+)
+from anima_merger.cli_merge_usage import check_merge_args
+from anima_merger.core.arch import PREFIXES
+from anima_merger.core.methods_registry import METHODS
+from anima_merger.core.weights_presets import PRESETS
+
+PRECISIONS = ("fp32", "bf16", "fp16", "fp8")
+KEEP_PRECISION = "keep"
+LORA_FORMATS = ("kohya", "peft")
+NEW_BLOCKS_MODES = ("keep_a", "from_source")
+
+
+class SafeArgumentParser(argparse.ArgumentParser):
+    """An ArgumentParser whose usage errors are safe to show, and that takes no abbreviations.
+
+    argparse quotes what the user typed in its errors (`unrecognized arguments: ...`) as it is,
+    so a control or bidi character would reach the terminal; `error` escapes it with `safe_text`.
+    `--summary` for `--summary-only` is refused (`allow_abbrev=False`): a typo that happens to
+    be a prefix must not silently run another option. Sub-parsers made by `add_subparsers` are
+    of this class too.
+    """
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        kwargs.setdefault("allow_abbrev", False)
+        super().__init__(*args, **kwargs)
+
+    def error(self, message: str) -> NoReturn:
+        super().error(safe_text(message))
+
+
+type _Commands = "argparse._SubParsersAction[SafeArgumentParser]"
+_OUT_HELP = (
+    "the new file to write; it must end in .safetensors and must not exist (nothing is ever "
+    "overwritten). The folder must exist"
+)
+
+
+def _command(
+    commands: _Commands, name: str, summary: str, description: str, exit_codes: str
+) -> argparse.ArgumentParser:
+    return commands.add_parser(
+        name,
+        help=summary,
+        description=description,
+        epilog=exit_codes,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+
+
+def _add_merge_parser(commands: _Commands) -> argparse.ArgumentParser:
+    parser = _command(
+        commands,
+        "merge",
+        "merge two or more checkpoints, with weights per block",
+        merge_description(),
+        MERGE_EXIT_CODES,
+    )
+    parser.add_argument(
+        "models",
+        nargs="+",
+        type=Path,
+        metavar="MODEL",
+        help="the checkpoints in the order of their roles: A first (the largest one), then B, "
+        "then C or the others, as the method says",
+    )
+    parser.add_argument("--out", type=Path, required=True, metavar="FILE", help=_OUT_HELP)
+    parser.add_argument(
+        "--method",
+        default="weighted_sum",
+        choices=list(METHODS),
+        help="how the models are combined (default weighted_sum); the list with the "
+        "description and reliability of each is above",
+    )
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument(
+        "--weights",
+        metavar="TEXT",
+        help="the weights as text, in the named form (global=0.5, blocks.0-13=0.2) or as a plain "
+        "list; numbers use a point as the decimal separator",
+    )
+    source.add_argument(
+        "--preset",
+        choices=list(PRESETS),
+        help="a shape of weights over the position of the blocks (listed above); --low and "
+        "--high set its values",
+    )
+    source.add_argument(
+        "--random-seed",
+        type=int,
+        metavar="N",
+        help="reproducible random weights from this whole number of 0 or more; saved in the recipe",
+    )
+    parser.add_argument(
+        "--low",
+        type=float,
+        metavar="X",
+        help="with --preset or --random-seed: the lower value (default 0)",
+    )
+    parser.add_argument(
+        "--high",
+        type=float,
+        metavar="X",
+        help="with --preset or --random-seed: the upper value (default 1)",
+    )
+    parser.add_argument(
+        "--precision",
+        default=KEEP_PRECISION,
+        choices=(KEEP_PRECISION, *PRECISIONS),
+        help="the type the result is stored in; keep (default) leaves each tensor as stored in A. "
+        "fp8 loses detail and its effect on images is unverified",
+    )
+    parser.add_argument(
+        "--keep-prefix",
+        action="store_true",
+        help="keep the key prefix of A instead of writing net.",
+    )
+    parser.add_argument(
+        "--new-blocks",
+        default="keep_a",
+        choices=NEW_BLOCKS_MODES,
+        help="what the blocks that only A has get: keep_a (default) keeps A's values; "
+        "from_source blends them with the block they were copied from (unverified on Anima)",
+    )
+    parser.add_argument(
+        "--no-hash",
+        action="store_true",
+        help="do not compute the SHA-256 of the sources (faster; the recipe then has no hashes)",
+    )
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="run the checks and print what was understood and found, then stop: nothing is "
+        "created. --out is still required so that destination problems are reported too",
+    )
+    return parser
+
+
+def _add_convert_parser(commands: _Commands) -> argparse.ArgumentParser:
+    parser = _command(
+        commands,
+        "convert",
+        "change the precision, the LoRA format or the prefix of a file",
+        convert_description(),
+        CONVERT_EXIT_CODES,
+    )
+    parser.add_argument(
+        "file", type=Path, metavar="FILE", help="the checkpoint or LoRA to convert (only read)"
+    )
+    parser.add_argument("--out", type=Path, required=True, metavar="FILE", help=_OUT_HELP)
+    target = parser.add_mutually_exclusive_group(required=True)
+    target.add_argument(
+        "--precision",
+        choices=PRECISIONS,
+        help="rewrite the float tensors in this type; fp8 only for checkpoints, and it loses "
+        "detail",
+    )
+    target.add_argument(
+        "--format",
+        choices=LORA_FORMATS,
+        help="convert a LoRA to this format (kohya or peft), with the same effect",
+    )
+    target.add_argument(
+        "--prefix",
+        choices=PREFIXES,
+        help="rename the keys of a checkpoint to this prefix; only names change",
+    )
+    return parser
+
+
+def _add_remap_parser(commands: _Commands) -> argparse.ArgumentParser:
+    parser = _command(
+        commands,
+        "remap",
+        "move a LoRA to a larger generation (more blocks)",
+        remap_description(),
+        REMAP_EXIT_CODES,
+    )
+    parser.add_argument("file", type=Path, metavar="LORA", help="the LoRA to remap (only read)")
+    parser.add_argument("--out", type=Path, required=True, metavar="FILE", help=_OUT_HELP)
+    parser.add_argument(
+        "--blocks",
+        type=int,
+        required=True,
+        metavar="N",
+        help="the generation to go to, as a number of blocks (28, 40 or 52); larger than the "
+        "source",
+    )
+    parser.add_argument(
+        "--source-blocks",
+        type=int,
+        metavar="N",
+        help="the generation the LoRA was made for, if you know it; it overrides the stamp and "
+        "the guess. Without it the minimum that holds the blocks of the file is used",
+    )
+    return parser
+
+
+def _add_recipe_parser(commands: _Commands) -> argparse.ArgumentParser:
+    parser = _command(
+        commands,
+        "recipe",
+        "show the recipe stored in a merged file",
+        RECIPE_DESCRIPTION,
+        RECIPE_EXIT_CODES,
+    )
+    parser.add_argument(
+        "file", type=Path, metavar="FILE", help="a .safetensors file made by this app"
+    )
+    return parser
+
+
+def add_operation_parsers(commands: _Commands) -> dict[str, argparse.ArgumentParser]:
+    """Add the four commands; the parsers are returned by name for the usage checks."""
+    return {
+        "merge": _add_merge_parser(commands),
+        "convert": _add_convert_parser(commands),
+        "remap": _add_remap_parser(commands),
+        "recipe": _add_recipe_parser(commands),
+    }
+
+
+def check_operation_args(
+    args: argparse.Namespace, parsers: dict[str, argparse.ArgumentParser]
+) -> None:
+    """Exit with a usage error when options of the command do not fit together."""
+    if args.command == "merge":
+        check_merge_args(args, parsers["merge"])

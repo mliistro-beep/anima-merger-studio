@@ -1,11 +1,12 @@
-Last updated: 2026-11-01
+Last updated: 2026-11-04
 
 # CLI codemap - `anima-merger`
 
 **Entry points:** `anima_merger.cli:main` (console script `anima-merger`, `pyproject.toml`);
 `__main__.py` (`python -m anima_merger`) calls the same `main`.
-**Modules:** `cli.py` (344 lines), `cli_format.py` (228), `cli_blockmap.py` (207),
-`cli_blockmap_format.py` (173).
+**Modules:** `cli.py`, `cli_parsers.py`, `cli_help.py`, `cli_run.py`, `cli_op_format.py`, `cli_format.py`,
+`cli_blockmap.py`, `cli_blockmap_format.py`, `cli_merge.py`, `cli_merge_usage.py`, `cli_merge_format.py`,
+`cli_convert.py`, `cli_remap.py`, `cli_recipe.py`, `cli_recipe_format.py`.
 
 The command line is the only frontend today. It parses arguments, calls the operations in
 `core/`, prints the text built by the `*_format` modules, and returns an exit code. Only `cli.py`
@@ -26,7 +27,12 @@ descriptions `_INSPECT_DESCRIPTION` and `_BLOCKMAP_DESCRIPTION`.
 
 | Module | Role | Imports from the package |
 |--------|------|--------------------------|
-| `cli.py` | Parser (argparse, two sub-parsers), `main`, the `inspect` run, progress and error printing shared with `cli_blockmap` | `cli_format`, `core.errors`, `core.inspect` (top); `cli_blockmap` (lazy, inside `main`); `core.jobs` (type) |
+| `cli_parsers.py`, `cli_help.py` | Parsers of `merge`, `convert`, `remap`, `recipe`, `SafeArgumentParser` (escapes errors, no abbreviations), help texts built from `METHODS` and `PRESETS`; torch-free | `core.methods_registry`, `core.weights_presets` |
+| `cli_run.py`, `cli_op_format.py` | Shared run guard (exit codes, plain OSError text), progress in bytes, warning and written lines | `core` errors |
+| `cli_merge.py`, `cli_merge_usage.py`, `cli_merge_format.py` | `merge`: usage rules, what was understood, findings, result, `--check` | `core.merge_ckpt`, `core.weights_text` |
+| `cli_convert.py`, `cli_remap.py` | `convert`, `remap`: thin calls to the core | `core.precision`, `core.lora_format.convert`, `core.remap_*` |
+| `cli_recipe.py`, `cli_recipe_format.py` | `recipe`: reads the header only, no torch | `core.recipe` |
+| `cli.py` | Parser (argparse, six sub-parsers, lazy dispatch), `main`, the `inspect` run, progress and error printing shared with `cli_blockmap` | `cli_format`, `core.errors`, `core.inspect` (top); `cli_blockmap` (lazy, inside `main`); `core.jobs` (type) |
 | `cli_format.py` | Text of `inspect`: lines per file, warnings, summary, the "left out" note. Plain strings | `core.arch` (`find_variant`, `lora_generation`), `core.inspect`, `core.inspect.kinds`, `core.inspect.scan` |
 | `cli_blockmap.py` | `run_blockmap(args)`: labels, destinations, scan and maps, hashes, groups, summary, the four output files | `cli` (exit codes, progress, `print_error`), `cli_blockmap_format`, `cli_format`, `core.blockmap` (torch), `core.safe_write`, `core.messages`, `core.jobs` |
 | `cli_blockmap_format.py` | Text of `blockmap`: group table, summary, skipped/labels notes, "Tables written to" line | `cli_format`, `core.arch` (`Component`); `core.blockmap` only under `TYPE_CHECKING` |

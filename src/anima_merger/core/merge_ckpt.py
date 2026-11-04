@@ -35,7 +35,9 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from anima_merger.core.atomic_file import (
+    SafeWriteError,
     check_destination,
+    check_folder_writable,
     check_not_protected,
     leftover_partials,
 )
@@ -62,9 +64,9 @@ from anima_merger.core.safety import (
     check_merge_weights,
     check_output_complete,
 )
-from anima_merger.core.safety_types import Finding, warning
+from anima_merger.core.safety_types import Finding, error, warning
 
-__all__ = ["check_merge", "merge_checkpoints"]
+__all__ = ["check_merge", "check_merge_destination", "merge_checkpoints"]
 
 
 def _leftovers(dest: str | Path | None) -> tuple[Finding, ...]:
@@ -89,10 +91,41 @@ def _leftovers(dest: str | Path | None) -> tuple[Finding, ...]:
     )
 
 
-def _around(request: MergeRequest, dest: str | Path | None) -> SafetyReport:
-    """The findings that do not need the plan: the weights and the unfinished files."""
+def check_merge_destination(request: MergeRequest, dest: str | Path) -> Path:
+    """The absolute path of `dest` if the merge may be written there, else SafeWriteError.
+
+    The destination must not be one of the sources, must be a new `.safetensors` file in an
+    existing folder (models are never overwritten), and the folder must look writable. The
+    writable test is an early warning only (see `check_folder_writable`): the real write stays
+    authoritative. Nothing is created.
+    """
+    destination = Path(os.path.abspath(dest))
+    # Sources first: "it is one of the input files" is the useful answer for a source
+    check_not_protected(destination, [header.path for header in request.inputs])
+    check_destination(destination, overwrite=False, suffix=SUFFIX)
+    check_folder_writable(destination)
+    return destination
+
+
+def _destination_findings(request: MergeRequest, dest: str | Path | None) -> tuple[Finding, ...]:
+    if dest is None:
+        return ()
+    try:
+        check_merge_destination(request, dest)
+    except SafeWriteError as problem:
+        return (error(Code.DESTINATION_REFUSED, str(problem)),)
+    return ()
+
+
+def _around(
+    request: MergeRequest, dest: str | Path | None, *, destination: bool = False
+) -> SafetyReport:
+    """The findings that do not need the plan: the weights, the destination (when asked) and
+    the unfinished files."""
     return SafetyReport.combine(
-        check_merge_weights(request.weights), SafetyReport(_leftovers(dest))
+        check_merge_weights(request.weights),
+        SafetyReport(_destination_findings(request, dest) if destination else ()),
+        SafetyReport(_leftovers(dest)),
     )
 
 
@@ -115,12 +148,17 @@ def _planned(
     models: tuple[LoadedCheckpoint, ...],
     structural: SafetyReport,
     dest: str | Path | None,
+    *,
+    destination: bool = False,
 ) -> _Prepared:
     plan = build_plan(request, models)
     recipe = merge_recipe(request, plan)  # validated now, before any hashing
     complete = check_output_complete(models[0].model.profile, models[0].model, plan.canonical_keys)
     report = SafetyReport.combine(
-        structural, complete, SafetyReport(name_findings(plan)), _around(request, dest)
+        structural,
+        complete,
+        SafetyReport(name_findings(plan)),
+        _around(request, dest, destination=destination),
     )
     return _Prepared(plan, recipe, report)
 
@@ -136,8 +174,8 @@ def check_merge(request: MergeRequest, dest: str | Path | None = None) -> Safety
     """
     models, structural = _structural(request)
     if structural.has_errors:
-        return SafetyReport.combine(structural, _around(request, dest))
-    return _planned(request, models, structural, dest).report
+        return SafetyReport.combine(structural, _around(request, dest, destination=True))
+    return _planned(request, models, structural, dest, destination=True).report
 
 
 def _warning_precision(plan: MergePlan, request: MergeRequest) -> Precision | None:
@@ -208,9 +246,8 @@ def merge_checkpoints(
     plan = prepared.plan
     sources = [loaded.header.path for loaded in plan.models]
     guard = [*protected, *sources]
-    destination = Path(os.path.abspath(dest))
-    check_not_protected(destination, guard)
-    check_destination(destination, overwrite=False, suffix=SUFFIX)
+    check_not_protected(Path(os.path.abspath(dest)), guard)  # the caller's own protected files
+    destination = check_merge_destination(request, dest)
     stamps = take_stamps(sources)
     steps = scan_steps(plan, request.method)
     sizes = {loaded.header.path: loaded.header.file_size for loaded in plan.models}

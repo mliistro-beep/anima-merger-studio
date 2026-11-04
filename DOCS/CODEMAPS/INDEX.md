@@ -7,7 +7,7 @@ under `src/anima_merger/`.
 
 ## What the app is today
 
-A command line tool with two commands, `inspect` and `blockmap`. There is no GUI yet: `ui/` does
+A command line tool with six commands: `inspect`, `blockmap`, `merge`, `convert`, `remap`, `recipe`. There is no GUI yet: `ui/` does
 not exist, and `anima-merger` with no command prints the help and exits with 2. The GUI is
 planned for M4. The core operations are pure Python callables under `core/`, which the CLI calls
 the same way a future GUI would.
@@ -18,8 +18,12 @@ Operations available today:
   rejected, unreadable), from the safetensors header only; optional CSV export.
 - `blockmap PATH...`: for each LoRA of the 28-block generation, the size of its weight update per
   block and component; optional labels file, output tables, SHA-256 hashes.
+- `merge A B [MORE] --out FILE`: checkpoint merge with a method and per-block weights, `--check` to only check.
+- `convert FILE --out FILE`: precision, LoRA format or checkpoint prefix.
+- `remap LORA --out FILE --blocks N`: a LoRA to a larger generation.
+- `recipe FILE`: show the recipe stored in a merged file.
 
-Not present: merge, bake, LoRA apply/merge/extract, remap, precision and format conversion,
+Not present: bake, LoRA apply/merge/extract,
 compatibility checks, previews, library, history, bootstrap/installer.
 
 ## Codemaps

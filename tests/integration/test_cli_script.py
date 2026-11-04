@@ -73,3 +73,60 @@ def test_a_closed_output_pipe_ends_quietly_with_exit_code_141(tmp_path: Path) ->
     assert done.returncode == 141
     assert "Traceback" not in done.stderr and "BrokenPipe" not in done.stderr
     assert done.stderr == ""
+
+
+def test_the_script_merges_then_inspects_and_shows_the_recipe(tmp_path: Path) -> None:
+    a = write_checkpoint(tmp_path / "a.safetensors", blocks=28, values="random", seed=1)
+    b = write_checkpoint(tmp_path / "b.safetensors", blocks=28, values="random", seed=2)
+    dest = tmp_path / "merged.safetensors"
+    merged = _run(
+        "merge",
+        a,
+        b,
+        "--out",
+        dest,
+        "--weights",
+        "global=0.5, blocks.0-13=0.2",
+        "--precision",
+        "bf16",
+    )
+    assert merged.returncode == 0, merged.stderr
+    assert "Weights: global=0.5, blocks.0-13=0.2" in merged.stdout
+    assert f"Written: {dest}" in merged.stdout and merged.stderr == ""
+    inspected = _run("inspect", dest)
+    assert inspected.returncode == 0 and "checkpoint-28" in inspected.stdout
+    shown = _run("recipe", dest)
+    assert shown.returncode == 0, shown.stderr
+    assert "Method: weighted_sum\n" in shown.stdout
+    assert "(the math, not how the images will look): certo" in shown.stdout
+    assert "A  a.safetensors" in shown.stdout and "B  b.safetensors" in shown.stdout
+    assert "Precision: bf16" in shown.stdout
+    assert "Weights: global=0.5, blocks.0-13=0.2" in shown.stdout
+    again = _run("merge", a, b, "--out", dest, "--weights", "global=0.5")
+    assert again.returncode == 1 and "already exists" in again.stderr  # never overwritten
+
+
+def test_the_script_converts_and_remaps_and_a_check_creates_nothing(tmp_path: Path) -> None:
+    ckpt = write_checkpoint(tmp_path / "ckpt.safetensors", blocks=28, dtype="F32")
+    lora = write_lora(tmp_path / "lora.safetensors", blocks=28, values="random")
+    bf16 = tmp_path / "bf16.safetensors"
+    assert _run("convert", ckpt, "--out", bf16, "--precision", "bf16").returncode == 0
+    peft = tmp_path / "peft.safetensors"
+    assert _run("convert", lora, "--out", peft, "--format", "peft").returncode == 0
+    wide = tmp_path / "wide.safetensors"
+    remapped = _run("remap", lora, "--out", wide, "--blocks", "40")
+    assert remapped.returncode == 0 and "Source generation: 28 blocks" in remapped.stdout
+    refused = _run("remap", ckpt, "--out", tmp_path / "x.safetensors", "--blocks", "40")
+    assert refused.returncode == 1 and "on its own" in refused.stderr
+    before = sorted(p.name for p in tmp_path.iterdir())
+    checked = _run("merge", ckpt, bf16, "--out", tmp_path / "m.safetensors", "--check",
+                   "--weights", "global=0.5")  # fmt: skip
+    assert checked.returncode == 0 and "Check passed" in checked.stdout
+    assert sorted(p.name for p in tmp_path.iterdir()) == before
+
+
+def test_the_script_usage_errors_exit_2_and_help_is_instant(tmp_path: Path) -> None:
+    no_weights = _run("merge", tmp_path / "a", tmp_path / "b", "--out", tmp_path / "o")
+    assert no_weights.returncode == 2 and "--weights" in no_weights.stderr
+    helped = _run("merge", "--help")
+    assert helped.returncode == 0 and "weighted_sum [certo]" in helped.stdout

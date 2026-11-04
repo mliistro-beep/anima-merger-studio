@@ -46,6 +46,7 @@ class Code(StrEnum):
     LEFTOVER_PARTIALS = "leftover_partials"
     RECORDED_NAME_DIFFERS = "recorded_name_differs"
     WEIGHTS_OUT_OF_RANGE = "weights_out_of_range"
+    DESTINATION_REFUSED = "destination_refused"
 
 
 @dataclass(frozen=True)

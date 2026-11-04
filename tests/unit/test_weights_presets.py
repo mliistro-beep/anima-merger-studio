@@ -222,3 +222,11 @@ def test_bad_random_bounds_are_refused(low: float, high: float) -> None:
     with pytest.raises(InvalidWeightValue) as info:
         random_weights(profile_of(28), 0, low=low, high=high)
     assert advice_smoke_check(str(info.value))
+
+
+def test_a_preset_refuses_a_lower_bound_above_the_upper_one_like_random_weights() -> None:
+    with pytest.raises(InvalidWeightValue, match="above the upper"):
+        preset_weights(profile_of(28), "ramp_up", low=0.9, high=0.1)
+    # a falling shape is what ramp_down is for; the same bounds as a ramp_up are not it
+    assert preset_weights(profile_of(28), "ramp_down", low=0.1, high=0.9) is not None
+    preset_weights(profile_of(28), "ramp_up", low=0.5, high=0.5)  # equal bounds are fine

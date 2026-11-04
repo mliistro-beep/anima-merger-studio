@@ -19,7 +19,10 @@ Reliability = Literal["certo", "probabile", "da verificare su Anima"]
 @dataclass(frozen=True)
 class MethodInfo:
     """One method. `roles` name the inputs in order; for a variable-count method the last role
-    can repeat and `min_inputs` is the least number of models in total."""
+    can repeat and `min_inputs` is the least number of models in total. `needs_weights` is False
+    for the automatic methods (cosine, Model Stock), which work out their own ratio per tensor:
+    a global weight of 1, the full automatic result, is their natural default. For the others a
+    default would be a guess, so a caller must ask the user for weights."""
 
     name: str
     roles: tuple[str, ...]
@@ -28,6 +31,9 @@ class MethodInfo:
     needs_preliminary_pass: bool
     description: str
     reliability: Reliability
+    needs_weights: (
+        bool  # False: automatic, global weight 1 (the full result) is the natural default
+    )
 
 
 _CLOSE = (
@@ -46,6 +52,7 @@ _INFOS = (
         "Weighted sum: each value is A * (1 - w) + B * w. At w = 0 you get A exactly and at "
         "w = 1 you get B exactly. The plain, predictable way to mix two models.",
         "certo",
+        needs_weights=True,
     ),
     MethodInfo(
         "add_difference",
@@ -58,6 +65,7 @@ _INFOS = (
         "exactly. It is the usual way to transplant a fine-tune in other model families, and "
         "it needs three models of the same family; its effect is unverified on Anima images.",
         "probabile",
+        needs_weights=True,
     ),
     MethodInfo(
         "slerp",
@@ -70,6 +78,7 @@ _INFOS = (
         "unverified. If a tensor is zero, or A and B are almost the same or exactly opposite, "
         "the weighted sum is used for it.",
         "da verificare su Anima",
+        needs_weights=True,
     ),
     MethodInfo(
         "model_stock",
@@ -82,6 +91,7 @@ _INFOS = (
         "If they point in different directions the anchor is kept. At w = 0 you get the anchor "
         "exactly. The paper tested other models: the effect on Anima images is unverified.",
         "da verificare su Anima",
+        needs_weights=False,
     ),
     MethodInfo(
         "cosine_a",
@@ -93,6 +103,7 @@ _INFOS = (
         "that are alike stay as in A, the most different ones are taken from B. At w = 0 you "
         "get A exactly. The claim that this gives better results is unverified on Anima.",
         "da verificare su Anima",
+        needs_weights=False,
     ),
     MethodInfo(
         "cosine_b",
@@ -104,6 +115,7 @@ _INFOS = (
         "alike are taken from B, the most different ones stay as in A. At w = 0 you get A "
         "exactly. The claim that this gives better results is unverified on Anima.",
         "da verificare su Anima",
+        needs_weights=False,
     ),
 )
 

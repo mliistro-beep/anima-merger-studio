@@ -492,6 +492,12 @@ testo esiste in italiano e in inglese.
   Una LoRA a 28 blocchi rimappata si adatta probabilmente meglio a 2.9B e 3.8B che a v1.1: certo il
   confronto dei pesi, da verificare su Anima l'effetto sulle immagini. Una LoRA o un modello non si
   rimappano mai verso meno blocchi: usare un modello di quella generazione o più grande.
+- [ ] **M1.8b, comandi**: `merge`, `convert`, `remap`, `recipe`, con `--help` che spiega ogni opzione. `merge --check`
+  controlla senza scrivere, compresa la cartella di destinazione (la scrittura vera resta l'unica prova).
+  `weighted_sum`, `add_difference` e `slerp` vogliono pesi espliciti; i metodi automatici partono da 1. Prima di
+  lavorare il comando stampa i pesi come li ha capiti: controllarli. L'affidabilità stampata riguarda il calcolo,
+  non l'aspetto delle immagini. Codice di uscita 141: il file può essere già scritto, guardare prima di
+  rilanciare. Le opzioni vanno scritte per intero. Preset: `flat` usa solo `--high`; `--low` sopra `--high` rifiutato.
 - [ ] **M1.8a, merge e ricette**: cosa fa un merge per blocco; il modello più grande è A; i blocchi nuovi tengono
   i valori di A, o con `from_source` prendono dal blocco d'origine (da verificare su Anima); `pos_embedder` e
   Semantic Connector si copiano da A, anche con una precisione scelta, con avviso. La ricetta nei metadati: metodo,
@@ -580,8 +586,8 @@ giorni di calendario; le ore effettive non sono misurate. Passi, approvati uno a
 - M1.4: `core/precision.py` (lettura di modelli quantizzati in precisione piena, salvataggio fp8
   facoltativo) e conversione kohya e PEFT nei due sensi in `core/lora_format/` (la lettura c'è già).
 - M1.5: `core/safety.py`, `core/weights.py` (pesi per blocco).
-  Turbo: l'utente scaricherà un modello Turbo nei prossimi giorni (2026-11-04); quando c'è, analizzarlo
-  e confrontarlo con base e aesthetic, poi rivedere l'avviso, oggi basato solo su nome e metadati.
+  Turbo, analizzato il 2026-11-04: il file scaricato (`anima-turbo-lora-v0.2`) è una LoRA PEFT, non un checkpoint; misure in
+  `DOCS/anima-format.md`. L'avviso Turbo oggi guarda solo i checkpoint: va esteso alle LoRA, da nome e metadati (da fare con M1.9).
 - M1.6, `core/methods.py`: weighted sum, add difference, SLERP, Model Stock, cosine; valutare
   sd-mecha prima di scrivere codice.
 - M1.7: `core/remap.py` (F8).
@@ -647,12 +653,17 @@ giorni di calendario; le ore effettive non sono misurate. Passi, approvati uno a
   chiave persa. Una LoRA a 28 non rimappata viene caricata su 40 senza avvisi, sui blocchi sbagliati. ComfyUI
   occupa circa 11,8 GB su CPU per un modello: serve `dtype` bf16. Review di `ecc:python-reviewer` ed
   `ecc:security-reviewer` (due problemi gravi: hash bloccato da una FIFO, nomi insoliti con errore grezzo), corretti.
+- M1.8b fatto il 2026-11-04: comandi `merge`, `convert`, `remap`, `recipe`. Prove reali da terminale, limite 4 GB: merge
+  per blocco con `--check` e ricetta riletta, 2.9B+base con preset `final_blocks`, base come A con 2.9B rifiutato, cartella
+  non scrivibile e file mancante con messaggio chiaro, conversione PEFT e prefisso, rimappatura LoRA, checkpoint
+  in `remap` rifiutato, Ctrl+C durante un merge: codice 130 e nessun file rimasto. Review di `ecc:python-reviewer`,
+  nessun problema grave; corretti Ctrl+C durante l'import di torch, destinazione controllata nel core, testi.
 - Criterio di uscita: merge per blocco e conversioni da CLI; test numerici (peso 0 = A, peso 1 =
   B) su modelli sintetici; rimappatura 28→40→52 uguale a 28→52 e rimappatura all'indietro
   rifiutata; PEFT → kohya → PEFT identico; il confronto trova i blocchi modificati in un modello
   sintetico e l'integrità segnala NaN e tensori a zero inseriti apposta; ogni combinazione
   incompatibile nota viene rifiutata con il suo messaggio; copertura >= 80%.
-- Stato: in corso (M1.1-M1.7 e M1.8a fatti).
+- Stato: in corso (M1.1-M1.8 fatti; manca M1.9).
 
 ## M2. LoRA e compatibilità (Fase 2, circa 3-4 giorni)
 
