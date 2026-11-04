@@ -72,6 +72,8 @@ WEIGHT_DTYPES = frozenset(_TORCH_DTYPES)
 class TensorReadError(SafetensorsHeaderError):
     """A requested tensor cannot be read; `problem` says why (it does not hold the file name)."""
 
+    own_advice = True
+
     def __init__(self, path: Path, problem: str) -> None:
         super().__init__(f"{str(path)!r}: {problem}")
         self.problem = problem

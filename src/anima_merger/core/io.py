@@ -70,7 +70,13 @@ DTYPE_SIZES: Mapping[str, int] = MappingProxyType(
 
 
 class SafetensorsHeaderError(AnimaMergerError):
-    """The file is not a valid safetensors file (the message names the file and the problem)."""
+    """The file is not a valid safetensors file (the message names the file and the problem).
+
+    `own_advice` is True for the subclasses whose message already says what to do (a file that
+    changed, a tensor that cannot be read): the command line then adds no generic hint.
+    """
+
+    own_advice: bool = False
 
 
 @dataclass(frozen=True)
@@ -173,6 +179,8 @@ class ScaledFp8File(SafetensorsHeaderError):
 
     `problem` says what is wrong without the file name.
     """
+
+    own_advice = True
 
     def __init__(self, path: Path, problem: str) -> None:
         super().__init__(f"{str(path)!r}: {problem}")

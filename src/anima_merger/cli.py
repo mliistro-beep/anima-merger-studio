@@ -1,4 +1,5 @@
-"""The `anima-merger` command line: `inspect`, `blockmap`, `merge`, `convert`, `remap`, `recipe`.
+"""The `anima-merger` command line: `inspect`, `blockmap`, `merge`, `convert`, `remap`, `recipe`,
+`analyze`, `compare`.
 
     anima-merger inspect PATH [PATH ...] [--csv FILE] [--overwrite] [--no-recursive]
                          [--summary-only]
@@ -9,6 +10,8 @@
     anima-merger convert FILE --out FILE (--precision P | --format F | --prefix PREFIX)
     anima-merger remap LORA --out FILE --blocks N [--source-blocks N]
     anima-merger recipe FILE
+    anima-merger analyze FILE [--header-only] [--json FILE] [--csv FILE]
+    anima-merger compare A B [--json FILE] [--csv FILE]
 
 Exit codes (the same for every command; the meaning of 0 and 1 is in each command's `--help`):
     0    the run completed (files that are not usable are results, not errors)
@@ -66,6 +69,8 @@ _LAZY_COMMANDS = {
     "convert": ("anima_merger.cli_convert", "run_convert"),
     "remap": ("anima_merger.cli_remap", "run_remap"),
     "recipe": ("anima_merger.cli_recipe", "run_recipe"),
+    "analyze": ("anima_merger.cli_analyze", "run_analyze"),
+    "compare": ("anima_merger.cli_compare", "run_compare"),
 }
 _CLEAR_LINE = "\r\x1b[K"
 
@@ -209,7 +214,7 @@ def _build_parsers() -> tuple[
     parser = SafeArgumentParser(
         prog=PROG,
         description="Anima Merger Studio on the command line.",
-        epilog="Commands: inspect, blockmap, merge, convert, remap, recipe. Run "
+        epilog="Commands: inspect, blockmap, merge, convert, remap, recipe, analyze, compare. Run "
         "'anima-merger COMMAND --help' for the details of a command.",
     )
     parser.add_argument("--version", action="version", version=f"{PROG} {__version__}")

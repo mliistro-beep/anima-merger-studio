@@ -155,12 +155,16 @@ def test_the_parse_agrees_with_the_independent_description(
 def test_the_modules_cover_every_block_of_the_28_block_profile(
     real_models_dirs: tuple[Path, ...],
 ) -> None:
+    # Modules outside the blocks are allowed only in llm_adapter: the Turbo LoRA has 60 of them.
     per_block = {"standard": 10, "with_adaln": 16}
-    problems = [
-        f"{h.path}: {len(p.modules)} modules, {s.blocks} blocks"
-        for h, s, p in parsed_loras(real_models_dirs)
-        if s.blocks != 28 or len(p.modules) != 28 * per_block[s.modules]
-    ]
+    problems = []
+    for h, s, p in parsed_loras(real_models_dirs):
+        in_blocks = [m for m in p.modules if m.target.block is not None]
+        others = [m.target.module for m in p.modules if m.target.block is None]
+        if s.blocks != 28 or len(in_blocks) != 28 * per_block[s.modules]:
+            problems.append(f"{h.path}: {len(in_blocks)} modules in blocks, {s.blocks} blocks")
+        if any(not name.startswith("llm_adapter.") for name in others):
+            problems.append(f"{h.path}: modules outside the blocks and llm_adapter: {others[:3]}")
     assert not problems, "\n".join(problems)
 
 

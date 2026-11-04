@@ -72,7 +72,13 @@ class SafeWriteError(AnimaMergerError):
     """The file could not be written; the message says why and what to do."""
 
 
-def check_destination(dest: str | os.PathLike[str], *, overwrite: bool, suffix: str) -> Path:
+def check_destination(
+    dest: str | os.PathLike[str],
+    *,
+    overwrite: bool,
+    suffix: str,
+    overwrite_offered: bool = False,
+) -> Path:
     """The absolute path of `dest` if a file may be written there, else SafeWriteError.
 
     The name must end in `suffix` (case-insensitive), the folder must exist, and the destination
@@ -80,6 +86,9 @@ def check_destination(dest: str | os.PathLike[str], *, overwrite: bool, suffix: 
 
     The path is made absolute with `os.path.abspath`, which removes `..` lexically: `link/../x`
     means the folder above `link` as written, not the folder above the link's target.
+
+    `overwrite_offered` says that the caller has an option to overwrite (a flag or a checkbox);
+    it only changes the advice of the "already exists" error (see `exists_error`).
     """
     path = Path(os.path.abspath(dest))
     if path.suffix.lower() != suffix.lower():
@@ -120,20 +129,24 @@ def check_destination(dest: str | os.PathLike[str], *, overwrite: bool, suffix: 
             )
         )
     if path.exists() and not overwrite:
-        raise exists_error(path)
+        raise exists_error(path, overwrite_offered=overwrite_offered)
     return path
 
 
 MODEL_SUFFIX = ".safetensors"
 
 
-def exists_error(path: Path) -> SafeWriteError:
+def exists_error(path: Path, *, overwrite_offered: bool = False) -> SafeWriteError:
     """The file exists. Model files (`.safetensors`) are never overwritten, by any command, so
-    their advice does not offer overwriting; other files (a CSV) may be, with an option."""
+    their advice never offers overwriting. For other files the advice is neutral ("Choose
+    another name"), and offers overwriting only when `overwrite_offered` says the caller has an
+    option for it (the CSV of `inspect` has `--overwrite`; the other commands have none)."""
     if path.suffix.lower() == MODEL_SUFFIX:
         advice = "Choose another name: models are never overwritten"
-    else:
+    elif overwrite_offered:
         advice = "Choose another name or allow overwriting it"
+    else:
+        advice = "Choose another name"
     return SafeWriteError(message(path, "the file already exists", advice))
 
 
@@ -300,20 +313,22 @@ def _create_partial(target: Path) -> tuple[Path, _OutputHandle]:
         raise
 
 
-def _publish(partial: Path, target: Path, *, overwrite: bool) -> None:
+def _publish(
+    partial: Path, target: Path, *, overwrite: bool, overwrite_offered: bool = False
+) -> None:
     if overwrite:
         os.replace(partial, target)
         return
     try:
         os.link(partial, target, **_LINK_OPTIONS)
     except FileExistsError as exc:
-        raise exists_error(target) from exc
+        raise exists_error(target, overwrite_offered=overwrite_offered) from exc
     except OSError as exc:
         if exc.errno not in _NO_HARD_LINKS:
             raise
         # No hard links here: check, then rename (a small race with other programs).
         if os.path.lexists(target):
-            raise exists_error(target) from None
+            raise exists_error(target, overwrite_offered=overwrite_offered) from None
         os.replace(partial, target)
 
 
@@ -384,6 +399,7 @@ def _finish(
     created: tuple[int, int],
     *,
     overwrite: bool,
+    overwrite_offered: bool,
 ) -> None:
     """Flush, sync, close and publish; an OSError here is a failure of the output disk."""
     try:
@@ -391,12 +407,18 @@ def _finish(
         os.fsync(handle.fileno())
         handle.close()
         _check_partial_unchanged(partial, target, created)
-        _publish(partial, target, overwrite=overwrite)
+        _publish(partial, target, overwrite=overwrite, overwrite_offered=overwrite_offered)
     except OSError as exc:
         raise _io_error(target, exc) from exc
 
 
-def write_atomic(target: Path, fill: Callable[[BinaryIO], None], *, overwrite: bool) -> Path:
+def write_atomic(
+    target: Path,
+    fill: Callable[[BinaryIO], None],
+    *,
+    overwrite: bool,
+    overwrite_offered: bool = False,
+) -> Path:
     """Write what `fill(handle)` produces to `target` (already checked) and publish it.
 
     Which errors mean what:
@@ -416,7 +438,14 @@ def write_atomic(target: Path, fill: Callable[[BinaryIO], None], *, overwrite: b
     try:
         created = _identity(os.fstat(handle.fileno()))
         fill(handle)
-        _finish(handle, partial, target, created, overwrite=overwrite)
+        _finish(
+            handle,
+            partial,
+            target,
+            created,
+            overwrite=overwrite,
+            overwrite_offered=overwrite_offered,
+        )
     finally:
         handle.abandon()  # no flush; a no-op once `_finish` has closed the file
         with contextlib.suppress(OSError):  # best-effort cleanup, the real error is raised

@@ -42,7 +42,7 @@ they are not collected as tests.
 |--------|--------|
 | `test_arch_*` (10 files) | detection, generations, errors, LoRA names, manifests, manifest files, profile, text encoder, variants |
 | `test_io_*`, `test_st_files`, `test_real_files` | safetensors header reader, tensor data reader, progressive writer, scalar reader |
-| `test_lora_format_*`, `test_lora_identify`, `test_lora_convert*`, `test_precision_*`, `test_conversion_*`, `test_scaled_fp8`, `test_short_names`, `test_import_rules`, `test_weights_*`, `test_safety_*`, `test_advice_*`, `test_methods_*`, `test_remap_*`, `test_merge_*`, `test_recipe`, `test_core_hashing`, `test_lora_rank_limit` | LoRA errors, model, parser, recognizer, text encoder part, verdict on what a LoRA is |
+| `test_lora_format_*`, `test_lora_identify`, `test_lora_convert*`, `test_precision_*`, `test_conversion_*`, `test_scaled_fp8`, `test_short_names`, `test_import_rules`, `test_weights_*`, `test_safety_*`, `test_advice_*`, `test_methods_*`, `test_remap_*`, `test_merge_*`, `test_analyze_*`, `test_compare`, `test_recipe`, `test_core_hashing`, `test_lora_rank_limit` | LoRA errors, model, parser, recognizer, text encoder part, verdict on what a LoRA is |
 | `test_inspect_*` (6 files) | file classification, paths, CSV rows, CSV destination, CSV write, groups |
 | `test_blockmap_*` (7 files) | compute, CSV output, groups, labels, model, norms, run |
 | `test_cli*` (5 files) | CLI parsing, encoding, inspect text, blockmap text and options |

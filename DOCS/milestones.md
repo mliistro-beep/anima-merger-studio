@@ -492,6 +492,12 @@ testo esiste in italiano e in inglese.
   Una LoRA a 28 blocchi rimappata si adatta probabilmente meglio a 2.9B e 3.8B che a v1.1: certo il
   confronto dei pesi, da verificare su Anima l'effetto sulle immagini. Una LoRA o un modello non si
   rimappano mai verso meno blocchi: usare un modello di quella generazione o più grande.
+- [ ] **M1.9, analisi e confronto**: `analyze` (metadati, generazione, parametri, chiavi, integrità: i problemi trovati
+  non sono errori del comando, codice 0; `--header-only` salta i pesi e non controlla nulla) e `compare` (distanza per
+  blocco e componente; i numeri sono certi, ma una distanza piccola non prova che le immagini si somiglino: da
+  verificare; blocchi e resto tenuti separati perché un tensore enorme di `llm_adapter` domina un totale unico).
+  Distanze calcolate in float32. Metadati di altri programmi mostrati come dichiarati, non verificati. Una LoRA va a
+  `inspect` e `blockmap`: l'analisi delle LoRA arriva con M2. Avviso Turbo sulle LoRA: nome e pochi metadati, probabile.
 - [ ] **M1.8b, comandi**: `merge`, `convert`, `remap`, `recipe`, con `--help` che spiega ogni opzione. `merge --check`
   controlla senza scrivere, compresa la cartella di destinazione (la scrittura vera resta l'unica prova).
   `weighted_sum`, `add_difference` e `slerp` vogliono pesi espliciti; i metodi automatici partono da 1. Prima di
@@ -658,12 +664,21 @@ giorni di calendario; le ore effettive non sono misurate. Passi, approvati uno a
   non scrivibile e file mancante con messaggio chiaro, conversione PEFT e prefisso, rimappatura LoRA, checkpoint
   in `remap` rifiutato, Ctrl+C durante un merge: codice 130 e nessun file rimasto. Review di `ecc:python-reviewer`,
   nessun problema grave; corretti Ctrl+C durante l'import di torch, destinazione controllata nel core, testi.
+- M1.9 fatto il 2026-11-04: `core/analyze*.py`, `turbo_sign.py`, comandi `analyze` e `compare`. Prove reali: `analyze` di westernMix
+  28 s, metadati NeoMerger mostrati, nessun percorso nel JSON; `compare` base e aesthetic 0,56% nei blocchi; base e 2.9B 560
+  tensori identici, come M0.7; base e westernMix 0,63%, 43 s. Review di `ecc:python-reviewer` (un problema grave:
+  'non sono pesi addestrati' detto come certo), corretti. Test di integrazione su modelli reali: 46 passati, 2 falliti
+  perché assumevano nessuna LoRA reale con moduli in `llm_adapter`: il Turbo ne ha; aggiornati, poi l'intera suite: 48 passati.
+- Criteri di uscita di M1, verificati il 2026-11-04: merge per blocco e conversioni da CLI, sì; peso 0 = A e peso 1 = B su
+  sintetici e reali, sì; 28→40→52 uguale a 28→52 e all'indietro rifiutata, sì; PEFT → kohya → PEFT identico nei tensori (si perde
+  `sshs_legacy_hash`, che dipende dall'header), sì; il confronto trova i blocchi modificati e l'integrità segnala NaN e
+  zeri, sì; combinazioni incompatibili note rifiutate col messaggio, sì; copertura 100%. Non provati: immagini generate.
 - Criterio di uscita: merge per blocco e conversioni da CLI; test numerici (peso 0 = A, peso 1 =
   B) su modelli sintetici; rimappatura 28→40→52 uguale a 28→52 e rimappatura all'indietro
   rifiutata; PEFT → kohya → PEFT identico; il confronto trova i blocchi modificati in un modello
   sintetico e l'integrità segnala NaN e tensori a zero inseriti apposta; ogni combinazione
   incompatibile nota viene rifiutata con il suo messaggio; copertura >= 80%.
-- Stato: in corso (M1.1-M1.8 fatti; manca M1.9).
+- Stato: tutti i passi fatti (M1.1-M1.9); chiusura in attesa del test in Krita con il 2.9B, a cura dell'utente.
 
 ## M2. LoRA e compatibilità (Fase 2, circa 3-4 giorni)
 

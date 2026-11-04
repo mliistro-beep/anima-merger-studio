@@ -18,7 +18,7 @@ from anima_merger.cli import (
     progress_for,
 )
 from anima_merger.core.errors import AnimaMergerError
-from anima_merger.core.io import SafetensorsHeaderError, ScaledFp8File
+from anima_merger.core.io import SafetensorsHeaderError
 from anima_merger.core.jobs import Cancelled, ProgressFn
 
 _MEGABYTE = 1_000_000
@@ -47,7 +47,7 @@ def os_error_text(error: OSError) -> str:
 
 
 def _header_error_text(error: SafetensorsHeaderError) -> str:
-    if isinstance(error, ScaledFp8File):  # it has its own, complete advice
+    if error.own_advice:  # a scaled file, a changed file, an unreadable tensor: complete advice
         return str(error)
     return f"{str(error).rstrip('.')}. {_HEADER_HINT}"
 

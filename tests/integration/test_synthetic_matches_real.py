@@ -88,8 +88,12 @@ def compare_lora(header: SafetensorsHeader, spec: LoraSpec) -> None:
         dims=REAL_DIMS,
         rank=spec.rank,
     )
-    real = shapes(header)
+    # The generator has no llm_adapter modules; the Turbo LoRA does, so they are checked apart.
+    all_real = shapes(header)
+    real = {key: shape for key, shape in all_real.items() if ".llm_adapter." not in key}
+    adapter = {key: shape for key, shape in all_real.items() if key not in real}
     assert real == generated, f"{header.path}: {explain(real, generated)}"
+    assert all(len(shape) == 2 for shape in adapter.values()), f"{header.path}: {adapter}"
     assert spec.dtype in ("BF16", "F16", "F32"), f"{header.path}: dtype {spec.dtype}"
     # write_lora stores the alpha in the dtype of the weights unless told otherwise.
     expected_alpha = spec.dtype if spec.fmt == "kohya" else None

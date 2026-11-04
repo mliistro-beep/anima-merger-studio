@@ -1,0 +1,127 @@
+"""The help of `analyze` and `compare`: what each number means, in plain words, with its label
+of reliability (certo / probabile / da verificare su Anima).
+
+Pure text, nothing imported: building the help never loads torch.
+"""
+
+_EXPORT_RULES = """\
+Files. --json and --csv write a new file each, with the name you give (it must end in .json or
+.csv, the folder must exist). Nothing is ever overwritten: if the file exists, the command stops
+before reading anything, and your model files are only read. The JSON has a "schema_version"
+(now 1), no date and no folder names, so the same files always give the same JSON. The CSV is a
+long table, one row per thing measured; a text cell that starts with = + - @ gets a leading '
+so a spreadsheet does not read it as a formula. A number that cannot be defined (a cosine when
+one side is all zeros) is null in the JSON and an empty cell in the CSV.
+"""
+
+ANALYZE_TEXT = """\
+Look inside one Anima checkpoint and report what it is and whether it looks healthy: size, number
+of parameters, the generation found from the keys (28, 40 or 52 blocks), the key prefix, the
+storage types, the tensors by group, the metadata, and, unless you ask for the header only, an
+integrity check and the norm of the weights of each block.
+
+What each part means.
+  Structure (certo): read from the header only. The keys and shapes are checked against the
+  layout of the generation. A file that has the Anima marker but fails the check is not analysed
+  further: the command prints what it knows (size, types, metadata), the reason, and which
+  keys are missing or extra compared with the layout (when its block count is a known
+  generation), and exits with 1.
+  Metadata (certo that the file says it; not verified): the recipe this app wrote, if any, is
+  read and checked. Keys that start with ss_ are what training tools wrote. All other keys, for
+  example the merge_type, merge_method, block_weights or base_alpha that other merge programs
+  write, are shown as the file states them: this app does not interpret them and cannot know
+  that they are true. Text is escaped and shortened, long lists are cut with the exact total.
+  Integrity (certo, read from the values): tensors with NaN or infinite values (the file is
+  damaged or the merge that made it went wrong), and tensors that are all zeros. All-zero tensors
+  can be normal: the blocks added when Anima grew to 40 and 52 blocks were made with some
+  projections set to zero (probable). Mixed storage types (for example some tensors in float32
+  and the rest in bf16) are information, not an error: real files may do that.
+  Norm per block (certo as a number): the length of all the weights of the block taken as one
+  vector (L2 norm, summed in float64; NaN and infinite values are left out). It tells how big the
+  weights are, not what they do; compare blocks of the same file, or the same block of related
+  files. A small or a large norm alone is not good or bad (da verificare su Anima).
+
+--header-only reads no weights: it is instant and never loads torch, and it skips the integrity
+check and the norms. Without it every tensor is read once, one at a time, so memory stays near
+the size of one tensor, but a 4 GB file takes a while; progress is shown on a terminal.
+
+Not a checkpoint. A LoRA is not analysed by this command yet (LoRA analysis comes later): the
+command says so and points to 'anima-merger inspect FILE' (what the file is) and 'anima-merger
+blockmap FILE' (where the LoRA changes the model), and exits with 1. The same for a text
+encoder or another kind of file, with what the file is. A ComfyUI "fp8 scaled" file is refused,
+as everywhere in this app, because its weights are wrong unless the stored scales are applied.
+
+{export_rules}"""
+
+ANALYZE_EXIT_CODES = """\
+exit codes:
+  0    the analysis was done. Problems found in the weights (NaN, infinite values, zero tensors)
+       are results, not errors: read the Integrity lines
+  1    the file cannot be read, is a LoRA or not an Anima checkpoint, was rejected by the
+       structure check (it is explained), or a --json/--csv destination is not valid
+  2    wrong command line
+  130  cancelled with Ctrl+C; nothing was written
+  141  the program reading the output (for example 'head') closed it early
+"""
+
+COMPARE_TEXT = """\
+Compare two Anima checkpoints: how far apart their weights are, block by block, so you can see
+where two models differ and choose block weights for a merge. Both files are only read, one pair
+of tensors at a time.
+
+What each number means (all are certo as numbers for these two files).
+  delta norm: the length of the difference A - B over the tensors compared, as one vector (L2).
+  relative distance: delta norm divided by the norm of A, in percent. 0% is the same weights;
+  1% is a difference one hundredth of the size of the weights of A.
+  cosine: how much A and B point the same way, from 1 (the same direction) to -1 (opposite).
+  Two fine-tunes of the same base are usually very close to 1 (probable, measured on a few pairs
+  only), so look at how far it is from 1.
+  identical tensors: tensors with the same type and the same stored bits in A and B (-0.0 and
+  0.0 are different bits).
+All sums are made in float64 over float32 values, so big tensors do not overflow.
+
+Precision. Every value is converted to float32 before it is compared (the sums are float64), so
+for a file stored in F64 a difference smaller than float32 can show gives a distance of 0 and
+shows as 0; 'identical' is not affected, because F64 tensors are compared as stored.
+
+How to read it. A block's distance says WHERE the models differ, not WHAT changes: it is a
+measure of the weights, and a small distance does not prove that the images will look alike
+(da verificare su Anima, with generated images). Use it to pick blocks, then test the merge.
+
+Two totals, never one. 'Main blocks' covers the transformer blocks; 'outside the blocks' covers
+x_embedder, t_embedder, llm_adapter and final_layer. They are separate on purpose: one tensor of
+the llm_adapter (its embedding) is far larger than any block tensor, so a single total over
+everything is dominated by it (measured on one real pair: 0.01% over everything while the blocks
+were at 0.6-1.1%; to verify on other pairs).
+
+Order and generations. The larger model is taken as A (as in a merge), and the relative distance
+is measured against it. If you give the smaller one first, the command swaps them and says so:
+nothing is written, so there is nothing to protect and the numbers do not depend on the order
+except for that denominator. Models of 28, 40 and 52 blocks can be compared: blocks meet by the
+same map a merge uses (the block numbers shown are those of A, with the block of B in
+brackets). The blocks that only A has (added when Anima grew), the pos_embedder buffers, the
+Semantic Connector, and tensors with different shapes or types are not compared: they are
+listed with counts, never hidden.
+
+A tensor with NaN or infinite values stops the comparison with a message: run 'analyze' on that
+file first to find them.
+
+{export_rules}"""
+
+COMPARE_EXIT_CODES = """\
+exit codes:
+  0    the comparison was done
+  1    a file cannot be read, is a LoRA, is not a valid Anima checkpoint, has NaN or infinite
+       values, or a --json/--csv destination is not valid
+  2    wrong command line
+  130  cancelled with Ctrl+C; nothing was written
+  141  the program reading the output (for example 'head') closed it early
+"""
+
+
+def analyze_description() -> str:
+    return ANALYZE_TEXT.format(export_rules=_EXPORT_RULES)
+
+
+def compare_description() -> str:
+    return COMPARE_TEXT.format(export_rules=_EXPORT_RULES)

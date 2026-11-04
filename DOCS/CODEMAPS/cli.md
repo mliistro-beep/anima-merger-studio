@@ -6,7 +6,8 @@ Last updated: 2026-11-04
 `__main__.py` (`python -m anima_merger`) calls the same `main`.
 **Modules:** `cli.py`, `cli_parsers.py`, `cli_help.py`, `cli_run.py`, `cli_op_format.py`, `cli_format.py`,
 `cli_blockmap.py`, `cli_blockmap_format.py`, `cli_merge.py`, `cli_merge_usage.py`, `cli_merge_format.py`,
-`cli_convert.py`, `cli_remap.py`, `cli_recipe.py`, `cli_recipe_format.py`.
+`cli_convert.py`, `cli_remap.py`, `cli_recipe.py`, `cli_recipe_format.py`, `cli_analyze.py`, `cli_analyze_format.py`,
+`cli_compare.py`, `cli_compare_format.py`, `cli_help_analysis.py`.
 
 The command line is the only frontend today. It parses arguments, calls the operations in
 `core/`, prints the text built by the `*_format` modules, and returns an exit code. Only `cli.py`

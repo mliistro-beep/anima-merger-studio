@@ -44,6 +44,8 @@ class ScalarReadError(SafetensorsHeaderError):
 class FileChanged(SafetensorsHeaderError):
     """The file is not the one whose header was read: it was replaced, edited or cut."""
 
+    own_advice = True
+
     def __init__(self, path: Path) -> None:
         super().__init__(
             f"{str(path)!r}: the file changed while it was being read. Read the file again; "

@@ -116,7 +116,8 @@ Modules covered:
 | 10: `self_attn` and `cross_attn` q/k/v/output_proj, `mlp.layer1/2` | 280 | 281 |
 | 16: the 10 above plus the 6 adaLN linears | 448 | 11 |
 | 10 plus the text encoder (`lora_te_layers_N_{self_attn,mlp}_*`, 196 modules) | 476 | 1 (`80FantaStyleAnimaV2LYCO`) |
-| `llm_adapter`, embedders, `final_layer` | - | none |
+| 16 per block plus 60 of `llm_adapter` (`anima-turbo-lora-v0.2`, added 2026-11-04) | 508 | 1 |
+| embedders, `final_layer` | - | none |
 
 - No LoHa, LoKr or DoRA in the collection: the "LYCO" file is a plain LoRA with a text encoder part.
 - Ranks 8 to 64; alpha varies (rank 32 with alpha 16 gives scale 0.5).

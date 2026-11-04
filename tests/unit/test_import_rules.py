@@ -41,6 +41,14 @@ def loaded_after(statement: str) -> set[str]:
         "anima_merger.core.remap_merge_map",
         "anima_merger.core.remap_lora_names",
         "anima_merger.core.remap_lora_text",
+        "anima_merger.core.analyze",
+        "anima_merger.core.analyze_types",
+        "anima_merger.core.analyze_meta",
+        "anima_merger.core.analyze_structure",
+        "anima_merger.core.analyze_export",
+        "anima_merger.core.analyze_compare_types",
+        "anima_merger.core.turbo_sign",
+        "anima_merger.core.safety_turbo",
     ],
 )
 def test_light_modules_do_not_load_torch(module: str) -> None:
@@ -61,6 +69,21 @@ def test_the_conversions_load_torch_and_nothing_else_heavy(module: str) -> None:
     loaded = loaded_after(f"import {module}")
     assert "torch" in loaded
     assert not {"PySide6", "pydantic"} & loaded
+
+
+def test_a_header_only_analysis_does_not_load_torch_but_reading_weights_does(
+    tmp_path: Path,
+) -> None:
+    from tests.unit.analyze_helpers import write_model
+
+    path = write_model(tmp_path / "m.safetensors")
+    run = (
+        "from anima_merger.core.analyze import analyze_checkpoint; "
+        "from anima_merger.core.io import read_header; "
+        f"h = read_header({str(path)!r}); analyze_checkpoint(h, read_weights={{}})"
+    )
+    assert "torch" not in loaded_after(run.format(False))
+    assert "torch" in loaded_after(run.format(True))
 
 
 def test_importing_the_lora_format_package_does_not_import_the_conversion() -> None:
@@ -100,4 +123,7 @@ def test_only_the_expected_modules_import_torch_directly() -> None:
         "core/merge_tensors.py",
         "core/blockmap/norms.py",
         "core/blockmap/info_out.py",
+        "core/analyze_math.py",
+        "core/analyze_scan.py",
+        "core/analyze_compare.py",
     }

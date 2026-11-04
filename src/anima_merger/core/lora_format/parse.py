@@ -67,6 +67,7 @@ def parse_lora(
         text_encoder_sizes=MappingProxyType(te_sizes),
         metadata_alpha=written,
         metadata_alpha_unreadable=unreadable,
+        metadata=header.metadata,
     )
 
 

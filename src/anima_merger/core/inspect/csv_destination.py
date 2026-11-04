@@ -19,4 +19,4 @@ def check_csv_destination(dest: str | os.PathLike[str], *, overwrite: bool) -> P
 
     An existing file is accepted only with `overwrite`.
     """
-    return check_destination(dest, overwrite=overwrite, suffix=CSV_SUFFIX)
+    return check_destination(dest, overwrite=overwrite, suffix=CSV_SUFFIX, overwrite_offered=True)

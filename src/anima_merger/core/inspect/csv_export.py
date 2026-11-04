@@ -44,5 +44,8 @@ def write_csv(
     target = check_csv_destination(dest, overwrite=overwrite)
     _checked_not_inspected(result, target)
     return publish_checked(
-        target, lambda handle: csv.writer(handle).writerows(_rows(result)), overwrite=overwrite
+        target,
+        lambda handle: csv.writer(handle).writerows(_rows(result)),
+        overwrite=overwrite,
+        overwrite_offered=True,  # `inspect --csv` has --overwrite
     )

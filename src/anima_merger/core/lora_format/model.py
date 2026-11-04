@@ -60,6 +60,10 @@ class ParsedLora:
     # True when the metadata has a `ss_network_alpha` that is not a plain number. The file is
     # still accepted: a LoRA that ComfyUI loads must not be refused because of a metadata text.
     metadata_alpha_unreadable: bool
+    # The metadata of the file, read-only and as it is in the header (the same object, not a
+    # copy): it is free text, so whatever shows it must escape and shorten it. The Turbo check
+    # reads a few of its keys.
+    metadata: Mapping[str, str]
 
     @property
     def components(self) -> frozenset[Component]:

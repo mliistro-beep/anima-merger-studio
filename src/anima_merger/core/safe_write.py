@@ -42,10 +42,16 @@ DEFAULT_SUFFIX = ".csv"
 
 
 def check_destination(
-    dest: str | os.PathLike[str], *, overwrite: bool, suffix: str = DEFAULT_SUFFIX
+    dest: str | os.PathLike[str],
+    *,
+    overwrite: bool,
+    suffix: str = DEFAULT_SUFFIX,
+    overwrite_offered: bool = False,
 ) -> Path:
     """`atomic_file.check_destination` with `.csv` as the default suffix."""
-    return _check_destination(dest, overwrite=overwrite, suffix=suffix)
+    return _check_destination(
+        dest, overwrite=overwrite, suffix=suffix, overwrite_offered=overwrite_offered
+    )
 
 
 class _OutputNotEncodable(Exception):
@@ -76,7 +82,13 @@ def _encoding_error(path: Path) -> SafeWriteError:
     )
 
 
-def publish_checked(target: Path, fill: Callable[[TextIO], None], *, overwrite: bool) -> Path:
+def publish_checked(
+    target: Path,
+    fill: Callable[[TextIO], None],
+    *,
+    overwrite: bool,
+    overwrite_offered: bool = False,
+) -> Path:
     """Write what `fill(handle)` produces to `target` (already checked) and publish it.
 
     Raises SafeWriteError for a failure of the output disk or text that the output cannot
@@ -94,7 +106,9 @@ def publish_checked(target: Path, fill: Callable[[TextIO], None], *, overwrite: 
         text.detach()
 
     try:
-        return write_atomic(target, fill_binary, overwrite=overwrite)
+        return write_atomic(
+            target, fill_binary, overwrite=overwrite, overwrite_offered=overwrite_offered
+        )
     except _OutputNotEncodable as exc:
         raise _encoding_error(target) from exc.__cause__
 
@@ -106,16 +120,22 @@ def write_csv_rows(
     overwrite: bool,
     protected: Iterable[Path],
     suffix: str = DEFAULT_SUFFIX,
+    overwrite_offered: bool = False,
 ) -> Path:
     """Write `rows` as CSV to `dest` and return its absolute path.
 
     `rows` is consumed while writing (it may be a generator). A `protected` file is never
     overwritten. Raises SafeWriteError; nothing is left behind on failure.
     """
-    target = check_destination(dest, overwrite=overwrite, suffix=suffix)
+    target = check_destination(
+        dest, overwrite=overwrite, suffix=suffix, overwrite_offered=overwrite_offered
+    )
     check_not_protected(target, protected)
     return publish_checked(
-        target, lambda handle: csv.writer(handle).writerows(rows), overwrite=overwrite
+        target,
+        lambda handle: csv.writer(handle).writerows(rows),
+        overwrite=overwrite,
+        overwrite_offered=overwrite_offered,
     )
 
 
@@ -130,8 +150,16 @@ def write_text_file(
     suffix: str,
     overwrite: bool,
     protected: Iterable[Path] = (),
+    overwrite_offered: bool = False,
 ) -> Path:
     """Write `text` (UTF-8, as is) to `dest` and return its absolute path."""
-    target = check_destination(dest, overwrite=overwrite, suffix=suffix)
+    target = check_destination(
+        dest, overwrite=overwrite, suffix=suffix, overwrite_offered=overwrite_offered
+    )
     check_not_protected(target, protected)
-    return publish_checked(target, lambda handle: _write(handle, text), overwrite=overwrite)
+    return publish_checked(
+        target,
+        lambda handle: _write(handle, text),
+        overwrite=overwrite,
+        overwrite_offered=overwrite_offered,
+    )

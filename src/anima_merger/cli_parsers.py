@@ -1,4 +1,5 @@
-"""The argument parsers of the operation commands: `merge`, `convert`, `remap` and `recipe`.
+"""The argument parsers of the operation commands: `merge`, `convert`, `remap`, `recipe`,
+`analyze` and `compare`.
 
 Only argparse and the pure registries are imported here, so building the parsers (and `--help`)
 stays instant and never loads torch. The names of the precisions, LoRA formats and new-blocks
@@ -20,6 +21,12 @@ from anima_merger.cli_help import (
     convert_description,
     merge_description,
     remap_description,
+)
+from anima_merger.cli_help_analysis import (
+    ANALYZE_EXIT_CODES,
+    COMPARE_EXIT_CODES,
+    analyze_description,
+    compare_description,
 )
 from anima_merger.cli_merge_usage import check_merge_args
 from anima_merger.core.arch import PREFIXES
@@ -231,13 +238,65 @@ def _add_recipe_parser(commands: _Commands) -> argparse.ArgumentParser:
     return parser
 
 
+def _add_export_options(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "--json",
+        type=Path,
+        metavar="FILE",
+        help="also write the result as a JSON file (a new file ending in .json; never "
+        "overwritten; schema_version 1, no date)",
+    )
+    parser.add_argument(
+        "--csv",
+        type=Path,
+        metavar="FILE",
+        help="also write the result as a CSV table (a new file ending in .csv; never overwritten)",
+    )
+
+
+def _add_analyze_parser(commands: _Commands) -> argparse.ArgumentParser:
+    parser = _command(
+        commands,
+        "analyze",
+        "report what a checkpoint is, its metadata, integrity and the norm of each block",
+        analyze_description(),
+        ANALYZE_EXIT_CODES,
+    )
+    parser.add_argument(
+        "file", type=Path, metavar="FILE", help="the Anima checkpoint to analyze (only read)"
+    )
+    parser.add_argument(
+        "--header-only",
+        action="store_true",
+        help="do not read the weights: instant, but no integrity check and no norms",
+    )
+    _add_export_options(parser)
+    return parser
+
+
+def _add_compare_parser(commands: _Commands) -> argparse.ArgumentParser:
+    parser = _command(
+        commands,
+        "compare",
+        "show how far apart two checkpoints are, block by block",
+        compare_description(),
+        COMPARE_EXIT_CODES,
+    )
+    parser.add_argument("a", type=Path, metavar="A", help="the first checkpoint (only read)")
+    parser.add_argument("b", type=Path, metavar="B", help="the second checkpoint (only read)")
+    _add_export_options(parser)
+    return parser
+
+
 def add_operation_parsers(commands: _Commands) -> dict[str, argparse.ArgumentParser]:
-    """Add the four commands; the parsers are returned by name for the usage checks."""
+    """Add the six commands; the parsers are returned by name for the usage checks."""
     return {
         "merge": _add_merge_parser(commands),
         "convert": _add_convert_parser(commands),
         "remap": _add_remap_parser(commands),
         "recipe": _add_recipe_parser(commands),
+        "analyze": _add_analyze_parser(commands),
+        "compare": _add_compare_parser(commands),
     }
 
 

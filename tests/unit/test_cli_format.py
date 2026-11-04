@@ -332,3 +332,31 @@ def test_only_reports_with_a_message_get_a_message_line() -> None:
     assert len(lines) == 2
     problem = _report(FileKind.CHECKPOINT_REJECTED, "checkpoint-rejected", message="why\nnot")
     assert report_lines([problem])[1] == "    why\\x0anot"
+
+
+def _turbo_lora(name: str) -> FileReport:
+    detail = LoraDetail(**LORA.__dict__)
+    return _report(FileKind.LORA, "kohya", name=name, lora=detail)
+
+
+def test_a_lora_named_turbo_gets_a_probable_note_that_a_renamed_one_escapes() -> None:
+    (note,) = warning_lines(_turbo_lora("Anima-Turbo-lora.safetensors"))
+    assert note.startswith("    note: ")
+    for text in ("looks like a Turbo LoRA", "file name", "probable", "renamed", "to verify"):
+        assert text in note
+    assert "certain" not in note.replace("not certain", "")
+
+
+def test_the_turbo_note_is_only_for_a_lora_named_turbo_and_only_the_name_counts() -> None:
+    assert warning_lines(_turbo_lora("character.safetensors")) == []
+    folder_named = _report(FileKind.LORA, "kohya", lora=LoraDetail(**LORA.__dict__))
+    assert warning_lines(folder_named) == []
+    checkpoint = _report(FileKind.NOT_ANIMA, name="turbo.safetensors")
+    assert warning_lines(checkpoint) == []
+
+
+def test_the_inspect_note_shares_its_wording_with_the_finding() -> None:
+    from anima_merger.core.turbo_sign import LORA_LIMIT, LORA_NATURE
+
+    (note,) = warning_lines(_turbo_lora("turbo.safetensors"))
+    assert LORA_NATURE in note and LORA_LIMIT in note

@@ -23,6 +23,7 @@ from anima_merger.core.inspect.kinds import (
     unsupported_lora_group,
 )
 from anima_merger.core.inspect.scan import PICKLE_SUFFIXES
+from anima_merger.core.turbo_sign import LORA_LIMIT, LORA_NATURE, has_turbo_word
 
 _INDENT = "    "
 _SIZE_BASE = 1000
@@ -122,12 +123,22 @@ def _variant_warning(report: FileReport) -> list[str]:
     ]
 
 
+def _turbo_note(report: FileReport) -> list[str]:
+    """A note for a LoRA whose file name has the word turbo (the name is the only sign here)."""
+    if not has_turbo_word(report.path.name):
+        return []
+    return [
+        f"{_INDENT}note: this looks like a Turbo LoRA, going by the word in its file name "
+        f"(probable, not certain). {LORA_NATURE}. {LORA_LIMIT}"
+    ]
+
+
 def warning_lines(report: FileReport) -> list[str]:
     """Indented warnings: the variant of a checkpoint, or the alpha in the metadata of a LoRA."""
     lora = report.lora
     if lora is None:
         return _variant_warning(report)
-    lines = []
+    lines = _turbo_note(report)
     if lora.metadata_alpha_disagrees:
         scale = _range(lora.scale_min, lora.scale_max)
         lines.append(

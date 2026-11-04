@@ -17,11 +17,11 @@ files were made from, so a merge of a merge of a Turbo is not traced (and a rena
 Turbo source is not recognized either).
 """
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import Final
 
 from anima_merger.core.io import short_text
+from anima_merger.core.lora_format import IdentifiedLora
 from anima_merger.core.messages import message
 from anima_merger.core.recipe import MAX_RECIPE_CHARS, RECIPE_KEY, RecipeError, parse_recipe
 from anima_merger.core.safety_types import (
@@ -31,8 +31,13 @@ from anima_merger.core.safety_types import (
     Reliability,
     warning,
 )
+from anima_merger.core.turbo_sign import (
+    LORA_LIMIT,
+    LORA_METADATA_KEYS,
+    LORA_NATURE,
+    has_turbo_word,
+)
 
-_WORD: Final = "turbo"
 _LIMIT = (
     "A Turbo model that was renamed and has no such metadata cannot be recognized, because it "
     "has the same keys as base and aesthetic"
@@ -52,18 +57,24 @@ class TurboSign:
     unreadable: bool = False  # the recipe could not be read; the word is somewhere in its text
 
 
-def find_turbo(model: LoadedCheckpoint) -> TurboSign | None:
-    """The first sign of the word turbo (file name, metadata, then the recipe), else None."""
-    if _WORD in model.header.path.name.lower():
+def _name_or_metadata_sign(name: str, metadata: Mapping[str, str]) -> TurboSign | None:
+    """The word in a file name, else in a metadata key or value (this app's recipe is skipped)."""
+    if has_turbo_word(name):
         return TurboSign("file name")
-    for key, value in model.header.metadata.items():
+    for key, value in metadata.items():
         if key == RECIPE_KEY:
             continue
-        if _WORD in key.lower():
+        if has_turbo_word(key):
             return TurboSign("metadata", key, in_key=True)
-        if _WORD in value.lower():
+        if has_turbo_word(value):
             return TurboSign("metadata", key)
-    return _recipe_sign(model.header.metadata.get(RECIPE_KEY))
+    return None
+
+
+def find_turbo(model: LoadedCheckpoint) -> TurboSign | None:
+    """The first sign of the word turbo (file name, metadata, then the recipe), else None."""
+    sign = _name_or_metadata_sign(model.header.path.name, model.header.metadata)
+    return sign or _recipe_sign(model.header.metadata.get(RECIPE_KEY))
 
 
 def _recipe_sign(text: str | None) -> TurboSign | None:
@@ -72,15 +83,15 @@ def _recipe_sign(text: str | None) -> TurboSign | None:
     try:
         recipe = parse_recipe(text)
     except RecipeError:
-        found = _WORD in text[:MAX_RECIPE_CHARS].lower()
+        found = has_turbo_word(text[:MAX_RECIPE_CHARS])
         return TurboSign("recipe", unreadable=True) if found else None
-    names = tuple(s.file_name for s in recipe.sources if _WORD in s.file_name.lower())
+    names = tuple(s.file_name for s in recipe.sources if has_turbo_word(s.file_name))
     return TurboSign("recipe", sources=names) if names else None
 
 
-def _where(sign: TurboSign) -> str:
+def _where(sign: TurboSign, noun: str = "model") -> str:
     if sign.key is None:
-        return "this looks like a Turbo model: the word 'turbo' is in its file name"
+        return f"this looks like a Turbo {noun}: the word 'turbo' is in its file name"
     where = f"the metadata key {short_text(sign.key)}"
     if not sign.in_key:
         where = f"the value of {where}"
@@ -147,3 +158,47 @@ def turbo_findings(models: Sequence[LoadedCheckpoint]) -> list[Finding]:
             )
         )
     return findings
+
+
+def _lora_sign(lora: IdentifiedLora) -> TurboSign | None:
+    """The word in the file name of the LoRA, else in the value of one of the few metadata keys
+    named in `LORA_METADATA_KEYS` (never in the other keys: see `core.turbo_sign`)."""
+    if has_turbo_word(lora.parsed.path.name):
+        return TurboSign("file name")
+    for key in LORA_METADATA_KEYS:
+        if has_turbo_word(lora.parsed.metadata.get(key, "")):
+            return TurboSign("metadata", key)
+    return None
+
+
+def _lora_where(sign: TurboSign) -> str:
+    if sign.key is None:
+        return "this looks like a Turbo LoRA: the word 'turbo' is in its file name"
+    return (
+        "the metadata of this LoRA mentions Turbo: the word 'turbo' is in the value of the "
+        f"metadata key {short_text(sign.key)}, so this looks like a Turbo LoRA"
+    )
+
+
+def lora_turbo_findings(lora: IdentifiedLora) -> list[Finding]:
+    """A warning when the file name of the LoRA, or one of the metadata keys of
+    `LORA_METADATA_KEYS`, has the word turbo.
+
+    Probable, never certain: the word is the only sign (see the module text), and a renamed
+    LoRA without it is not recognized, which the message says.
+    """
+    sign = _lora_sign(lora)
+    if sign is None:
+        return []
+    return [
+        warning(
+            Code.TURBO_LORA,
+            message(
+                lora.parsed.path,
+                f"{_lora_where(sign)}. {LORA_NATURE}. {LORA_LIMIT}",
+                "Generate a test with and without the LoRA, with the settings you use for the "
+                "base model and with CFG 1 and 8-12 steps, and compare before trusting it",
+            ),
+            Reliability.PROBABLE,
+        )
+    ]

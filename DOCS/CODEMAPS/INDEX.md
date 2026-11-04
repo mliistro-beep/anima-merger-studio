@@ -7,7 +7,7 @@ under `src/anima_merger/`.
 
 ## What the app is today
 
-A command line tool with six commands: `inspect`, `blockmap`, `merge`, `convert`, `remap`, `recipe`. There is no GUI yet: `ui/` does
+A command line tool with eight commands: `inspect`, `blockmap`, `merge`, `convert`, `remap`, `recipe`, `analyze`, `compare`. There is no GUI yet: `ui/` does
 not exist, and `anima-merger` with no command prints the help and exits with 2. The GUI is
 planned for M4. The core operations are pure Python callables under `core/`, which the CLI calls
 the same way a future GUI would.
@@ -22,6 +22,7 @@ Operations available today:
 - `convert FILE --out FILE`: precision, LoRA format or checkpoint prefix.
 - `remap LORA --out FILE --blocks N`: a LoRA to a larger generation.
 - `recipe FILE`: show the recipe stored in a merged file.
+- `analyze FILE`: facts and integrity of a checkpoint. `compare A B`: distances per block and component.
 
 Not present: bake, LoRA apply/merge/extract,
 compatibility checks, previews, library, history, bootstrap/installer.
@@ -93,7 +94,7 @@ Compared with the planned tree in `CLAUDE.md`:
   `ui/`.
 - Missing core modules: `merge_ckpt`,
   `lora_apply`, `lora_merge`, `lora_extract`, `analyze`, `compat`, `compat_fix`. Present under
-  `core/`: `arch/`, `io.py`, `io_tensor.py`, `io_tensor_data.py`, `io_write.py`, `precision.py`, `weights*.py`, `safety*.py`, `methods*.py`, `remap_*.py`, `merge_*.py`, `recipe.py`, `hashing.py`, `lora_format/`, `inspect/`,
+  `core/`: `arch/`, `io.py`, `io_tensor.py`, `io_tensor_data.py`, `io_write.py`, `precision.py`, `weights*.py`, `safety*.py`, `methods*.py`, `remap_*.py`, `merge_*.py`, `recipe.py`, `hashing.py`, `analyze*.py`, `lora_format/`, `inspect/`,
   `blockmap/`, `atomic_file.py`, `safe_write.py`, `errors.py`, `jobs.py`, `messages.py`, `escape.py`.
 - Missing tests: `tests/e2e/` (no pytest-qt tests, no `e2e` marker), `tests/fixtures/`.
 - `DOCS/milestones.md`, `DOCS/anima-format.md`, `DOCS/CONTRIBUTING.md` exist; `PLAN.md` is at the

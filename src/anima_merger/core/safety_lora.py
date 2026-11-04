@@ -11,7 +11,7 @@ from anima_merger.core.arch.layout import SIZE_NAMES
 from anima_merger.core.lora_format import IdentifiedLora
 from anima_merger.core.messages import message
 from anima_merger.core.safety_checkpoints import all_shapes
-from anima_merger.core.safety_turbo import turbo_findings
+from anima_merger.core.safety_turbo import lora_turbo_findings, turbo_findings
 from anima_merger.core.safety_types import (
     Code,
     Finding,
@@ -27,17 +27,21 @@ _ALPHA_TOLERANCE = 1e-2  # the one of ParsedLora.metadata_alpha_disagrees (BF16 
 
 
 def check_lora_on_checkpoint(
-    lora: IdentifiedLora, checkpoint: LoadedCheckpoint, weights: BlockWeights | None = None
+    lora: IdentifiedLora,
+    checkpoint: LoadedCheckpoint,
+    weights: BlockWeights | None = None,
 ) -> SafetyReport:
     """What is wrong or worth telling when this LoRA is applied to this checkpoint.
 
     `weights` are the weights the user chose, if known: the adaLN warning needs them, because
     a LoRA without adaLN modules is normal (about 96% of real LoRA) and matters only when the
     user sets an adaLN factor that cannot take effect. A UI can use `ParsedLora.components` to
-    disable the adaLN control instead. The Turbo warning for the checkpoint is included.
+    disable the adaLN control instead. The Turbo warnings are included: for the checkpoint, and
+    for the LoRA itself by its file name or a few metadata keys (probable: a renamed Turbo LoRA
+    is not recognized).
     """
     generation = _generation_findings(lora, checkpoint)
-    turbo = turbo_findings([checkpoint])
+    turbo = [*lora_turbo_findings(lora), *turbo_findings([checkpoint])]
     if any(f.code is Code.LORA_GENERATION_TOO_LARGE for f in generation):
         return SafetyReport((*generation, *turbo))  # the rest does not matter: it cannot be used
     findings = [
