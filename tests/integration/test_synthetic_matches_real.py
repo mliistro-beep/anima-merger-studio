@@ -16,6 +16,7 @@ from tests.real_files import (
     checkpoint_prefix,
     connector_keys,
     count_blocks,
+    lora_key_block,
     lora_spec,
     real_headers,
 )
@@ -42,7 +43,9 @@ EXPECTED_CHECKPOINTS = {
     (52, PREFIX_BASE, PLAIN),
     (52, PREFIX_BASE, CONNECTOR),
 }
-CHECKPOINT_DTYPE = "BF16"
+# Real files are stored in BF16, F16 or F32 (community merges); the floating-point weights of one
+# file share a single dtype, apart from F32 norms mixed into a lower precision file.
+CHECKPOINT_DTYPES = ("BF16", "F16", "F32")
 # LoRA kinds that must exist among the real files: (format, module set, text encoder).
 REQUIRED_LORA_KINDS = (
     ("kohya", "standard", False),
@@ -80,14 +83,21 @@ def loras_by_kind(
 
 def compare_lora(header: SafetensorsHeader, spec: LoraSpec) -> None:
     """Assert keys, shapes and dtypes of one real LoRA against the generator."""
-    generated = lora_layout(
-        spec.blocks,
+    full = lora_layout(
+        spec.highest_block + 1,
         fmt=spec.fmt,
         modules=spec.modules,
         text_encoder=spec.text_encoder,
         dims=REAL_DIMS,
         rank=spec.rank,
     )
+    # A LoRA remapped to a larger generation may skip blocks (28 of the 40): the generator makes
+    # the dense layout of its generation, so the blocks the file does not touch are left out.
+    generated = {
+        key: shape
+        for key, shape in full.items()
+        if (block := lora_key_block(key)) is None or block in spec.block_indices
+    }
     # The generator has no llm_adapter modules; the Turbo LoRA does, so they are checked apart.
     all_real = shapes(header)
     real = {key: shape for key, shape in all_real.items() if ".llm_adapter." not in key}
@@ -117,7 +127,9 @@ def test_every_real_checkpoint_matches_the_generator(real_models_dirs: tuple[Pat
         assert set(real) - set(generated) == connector, f"{header.path}: unexpected keys"
         kind = CONNECTOR if connector else PLAIN
         dtypes = {t.dtype for t in header.tensors.values()}
-        assert dtypes == {CHECKPOINT_DTYPE}, f"{header.path}: dtypes {sorted(dtypes)}"
+        assert dtypes <= set(CHECKPOINT_DTYPES), f"{header.path}: dtypes {sorted(dtypes)}"
+        weight_dtypes = {t.dtype for t in header.tensors.values() if len(t.shape) >= 2}
+        assert len(weight_dtypes) == 1, f"{header.path}: weight dtypes {sorted(weight_dtypes)}"
         compared.add((blocks, prefix, kind))
         names.append(f"{header.path.name} ({blocks} blocks, {prefix}, {kind})")
     assert compared == EXPECTED_CHECKPOINTS, (

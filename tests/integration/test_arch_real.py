@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 
 from anima_merger.core.arch import (
+    AnimaModel,
     LoraNotCheckpoint,
     NotAnimaModel,
     detect_anima,
@@ -30,6 +31,16 @@ GENERATION_NAMES = {40: "anima-2.9b", 52: "anima-3.8b"}
 # Tensors of the real files: (blocks, with the Semantic Connector) -> count.
 TENSOR_COUNTS = {(40, False): 928, (52, False): 1168, (52, True): 1358}
 CONNECTOR_TENSORS = 190
+# Real files are stored in BF16, F16 or F32 (community merges).
+SUPPORTED_DTYPES = {"BF16", "F16", "F32"}
+
+
+def assert_real_dtypes(model: AnimaModel, header: SafetensorsHeader) -> None:
+    """The reported dtypes are those of the header, supported, and the weights share one."""
+    assert model.dtypes == tuple(sorted({t.dtype for t in header.tensors.values()})), header.path
+    assert set(model.dtypes) <= SUPPORTED_DTYPES, f"{header.path}: {model.dtypes}"
+    weights = {t.dtype for t in header.tensors.values() if len(t.shape) >= 2}
+    assert len(weights) == 1, f"{header.path}: weight dtypes {sorted(weights)}"
 
 
 def anima_headers(dirs: tuple[Path, ...], blocks: int) -> list[tuple[SafetensorsHeader, str]]:
@@ -53,7 +64,7 @@ def test_28_block_checkpoints_are_recognized(real_models_dirs: tuple[Path, ...])
         assert model.block_count == 28
         assert model.generation == "anima-2b"
         assert len(model.keys) == len(header.tensors) == 685
-        assert model.dtypes == ("BF16",)
+        assert_real_dtypes(model, header)
         assert len(model.profile.block_order) == 32
         assert model.profile.preserved_groups == ("llm_adapter",)
         assert len(model.preserved_keys) == 118

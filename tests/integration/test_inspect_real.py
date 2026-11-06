@@ -45,6 +45,10 @@ SCRATCH = Path.home() / ".cache" / "anima-merger-dev" / "pytest"
 ALPHA_TOLERANCE = 0.01  # the rule of ParsedLora.metadata_alpha_disagrees (BF16 rounding)
 PLAIN_DECIMAL = re.compile(r"[0-9]+(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?")
 DOWN_SUFFIXES = (".lora_down.weight", ".lora_A.weight")
+# Independent of the code under test: the block counts of the Anima generations, written by hand.
+# A LoRA is of the smallest generation that has its highest block; the base one has no suffix.
+BASE_BLOCKS = 28
+GENERATION_BLOCKS = (28, 40, 52)
 MAIN_BLOCK = re.compile(r"^(?:lora_unet_|diffusion_model\.)blocks[_.]\d+[_.]")
 
 
@@ -80,7 +84,9 @@ def expected_group(spec: LoraSpec, header: SafetensorsHeader) -> str:
         )
         if on
     ]
-    return "+".join([spec.fmt, *features])
+    group = "+".join([spec.fmt, *features])
+    blocks = next(n for n in GENERATION_BLOCKS if spec.highest_block < n)
+    return group if blocks == BASE_BLOCKS else f"{group}-{blocks}"
 
 
 def written_alpha(header: SafetensorsHeader) -> float | None:

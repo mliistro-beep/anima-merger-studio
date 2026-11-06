@@ -15,11 +15,12 @@ from pathlib import Path
 import pytest
 
 from anima_merger.core.arch import (
-    GENERATIONS,
+    ArchProfile,
     LoraTarget,
     TextEncoderProfile,
     build_profile,
     build_text_encoder_profile,
+    generation_containing_block,
 )
 from anima_merger.core.io import SafetensorsHeader
 from anima_merger.core.lora_format import LoraFormatError, LoraModule, ParsedLora, parse_lora
@@ -35,7 +36,6 @@ from tests.synthetic import PREFIX_AESTHETIC, PREFIX_BASE
 
 pytestmark = pytest.mark.integration
 
-PROFILE = build_profile(GENERATIONS[28])
 TE_PROFILE = build_text_encoder_profile()
 DIT_COMPONENTS = {"self_attn", "cross_attn", "mlp"}
 COMPONENTS_BY_MODULE_SET = {
@@ -57,6 +57,16 @@ TE_SIZE_KEYS = {  # size -> (key, axis) in the real Qwen3 0.6B header
 }
 
 
+def own_profile(spec: LoraSpec) -> ArchProfile:
+    """The profile of the generation the LoRA was made for: the smallest one that holds its blocks.
+
+    The highest block comes from the key names (lora_spec), the generation from the core table.
+    """
+    generation = generation_containing_block(spec.highest_block)
+    assert generation is not None, f"block {spec.highest_block} fits no known generation"
+    return build_profile(generation)
+
+
 @cache
 def real_loras(
     dirs: tuple[Path, ...],
@@ -68,7 +78,7 @@ def real_loras(
         if spec is None:
             continue
         try:
-            result: ParsedLora | LoraFormatError = parse_lora(header, PROFILE)
+            result: ParsedLora | LoraFormatError = parse_lora(header, own_profile(spec))
         except LoraFormatError as error:
             result = error
         found.append((header, spec, result))
@@ -82,15 +92,22 @@ def parsed_loras(dirs: tuple[Path, ...]) -> list[tuple[SafetensorsHeader, LoraSp
     return [(h, s, r) for h, s, r in loras if isinstance(r, ParsedLora)]
 
 
-def checkpoints_28(dirs: tuple[Path, ...]) -> dict[str, SafetensorsHeader]:
-    """The real 28-block checkpoints by key prefix."""
+def checkpoints_with(dirs: tuple[Path, ...], blocks: int) -> dict[str, SafetensorsHeader]:
+    """The real checkpoints with this many blocks by key prefix."""
     found = {}
     for header in real_headers(dirs):
         prefix = checkpoint_prefix(header)
-        if prefix is not None and count_blocks(header, prefix) == 28:
+        if prefix is not None and count_blocks(header, prefix) == blocks:
             found[prefix] = header
-    assert set(found) == {PREFIX_BASE, PREFIX_AESTHETIC}, "need a 28-block file with each prefix"
+    if blocks == 28:
+        assert set(found) == {PREFIX_BASE, PREFIX_AESTHETIC}, "need a 28-block file per prefix"
+    assert found, f"need a real {blocks}-block checkpoint"
     return found
+
+
+def own_blocks(spec: LoraSpec) -> int:
+    """Block count of the generation the LoRA was made for (see own_profile)."""
+    return own_profile(spec).generation.blocks
 
 
 def text_encoder_header(dirs: tuple[Path, ...]) -> SafetensorsHeader:
@@ -152,7 +169,7 @@ def test_the_parse_agrees_with_the_independent_description(
     assert not problems, "\n".join(problems)
 
 
-def test_the_modules_cover_every_block_of_the_28_block_profile(
+def test_the_modules_cover_every_block_of_the_own_profile(
     real_models_dirs: tuple[Path, ...],
 ) -> None:
     # Modules outside the blocks are allowed only in llm_adapter: the Turbo LoRA has 60 of them.
@@ -161,7 +178,10 @@ def test_the_modules_cover_every_block_of_the_28_block_profile(
     for h, s, p in parsed_loras(real_models_dirs):
         in_blocks = [m for m in p.modules if m.target.block is not None]
         others = [m.target.module for m in p.modules if m.target.block is None]
-        if s.blocks != 28 or len(in_blocks) != 28 * per_block[s.modules]:
+        # A LoRA of the 28-block generation touches all 28 blocks; one remapped to a larger
+        # generation may skip some, so only its own count of touched blocks is checked.
+        covers_all = own_blocks(s) != 28 or s.blocks == 28
+        if not covers_all or len(in_blocks) != s.blocks * per_block[s.modules]:
             problems.append(f"{h.path}: {len(in_blocks)} modules in blocks, {s.blocks} blocks")
         if any(not name.startswith("llm_adapter.") for name in others):
             problems.append(f"{h.path}: modules outside the blocks and llm_adapter: {others[:3]}")
@@ -214,9 +234,9 @@ def test_every_alpha_is_a_finite_non_negative_number_and_the_scale_follows(
 
 
 def test_lora_shapes_match_each_real_checkpoint(real_models_dirs: tuple[Path, ...]) -> None:
-    checkpoints = checkpoints_28(real_models_dirs)
     problems = []
-    for header, _, parsed in parsed_loras(real_models_dirs):
+    for header, spec, parsed in parsed_loras(real_models_dirs):
+        checkpoints = checkpoints_with(real_models_dirs, own_blocks(spec))
         for prefix, checkpoint in checkpoints.items():
             found = shape_problems(header, parsed.modules, prefix, checkpoint)
             problems += [f"{header.path} vs {checkpoint.path}: {p}" for p in found[:3]]
@@ -255,10 +275,10 @@ def test_the_text_encoder_layout_equals_the_real_qwen3(real_models_dirs: tuple[P
 def test_the_sizes_of_every_lora_are_the_ones_of_the_real_models(
     real_models_dirs: tuple[Path, ...],
 ) -> None:
-    checkpoints = checkpoints_28(real_models_dirs)
     qwen = te_sizes(text_encoder_header(real_models_dirs))
     problems = []
-    for header, _, parsed in parsed_loras(real_models_dirs):
+    for header, spec, parsed in parsed_loras(real_models_dirs):
+        checkpoints = checkpoints_with(real_models_dirs, own_blocks(spec))
         for checkpoint in checkpoints.values():
             prefix = checkpoint_prefix(checkpoint) or ""
             hidden = dim(checkpoint, prefix + HIDDEN_KEY, 0)
@@ -279,10 +299,10 @@ def test_the_sizes_of_every_lora_are_the_ones_of_the_real_models(
 def test_targets_come_from_the_profiles(real_models_dirs: tuple[Path, ...]) -> None:
     """Every parsed module is the profile's own target object, of the right part."""
     targets: dict[str, tuple[Mapping[str, LoraTarget], str]] = {
-        "dit": (PROFILE.lora_targets, "dit"),
         "text_encoder": (TE_PROFILE.lora_targets, "text_encoder"),
     }
-    for _, _, parsed in parsed_loras(real_models_dirs):
+    for _, spec, parsed in parsed_loras(real_models_dirs):
+        targets["dit"] = (own_profile(spec).lora_targets, "dit")
         for module in (*parsed.modules, *parsed.text_encoder_modules):
             table, part = targets[module.target.part]
             assert module.target is table[module.target.module]

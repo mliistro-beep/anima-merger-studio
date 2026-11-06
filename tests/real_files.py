@@ -86,7 +86,9 @@ class LoraSpec:
     fmt: LoraFormat
     modules: ModuleSet
     text_encoder: bool
-    blocks: int
+    blocks: int  # distinct main blocks the LoRA touches (a remapped LoRA may skip some)
+    block_indices: frozenset[int]  # indices of the main blocks it touches
+    highest_block: int  # index of the highest main block it touches (-1 if none)
     rank: int
     dtype: str  # of the down/up (A/B) weights; they must all share one
     alpha_dtype: str | None  # of the kohya alpha tensors (shape ()); None if there are none
@@ -95,6 +97,12 @@ class LoraSpec:
     def kind(self) -> tuple[LoraFormat, ModuleSet, bool]:
         """The (format, module set, text encoder) triple that selects the generator layout."""
         return (self.fmt, self.modules, self.text_encoder)
+
+
+def lora_key_block(key: str) -> int | None:
+    """The main block a LoRA key belongs to (kohya or PEFT names), None outside the blocks."""
+    match = _LORA_BLOCK.match(key)
+    return None if match is None else int(match.group(1))
 
 
 def _is_lora_key(key: str) -> bool:
@@ -108,7 +116,7 @@ def lora_spec(header: SafetensorsHeader) -> LoraSpec | None:
         return None
     fmt: LoraFormat = "kohya" if any(k.startswith(_KOHYA_STARTS) for k in keys) else "peft"
     modules: ModuleSet = "with_adaln" if any("adaln_modulation" in k for k in keys) else "standard"
-    blocks = {m.group(1) for k in keys if (m := _LORA_BLOCK.match(k))}
+    blocks = {int(m.group(1)) for k in keys if (m := _LORA_BLOCK.match(k))}
     down = [
         t for k, t in header.tensors.items() if k.endswith((".lora_down.weight", ".lora_A.weight"))
     ]
@@ -121,6 +129,8 @@ def lora_spec(header: SafetensorsHeader) -> LoraSpec | None:
         modules=modules,
         text_encoder=any(k.startswith("lora_te_") for k in keys),
         blocks=len(blocks),
+        block_indices=frozenset(blocks),
+        highest_block=max(blocks, default=-1),
         rank=down[0].shape[0],
         dtype=next(iter(weights)),
         alpha_dtype=next(iter(alphas), None),
