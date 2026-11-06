@@ -41,7 +41,14 @@ def resolve_source(
 ) -> SourceChoice:
     """The generation to map from (see the module text); InvalidSourceGeneration if `given` is
     not a known generation or is below what the blocks of the file need."""
-    floor = verdict.generation.blocks
+    return resolve_source_from_floor(path, verdict.generation.blocks, given, stamp)
+
+
+def resolve_source_from_floor(
+    path: Path, floor: int, given: int | None, stamp: RemapStamp | None
+) -> SourceChoice:
+    """The same choice from the block count `floor` of the smallest generation that holds the
+    blocks of the file, for callers that have no `IdentifiedLora` (the LoRA delta)."""
     if given is not None:
         _check_given(path, given, floor)
         if stamp is None:

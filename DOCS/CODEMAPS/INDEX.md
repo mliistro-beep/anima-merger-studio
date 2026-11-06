@@ -1,4 +1,4 @@
-Last updated: 2026-11-03
+Last updated: 2026-11-06
 
 # Codemap index - Anima Merger Studio
 
@@ -52,7 +52,8 @@ Rules visible in the code (checked by static import analysis and a runtime check
 - `core/` never imports Qt. No module under `src/` imports PySide6.
 - `cli` imports neither torch, numpy nor pydantic. The `blockmap` command loads them on use.
 - `core.inspect` is free of torch, numpy and pydantic.
-- Only six modules import torch directly: `core/io_tensor_data.py`, `core/precision.py`, `core/methods.py`, `core/merge_tensors.py`,
+- Only ten modules import torch directly: `core/io_tensor_data.py`, `core/precision.py`, `core/methods.py`, `core/merge_tensors.py`,
+  `core/analyze_compare.py`, `core/analyze_math.py`, `core/analyze_scan.py`, `core/lora_delta.py`,
   `core/blockmap/norms.py`, `core/blockmap/info_out.py`; `core/lora_format/convert.py` reaches it
   through `core/precision.py` and is not exported by `core/lora_format/__init__.py`. pydantic is used by `core/blockmap/labels.py`,
   `core/blockmap/info_out.py` and `core/arch/manifest_files.py` (the last one lazily).

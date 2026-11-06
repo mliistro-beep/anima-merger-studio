@@ -1,4 +1,4 @@
-Last updated: 2026-11-03
+Last updated: 2026-11-06
 
 # Core codemap - `src/anima_merger/core/`
 
@@ -28,6 +28,7 @@ Rule (CLAUDE.md): no Qt in `core/`; every operation is callable from the CLI and
 | `analyze.py`, `analyze_types.py`, `analyze_structure.py`, `analyze_meta.py`, `analyze_scan.py`, `analyze_math.py`, `analyze_compare.py`, `analyze_compare_types.py`, `analyze_export.py` | Analysis of a checkpoint and comparison of two: facts, integrity, distances per block and component, JSON and CSV | `analyze_checkpoint`, `compare_checkpoints`, `CheckpointAnalysis`, `Comparison` | arch, io, io_tensor_data, remap_merge_map, safe_write |
 | `turbo_sign.py` | The pure check for the word Turbo, shared wording | `has_turbo_word`, `LORA_METADATA_KEYS` | none |
 | `hashing.py` | SHA-256 streamed from a regular file, cancellable per chunk | `sha256_of_file`, `hash_files`, `HashError` | io, jobs |
+| `lora_delta.py`, `lora_delta_source.py`, `lora_delta_index.py`, `lora_delta_weight.py`, `lora_delta_shapes.py`, `lora_delta_errors.py` | The update a LoRA module makes to a checkpoint weight, `weight * alpha/rank * (up @ down)` in float32, as ComfyUI applies it; the base of bake, LoRA merge, extraction and compatibility (M2). The index maps each checkpoint key to the modules of one or more LoRAs, checks shapes against the checkpoint header, refuses a LoRA of another generation (resolved like `remap`: explicit, stamp, or minimum) and reports text encoder modules left out. Only `lora_delta.py` imports torch | `read_factors(reader, source, module)`, `module_delta`, `module_delta_for(module, down, up, weight)`, `effective_weight`, `LoraSource.of(...)`, `build_delta_index`, `LoraDeltaIndex`, `LoraContribution`, `TextEncoderLeftOut`, `check_factor_shapes` | arch, io, io_tensor_data, lora_format, weights, remap_lora_source, remap_stamp |
 | `remap_lora.py`, `remap_lora_source.py`, `remap_lora_names.py`, `remap_lora_text.py`, `remap_stamp.py`, `remap_keys.py`, `remap_write.py` | LoRA to a larger generation: only block numbers change, tensors byte for byte; source from the minimum or a metadata stamp (a default, never a limit) | `remap_lora`, `LoraRemapResult`, `read_stamp`, `with_stamp`, `write_renamed` | arch, lora_format, io_write, io_tensor_data |
 | `remap_checkpoint.py` | Prefix `net.` and `model.diffusion_model.`; refuses to expand a checkpoint alone | `convert_checkpoint_prefix`, `remap_checkpoint` | arch, io_write, io_tensor_data |
 | `remap_weights.py` | `BlockWeights` to more blocks: a new block takes the value of its source | `remap_weights` | arch, weights |
@@ -166,6 +167,10 @@ AnimaMergerError
 │   ├── InvalidFactors
 │   ├── LabelsError                     (blockmap/labels.py)
 │   └── HashError                       (blockmap/hashing.py)
+├── LoraDeltaError                      (lora_delta_errors.py)
+│   ├── InvalidLoraFactors (also a LoraFormatError), InvalidDeltaValue, LoraFileMismatch
+│   └── LoraTargetMismatch
+│       └── LoraGenerationMismatch
 ├── SafeWriteError                      (atomic_file.py)
 ├── MergeError                          (merge_errors.py)
 │   ├── InvalidMergeRequest, StoredDtypeNotSupported
@@ -195,7 +200,7 @@ and to `LabelsError` (labels). The text of every typed error says what is wrong 
 
 ## External dependencies (from `pyproject.toml`)
 
-- torch >= 2.9: `io_tensor_data.py`, `blockmap/norms.py`, `blockmap/info_out.py`.
+- torch >= 2.9: `io_tensor_data.py`, `blockmap/norms.py`, `blockmap/info_out.py`, `lora_delta.py`.
 - numpy >= 2.3.2: `blockmap/info_out.py` (imported at top level, to record its version in the info file).
 - pydantic >= 2.14: `blockmap/labels.py`, `blockmap/info_out.py`, `arch/manifest_files.py` (the last one lazily).
 - Standard library only elsewhere (`struct`, `json`, `csv`, `hashlib`, `secrets`, `unicodedata`, ...).

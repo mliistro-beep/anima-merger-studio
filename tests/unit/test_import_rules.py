@@ -49,6 +49,11 @@ def loaded_after(statement: str) -> set[str]:
         "anima_merger.core.analyze_compare_types",
         "anima_merger.core.turbo_sign",
         "anima_merger.core.safety_turbo",
+        "anima_merger.core.lora_delta_errors",
+        "anima_merger.core.lora_delta_shapes",
+        "anima_merger.core.lora_delta_source",
+        "anima_merger.core.lora_delta_index",
+        "anima_merger.core.lora_delta_weight",
     ],
 )
 def test_light_modules_do_not_load_torch(module: str) -> None:
@@ -63,6 +68,7 @@ def test_light_modules_do_not_load_torch(module: str) -> None:
         "anima_merger.core.remap_write",
         "anima_merger.core.remap_lora",
         "anima_merger.core.remap_checkpoint",
+        "anima_merger.core.lora_delta",
     ],
 )
 def test_the_conversions_load_torch_and_nothing_else_heavy(module: str) -> None:
@@ -126,4 +132,5 @@ def test_only_the_expected_modules_import_torch_directly() -> None:
         "core/analyze_math.py",
         "core/analyze_scan.py",
         "core/analyze_compare.py",
+        "core/lora_delta.py",
     }

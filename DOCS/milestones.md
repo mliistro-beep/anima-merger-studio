@@ -692,7 +692,7 @@ giorni di calendario; le ore effettive non sono misurate. Passi, approvati uno a
 - Stato: chiusa il 2026-11-06. Tutti i passi fatti (M1.1-M1.9), test in Krita con il 2.9B superato; `feat/m1-foundations`
   unito in `main`. Rimandato: ControlNet LLLite sul 2.9B.
 
-## M2. LoRA e compatibilità (Fase 2, circa 3-4 giorni)
+## M2. LoRA e compatibilità (Fase 2, circa 5-7 giorni)
 
 - `core/lora_apply.py` (F2, forze anche negative), `core/lora_merge.py` (F3: merge, sottrazione,
   resize a rank fisso o dinamico con `sv_ratio`, `sv_cumulative`, `sv_fro`, `sv_knee`; opzioni per
@@ -708,7 +708,62 @@ giorni di calendario; le ore effettive non sono misurate. Passi, approvati uno a
   sintetiche costruite con conflitti noti (stessa direzione, opposte, ortogonali); i rimedi
   riducono il conflitto misurato; il confronto tra epoche ordina correttamente epoche sintetiche
   con norma crescente.
-- Stato: da iniziare.
+
+Specifica approvata dall'utente il 2026-11-06, con tutti i consigli proposti. Stima rivista: 5-7 giorni
+(M1 ha richiesto più della stima). Branch `feat/m2-lora`. Passi, approvati uno alla volta, ciascuno con
+`ecc:tdd-guide`, review, prova reale con limite di memoria e commit su richiesta:
+
+- M2.1, `core/lora_delta.py`: la modifica di ogni modulo (`up·down · alpha/rank · forza · peso del
+  blocco`) in fp32, base comune di bake, merge, estrazione e compatibilità; moduli di attenzione e MLP,
+  adaLN e `llm_adapter`.
+- M2.2, F2 bake, `core/lora_apply.py`, comando `bake`: checkpoint e N LoRA, forza anche negativa e
+  pesi per blocco per ciascuna; lettura un tensore alla volta; ricetta nei metadati; misura della
+  parte della modifica persa arrotondando in bf16 (questione aperta 6).
+- M2.3, F3 merge, `core/lora_merge.py`, comando `lora-merge`: concatenazione dei rank (default, senza
+  perdite), pesi negativi, fusione con SVD fino a un rank scelto con l'energia conservata per modulo,
+  scelta dei metadati.
+- M2.4, F3 resize, `core/lora_resize.py`, comando `lora-resize`: rank fisso o dinamico (`sv_ratio`,
+  `sv_cumulative`, `sv_fro`, `sv_knee`), il rank richiesto fa da massimo.
+- M2.5, F4 estrazione, `core/lora_extract.py`, comando `extract`: base e modello addestrato -> LoRA,
+  SVD per modulo; rank fisso o dinamico; CPU o CUDA.
+- M2.6, F5 analisi delle LoRA in `analyze`: rank e alpha per modulo, norma effettiva per modulo e
+  per blocco, tag e trigger word, parte text encoder, avviso Turbo sulle LoRA (rimasto da M1.5).
+- M2.7, F6 compatibilità, `core/compat.py`, comando `compat`: coseno per modulo, sovrapposizione
+  dei sottospazi, forza totale (rispetto al checkpoint con `--base`), peso su `k`/`v` della
+  cross-attention, adaLN; semaforo e suggerimenti con etichetta; calcolo sulle matrici r×r.
+- M2.8, confronto tra epoche dentro `compat`: crescita per epoca e per blocco, rischio di
+  "cottura", epoca consigliata.
+- M2.9, F6 rimedi, `core/compat_fix.py`: ortogonalizzazione Gram-Schmidt delle `down` e proiezione
+  nel null space (NP-LoRA) con parametro di forza; nuova LoRA e conflitto rimisurato. Se si allunga,
+  proposta di spostarlo dopo M3.
+- M2.10, prove reali e chiusura: epoche di `blb`, LoRA di personaggio contro stili `@`, bake ed
+  estrazione su `anima_baseV10`; in Krita il checkpoint con la LoRA applicata deve dare la stessa
+  immagine di checkpoint più LoRA.
+
+Decisioni (2026-11-06): LoRA di una generazione più piccola nel bake rimappata in memoria con avviso,
+più grande rifiutata; parte text encoder scartata con avviso o salvata in una LoRA a parte (bake nel
+Qwen3 dopo la 0.1); moduli `llm_adapter` applicati come in ComfyUI (probabile, da confermare in Krita);
+LoRA prodotte in kohya, PEFT come opzione; estrazione di default sui 10 moduli di attenzione e MLP per
+blocco, rank 32 fisso, CPU (adaLN, `llm_adapter`, rank dinamico e CUDA su richiesta, VRAM controllata
+prima); soglie di F6 da test sintetici e letteratura, etichetta "da verificare su Anima", tarate in M3
+con F7; epoche da una cartella (nomi `-000005`) o da un elenco; formule del rank riprese da
+`sd-scripts/networks/resize_lora.py` (Apache-2.0) e citate in `THIRD_PARTY_NOTICES.md`; arrotondamento
+bf16 misurato per tensore con avviso sopra una soglia (per esempio 10%, da verificare) e consiglio
+fp32; spiegazioni aggiunte da ogni passo alla lista "Spiegazioni per l'utente".
+
+- M2.1 fatto il 2026-11-06: `core/lora_delta*.py`, 3136 test, copertura 100%. Prova reale, limite 4 GB: la
+  norma della modifica di ogni modulo coincide con `blockmap` (scarto massimo 4e-10) su `blb` e sulla LoRA Turbo;
+  `blb` sul base e sull'aesthetic (i due prefissi) 280 moduli; Turbo 508, di cui 60 in `llm_adapter`, tutti
+  "non verificati"; `fantastyle` 280 moduli del DiT e 196 del text encoder esclusi e segnalati; `blb_remap40` sul
+  2.9B accettata. Review di `ecc:python-reviewer`, nessun problema grave; il più importante (MEDIUM, confermato
+  sui file reali): `blb` non rimappata sul 2.9B era accettata in silenzio sui blocchi sbagliati, ora è rifiutata
+  con l'invito a rimapparla. Corretti anche: test del prefisso `model.diffusion_model.`, un solo controllo delle
+  forme, lettore sul file sbagliato rifiutato, scala presa dal modulo. Rimandati a M2.2: rimappatura in memoria
+  (riusando il codice di `remap`), somma in un solo accumulatore, moduli con peso 0 saltati, avviso sui moduli non
+  verificati (`llm_adapter`). Una LoRA senza moduli nei blocchi principali viene presa per una LoRA a 28 blocchi
+  (come in `remap`). Nessuna nuova spiegazione per l'utente: il rifiuto per generazione diversa riusa il testo
+  della M0.5 ("non entra in questa generazione"), da aggiornare in `guide/` con il consiglio di rimappare.
+- Stato: M2.1 fatto; M2.2 da iniziare.
 
 ## M3. Runtime e anteprime (Fase 3, circa 3-4 giorni)
 
