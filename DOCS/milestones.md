@@ -678,7 +678,19 @@ giorni di calendario; le ore effettive non sono misurate. Passi, approvati uno a
   rifiutata; PEFT → kohya → PEFT identico; il confronto trova i blocchi modificati in un modello
   sintetico e l'integrità segnala NaN e tensori a zero inseriti apposta; ogni combinazione
   incompatibile nota viene rifiutata con il suo messaggio; copertura >= 80%.
-- Stato: tutti i passi fatti (M1.1-M1.9); chiusura in attesa del test in Krita con il 2.9B, a cura dell'utente.
+- Test in Krita con il 2.9B, prima parte, fatto dall'utente il 2026-11-06: il 2.9B da solo genera senza problemi; con
+  `blb` non rimappata (fatta per 28 blocchi) la LoRA viene caricata senza errori né avvisi e cambia l'immagine rispetto
+  al modello solo, ma il soggetto quasi non si vede ("come un'epoca 1 su 10"). Conferma in generazione quello visto in
+  M1.8a: Krita non avvisa, e la LoRA finisce sui blocchi 0-27 del 2.9B, che non corrispondono a quelli del 2B (certo
+  per il caricamento silenzioso; probabile che l'effetto debole venga dai blocchi sbagliati). Creata la versione
+  rimappata `loras/_anima/TEST/blb_remap40.safetensors` (`remap --blocks 40`, sorgente 28, 91,9 MB, `inspect`:
+  kohya-40). Poiché il 2.9B contiene i blocchi del 2B identici (M0.7, M1.7), ci si aspetta che la rimappata dia un
+  effetto vicino a quello sul 2B (probabile). Seconda parte, fatta dall'utente il 2026-11-06: con le LoRA rimappate il
+  2.9B genera "molto bene", il soggetto c'è, a differenza della non rimappata. La rimappatura 28->40 è quindi confermata
+  in generazione (certo per l'osservazione dell'utente su `blb`; probabile per le altre LoRA a 28 blocchi). Non provati:
+  ControlNet LLLite sul 2.9B.
+- Stato: chiusa il 2026-11-06. Tutti i passi fatti (M1.1-M1.9), test in Krita con il 2.9B superato; `feat/m1-foundations`
+  unito in `main`. Rimandato: ControlNet LLLite sul 2.9B.
 
 ## M2. LoRA e compatibilità (Fase 2, circa 3-4 giorni)
 
