@@ -52,6 +52,16 @@ def _header_error_text(error: SafetensorsHeaderError) -> str:
     return f"{str(error).rstrip('.')}. {_HEADER_HINT}"
 
 
+def failure_text(error: Exception) -> str:
+    """The sentence `guarded` would print for `error` (a header error, an OS error, or the
+    message of a typed error), for a caller that adds its own context to it."""
+    if isinstance(error, SafetensorsHeaderError):
+        return _header_error_text(error)
+    if isinstance(error, OSError):
+        return os_error_text(error)
+    return str(error)
+
+
 def guarded(work: Callable[[], int | None], *, cancelled: str) -> int:
     """Run `work` and return the exit code: the one `work` returns, or 0 when it returns None.
 

@@ -58,6 +58,10 @@ def loaded_after(statement: str) -> set[str]:
         "anima_merger.core.output_destination",
         "anima_merger.core.lora_apply_errors",
         "anima_merger.cli_recipe_bake",
+        "anima_merger.core.lora_te_plan",
+        "anima_merger.cli_bake_parser",
+        "anima_merger.cli_bake_help",
+        "anima_merger.cli_parsers",
     ],
 )
 def test_light_modules_do_not_load_torch(module: str) -> None:
@@ -73,6 +77,7 @@ def test_light_modules_do_not_load_torch(module: str) -> None:
         "anima_merger.core.remap_lora",
         "anima_merger.core.remap_checkpoint",
         "anima_merger.core.lora_delta",
+        "anima_merger.core.lora_te_split",
     ],
 )
 def test_the_conversions_load_torch_and_nothing_else_heavy(module: str) -> None:
@@ -146,3 +151,17 @@ def test_only_the_expected_modules_import_torch_directly() -> None:
         "core/analyze_compare.py",
         "core/lora_delta.py",
     }
+
+
+def test_parsing_a_bake_command_line_does_not_load_torch() -> None:
+    run = (
+        "from anima_merger import cli; "
+        "cli._parse(['bake', 'c.safetensors', '--out', 'o.safetensors', '--lora', 'a.safetensors',"
+        " '--strength', '0.5'])"
+    )
+    assert "torch" not in loaded_after(run)
+
+
+def test_the_bake_command_module_is_imported_only_when_the_command_runs() -> None:
+    assert "anima_merger.cli_bake" not in loaded_after("import anima_merger.cli")
+    assert "torch" in loaded_after("import anima_merger.cli_bake")

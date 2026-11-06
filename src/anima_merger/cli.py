@@ -1,5 +1,5 @@
-"""The `anima-merger` command line: `inspect`, `blockmap`, `merge`, `convert`, `remap`, `recipe`,
-`analyze`, `compare`.
+"""The `anima-merger` command line: `inspect`, `blockmap`, `merge`, `bake`, `convert`, `remap`,
+`recipe`, `analyze`, `compare`.
 
     anima-merger inspect PATH [PATH ...] [--csv FILE] [--overwrite] [--no-recursive]
                          [--summary-only]
@@ -7,6 +7,9 @@
     anima-merger merge MODEL MODEL [MODEL ...] --out FILE [--method NAME]
                        [--weights TEXT | --preset NAME | --random-seed N] [--low X] [--high X]
                        [--precision P] [--keep-prefix] [--new-blocks MODE] [--no-hash] [--check]
+    anima-merger bake CHECKPOINT --out FILE --lora FILE [--strength S] [--weights TEXT]
+                      [--source-blocks N] [--lora FILE ...] [--precision P] [--keep-prefix]
+                      [--no-hash] [--te-dir DIR] [--check]
     anima-merger convert FILE --out FILE (--precision P | --format F | --prefix PREFIX)
     anima-merger remap LORA --out FILE --blocks N [--source-blocks N]
     anima-merger recipe FILE
@@ -66,6 +69,7 @@ PROG = "anima-merger"
 _LAZY_COMMANDS = {
     "blockmap": ("anima_merger.cli_blockmap", "run_blockmap"),
     "merge": ("anima_merger.cli_merge", "run_merge"),
+    "bake": ("anima_merger.cli_bake", "run_bake"),
     "convert": ("anima_merger.cli_convert", "run_convert"),
     "remap": ("anima_merger.cli_remap", "run_remap"),
     "recipe": ("anima_merger.cli_recipe", "run_recipe"),
@@ -214,8 +218,8 @@ def _build_parsers() -> tuple[
     parser = SafeArgumentParser(
         prog=PROG,
         description="Anima Merger Studio on the command line.",
-        epilog="Commands: inspect, blockmap, merge, convert, remap, recipe, analyze, compare. Run "
-        "'anima-merger COMMAND --help' for the details of a command.",
+        epilog="Commands: inspect, blockmap, merge, bake, convert, remap, recipe, analyze, "
+        "compare. Run 'anima-merger COMMAND --help' for the details of a command.",
     )
     parser.add_argument("--version", action="version", version=f"{PROG} {__version__}")
     commands = parser.add_subparsers(dest="command", metavar="COMMAND")

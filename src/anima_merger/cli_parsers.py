@@ -11,6 +11,8 @@ import argparse
 from pathlib import Path
 from typing import Any, NoReturn
 
+from anima_merger.cli_bake_help import BAKE_EXIT_CODES, bake_description
+from anima_merger.cli_bake_parser import add_lora_options, lora_groups
 from anima_merger.cli_format import safe_text
 from anima_merger.cli_help import (
     CONVERT_EXIT_CODES,
@@ -164,6 +166,56 @@ def _add_merge_parser(commands: _Commands) -> argparse.ArgumentParser:
     return parser
 
 
+def _add_bake_parser(commands: _Commands) -> argparse.ArgumentParser:
+    parser = _command(
+        commands,
+        "bake",
+        "apply one or more LoRAs into a checkpoint, with weights per block",
+        bake_description(),
+        BAKE_EXIT_CODES,
+    )
+    parser.add_argument(
+        "checkpoint",
+        type=Path,
+        metavar="CHECKPOINT",
+        help="the checkpoint to bake into (only read)",
+    )
+    parser.add_argument("--out", type=Path, required=True, metavar="FILE", help=_OUT_HELP)
+    add_lora_options(parser)
+    parser.add_argument(
+        "--precision",
+        default=KEEP_PRECISION,
+        choices=(KEEP_PRECISION, *PRECISIONS),
+        help="the type the result is stored in; keep (default) leaves each tensor as stored in "
+        "the checkpoint. bf16 and fp16 round the update (the summary says how much is lost); "
+        "fp8 loses detail and its effect on images is unverified",
+    )
+    parser.add_argument(
+        "--keep-prefix",
+        action="store_true",
+        help="keep the key prefix of the checkpoint instead of writing net.",
+    )
+    parser.add_argument(
+        "--no-hash",
+        action="store_true",
+        help="do not compute the SHA-256 of the sources (faster; the recipe then has no hashes)",
+    )
+    parser.add_argument(
+        "--te-dir",
+        type=Path,
+        metavar="DIR",
+        help="an existing folder where the text encoder part of each LoRA is saved as "
+        "NAME-te.safetensors (the checkpoint cannot hold it); the strength is not applied to it",
+    )
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="run the checks and print what was understood and found, and the disk space "
+        "needed, then stop: nothing is created. --out is still required",
+    )
+    return parser
+
+
 def _add_convert_parser(commands: _Commands) -> argparse.ArgumentParser:
     parser = _command(
         commands,
@@ -289,9 +341,10 @@ def _add_compare_parser(commands: _Commands) -> argparse.ArgumentParser:
 
 
 def add_operation_parsers(commands: _Commands) -> dict[str, argparse.ArgumentParser]:
-    """Add the six commands; the parsers are returned by name for the usage checks."""
+    """Add the seven commands; the parsers are returned by name for the usage checks."""
     return {
         "merge": _add_merge_parser(commands),
+        "bake": _add_bake_parser(commands),
         "convert": _add_convert_parser(commands),
         "remap": _add_remap_parser(commands),
         "recipe": _add_recipe_parser(commands),
@@ -306,3 +359,5 @@ def check_operation_args(
     """Exit with a usage error when options of the command do not fit together."""
     if args.command == "merge":
         check_merge_args(args, parsers["merge"])
+    if args.command == "bake":
+        lora_groups(args, parsers["bake"])

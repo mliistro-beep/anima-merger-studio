@@ -20,8 +20,8 @@ from anima_merger.core.io import SafetensorsHeader, short_text
 from anima_merger.core.lora_apply_errors import InvalidBakeRequest
 from anima_merger.core.merge_request import DEFAULT_OUTPUT_PREFIX
 from anima_merger.core.precision import Precision
-from anima_merger.core.recipe_bake import MAX_BAKE_LORAS
 from anima_merger.core.remap_errors import UnknownPrefix
+from anima_merger.core.source_limits import MAX_BAKE_LORAS
 from anima_merger.core.weights import BlockWeights
 
 

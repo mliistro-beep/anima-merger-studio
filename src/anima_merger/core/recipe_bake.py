@@ -15,7 +15,7 @@ memory). Also the precision of the output and its key prefix. This module import
 import json
 import math
 from collections.abc import Sequence
-from typing import Annotated, Any, Final, Literal, Self
+from typing import Annotated, Any, Literal, Self
 
 from pydantic import (
     BaseModel,
@@ -33,7 +33,6 @@ from pydantic import (
 from anima_merger.core.arch import ArchProfile
 from anima_merger.core.recipe import (
     BAKE_SCHEMA_VERSION,
-    MAX_SOURCES,
     MAX_VERSION_CHARS,
     RECIPE_KEY,
     FileName,
@@ -47,9 +46,9 @@ from anima_merger.core.recipe import (
     invalid_recipe,
     plain_text,
 )
+from anima_merger.core.source_limits import MAX_BAKE_LORAS
 from anima_merger.core.weights import BlockWeights
 
-MAX_BAKE_LORAS: Final = MAX_SOURCES - 1  # the checkpoint takes one of the places
 _BAKE_REDO = (
     "Ignore the recipe: the model itself is not affected. To keep a good record, bake again "
     "with this app"

@@ -492,6 +492,24 @@ testo esiste in italiano e in inglese.
   Una LoRA a 28 blocchi rimappata si adatta probabilmente meglio a 2.9B e 3.8B che a v1.1: certo il
   confronto dei pesi, da verificare su Anima l'effetto sulle immagini. Una LoRA o un modello non si
   rimappano mai verso meno blocchi: usare un modello di quella generazione o più grande.
+- [ ] **M2.2, bake (LoRA dentro il checkpoint)**: cosa fa (la LoRA diventa parte del modello: non serve più caricarla,
+  ma non si può più togliere né regolare: tenere l'originale); quando conviene (un modello da condividere, o una
+  combinazione di LoRA fissata). Forza negativa: toglie l'effetto di quella LoRA invece di aggiungerlo, per esempio lo
+  stile che una LoRA di personaggio si porta dietro (certo il calcolo, da verificare sulle immagini). Pesi per LoRA:
+  `--weights` dopo il suo `--lora`, stessa sintassi di `merge`; i blocchi a peso 0 non vengono nemmeno letti. LoRA di
+  una generazione più piccola: rimappata in memoria come fa `remap` (corrispondenza certa, effetto da verificare); se
+  la generazione è stimata dai blocchi, l'avviso lo dice e `--source-blocks` la corregge (una LoRA fatta per un modello
+  più grande che tocca solo i primi blocchi sembra più piccola, e senza correzione finirebbe sui blocchi sbagliati). Una
+  LoRA più grande del checkpoint è rifiutata. Parte text encoder: non entra nel checkpoint; senza `--te-dir` è
+  scartata con avviso, con `--te-dir` salvata come LoRA a parte da caricare insieme al modello (che Krita la applichi
+  per Anima è da verificare). Moduli fuori dai blocchi principali (`llm_adapter` della Turbo): applicati come fa
+  ComfyUI, probabile. Arrotondamento: in bf16 si perde la parte della modifica più piccola della risoluzione del peso
+  (12% in media per `blb`); la stessa perdita c'è quando Krita applica la LoRA a un modello bf16, quindi il bake bf16
+  dovrebbe comportarsi come la LoRA caricata (probabile); fp32 serve solo a chi esegue il modello in fp32 (ComfyUI con
+  `--fp32-unet`), altrimenti raddoppia la dimensione. Il risultato è vicino ma non identico bit per bit a ComfyUI con
+  la LoRA caricata (ComfyUI somma in fp16 su GPU, il bake in fp32). La ricetta registra checkpoint, LoRA, forze, pesi
+  e generazione, si legge con `anima-merger recipe`. Codici di uscita come `merge`; con Ctrl+C non resta niente; se si
+  interrompe dopo che il checkpoint è stato scritto, il checkpoint e i file text encoder restano e il messaggio lo dice.
 - [ ] **M1.9, analisi e confronto**: `analyze` (metadati, generazione, parametri, chiavi, integrità: i problemi trovati
   non sono errori del comando, codice 0; `--header-only` salta i pesi e non controlla nulla) e `compare` (distanza per
   blocco e componente; i numeri sono certi, ma una distanza piccola non prova che le immagini si somiglino: da
@@ -782,7 +800,20 @@ fp32; spiegazioni aggiunte da ogni passo alla lista "Spiegazioni per l'utente".
   stimata (ora comincia dalla stima e dice come correggerla; il bake prosegue, come `remap`), la misura saltata in
   fp32, test sui moduli con peso 0 mai letti e sull'uso scorretto del segno di rimappatura, e piccoli punti.
   Rimandato: l'impronta dei file presa dopo la lettura degli header, in merge e bake insieme (L3).
-- Stato: M2.2a fatto; M2.2b da iniziare.
+- M2.2b fatto il 2026-11-06: comando `bake` (`cli_bake*.py`), parte text encoder salvata a parte
+  (`core/lora_te_plan.py`, `core/lora_te_split.py`), `core/source_limits.py`; 3418 test, copertura 100%, 48 test di
+  integrazione passati. Prove reali da terminale, limite 4 GB: opzione prima di `--lora` rifiutata con codice 2;
+  `--check` di `blb` sul 2.9B (rimappatura in memoria, spazio su disco) senza creare file; `blb` sul base identico byte
+  per byte al bake del core; `blb` a 0,8 con blocchi 18-27 a 0 più `fantastyle` a 0,5 con `--te-dir`: 100 moduli a
+  peso 0 saltati, file text encoder da 10 MB riconosciuto da `inspect` come kohya+te, senza chiavi `anima_merger.*`
+  della sorgente; `--weights` sbagliato sulla seconda LoRA nominato come "LoRA 2 (...)"; Ctrl+C con `--te-dir`:
+  codice 130, nessun file rimasto. Review di `ecc:python-reviewer` ed `ecc:security-reviewer`, nessun problema grave;
+  corretti: file text encoder tenuti se il checkpoint era già pubblicato, cancellazione solo dei file con l'identità
+  registrata, file pubblicato con sincronizzazione fallita, chiavi `anima_merger.*` tolte dai metadati copiati, errori
+  che nominano la LoRA, test che controllano il file prodotto, spazio su disco con i file text encoder e controllato
+  subito, nomi (NFC e maiuscole, lunghezza con `.partial`, separatori Unicode). Restano: `--check` si ferma al primo
+  errore del piano text encoder invece di elencarlo con gli altri; la stima dello spazio conta solo i tensori.
+- Stato: M2.2 fatto (M2.2a e M2.2b); M2.3 da iniziare.
 
 ## M3. Runtime e anteprime (Fase 3, circa 3-4 giorni)
 

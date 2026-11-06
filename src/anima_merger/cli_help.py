@@ -50,7 +50,7 @@ def presets_block() -> str:
     return "\n".join(entries)
 
 
-_OUTPUT_RULES = """\
+OUTPUT_RULES = """\
 Output files. The result is never written over an existing file, and your source files are only
 read: choose a new name with --out (it must end in .safetensors). While the command works it
 writes beside the destination to a file named like NAME.safetensors.<16 hex digits>.partial and
@@ -155,7 +155,7 @@ reliability of the method is printed at the end.
 
 def merge_description() -> str:
     return _MERGE_TEXT.format(
-        methods=methods_block(), presets=presets_block(), output_rules=_OUTPUT_RULES
+        methods=methods_block(), presets=presets_block(), output_rules=OUTPUT_RULES
     )
 
 
@@ -203,7 +203,7 @@ exit codes:
 
 
 def convert_description() -> str:
-    return _CONVERT_TEXT.format(output_rules=_OUTPUT_RULES)
+    return _CONVERT_TEXT.format(output_rules=OUTPUT_RULES)
 
 
 CONVERT_EXIT_CODES = _CONVERT_EXIT_CODES
@@ -247,7 +247,7 @@ exit codes:
 
 
 def remap_description() -> str:
-    return _REMAP_TEXT.format(output_rules=_OUTPUT_RULES)
+    return _REMAP_TEXT.format(output_rules=OUTPUT_RULES)
 
 
 REMAP_EXIT_CODES = _REMAP_EXIT_CODES

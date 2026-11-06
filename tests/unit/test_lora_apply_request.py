@@ -9,8 +9,8 @@ import pytest
 from anima_merger.core.lora_apply import BakeRequest, LoraEntry
 from anima_merger.core.lora_apply_errors import InvalidBakeRequest
 from anima_merger.core.precision import Precision
-from anima_merger.core.recipe import MAX_SOURCES
 from anima_merger.core.remap_errors import UnknownPrefix
+from anima_merger.core.source_limits import MAX_SOURCES
 from tests.unit.bake_helpers import entry, make_checkpoint, make_lora, request_for
 
 

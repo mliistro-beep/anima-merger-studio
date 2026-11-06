@@ -7,7 +7,7 @@ under `src/anima_merger/`.
 
 ## What the app is today
 
-A command line tool with eight commands: `inspect`, `blockmap`, `merge`, `convert`, `remap`, `recipe`, `analyze`, `compare`. There is no GUI yet: `ui/` does
+A command line tool with nine commands: `inspect`, `blockmap`, `merge`, `bake`, `convert`, `remap`, `recipe`, `analyze`, `compare`. There is no GUI yet: `ui/` does
 not exist, and `anima-merger` with no command prints the help and exits with 2. The GUI is
 planned for M4. The core operations are pure Python callables under `core/`, which the CLI calls
 the same way a future GUI would.
@@ -19,13 +19,14 @@ Operations available today:
 - `blockmap PATH...`: for each LoRA of the 28-block generation, the size of its weight update per
   block and component; optional labels file, output tables, SHA-256 hashes.
 - `merge A B [MORE] --out FILE`: checkpoint merge with a method and per-block weights, `--check` to only check.
+- `bake CHECKPOINT --lora FILE [--strength S] [--weights TEXT] [--source-blocks N] ... --out FILE`: LoRAs baked into a
+  checkpoint, per-LoRA options after their `--lora`; `--te-dir DIR` saves the text encoder parts apart; `--check`.
 - `convert FILE --out FILE`: precision, LoRA format or checkpoint prefix.
 - `remap LORA --out FILE --blocks N`: a LoRA to a larger generation.
 - `recipe FILE`: show the recipe stored in a merged file.
 - `analyze FILE`: facts and integrity of a checkpoint. `compare A B`: distances per block and component.
 
-In the core but without a command yet: the LoRA bake (`core/lora_apply.py`, M2.2a; the `bake`
-command is M2.2b). Not present: LoRA merge/resize/extract,
+Not present: LoRA merge/resize/extract,
 compatibility checks, previews, library, history, bootstrap/installer.
 
 ## Codemaps
@@ -95,7 +96,7 @@ Compared with the planned tree in `CLAUDE.md`:
 - Missing packages: `bootstrap/`, `guide/`, `library/`, `history/`, `preview/`, `runtime_scripts/`,
   `ui/`.
 - Missing core modules: `lora_merge`, `lora_extract`, `compat`, `compat_fix`. Present under
-  `core/`: `arch/`, `io.py`, `io_tensor.py`, `io_tensor_data.py`, `io_write.py`, `precision.py`, `weights*.py`, `safety*.py`, `methods*.py`, `remap_*.py`, `merge_*.py`, `recipe.py`, `recipe_bake.py`, `output_destination.py`, `hashing.py`, `analyze*.py`, `lora_delta*.py`, `lora_apply*.py` (bake, no command yet), `lora_format/`, `inspect/`,
+  `core/`: `arch/`, `io.py`, `io_tensor.py`, `io_tensor_data.py`, `io_write.py`, `precision.py`, `weights*.py`, `safety*.py`, `methods*.py`, `remap_*.py`, `merge_*.py`, `recipe.py`, `recipe_bake.py`, `output_destination.py`, `hashing.py`, `analyze*.py`, `lora_delta*.py`, `lora_apply*.py`, `lora_te_plan.py`, `lora_te_split.py`, `source_limits.py`, `lora_format/`, `inspect/`,
   `blockmap/`, `atomic_file.py`, `safe_write.py`, `errors.py`, `jobs.py`, `messages.py`, `escape.py`.
 - Missing tests: `tests/e2e/` (no pytest-qt tests, no `e2e` marker), `tests/fixtures/`.
 - `DOCS/milestones.md`, `DOCS/anima-format.md`, `DOCS/CONTRIBUTING.md` exist; `PLAN.md` is at the

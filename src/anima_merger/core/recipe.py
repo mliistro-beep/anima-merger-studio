@@ -47,6 +47,7 @@ from anima_merger.core.errors import AnimaMergerError
 from anima_merger.core.escape import FORBIDDEN_CATEGORIES
 from anima_merger.core.io import SafetensorsHeader, short_text
 from anima_merger.core.methods_registry import METHODS, method_info
+from anima_merger.core.source_limits import MAX_SOURCES
 from anima_merger.core.weights import BlockWeights
 
 RECIPE_KEY: Final = "anima_merger.recipe"
@@ -55,7 +56,6 @@ BAKE_SCHEMA_VERSION: Final = 2  # the version of a bake recipe (core.recipe_bake
 MAX_KNOWN_VERSION: Final = BAKE_SCHEMA_VERSION
 # A real recipe is about 2 KB (weights of 52 blocks included); 256 KiB is far above any use.
 MAX_RECIPE_CHARS: Final = 262_144
-MAX_SOURCES: Final = 26  # one letter per role, A to Z
 MAX_FILE_NAME_CHARS: Final = 255
 MAX_WEIGHTS_DEPTH: Final = 6  # the real weights are 3 levels deep
 MAX_WEIGHTS_NODES: Final = 20_000

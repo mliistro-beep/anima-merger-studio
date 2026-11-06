@@ -18,9 +18,10 @@ from anima_merger.core.recipe import (
     read_any_recipe,
     read_recipe,
 )
-from anima_merger.core.recipe_bake import MAX_BAKE_LORAS, BakeRecipe
+from anima_merger.core.recipe_bake import BakeRecipe
 from anima_merger.core.safety_turbo import find_turbo
 from anima_merger.core.safety_types import LoadedCheckpoint
+from anima_merger.core.source_limits import MAX_BAKE_LORAS
 from anima_merger.core.weights import BlockWeights
 from tests.unit.bake_helpers import bake, default_weights, entry, make_checkpoint, make_lora
 from tests.unit.recipe_helpers import SHA, make_recipe

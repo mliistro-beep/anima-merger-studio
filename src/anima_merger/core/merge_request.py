@@ -23,9 +23,10 @@ from anima_merger.core.io import SafetensorsHeader, short_text
 from anima_merger.core.merge_errors import InvalidMergeRequest
 from anima_merger.core.methods_registry import method_info
 from anima_merger.core.precision import Precision
-from anima_merger.core.recipe import MAX_SOURCES, Recipe
+from anima_merger.core.recipe import Recipe
 from anima_merger.core.remap_errors import UnknownNewBlocksMode, UnknownPrefix
 from anima_merger.core.remap_merge_map import NewBlocks
+from anima_merger.core.source_limits import MAX_SOURCES
 from anima_merger.core.weights import BlockWeights
 
 DEFAULT_OUTPUT_PREFIX = "net."

@@ -244,6 +244,12 @@ def _check_name_length(target: Path, *, extra: int) -> None:
         )
 
 
+def check_partial_name_length(target: Path) -> None:
+    """Refuse a file name that fits the file system only without the `.partial` file the writer
+    makes beside it (SafeWriteError); `check_destination` checks the name alone."""
+    _check_name_length(target, extra=_PARTIAL_OVERHEAD)
+
+
 def _partial_path(target: Path) -> Path:
     """A fresh unique `<name>.<16 hex>.partial` beside `target`, or SafeWriteError if too long."""
     _check_name_length(target, extra=_PARTIAL_OVERHEAD)
@@ -357,9 +363,17 @@ def _check_partial_unchanged(partial: Path, target: Path, created: tuple[int, in
         )
 
 
-def _sync_error(target: Path, exc: OSError) -> SafeWriteError:
+class PublishedSyncError(SafeWriteError):
+    """The file was published, but the folder could not be synced to disk afterwards.
+
+    The file is in place (the error says it may not survive a crash); a caller that rolls its
+    outputs back must remove it like any other.
+    """
+
+
+def _sync_error(target: Path, exc: OSError) -> PublishedSyncError:
     reason = exc.strerror or str(exc)
-    return SafeWriteError(
+    return PublishedSyncError(
         message(
             target,
             f"the file was written, but it may not be safe after a crash or a power loss: the "
