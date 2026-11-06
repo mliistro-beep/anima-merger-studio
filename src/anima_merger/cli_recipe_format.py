@@ -9,9 +9,11 @@ from pathlib import Path
 
 from anima_merger.cli_format import safe_text
 from anima_merger.cli_op_format import RELIABILITY_OF_METHOD
+from anima_merger.cli_recipe_bake import bake_recipe_lines
 from anima_merger.core.arch import GENERATIONS, build_profile
 from anima_merger.core.methods_registry import METHODS
 from anima_merger.core.recipe import Recipe, RecipeSource
+from anima_merger.core.recipe_bake import AnyRecipe, BakeRecipe
 from anima_merger.core.weights_errors import WeightsError
 from anima_merger.core.weights_text import format_weights
 
@@ -49,8 +51,10 @@ def _source_line(source: RecipeSource, width: int) -> str:
     )
 
 
-def recipe_lines(recipe: Recipe, path: Path) -> list[str]:
-    """The lines to print for `recipe`, which was read from `path`."""
+def recipe_lines(recipe: AnyRecipe, path: Path) -> list[str]:
+    """The lines to print for `recipe` (a merge or a bake), which was read from `path`."""
+    if isinstance(recipe, BakeRecipe):
+        return bake_recipe_lines(recipe, path)
     info = METHODS[recipe.method]
     width = max(len(safe_text(source.file_name)) for source in recipe.sources)
     return [

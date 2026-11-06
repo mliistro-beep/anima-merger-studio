@@ -23,7 +23,7 @@ on a real checkpoint 10% became zero and the error was 2.7%), and the effect of 
 not verified. ComfyUI "fp8 scaled" files are refused by the reader (`ScaledFp8File`).
 """
 
-from collections.abc import Iterable, Iterator, Mapping
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
@@ -201,6 +201,20 @@ class LossTally:
         self.nonzero += encoded.nonzero + lost_before
         self.zeroed += encoded.zeroed + lost_before
         self.converted += 1
+
+
+def kept_type_warning(
+    count: int, types: Sequence[str], precision: Precision, reason: str, closing: str
+) -> str:
+    """The warning that `count` float tensors keep their stored `types` and not `precision`.
+
+    `reason` says why (what those tensors are and who keeps them), `closing` is the last
+    sentence; a merge and a bake share the rest of the words."""
+    verb = "tensor keeps its" if count == 1 else "tensors keep their"
+    return (
+        f"{count} {verb} stored type ({', '.join(types)}) and not {precision.value}: {reason}, "
+        f"so the file is not entirely in {precision.value}. {closing}"
+    )
 
 
 # Hashes that sd-scripts writes in the metadata of a LoRA. `sshs_model_hash` (SHA-256 of the data

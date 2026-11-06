@@ -12,6 +12,13 @@ field with pydantic (strict types, no extra fields, bounded text). Every failure
 `RecipeError` that says what to do. The block weights are stored as `BlockWeights.to_dict()`
 data and checked again, for a given profile, when they are turned back into `BlockWeights`.
 
+A bake (LoRAs applied into a checkpoint) has its own recipe, schema version 2
+(`core.recipe_bake.BakeRecipe`; an app that knows only version 1 reports it as made with a newer
+version). `parse_any_recipe` and `read_any_recipe` return a `Recipe` (merge) or a `BakeRecipe`
+according to the version: the code that shows or scans any recipe uses them, relying on what both
+have (`method`, `source_labels()`, `to_metadata()`, `to_json()`). `parse_recipe` and `read_recipe`
+are for code that needs a merge recipe: they refuse the recipe of a bake with a clear message.
+
 This module imports no torch: a Turbo check or a library listing can read a recipe cheaply.
 """
 
@@ -21,7 +28,7 @@ import re
 import unicodedata
 from collections.abc import Mapping, Sequence
 from types import MappingProxyType
-from typing import Annotated, Any, Final, Literal, Self
+from typing import TYPE_CHECKING, Annotated, Any, Final, Literal, Self
 
 from pydantic import (
     AfterValidator,
@@ -43,7 +50,9 @@ from anima_merger.core.methods_registry import METHODS, method_info
 from anima_merger.core.weights import BlockWeights
 
 RECIPE_KEY: Final = "anima_merger.recipe"
-SCHEMA_VERSION: Final = 1
+SCHEMA_VERSION: Final = 1  # the version of a merge recipe
+BAKE_SCHEMA_VERSION: Final = 2  # the version of a bake recipe (core.recipe_bake)
+MAX_KNOWN_VERSION: Final = BAKE_SCHEMA_VERSION
 # A real recipe is about 2 KB (weights of 52 blocks included); 256 KiB is far above any use.
 MAX_RECIPE_CHARS: Final = 262_144
 MAX_SOURCES: Final = 26  # one letter per role, A to Z
@@ -59,6 +68,9 @@ _REDO = (
     "affected. To keep a good record, merge again with this app"
 )
 _VERSION_FIELD = "schema_version"
+
+if TYPE_CHECKING:
+    from anima_merger.core.recipe_bake import BakeRecipe
 
 Precision = Literal["keep", "fp32", "bf16", "fp16", "fp8"]
 NewBlocks = Literal["keep_a", "from_source"]
@@ -76,14 +88,14 @@ class UnsupportedRecipeVersion(RecipeError):
     """The recipe was written by a newer version of the app."""
 
 
-def _plain_text(value: str) -> str:
+def plain_text(value: str) -> str:
     if any(unicodedata.category(char) in FORBIDDEN_CATEGORIES for char in value):
         raise ValueError("it has control or invisible characters")
     return value
 
 
 def _file_name(value: str) -> str:
-    _plain_text(value)
+    plain_text(value)
     if not 1 <= len(value) <= MAX_FILE_NAME_CHARS:
         raise ValueError(f"it must have 1 to {MAX_FILE_NAME_CHARS} characters")
     if "/" in value or "\\" in value or value in (".", ".."):
@@ -101,6 +113,20 @@ def _one_of(value: str, allowed: tuple[str, ...]) -> str:
     return value
 
 
+def check_sha256(value: str | None) -> str | None:
+    """The digest if it is 64 lowercase hexadecimal digits or None; ValueError otherwise."""
+    if value is not None and _SHA256.fullmatch(value) is None:
+        raise ValueError("it must be 64 lowercase hexadecimal digits, or null")
+    return value
+
+
+def check_generation(value: int) -> int:
+    """The block count if it is a known generation; ValueError otherwise."""
+    if value not in GENERATIONS:
+        raise ValueError(f"it must be one of {', '.join(str(n) for n in GENERATIONS)}")
+    return value
+
+
 class RecipeSource(BaseModel):
     """One input of the merge: its role, file name, hash (or None) and what the app read."""
 
@@ -115,16 +141,12 @@ class RecipeSource(BaseModel):
     @field_validator("sha256")
     @classmethod
     def _hex_digest(cls, value: str | None) -> str | None:
-        if value is not None and _SHA256.fullmatch(value) is None:
-            raise ValueError("it must be 64 lowercase hexadecimal digits, or null")
-        return value
+        return check_sha256(value)
 
     @field_validator("block_count")
     @classmethod
     def _known_generation(cls, value: int) -> int:
-        if value not in GENERATIONS:
-            raise ValueError(f"it must be one of {', '.join(str(n) for n in GENERATIONS)}")
-        return value
+        return check_generation(value)
 
 
 def _check_weights(value: Mapping[str, Any]) -> Mapping[str, Any]:
@@ -156,6 +178,9 @@ def _freeze(value: Mapping[str, Any]) -> Mapping[str, Any]:
     return MappingProxyType(dict(value))
 
 
+WeightsData = Annotated[Mapping[str, Any], AfterValidator(_check_weights), AfterValidator(_freeze)]
+
+
 class Recipe(BaseModel):
     """How an output was made. Frozen; `to_json` is canonical and deterministic."""
 
@@ -165,7 +190,7 @@ class Recipe(BaseModel):
     app_version: Annotated[StrictStr, Field(min_length=1, max_length=MAX_VERSION_CHARS)]
     method: StrictStr
     sources: tuple[RecipeSource, ...] = Field(min_length=2, max_length=MAX_SOURCES)
-    weights: Annotated[Mapping[str, Any], AfterValidator(_check_weights), AfterValidator(_freeze)]
+    weights: WeightsData
     precision: Precision
     output_prefix: Prefix
     new_blocks: NewBlocks
@@ -174,7 +199,7 @@ class Recipe(BaseModel):
     @field_validator("app_version")
     @classmethod
     def _plain_version(cls, value: str) -> str:
-        return _plain_text(value)
+        return plain_text(value)
 
     @field_validator("schema_version")
     @classmethod
@@ -203,6 +228,10 @@ class Recipe(BaseModel):
                 "the weights must be for the block count of model A (the first source)"
             )
         return self
+
+    def source_labels(self) -> tuple[tuple[str, str], ...]:
+        """(role, file name) of each source, in order."""
+        return tuple((source.role, source.file_name) for source in self.sources)
 
     def with_hashes(self, hashes: Sequence[str | None]) -> "Recipe":
         """A copy with the SHA-256 of each source (None for a source not hashed), checked.
@@ -277,26 +306,55 @@ def _loaded(text: str) -> dict[str, Any]:
     return data
 
 
-def parse_recipe(text: str) -> Recipe:
-    """The recipe in `text`, or an InvalidRecipe / UnsupportedRecipeVersion that says why."""
+def parse_any_recipe(text: str) -> "Recipe | BakeRecipe":
+    """The recipe in `text` (a merge or a bake), or an InvalidRecipe / UnsupportedRecipeVersion
+    that says why."""
     data = _loaded(text)
     version = data.get(_VERSION_FIELD)
-    if isinstance(version, int) and not isinstance(version, bool) and version > SCHEMA_VERSION:
+    if isinstance(version, int) and not isinstance(version, bool) and version > MAX_KNOWN_VERSION:
         raise UnsupportedRecipeVersion(
             f"the recipe has the schema version {version}, but this app reads up to "
-            f"{SCHEMA_VERSION}: the model was made with a newer version of Anima Merger Studio. "
-            "Update the app to read it; the model itself is not affected"
+            f"{MAX_KNOWN_VERSION}: the model was made with a newer version of Anima Merger "
+            "Studio. Update the app to read it; the model itself is not affected"
         )
     try:
+        if version == BAKE_SCHEMA_VERSION:
+            from anima_merger.core.recipe_bake import BakeRecipe  # noqa: PLC0415 - cycle
+
+            return BakeRecipe.model_validate(data)
         return Recipe.model_validate(data)
     except ValidationError as error:
         raise InvalidRecipe(f"the recipe is not valid ({_problems(error)}). {_REDO}") from error
 
 
+def parse_recipe(text: str) -> Recipe:
+    """The merge recipe in `text`; InvalidRecipe for a bake recipe (see `parse_any_recipe`)."""
+    recipe = parse_any_recipe(text)
+    if not isinstance(recipe, Recipe):
+        raise InvalidRecipe(
+            "this is the recipe of a bake (LoRAs applied into a checkpoint), not of a merge. "
+            "Read it with the function for any recipe, or show it with 'anima-merger recipe'"
+        )
+    return recipe
+
+
+def read_any_recipe(header: SafetensorsHeader) -> "Recipe | BakeRecipe | None":
+    """The recipe (merge or bake) in the metadata of a file, or None when it has none; damaged
+    ones raise."""
+    text = header.metadata.get(RECIPE_KEY)
+    return None if text is None else parse_any_recipe(text)
+
+
 def read_recipe(header: SafetensorsHeader) -> Recipe | None:
-    """The recipe in the metadata of a file, or None when it has none; damaged ones raise."""
+    """The merge recipe in the metadata of a file, or None when it has none; damaged ones raise,
+    and so does the recipe of a bake (see `read_any_recipe`)."""
     text = header.metadata.get(RECIPE_KEY)
     return None if text is None else parse_recipe(text)
+
+
+def invalid_recipe(error: ValidationError, redo: str = _REDO) -> InvalidRecipe:
+    """The InvalidRecipe for a pydantic error: the first problems, with their place, then `redo`."""
+    return InvalidRecipe(f"the recipe is not valid ({_problems(error)}). {redo}")
 
 
 def build_recipe(**fields: Any) -> Recipe:

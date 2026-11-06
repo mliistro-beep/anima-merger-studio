@@ -5,25 +5,58 @@ generation (the kohya name or the module path of the `LoraTarget` that sits wher
 lands), never by editing the text of the old name; the rest of each key (`.lora_down.weight`,
 `.alpha`...) is carried over unchanged. Modules outside the main blocks (llm_adapter, embedders,
 final layer) and the whole text encoder part keep their names. Pure, no torch.
+
+`block_retargeter` and `retarget_lora` hold the one rule of where a module lands, for the file
+remap (`lora_key_names`) and for the remap in memory (`LoraSource.remapped`).
 """
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
+from dataclasses import replace
 
 from anima_merger.core.arch import PEFT_DIT_PREFIX, ArchProfile, BlockManifest, LoraTarget
 from anima_merger.core.lora_format.model import LoraFileFormat, LoraModule, ParsedLora
 from anima_merger.core.remap_keys import block_key_pairs
 
 
+def block_retargeter(
+    manifest: BlockManifest, target_profile: ArchProfile
+) -> Callable[[LoraTarget], LoraTarget]:
+    """The function that gives the target a main-block module has in the larger generation.
+
+    A module outside the main blocks keeps its target. The blocks inserted by the manifest get
+    no module: they stay as the checkpoint has them.
+    """
+    moved = {p.source: p.dest for p in block_key_pairs(manifest) if not p.inserted}
+    by_weight = {t.weight_key: t for t in target_profile.lora_targets.values()}
+
+    def retarget(target: LoraTarget) -> LoraTarget:
+        return target if target.block is None else by_weight[moved[target.weight_key]]
+
+    return retarget
+
+
+def retarget_lora(
+    parsed: ParsedLora, manifest: BlockManifest, target_profile: ArchProfile
+) -> ParsedLora:
+    """The same LoRA with the DiT modules read against the larger generation (in memory).
+
+    Keys, ranks and alphas are those of the file; only the target of each main-block module
+    changes. The text encoder part and the sizes are untouched.
+    """
+    retarget = block_retargeter(manifest, target_profile)
+    modules = tuple(replace(m, target=retarget(m.target)) for m in parsed.modules)
+    return replace(parsed, modules=modules)
+
+
 def lora_key_names(
     parsed: ParsedLora, manifest: BlockManifest, target_profile: ArchProfile
 ) -> dict[str, str]:
     """Source key -> key in the remapped file, for every tensor of the LoRA."""
-    moved = {p.source: p.dest for p in block_key_pairs(manifest) if not p.inserted}
-    by_weight = {t.weight_key: t for t in target_profile.lora_targets.values()}
+    retarget = block_retargeter(manifest, target_profile)
     names: dict[str, str] = {}
     for module in parsed.modules:
         target = module.target
-        new = target if target.block is None else by_weight[moved[target.weight_key]]
+        new = retarget(target)
         names.update(_module_names(module, _base(target, parsed.file_format), new, parsed))
     for module in parsed.text_encoder_modules:
         names.update(_module_names(module, _base(module.target, "kohya"), module.target, parsed))

@@ -19,7 +19,8 @@ from anima_merger.core.analyze_types import (
 )
 from anima_merger.core.escape import escape_for_record
 from anima_merger.core.io import SafetensorsHeader
-from anima_merger.core.recipe import RECIPE_KEY, Recipe, RecipeError, parse_recipe
+from anima_merger.core.recipe import RECIPE_KEY, RecipeError, parse_any_recipe
+from anima_merger.core.recipe_bake import AnyRecipe
 
 TRAINING_PREFIX = "ss_"
 _PROBLEM_CHARS = 300
@@ -35,11 +36,11 @@ def _items(metadata: Mapping[str, str], keys: list[str]) -> tuple[MetaItem, ...]
     )
 
 
-def _recipe(text: str | None) -> tuple[Recipe | None, str | None]:
+def _recipe(text: str | None) -> tuple[AnyRecipe | None, str | None]:
     if text is None:
         return None, None
     try:
-        return parse_recipe(text), None
+        return parse_any_recipe(text), None
     except RecipeError as exc:
         return None, escape_for_record(str(exc), limit=_PROBLEM_CHARS)
 

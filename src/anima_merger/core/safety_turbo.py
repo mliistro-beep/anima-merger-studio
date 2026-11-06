@@ -23,7 +23,7 @@ from dataclasses import dataclass
 from anima_merger.core.io import short_text
 from anima_merger.core.lora_format import IdentifiedLora
 from anima_merger.core.messages import message
-from anima_merger.core.recipe import MAX_RECIPE_CHARS, RECIPE_KEY, RecipeError, parse_recipe
+from anima_merger.core.recipe import MAX_RECIPE_CHARS, RECIPE_KEY, RecipeError, parse_any_recipe
 from anima_merger.core.safety_types import (
     Code,
     Finding,
@@ -81,11 +81,11 @@ def _recipe_sign(text: str | None) -> TurboSign | None:
     if text is None:
         return None
     try:
-        recipe = parse_recipe(text)
+        recipe = parse_any_recipe(text)
     except RecipeError:
         found = has_turbo_word(text[:MAX_RECIPE_CHARS])
         return TurboSign("recipe", unreadable=True) if found else None
-    names = tuple(s.file_name for s in recipe.sources if has_turbo_word(s.file_name))
+    names = tuple(name for _, name in recipe.source_labels() if has_turbo_word(name))
     return TurboSign("recipe", sources=names) if names else None
 
 

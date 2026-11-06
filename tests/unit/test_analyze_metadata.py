@@ -47,7 +47,7 @@ def test_the_recipe_of_this_app_is_read_and_not_listed_as_plain_metadata(tmp_pat
     _, dest = merge(tmp_path, [a, b])
     result = analyze_checkpoint(read_header(dest), read_weights=False).metadata
     assert result.recipe is not None and result.recipe.method == "weighted_sum"
-    assert [s.file_name for s in result.recipe.sources] == ["a.safetensors", "b.safetensors"]
+    assert result.recipe.source_labels() == (("A", "a.safetensors"), ("B", "b.safetensors"))
     assert result.recipe_problem is None
     assert all(item.key != RECIPE_KEY for item in result.others)
 

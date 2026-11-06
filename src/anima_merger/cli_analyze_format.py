@@ -91,7 +91,7 @@ def _metadata_lines(metadata: MetadataSplit) -> list[str]:
     lines = ["Metadata (stated by the file, not verified by this app):"]
     if metadata.recipe is not None:
         recipe = metadata.recipe
-        sources = ", ".join(f"{s.role}: {safe_text(s.file_name)}" for s in recipe.sources)
+        sources = ", ".join(f"{label}: {safe_text(name)}" for label, name in recipe.source_labels())
         lines.append(
             f"  Recipe of this app: method {recipe.method}; {sources} "
             "(see it all with 'anima-merger recipe FILE')"

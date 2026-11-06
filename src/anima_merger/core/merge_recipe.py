@@ -1,5 +1,7 @@
 """The recipe of a merge, made from the request and the plan, and the findings about its names."""
 
+from pathlib import Path
+
 from anima_merger import __version__
 from anima_merger.core.escape import escape_for_record
 from anima_merger.core.io import short_text
@@ -43,25 +45,27 @@ def merge_recipe(request: MergeRequest, plan: MergePlan) -> Recipe:
     )
 
 
+def name_finding(path: Path) -> Finding | None:
+    """A warning when the name of this file is recorded in the recipe in another form."""
+    real = path.name
+    recorded = recorded_name(real)
+    if recorded == real:
+        return None
+    return warning(
+        Code.RECORDED_NAME_DIFFERS,
+        message(
+            path,
+            f"the name of this source is recorded in the recipe as "
+            f"{short_text(recorded)}, because the real name has characters that "
+            "cannot be stored there (control or invisible characters, bytes that "
+            "are not UTF-8, a backslash) or is too long",
+            "Nothing is wrong with the file; rename it if you want the recipe to "
+            "show its real name",
+        ),
+    )
+
+
 def name_findings(plan: MergePlan) -> tuple[Finding, ...]:
     """A warning for each source whose recorded name differs from its real one."""
-    found = []
-    for loaded in plan.models:
-        real = loaded.header.path.name
-        recorded = recorded_name(real)
-        if recorded != real:
-            found.append(
-                warning(
-                    Code.RECORDED_NAME_DIFFERS,
-                    message(
-                        loaded.header.path,
-                        f"the name of this source is recorded in the recipe as "
-                        f"{short_text(recorded)}, because the real name has characters that "
-                        "cannot be stored there (control or invisible characters, bytes that "
-                        "are not UTF-8, a backslash) or is too long",
-                        "Nothing is wrong with the file; rename it if you want the recipe to "
-                        "show its real name",
-                    ),
-                )
-            )
-    return tuple(found)
+    found = (name_finding(loaded.header.path) for loaded in plan.models)
+    return tuple(finding for finding in found if finding is not None)

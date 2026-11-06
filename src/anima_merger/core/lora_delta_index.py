@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from types import MappingProxyType
 
-from anima_merger.core.arch import AnimaModel
+from anima_merger.core.arch import AnimaModel, manifest_between
 from anima_merger.core.io import SafetensorsHeader
 from anima_merger.core.lora_delta_errors import (
     LoraFileMismatch,
@@ -19,10 +19,11 @@ from anima_merger.core.lora_delta_errors import (
     LoraTargetMismatch,
 )
 from anima_merger.core.lora_delta_shapes import check_factor_shapes
-from anima_merger.core.lora_delta_source import LoraSource
+from anima_merger.core.lora_delta_source import LoraSource, MemoryRemap
 from anima_merger.core.lora_delta_weight import effective_weight
 from anima_merger.core.lora_format import LoraModule
 from anima_merger.core.messages import message
+from anima_merger.core.remap_lora_names import retarget_lora
 
 
 @dataclass(frozen=True)
@@ -123,10 +124,45 @@ def _check_module(
         )
 
 
+def _check_memory_remap(model: AnimaModel, item: LoraSource, marker: MemoryRemap) -> None:
+    """Accept a smaller LoRA only if its modules are the remapped ones of its original (the marker
+    cannot be used to bypass the generation check; it is not tied to the file bytes)."""
+    wanted, path = model.block_count, item.parsed.path
+    consistent = (
+        marker.from_blocks == item.source_blocks < marker.to_blocks
+        and marker.to_blocks == item.mapped_blocks == wanted
+    )
+    if consistent:
+        expected = retarget_lora(
+            marker.original, manifest_between(marker.from_blocks, wanted), model.profile
+        )
+        consistent = (
+            item.parsed.modules == expected.modules
+            and item.parsed.text_encoder_modules == marker.original.text_encoder_modules
+            and item.parsed.path == marker.original.path
+        )
+    if not consistent:
+        raise LoraGenerationMismatch(
+            message(
+                path,
+                "the in-memory remap of this LoRA does not match the model: its modules are "
+                f"not those of a LoRA made for {item.source_blocks} blocks moved to the "
+                f"{wanted} blocks of the model",
+                "Build the source again with LoraSource.remapped for this checkpoint",
+            )
+        )
+
+
 def _check_generation(model: AnimaModel, item: LoraSource) -> None:
-    """Refuse a LoRA made for another generation than the checkpoint's."""
+    """Refuse a LoRA made for another generation than the checkpoint's.
+
+    A smaller one is accepted only through the in-memory remap marker (`_check_memory_remap`).
+    """
     path, wanted = item.parsed.path, model.block_count
     made_for = item.source_blocks
+    if item.remap is not None:
+        _check_memory_remap(model, item, item.remap)
+        return
     if made_for == wanted and item.mapped_blocks == wanted:
         return
     if made_for < wanted:

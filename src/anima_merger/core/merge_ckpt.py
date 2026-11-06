@@ -34,16 +34,10 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
-from anima_merger.core.atomic_file import (
-    SafeWriteError,
-    check_destination,
-    check_folder_writable,
-    check_not_protected,
-    leftover_partials,
-)
+from anima_merger.core.atomic_file import check_not_protected
 from anima_merger.core.hashing import hash_files
 from anima_merger.core.io_tensor_data import WEIGHT_DTYPES
-from anima_merger.core.io_write import SUFFIX, write_safetensors
+from anima_merger.core.io_write import write_safetensors
 from anima_merger.core.jobs import CancelFn, ProgressFn
 from anima_merger.core.merge_plan import MergePlan, build_plan, load_models
 from anima_merger.core.merge_progress import MergeProgress
@@ -52,43 +46,23 @@ from anima_merger.core.merge_request import MergeRequest, MergeResult, MergeStat
 from anima_merger.core.merge_scan import first_pass, scan_bytes, scan_steps
 from anima_merger.core.merge_snapshot import take_stamps
 from anima_merger.core.merge_tensors import MergeCounts, merged_tensors
-from anima_merger.core.messages import count_phrase, message
-from anima_merger.core.precision import LossTally, Precision, precision_warnings
+from anima_merger.core.output_destination import (
+    check_output_destination,
+    destination_findings,
+    leftover_findings,
+)
+from anima_merger.core.precision import LossTally, Precision, kept_type_warning, precision_warnings
 from anima_merger.core.recipe import Recipe
 from anima_merger.core.remap_merge_map import NEW_BLOCKS_LABELS
 from anima_merger.core.safety import (
-    Code,
     LoadedCheckpoint,
     SafetyReport,
     check_checkpoints,
     check_merge_weights,
     check_output_complete,
 )
-from anima_merger.core.safety_types import Finding, error, warning
 
 __all__ = ["check_merge", "check_merge_destination", "merge_checkpoints"]
-
-
-def _leftovers(dest: str | Path | None) -> tuple[Finding, ...]:
-    """A warning when an earlier interrupted run left `*.partial` files beside the destination."""
-    if dest is None:
-        return ()
-    target = Path(os.path.abspath(dest))
-    found = leftover_partials(target)
-    if not found:
-        return ()
-    return (
-        warning(
-            Code.LEFTOVER_PARTIALS,
-            message(
-                target,
-                "an earlier run that did not finish left "
-                + count_phrase("unfinished file", "unfinished files", [path.name for path in found])
-                + " beside the destination; they were not touched and only take disk space",
-                "Delete them if no other merge is running to this folder",
-            ),
-        ),
-    )
 
 
 def check_merge_destination(request: MergeRequest, dest: str | Path) -> Path:
@@ -99,22 +73,7 @@ def check_merge_destination(request: MergeRequest, dest: str | Path) -> Path:
     writable test is an early warning only (see `check_folder_writable`): the real write stays
     authoritative. Nothing is created.
     """
-    destination = Path(os.path.abspath(dest))
-    # Sources first: "it is one of the input files" is the useful answer for a source
-    check_not_protected(destination, [header.path for header in request.inputs])
-    check_destination(destination, overwrite=False, suffix=SUFFIX)
-    check_folder_writable(destination)
-    return destination
-
-
-def _destination_findings(request: MergeRequest, dest: str | Path | None) -> tuple[Finding, ...]:
-    if dest is None:
-        return ()
-    try:
-        check_merge_destination(request, dest)
-    except SafeWriteError as problem:
-        return (error(Code.DESTINATION_REFUSED, str(problem)),)
-    return ()
+    return check_output_destination([header.path for header in request.inputs], dest)
 
 
 def _around(
@@ -124,8 +83,10 @@ def _around(
     the unfinished files."""
     return SafetyReport.combine(
         check_merge_weights(request.weights),
-        SafetyReport(_destination_findings(request, dest) if destination else ()),
-        SafetyReport(_leftovers(dest)),
+        SafetyReport(
+            destination_findings([h.path for h in request.inputs], dest) if destination else ()
+        ),
+        SafetyReport(leftover_findings(dest)),
     )
 
 
@@ -213,12 +174,15 @@ def _copied_warnings(plan: MergePlan, request: MergeRequest) -> tuple[str, ...]:
     count = sum(1 for step in plan.steps if step.action == "copied" and step.info.dtype in types)
     if not count:
         return ()
-    verb = "tensor keeps its" if count == 1 else "tensors keep their"
     return (
-        f"{count} {verb} stored type ({', '.join(types)}) and not {precision.value}: they are "
-        "buffers (such as pos_embedder) and the Semantic Connector, which a merge copies from "
-        "model A as they are (the connector is never changed), so the file is not entirely in "
-        f"{precision.value}. Nothing is wrong: this is how the merge always treats them",
+        kept_type_warning(
+            count,
+            types,
+            precision,
+            "they are buffers (such as pos_embedder) and the Semantic Connector, which a merge "
+            "copies from model A as they are (the connector is never changed)",
+            "Nothing is wrong: this is how the merge always treats them",
+        ),
     )
 
 

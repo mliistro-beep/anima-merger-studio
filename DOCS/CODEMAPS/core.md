@@ -24,7 +24,9 @@ Rule (CLAUDE.md): no Qt in `core/`; every operation is callable from the CLI and
 | `weights_presets.py` | Neutral position presets, interpolation, random weights from a seed | `PRESETS`, `preset_weights`, `interpolate`, `random_weights` | weights |
 | `methods.py`, `methods_cosine.py`, `methods_errors.py`, `methods_registry.py` | Merge formulas, one tensor at a time, fp32: weighted sum, add difference, SLERP, Model Stock, cosine A and B (two passes); registry with plain descriptions; **`methods.py` imports torch** | `weighted_sum`, `add_difference`, `slerp`, `model_stock`, `model_stock_ratio`, `tensor_similarity`, `cosine_range`, `cosine_ratio`, `cosine_a`, `cosine_b`, `METHODS`, `MethodError` | errors, messages |
 | `merge_ckpt.py`, `merge_request.py`, `merge_plan.py`, `merge_tensors.py`, `merge_scan.py`, `merge_progress.py`, `merge_recipe.py`, `merge_snapshot.py`, `merge_errors.py` | Checkpoint merge one tensor at a time, cosine with a first pass, sources checked unchanged before publishing | `check_merge`, `merge_checkpoints`, `MergeRequest`, `MergeResult`, `MergeStats`, `MergeError` | safety, methods, weights, remap_merge_map, precision, io_write, recipe, hashing |
-| `recipe.py` | Recipe in the metadata key `anima_merger.recipe`: file names only, validated when read | `Recipe`, `read_recipe`, `parse_recipe`, `build_recipe`, `RecipeError` | pydantic, escape |
+| `recipe.py`, `recipe_bake.py` | Recipe in the metadata key `anima_merger.recipe`: file names only, validated when read. Schema 1 = merge (unchanged), schema 2 = bake (checkpoint, LoRAs with strength, weights, source and mapped generation) | `Recipe`, `read_recipe`, `parse_recipe`, `build_recipe`, `BakeRecipe`, `build_bake_recipe`, `parse_any_recipe`, `read_any_recipe`, `RecipeError` | pydantic, escape |
+| `lora_apply.py`, `lora_apply_request.py`, `lora_apply_prepare.py`, `lora_apply_plan.py`, `lora_apply_tensors.py`, `lora_apply_rounding.py`, `lora_apply_check.py`, `lora_apply_recipe.py`, `lora_apply_result.py`, `lora_apply_errors.py` | Bake LoRAs into a checkpoint (F2): one checkpoint tensor at a time, all updates added in float32 (`addmm_`), one rounding; weight-0 modules never read; a smaller-generation LoRA remapped in memory with the `remap` manifests (`LoraSource.remapped`, `MemoryRemap`), a larger one refused; text encoder part left out and reported; rounding loss measured per tensor (not for fp32) | `BakeRequest`, `LoraEntry`, `check_bake`, `bake_loras`, `BakeResult`, `BakeStats`, `RoundingStats`, `LOSS_WARNING_THRESHOLD` | lora_delta, safety, precision, io_write, output_destination, merge_snapshot, hashing, recipe_bake, remap_lora_names |
+| `output_destination.py` | Destination and leftover `.partial` checks shared by merge and bake | `check_output_destination`, `destination_findings`, `leftover_findings` | atomic_file, safety_types |
 | `analyze.py`, `analyze_types.py`, `analyze_structure.py`, `analyze_meta.py`, `analyze_scan.py`, `analyze_math.py`, `analyze_compare.py`, `analyze_compare_types.py`, `analyze_export.py` | Analysis of a checkpoint and comparison of two: facts, integrity, distances per block and component, JSON and CSV | `analyze_checkpoint`, `compare_checkpoints`, `CheckpointAnalysis`, `Comparison` | arch, io, io_tensor_data, remap_merge_map, safe_write |
 | `turbo_sign.py` | The pure check for the word Turbo, shared wording | `has_turbo_word`, `LORA_METADATA_KEYS` | none |
 | `hashing.py` | SHA-256 streamed from a regular file, cancellable per chunk | `sha256_of_file`, `hash_files`, `HashError` | io, jobs |
@@ -171,6 +173,8 @@ AnimaMergerError
 │   ├── InvalidLoraFactors (also a LoraFormatError), InvalidDeltaValue, LoraFileMismatch
 │   └── LoraTargetMismatch
 │       └── LoraGenerationMismatch
+├── BakeError                           (lora_apply_errors.py)
+│   ├── InvalidBakeRequest, LoraNotUsable
 ├── SafeWriteError                      (atomic_file.py)
 ├── MergeError                          (merge_errors.py)
 │   ├── InvalidMergeRequest, StoredDtypeNotSupported
@@ -200,7 +204,7 @@ and to `LabelsError` (labels). The text of every typed error says what is wrong 
 
 ## External dependencies (from `pyproject.toml`)
 
-- torch >= 2.9: `io_tensor_data.py`, `blockmap/norms.py`, `blockmap/info_out.py`, `lora_delta.py`.
+- torch >= 2.9: `io_tensor_data.py`, `blockmap/norms.py`, `blockmap/info_out.py`, `lora_delta.py`, `lora_apply_tensors.py`, `lora_apply_rounding.py` (and the M1 modules listed in INDEX.md).
 - numpy >= 2.3.2: `blockmap/info_out.py` (imported at top level, to record its version in the info file).
 - pydantic >= 2.14: `blockmap/labels.py`, `blockmap/info_out.py`, `arch/manifest_files.py` (the last one lazily).
 - Standard library only elsewhere (`struct`, `json`, `csv`, `hashlib`, `secrets`, `unicodedata`, ...).

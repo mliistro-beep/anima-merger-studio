@@ -763,7 +763,26 @@ fp32; spiegazioni aggiunte da ogni passo alla lista "Spiegazioni per l'utente".
   verificati (`llm_adapter`). Una LoRA senza moduli nei blocchi principali viene presa per una LoRA a 28 blocchi
   (come in `remap`). Nessuna nuova spiegazione per l'utente: il rifiuto per generazione diversa riusa il testo
   della M0.5 ("non entra in questa generazione"), da aggiornare in `guide/` con il consiglio di rimappare.
-- Stato: M2.1 fatto; M2.2 da iniziare.
+- M2.2 diviso in due parti (approvato il 2026-11-06): M2.2a bake nel core, M2.2b comando `bake` e parte text
+  encoder salvata a parte.
+- M2.2a fatto il 2026-11-06: `core/lora_apply*.py`, `core/recipe_bake.py` (ricetta schema 2; quelle dei merge
+  restano schema 1, identiche), `core/output_destination.py` (controlli della destinazione comuni a merge e bake),
+  rimappatura in memoria con `LoraSource.remapped` e lo stesso codice di `remap`; 3285 test, copertura 100%. Prove
+  reali, limite 4 GB, circa 50 s e picco circa 700 MiB per bake: `blb` sul base 280 tensori cambiati; `blb` a 28
+  blocchi sul 2.9B rimappata in memoria identica byte per byte al bake di `blb_remap40` (928 tensori); Turbo con
+  avviso Turbo e 60 moduli `llm_adapter` non verificati; `fantastyle` con 196 moduli text encoder esclusi;
+  `recipe` e `inspect` leggono le uscite. Questione aperta 6, misurata sui pesi (certo per i numeri): in bf16 si
+  perde in media il 12,3% della modifica di `blb` (peggiore 59%, blocco 27 `cross_attn.v_proj`), 22,5% di
+  `fantastyle`, 64% della Turbo; in fp32 circa 0. Dal codice di ComfyUI: Anima gira in bf16 di default e una
+  LoRA caricata viene sommata e arrotondata in bf16 allo stesso modo, quindi la stessa perdita c'è anche in Krita
+  con la LoRA caricata normalmente e un checkpoint fp32 viene eseguito in bf16 (salvo `--fp32-unet`); il bake bf16
+  dovrebbe comportarsi come la LoRA caricata (probabile, da verificare in M2.10). L'avviso lo dice come
+  informazione, non come invito a usare fp32. I blocchi inseriti del modello più grande non ricevono niente, come
+  nel file di `remap`. Review di `ecc:python-reviewer`: nessun problema grave; corretti l'avviso sulla generazione
+  stimata (ora comincia dalla stima e dice come correggerla; il bake prosegue, come `remap`), la misura saltata in
+  fp32, test sui moduli con peso 0 mai letti e sull'uso scorretto del segno di rimappatura, e piccoli punti.
+  Rimandato: l'impronta dei file presa dopo la lettura degli header, in merge e bake insieme (L3).
+- Stato: M2.2a fatto; M2.2b da iniziare.
 
 ## M3. Runtime e anteprime (Fase 3, circa 3-4 giorni)
 

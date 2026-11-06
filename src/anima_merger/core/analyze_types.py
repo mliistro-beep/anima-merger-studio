@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from typing import Final
 
 from anima_merger.core.escape import escape_for_record
-from anima_merger.core.recipe import Recipe
+from anima_merger.core.recipe_bake import AnyRecipe
 
 MAX_LISTED: Final = 20
 MAX_META_ITEMS: Final = 50
@@ -73,7 +73,7 @@ class MetadataSplit:
     the training tools); `others` all the rest. Both are what the file states, not verified.
     """
 
-    recipe: Recipe | None = None
+    recipe: AnyRecipe | None = None
     recipe_problem: str | None = None
     training: tuple[MetaItem, ...] = ()
     training_total: int = 0

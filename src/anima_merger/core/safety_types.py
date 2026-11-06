@@ -48,6 +48,8 @@ class Code(StrEnum):
     RECORDED_NAME_DIFFERS = "recorded_name_differs"
     WEIGHTS_OUT_OF_RANGE = "weights_out_of_range"
     DESTINATION_REFUSED = "destination_refused"
+    LORA_UNVERIFIED_MODULES = "lora_unverified_modules"
+    LORA_GENERATION_NOTE = "lora_generation_note"
 
 
 @dataclass(frozen=True)

@@ -54,6 +54,10 @@ def loaded_after(statement: str) -> set[str]:
         "anima_merger.core.lora_delta_source",
         "anima_merger.core.lora_delta_index",
         "anima_merger.core.lora_delta_weight",
+        "anima_merger.core.recipe_bake",
+        "anima_merger.core.output_destination",
+        "anima_merger.core.lora_apply_errors",
+        "anima_merger.cli_recipe_bake",
     ],
 )
 def test_light_modules_do_not_load_torch(module: str) -> None:
@@ -75,6 +79,12 @@ def test_the_conversions_load_torch_and_nothing_else_heavy(module: str) -> None:
     loaded = loaded_after(f"import {module}")
     assert "torch" in loaded
     assert not {"PySide6", "pydantic"} & loaded
+
+
+def test_the_bake_loads_torch_and_the_recipe_models_but_not_qt() -> None:
+    loaded = loaded_after("import anima_merger.core.lora_apply")
+    assert {"torch", "pydantic"} <= loaded
+    assert "PySide6" not in loaded
 
 
 def test_a_header_only_analysis_does_not_load_torch_but_reading_weights_does(
@@ -127,6 +137,8 @@ def test_only_the_expected_modules_import_torch_directly() -> None:
         "core/precision.py",
         "core/methods.py",
         "core/merge_tensors.py",
+        "core/lora_apply_rounding.py",
+        "core/lora_apply_tensors.py",
         "core/blockmap/norms.py",
         "core/blockmap/info_out.py",
         "core/analyze_math.py",
