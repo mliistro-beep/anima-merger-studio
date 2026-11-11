@@ -15,7 +15,6 @@ encoder files stay and the message says exactly that. A published checkpoint is 
 import argparse
 import contextlib
 import os
-import shutil
 import sys
 from collections.abc import Sequence
 from pathlib import Path
@@ -36,11 +35,11 @@ from anima_merger.cli_bake_format import (
     te_plan_lines,
     understood_lines,
 )
-from anima_merger.cli_bake_parser import GROUPS_DEST, LoraGroup
+from anima_merger.cli_lora_groups import GROUPS_DEST, LoraGroup
 from anima_merger.cli_merge_usage import DEFAULT_GLOBAL_WEIGHT
 from anima_merger.cli_op_format import warning_lines
 from anima_merger.cli_parsers import KEEP_PRECISION
-from anima_merger.cli_run import byte_progress, failure_text, guarded, size_of
+from anima_merger.cli_run import byte_progress, failure_text, free_space, guarded, size_of
 from anima_merger.core.arch import ArchProfile, detect_anima
 from anima_merger.core.errors import AnimaMergerError
 from anima_merger.core.io import read_header
@@ -95,11 +94,6 @@ def _report_findings(report: SafetyReport, *, saving_te: bool) -> None:
     print_lines(f"warning: {bake_finding_text(f, saving_te=saving_te)}" for f in report.warnings)
     for finding in report.errors:
         print_error(bake_finding_text(finding, saving_te=saving_te))
-
-
-def free_space(folder: Path) -> tuple[int, int]:
-    """(device id, free bytes) of the file system of the existing `folder`."""
-    return os.stat(folder).st_dev, shutil.disk_usage(folder).free
 
 
 def _space(result_bytes: int, dest: Path, parts: Sequence[TePart]) -> tuple[list[str], list[str]]:

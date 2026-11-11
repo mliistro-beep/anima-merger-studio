@@ -265,9 +265,22 @@ def test_check_creates_no_file_and_reports_the_size_of_the_output(tmp_path: Path
     assert (check.stats.modules, check.stats.text_encoder_modules) == (400 + 196, 196)
     assert (check.stats.min_rank, check.stats.max_rank) == (3, 5)
     result, out = merge(tmp_path, [entry(a), entry(b)])
-    header = read_header(out)
-    assert header.file_size - 8 - header.header_size == check.estimated_bytes
+    assert read_header(out).file_size == check.estimated_bytes  # data, header and metadata
     assert check.recipe.energy_kept is None and result.stats == check.stats
+
+
+@pytest.mark.parametrize("options", [{"hash_sources": False}, {}, {"mode": "svd", "rank": 2}])
+def test_the_estimate_covers_the_header_the_metadata_and_the_hashes_to_come(
+    tmp_path: Path, options: dict[str, Any]
+) -> None:
+    a = make_lora(tmp_path, "a.safetensors")
+    b = make_lora(tmp_path, "b.safetensors", seed=2, rank=3, metadata={"ss_tag_frequency": "{}"})
+    estimate = check_lora_merge(request_for([entry(a), entry(b)], **options)).estimated_bytes
+    _, out = merge(tmp_path, [entry(a), entry(b)], **options)
+    header = read_header(out)
+    data = header.file_size - 8 - header.header_size
+    assert estimate > data + 8  # the header is counted
+    assert 0 <= estimate - header.file_size <= 16  # and not much more than the real file
 
 
 def test_check_reports_a_destination_that_cannot_be_used(tmp_path: Path) -> None:

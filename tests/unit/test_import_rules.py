@@ -63,8 +63,10 @@ def loaded_after(statement: str) -> set[str]:
         "anima_merger.cli_recipe_bake",
         "anima_merger.cli_recipe_lora_merge",
         "anima_merger.core.lora_te_plan",
-        "anima_merger.cli_bake_parser",
+        "anima_merger.cli_lora_groups",
         "anima_merger.cli_bake_help",
+        "anima_merger.cli_lora_merge_parser",
+        "anima_merger.cli_lora_merge_help",
         "anima_merger.cli_parsers",
     ],
 )
@@ -177,3 +179,18 @@ def test_parsing_a_bake_command_line_does_not_load_torch() -> None:
 def test_the_bake_command_module_is_imported_only_when_the_command_runs() -> None:
     assert "anima_merger.cli_bake" not in loaded_after("import anima_merger.cli")
     assert "torch" in loaded_after("import anima_merger.cli_bake")
+
+
+def test_parsing_a_lora_merge_command_line_does_not_load_torch() -> None:
+    run = (
+        "from anima_merger import cli; "
+        "cli._parse(['lora-merge', '--out', 'o.safetensors', '--lora', 'a.safetensors',"
+        " '--strength', '0.5', '--mode', 'svd', '--rank', '8'])"
+    )
+    loaded = loaded_after(run)
+    assert "torch" not in loaded and "pydantic" not in loaded
+
+
+def test_the_lora_merge_command_module_is_imported_only_when_the_command_runs() -> None:
+    assert "anima_merger.cli_lora_merge" not in loaded_after("import anima_merger.cli")
+    assert "torch" in loaded_after("import anima_merger.cli_lora_merge")

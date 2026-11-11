@@ -111,7 +111,11 @@ class LoraMergeResult:
 
 @dataclass(frozen=True)
 class MergeCheck:
-    """What `check_lora_merge` found without writing: the report and the size of the output."""
+    """What `check_lora_merge` found without writing: the report and the size of the output.
+
+    `estimated_bytes` is the size of the file: tensor data, header and metadata (measured with the
+    hashes and energy a real run adds to the recipe).
+    """
 
     report: SafetyReport
     stats: MergeStats

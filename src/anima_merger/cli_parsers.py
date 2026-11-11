@@ -12,7 +12,6 @@ from pathlib import Path
 from typing import Any, NoReturn
 
 from anima_merger.cli_bake_help import BAKE_EXIT_CODES, bake_description
-from anima_merger.cli_bake_parser import add_lora_options, lora_groups
 from anima_merger.cli_format import safe_text
 from anima_merger.cli_help import (
     CONVERT_EXIT_CODES,
@@ -30,6 +29,9 @@ from anima_merger.cli_help_analysis import (
     analyze_description,
     compare_description,
 )
+from anima_merger.cli_lora_groups import MERGE_TEXTS, add_lora_options, lora_groups
+from anima_merger.cli_lora_merge_help import LORA_MERGE_EXIT_CODES, lora_merge_description
+from anima_merger.cli_lora_merge_parser import add_merge_options, check_mode_and_rank
 from anima_merger.cli_merge_usage import check_merge_args
 from anima_merger.core.arch import PREFIXES
 from anima_merger.core.methods_registry import METHODS
@@ -216,6 +218,20 @@ def _add_bake_parser(commands: _Commands) -> argparse.ArgumentParser:
     return parser
 
 
+def _add_lora_merge_parser(commands: _Commands) -> argparse.ArgumentParser:
+    parser = _command(
+        commands,
+        "lora-merge",
+        "merge several LoRAs into one LoRA, with a strength and weights per block for each",
+        lora_merge_description(),
+        LORA_MERGE_EXIT_CODES,
+    )
+    parser.add_argument("--out", type=Path, required=True, metavar="FILE", help=_OUT_HELP)
+    add_lora_options(parser, MERGE_TEXTS)
+    add_merge_options(parser, KEEP_PRECISION, LORA_FORMATS)
+    return parser
+
+
 def _add_convert_parser(commands: _Commands) -> argparse.ArgumentParser:
     parser = _command(
         commands,
@@ -341,10 +357,11 @@ def _add_compare_parser(commands: _Commands) -> argparse.ArgumentParser:
 
 
 def add_operation_parsers(commands: _Commands) -> dict[str, argparse.ArgumentParser]:
-    """Add the seven commands; the parsers are returned by name for the usage checks."""
+    """Add the commands; the parsers are returned by name for the usage checks."""
     return {
         "merge": _add_merge_parser(commands),
         "bake": _add_bake_parser(commands),
+        "lora-merge": _add_lora_merge_parser(commands),
         "convert": _add_convert_parser(commands),
         "remap": _add_remap_parser(commands),
         "recipe": _add_recipe_parser(commands),
@@ -361,3 +378,6 @@ def check_operation_args(
         check_merge_args(args, parsers["merge"])
     if args.command == "bake":
         lora_groups(args, parsers["bake"])
+    if args.command == "lora-merge":
+        lora_groups(args, parsers["lora-merge"], MERGE_TEXTS)
+        check_mode_and_rank(args, parsers["lora-merge"])

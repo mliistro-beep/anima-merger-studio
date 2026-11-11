@@ -6,6 +6,11 @@ Every message says what is wrong and what the user can do about it.
 from anima_merger.core.errors import AnimaMergerError
 from anima_merger.core.lora_format.errors import LoraFormatError
 
+FLOAT32_ADVICE = (
+    "The values go beyond float32 (3.4e38), usually because of a very large strength or block "
+    "weight: use a smaller one. Only if they are already reasonable is the file probably "
+    "damaged: save or download it again"
+)
 DAMAGED_ADVICE = "The file is damaged or is not a plain LoRA. Save or download it again"
 
 

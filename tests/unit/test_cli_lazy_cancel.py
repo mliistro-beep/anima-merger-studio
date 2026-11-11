@@ -18,6 +18,7 @@ def _interrupted_import(name: str) -> object:
         ["merge", "a", "b", "--out", "o.safetensors", "--weights", "global=1"],
         ["convert", "a", "--out", "o.safetensors", "--prefix", "net."],
         ["remap", "a", "--out", "o.safetensors", "--blocks", "40"],
+        ["lora-merge", "--out", "o.safetensors", "--lora", "a"],
         ["recipe", "a"],
         ["blockmap", "a"],
     ],

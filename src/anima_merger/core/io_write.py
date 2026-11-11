@@ -238,6 +238,16 @@ def _build_layout(
     return _Layout(struct.pack("<Q", len(padded)) + padded, tuple(sizes), data_bytes)
 
 
+def planned_file_bytes(
+    plan: Sequence[PlannedTensor], metadata: Mapping[str, str], dest: Path | None = None
+) -> int:
+    """The size of the file `write_safetensors` would write: the header block (with the
+    metadata) and the tensor data. Nothing is written; the plan is validated like a write would
+    (`dest` only names the file in the errors)."""
+    shown = Path("output.safetensors") if dest is None else dest
+    return _build_layout(shown, plan, metadata).file_bytes
+
+
 def _check_free_space(dest: Path, needed: int) -> None:
     free = shutil.disk_usage(dest.parent).free
     if free < needed:

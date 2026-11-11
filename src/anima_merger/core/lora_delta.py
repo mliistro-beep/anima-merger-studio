@@ -16,6 +16,7 @@ import torch
 from anima_merger.core.io_tensor_data import TensorReader
 from anima_merger.core.lora_delta_errors import (
     DAMAGED_ADVICE,
+    FLOAT32_ADVICE,
     InvalidDeltaValue,
     LoraFileMismatch,
 )
@@ -84,8 +85,5 @@ def module_delta(down: torch.Tensor, up: torch.Tensor, scale: float, weight: flo
         )
     delta = (up.to(torch.float32) @ down.to(torch.float32)) * (weight * scale)
     if not bool(torch.isfinite(delta).all()):
-        raise InvalidDeltaValue(
-            "the update is too large for float32 (values beyond 3.4e38). Use a smaller weight "
-            "or strength, or check that the LoRA file is not damaged"
-        )
+        raise InvalidDeltaValue(f"the update is too large for float32. {FLOAT32_ADVICE}")
     return delta

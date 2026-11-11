@@ -1,13 +1,14 @@
 """The guard and the progress of the operation commands."""
 
 import re
+import shutil
 import sys
 from pathlib import Path
 
 import pytest
 
 from anima_merger.cli import main
-from anima_merger.cli_run import byte_progress, guarded, size_of
+from anima_merger.cli_run import byte_progress, free_space, guarded, size_of
 from anima_merger.core.errors import AnimaMergerError
 from anima_merger.core.io import SafetensorsHeaderError, ScaledFp8File
 from anima_merger.core.jobs import Cancelled
@@ -150,3 +151,10 @@ def test_a_scaled_fp8_error_keeps_its_own_advice_without_the_generic_hint(
     )
     assert "fp8 scaled" in err and "Use the unscaled file" in err
     assert "Only .safetensors files are read" not in err
+
+
+def test_free_space_gives_the_device_and_the_free_bytes_of_a_folder(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(shutil, "disk_usage", lambda path: shutil._ntuple_diskusage(10, 9, 1))
+    assert free_space(tmp_path) == (tmp_path.stat().st_dev, 1)

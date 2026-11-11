@@ -1,11 +1,13 @@
-"""The arguments of `bake`: per-LoRA options that belong to the `--lora` before them.
+"""The `--lora` groups of `bake` and `lora-merge`: per-LoRA options that belong to the `--lora`
+before them, and the limit and texts that differ between the two commands.
 
 `--strength`, `--weights` and `--source-blocks` apply to the most recent `--lora` and to no other:
 each `--lora` opens a group, and the options that follow fill it. The groups are immutable
 (`LoraGroup`); every option makes a new tuple of groups. An option before the first `--lora`, or
-given twice for the same LoRA, is a usage error that says what to do (exit code 2). Only argparse
-and the limit of LoRAs (a module without imports) are imported: this never loads torch or
-pydantic.
+given twice for the same LoRA, is a usage error that says what to do (exit code 2). `bake` takes
+up to 25 LoRAs and `lora-merge` up to 26; each says in its own words what to do with too many
+(`LoraCommandTexts`). Only argparse and the limits (a module without imports) are imported: this
+never loads torch or pydantic.
 """
 
 import argparse
@@ -15,9 +17,38 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
-from anima_merger.core.source_limits import MAX_BAKE_LORAS
+from anima_merger.core.source_limits import MAX_BAKE_LORAS, MAX_MERGE_LORAS
 
 GROUPS_DEST = "lora_groups"
+
+
+@dataclass(frozen=True)
+class LoraCommandTexts:
+    """What differs between the commands that take `--lora` groups: the limit and its texts."""
+
+    limit: int
+    lora_help: str  # the help of --lora
+    noun: str  # "a bake": the limit message reads "but {noun} records at most {limit}"
+    advice: str  # what to do when there are too many
+
+
+BAKE_TEXTS = LoraCommandTexts(
+    MAX_BAKE_LORAS,
+    f"a LoRA to bake into the checkpoint (only read). Repeat --lora for more (up to "
+    f"{MAX_BAKE_LORAS}); they are applied in the order given. The three options below belong "
+    "to the --lora they follow",
+    "a bake",
+    "Bake them in two steps (the result of the first is the checkpoint of the second), or "
+    "remove some",
+)
+MERGE_TEXTS = LoraCommandTexts(
+    MAX_MERGE_LORAS,
+    f"a LoRA to merge (only read). Repeat --lora for more (up to {MAX_MERGE_LORAS}); their "
+    "updates add up, so the order does not change the sum. The three options below belong to "
+    "the --lora they follow",
+    "a merge",
+    "Merge them in two steps, or remove some",
+)
 
 
 @dataclass(frozen=True)
@@ -93,8 +124,8 @@ class _GroupOption(argparse.Action):
         setattr(namespace, self.dest, (*groups[:-1], replace(last, **changes)))
 
 
-def add_lora_options(parser: argparse.ArgumentParser) -> None:
-    """Add `--lora` and the per-LoRA options to the parser of `bake`."""
+def add_lora_options(parser: argparse.ArgumentParser, texts: LoraCommandTexts = BAKE_TEXTS) -> None:
+    """Add `--lora` and the per-LoRA options to the parser of `bake` (or of `lora-merge`)."""
     parser.add_argument(
         "--lora",
         action=_LoraAction,
@@ -102,9 +133,7 @@ def add_lora_options(parser: argparse.ArgumentParser) -> None:
         default=(),
         type=Path,
         metavar="FILE",
-        help=f"a LoRA to bake into the checkpoint (only read). Repeat --lora for more (up to "
-        f"{MAX_BAKE_LORAS}); they are applied in the order given. The three options below belong "
-        "to the --lora they follow",
+        help=texts.lora_help,
     )
     parser.add_argument(
         "--strength",
@@ -138,14 +167,17 @@ def add_lora_options(parser: argparse.ArgumentParser) -> None:
     )
 
 
-def lora_groups(args: argparse.Namespace, parser: argparse.ArgumentParser) -> None:
+def lora_groups(
+    args: argparse.Namespace,
+    parser: argparse.ArgumentParser,
+    texts: LoraCommandTexts = BAKE_TEXTS,
+) -> None:
     """Exit with a usage error when no LoRA was given or there are too many."""
     count = len(getattr(args, GROUPS_DEST))
     if count == 0:
         parser.error("no LoRA was given. Add at least one: --lora FILE")
-    if count > MAX_BAKE_LORAS:
+    if count > texts.limit:
         parser.error(
-            f"{count} LoRAs were given, but a bake records at most {MAX_BAKE_LORAS}. Bake them "
-            "in two steps (the result of the first is the checkpoint of the second), or remove "
-            "some"
+            f"{count} LoRAs were given, but {texts.noun} records at most {texts.limit}. "
+            f"{texts.advice}"
         )

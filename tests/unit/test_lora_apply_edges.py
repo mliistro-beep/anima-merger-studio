@@ -53,7 +53,8 @@ def test_an_update_that_does_not_fit_float32_is_refused_and_nothing_is_left(
     lora = _huge_lora(tmp_path / "huge.safetensors", 1e30)
     with pytest.raises(InvalidDeltaValue) as error:
         bake(tmp_path, ckpt, [entry(ckpt, lora)])
-    assert QKEY in str(error.value) and "strength" in str(error.value)
+    assert QKEY in str(error.value) and "very large strength or block weight" in str(error.value)
+    assert "Only if" in str(error.value) and "damaged" in str(error.value)
     assert not [p for p in tmp_path.iterdir() if p.name.startswith("out")]
 
 
@@ -62,7 +63,9 @@ def test_a_factor_beyond_float32_is_refused_before_anything_is_read(tmp_path: Pa
     lora = make_lora(tmp_path, alpha=1e5)
     with pytest.raises(InvalidDeltaValue) as error:
         check_bake(request_for(ckpt, [entry(ckpt, lora, 1e300)]))
-    assert "3.4e38" in str(error.value)
+    assert "3.4e38" in str(error.value) and "very large strength or block weight" in str(
+        error.value
+    )
 
 
 def test_weights_that_copy_every_tensor_apply_no_update(tmp_path: Path) -> None:

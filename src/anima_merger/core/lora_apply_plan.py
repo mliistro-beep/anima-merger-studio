@@ -24,7 +24,11 @@ from anima_merger.core.io_tensor_data import WEIGHT_DTYPES
 from anima_merger.core.io_write import PlannedTensor
 from anima_merger.core.lora_apply_prepare import Prepared
 from anima_merger.core.lora_apply_request import BakeRequest
-from anima_merger.core.lora_delta_errors import InvalidDeltaValue, LoraGenerationMismatch
+from anima_merger.core.lora_delta_errors import (
+    FLOAT32_ADVICE,
+    InvalidDeltaValue,
+    LoraGenerationMismatch,
+)
 from anima_merger.core.lora_delta_index import LoraContribution, LoraDeltaIndex, build_delta_index
 from anima_merger.core.lora_format import LoraModule
 from anima_merger.core.merge_errors import StoredDtypeNotSupported
@@ -133,8 +137,8 @@ def _updates(
             if abs(factor) > _FLOAT32_MAX:
                 raise InvalidDeltaValue(
                     f"the weight {item.weight} times the scale {item.module.scale} of the "
-                    f"module {item.module.target.module!r} does not fit float32 (beyond "
-                    "3.4e38). Use a smaller strength or smaller block weights"
+                    f"module {item.module.target.module!r} is too large for float32. "
+                    f"{FLOAT32_ADVICE}"
                 )
             updates.append(BakeUpdate(item.source_index, item.module, factor))
     return tuple(updates), zero, copied

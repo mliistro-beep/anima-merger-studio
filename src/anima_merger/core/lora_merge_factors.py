@@ -26,7 +26,7 @@ from dataclasses import dataclass
 
 import torch
 
-from anima_merger.core.lora_delta_errors import DAMAGED_ADVICE, InvalidDeltaValue
+from anima_merger.core.lora_delta_errors import FLOAT32_ADVICE, InvalidDeltaValue
 from anima_merger.core.lora_delta_shapes import check_factor_shapes
 
 Part = tuple[torch.Tensor, torch.Tensor, float]  # (down [r, in], up [out, r], factor)
@@ -53,11 +53,7 @@ def _stack(parts: Sequence[Part]) -> tuple[torch.Tensor, torch.Tensor]:
     ups = [up.to(torch.float32) * factor for _, up, factor in parts]
     scaled = torch.cat(ups, dim=1)
     if not bool(torch.isfinite(scaled).all()):
-        raise InvalidDeltaValue(
-            "a scaled factor is too large for float32 (values beyond 3.4e38). Use a smaller "
-            f"strength or smaller block weights, or check that the LoRA is not damaged. "
-            f"{DAMAGED_ADVICE}"
-        )
+        raise InvalidDeltaValue(f"a scaled factor is too large for float32. {FLOAT32_ADVICE}")
     return scaled, torch.cat([down.to(torch.float32) for down, _, _ in parts], dim=0)
 
 

@@ -5,6 +5,8 @@ An expected failure is a printed message and exit code 1, never a traceback; Ctr
 is not handled here: `main` turns it into exit code 141.
 """
 
+import os
+import shutil
 from collections.abc import Callable
 from pathlib import Path
 from typing import TextIO
@@ -84,6 +86,11 @@ def guarded(work: Callable[[], int | None], *, cancelled: str) -> int:
         print_error(os_error_text(exc))
         return EXIT_BAD_INPUT
     return EXIT_OK if code is None else code
+
+
+def free_space(folder: Path) -> tuple[int, int]:
+    """(device id, free bytes) of the file system of the existing `folder`."""
+    return os.stat(folder).st_dev, shutil.disk_usage(folder).free
 
 
 def size_of(path: Path) -> int | None:

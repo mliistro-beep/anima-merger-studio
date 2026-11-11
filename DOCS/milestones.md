@@ -530,6 +530,17 @@ testo esiste in italiano e in inglese.
   risultati. Errori: rank oltre 4096 in `concat` (usare `svd` o fondere meno LoRA), moduli di dimensioni diverse (LoRA
   fatte per modelli diversi), niente da fondere (forze o blocchi tutti a 0), formato PEFT con parte text encoder,
   metadati troppo grandi (usare `merged` o `minimal`).
+- [ ] **M2.3b, comando `lora-merge`**: le opzioni di ogni LoRA vanno dopo il suo `--lora` come in `bake` (forza
+  default 1; i pesi si scrivono per la generazione in cui finisce il merge, la più grande tra le LoRA, e l'errore lo
+  dice quando i pesi erano scritti per la generazione più piccola); `--mode concat|svd`, `--rank N` solo con svd (un
+  `--rank` senza `--mode svd`, o svd senza rank, è un errore d'uso, codice 2); `--no-te` toglie la parte text encoder
+  (obbligatorio con `--format peft` se una LoRA ce l'ha); `--metadata`, `--format`, `--precision keep|fp32|bf16|fp16`
+  (niente fp8), `--no-hash`, `--check`. Il riepilogo dice cosa ha capito (generazione di ogni LoRA, se indovinata o
+  rimappata), lo spazio su disco è controllato prima di iniziare sull'intero file (ricetta compresa); il risultato
+  dice moduli, rank, moduli delle LoRA lasciati fuori (peso 0) e in svd l'energia totale con i 5 moduli che ne
+  tengono meno (certa la misura, l'effetto sulle immagini da verificare). Un valore oltre il float32 di solito viene
+  da una forza o da pesi enormi, solo altrimenti da un file danneggiato. Codici di uscita come `bake`; con Ctrl+C non
+  resta niente.
 - [ ] **M1.9, analisi e confronto**: `analyze` (metadati, generazione, parametri, chiavi, integrità: i problemi trovati
   non sono errori del comando, codice 0; `--header-only` salta i pesi e non controlla nulla) e `compare` (distanza per
   blocco e componente; i numeri sono certi, ma una distanza piccola non prova che le immagini si somiglino: da
@@ -860,7 +871,20 @@ fp32; spiegazioni aggiunte da ogni passo alla lista "Spiegazioni per l'utente".
   la scala resta tutta su `up` (in fp16 forze molto piccole possono finire nei subnormali, con avviso; `down` resta
   quella della sorgente). Le uscite della prova sono in `~/.cache/anima-merger-dev/m23/`; `acl04_ngl04_concat` serve
   alla prova in Krita di M2.10 (stessa immagine delle due LoRA caricate a 0,4).
-- Stato: M2.3a fatto; M2.3b (comando `lora-merge`) da iniziare.
+- M2.3b fatto il 2026-11-11: comando `lora-merge` (`cli_lora_merge*.py`; `cli_bake_parser.py` rinominato in
+  `cli_lora_groups.py`, con i gruppi `--lora` e i testi propri di `bake` e `lora-merge`), `free_space` in
+  `cli_run.py` comune a bake e lora-merge, `io_write.planned_file_bytes` (la stima dello spazio di `lora-merge` conta
+  header e ricetta; `bake` conta ancora solo i tensori), testo comune `FLOAT32_ADVICE` per i valori oltre il float32
+  (bake e merge). 3732 test, copertura 100%, 52 test di integrazione passati. Review di `ecc:python-reviewer` ed
+  `ecc:security-reviewer`, nessun problema grave; corretti: conteggio dei moduli lasciati fuori (contava i moduli
+  per LoRA come moduli del file), nota sulla generazione solo quando c'entra, stima dello spazio sull'intero file,
+  testo dell'errore float32, svista nell'help, `prepare_merge` riusato, test dell'ordine riepilogo-errore. Prova reale
+  da CLI, limite 4 GB: `acl` 0,4 + `ngl` 0,4 in concat (183,6 MB, 2,7 s) e in svd rank 32 (energia 97,5%, moduli più
+  deboli 95,2% nei blocchi 22-26) danno tensori identici (differenza 0) alle uscite di M2.3a; `blb` 0,8 + `fantastyle`
+  0,5 con `blocks.0-13=0` in PEFT: senza `--no-te` rifiutato con il consiglio, con `--no-te` scritto (103,3 MB, rank
+  32-40, 140 moduli su 560 lasciati fuori) con l'avviso sulla parte text encoder tolta; `recipe` e `inspect` leggono le
+  uscite. Uscite in `~/.cache/anima-merger-dev/m23b/`.
+- Stato: M2.3 fatto; M2.4 (resize) da iniziare.
 
 ## M3. Runtime e anteprime (Fase 3, circa 3-4 giorni)
 
@@ -978,6 +1002,12 @@ fp32; spiegazioni aggiunte da ogni passo alla lista "Spiegazioni per l'utente".
 
 ## Dopo la 0.1
 
+- TUI in Textual (richiesta dell'utente del 2026-11-11), per usare l'app da terminale anche su
+  una macchina remota senza desktop: le stesse operazioni della GUI, chiamate come fanno CLI e GUI
+  (funzioni pure del core, job fuori dal thread dell'interfaccia con avanzamento e annullamento),
+  con le stesse spiegazioni e etichette lette da `guide/`. Da valutare prima: dipendenza nuova
+  (Textual), test con il suo pilot, cosa resta solo nella GUI (anteprime, griglie di immagini,
+  heatmap).
 - TIES, DARE, DELLA, train difference.
 - Ottimizzazione automatica dei pesi per blocco (bayesiana, con punteggio estetico).
 - LoRA attiva solo per una parte degli step (richiede di estendere l'inferenza).

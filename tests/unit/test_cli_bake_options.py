@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 from anima_merger import cli
-from anima_merger.cli_bake_parser import LoraGroup
+from anima_merger.cli_lora_groups import LoraGroup
 from anima_merger.core.source_limits import MAX_BAKE_LORAS
 
 

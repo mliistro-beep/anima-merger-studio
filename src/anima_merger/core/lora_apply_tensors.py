@@ -24,7 +24,7 @@ from anima_merger.core.io_tensor_data import TensorReader, open_tensors
 from anima_merger.core.lora_apply_plan import BakePlan, BakeStep
 from anima_merger.core.lora_apply_rounding import RoundingTally, measured_loss
 from anima_merger.core.lora_delta import read_factors
-from anima_merger.core.lora_delta_errors import InvalidDeltaValue
+from anima_merger.core.lora_delta_errors import FLOAT32_ADVICE, InvalidDeltaValue
 from anima_merger.core.merge_snapshot import FileStamp, verify_stamps
 from anima_merger.core.precision import LossTally, Precision, encode_stored, encode_tensor
 
@@ -116,7 +116,6 @@ def _update(
         total.addmm_(up, down, alpha=item.factor)
     if not bool(torch.isfinite(total).all()):
         raise InvalidDeltaValue(
-            f"the update of the tensor {step.out_name} is too large for float32 (values beyond "
-            "3.4e38). Use a smaller strength, or check that the LoRA file is not damaged"
+            f"the update of the tensor {step.out_name} is too large for float32. {FLOAT32_ADVICE}"
         )
     return total

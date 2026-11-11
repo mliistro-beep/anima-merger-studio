@@ -112,8 +112,10 @@ def test_bad_numbers_raise_the_typed_error(scale: float, weight: float, word: st
 
 def test_a_result_that_overflows_float32_is_refused() -> None:
     down, up = torch.full((1, 2), 1e20), torch.full((2, 1), 1e20)
-    with pytest.raises(InvalidDeltaValue, match="too large"):
+    with pytest.raises(InvalidDeltaValue, match="too large") as error:
         module_delta(down, up, 1.0, 1.0)
+    assert "very large strength or block weight" in str(error.value)
+    assert "Only if" in str(error.value) and "damaged" in str(error.value)
 
 
 # --- read_factors ------------------------------------------------------------------------

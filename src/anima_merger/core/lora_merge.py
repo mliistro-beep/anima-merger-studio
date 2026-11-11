@@ -35,7 +35,7 @@ from pathlib import Path
 
 from anima_merger.core.atomic_file import check_not_protected
 from anima_merger.core.hashing import hash_files
-from anima_merger.core.io_write import write_safetensors
+from anima_merger.core.io_write import planned_file_bytes, write_safetensors
 from anima_merger.core.jobs import CancelFn, ProgressFn
 from anima_merger.core.lora_merge_check import merge_lora_findings, name_findings
 from anima_merger.core.lora_merge_metadata import MetadataResult, SourceMetadata, build_metadata
@@ -111,9 +111,32 @@ def check_lora_merge(request: LoraMergeRequest, dest: str | Path | None = None) 
     prepared = prepare_merge(request)
     plan = build_merge_plan(request, prepared)
     recipe = merge_recipe(request, plan)
-    _metadata(prepared, plan, request, recipe.to_json())  # validated now, before any hashing
+    metadata = _metadata(prepared, plan, request, recipe.to_json())  # validated before hashing
     report = _report(request, prepared, plan.paths, dest, destination=True)
-    return MergeCheck(report, merge_stats(plan), prepared.target_blocks, plan.data_bytes, recipe)
+    size = _estimated_file_bytes(request, plan, recipe, metadata, dest)
+    return MergeCheck(report, merge_stats(plan), prepared.target_blocks, size, recipe)
+
+
+_SAMPLE_HASH = "0" * 64
+_SAMPLE_ENERGY = 0.123456  # the energy is written rounded to 6 digits
+
+
+def _estimated_file_bytes(
+    request: LoraMergeRequest,
+    plan: MergePlan,
+    recipe: LoraMergeRecipe,
+    metadata: MetadataResult,
+    dest: str | Path | None,
+) -> int:
+    """The size of the output file: tensor data, header and metadata. The recipe is measured
+    with the hashes and the energy a real run will add to it, so the estimate is not short."""
+    final = recipe
+    if request.hash_sources:
+        final = final.with_hashes([_SAMPLE_HASH] * len(request.loras))
+    if request.mode is MergeMode.SVD:
+        final = final.with_energy(_SAMPLE_ENERGY)
+    sized = metadata.with_recipe(final.to_json())
+    return planned_file_bytes(plan.planned, sized.metadata, None if dest is None else Path(dest))
 
 
 def _report(

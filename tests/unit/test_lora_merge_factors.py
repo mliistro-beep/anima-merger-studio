@@ -124,8 +124,10 @@ def test_a_tall_rank_larger_than_the_sizes_is_handled() -> None:
 
 def test_factors_too_large_for_float32_are_refused() -> None:
     down, up, _ = part(2, 1.0, 1)
-    with pytest.raises(InvalidDeltaValue, match="too large"):
+    with pytest.raises(InvalidDeltaValue, match="too large") as error:
         concat_factors([(down, up, 1e300)])
+    assert "very large strength or block weight" in str(error.value)
+    assert "Only if" in str(error.value) and "damaged" in str(error.value)
 
 
 def test_a_factor_that_overflows_only_in_the_product_is_refused() -> None:
