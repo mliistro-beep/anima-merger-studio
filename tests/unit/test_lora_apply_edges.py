@@ -8,10 +8,10 @@ import torch
 
 from anima_merger.core.io import read_header
 from anima_merger.core.lora_apply import check_bake
-from anima_merger.core.lora_apply_check import _identity
 from anima_merger.core.lora_apply_plan import build_bake_plan
 from anima_merger.core.lora_apply_prepare import prepare
 from anima_merger.core.lora_delta_errors import InvalidDeltaValue, LoraGenerationMismatch
+from anima_merger.core.lora_findings import file_identity as _identity
 from anima_merger.core.merge_errors import StoredDtypeNotSupported
 from anima_merger.core.precision import Precision
 from anima_merger.core.safety import Code

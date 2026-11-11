@@ -20,7 +20,7 @@ from anima_merger.core.analyze_types import (
 from anima_merger.core.escape import escape_for_record
 from anima_merger.core.io import SafetensorsHeader
 from anima_merger.core.recipe import RECIPE_KEY, RecipeError, parse_any_recipe
-from anima_merger.core.recipe_bake import AnyRecipe
+from anima_merger.core.recipe_lora_merge import AnyRecipe
 
 TRAINING_PREFIX = "ss_"
 _PROBLEM_CHARS = 300

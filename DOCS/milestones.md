@@ -510,6 +510,26 @@ testo esiste in italiano e in inglese.
   la LoRA caricata (ComfyUI somma in fp16 su GPU, il bake in fp32). La ricetta registra checkpoint, LoRA, forze, pesi
   e generazione, si legge con `anima-merger recipe`. Codici di uscita come `merge`; con Ctrl+C non resta niente; se si
   interrompe dopo che il checkpoint è stato scritto, il checkpoint e i file text encoder restano e il messaggio lo dice.
+- [ ] **M2.3a, merge di LoRA**: cosa fa (più LoRA diventano una sola, ciascuna con forza anche negativa e pesi per
+  blocco; con una sola LoRA serve a cambiarle forza, invertirla o azzerare dei blocchi). `concat` (default): affianca i
+  rank, non perde niente, il file pesa circa quanto la somma delle LoRA e si comporta come caricarle insieme alle stesse
+  forze (certo sui pesi, da verificare in Krita in M2.10). `svd` a un rank scelto: riduce la somma a quel rank e perde
+  le parti più piccole; l'energia conservata (la parte del quadrato della modifica che il rank tiene) è riportata per
+  modulo e in totale, con avviso sotto il 90% (certa la misura, l'effetto sulle immagini è da verificare); la misura è
+  fatta sui fattori in float32, l'arrotondamento a bf16 o fp16 si aggiunge. Generazioni diverse: la più grande fa da
+  destinazione e le altre sono rimappate in memoria con avviso, come nel bake. Parte text encoder: fusa con la sola
+  forza (i pesi per blocco sono del DiT); che Krita la applichi per Anima è da verificare; si può lasciare fuori; non
+  entra in un'uscita PEFT. Metadati: `merged` (ricetta, chiavi di training vere solo se tutte le LoRA concordano, con
+  avviso per quelle tolte, e tag sommati), `minimal` (senza tag), `first` (quelli della prima LoRA, senza hash, rank,
+  alpha e argomenti di rete, che non sarebbero più veri), `all` (quelli di tutte sotto `loraN.`); `first` e `all`
+  copiano i testi così come sono, tranne le voci con caratteri di controllo o troppo lunghe, saltate con avviso, e non
+  controllano cosa dicono. Stessa LoRA due volte: avviso, le modifiche si sommano. Al massimo 26 LoRA per merge.
+  Fondere due LoRA dello stesso soggetto (studio del 2026-11-07, probabile): cambiano il modello in direzioni quasi
+  diverse (coseno 0,08 contro 0,02 tra soggetti diversi), quindi la media 0,5+0,5 dimezza quasi tutto ciò che ognuna
+  ha di suo, la somma 1+1 equivale a caricarle insieme a piena forza; nella prova dell'utente 0,4+0,4 ha dato buoni
+  risultati. Errori: rank oltre 4096 in `concat` (usare `svd` o fondere meno LoRA), moduli di dimensioni diverse (LoRA
+  fatte per modelli diversi), niente da fondere (forze o blocchi tutti a 0), formato PEFT con parte text encoder,
+  metadati troppo grandi (usare `merged` o `minimal`).
 - [ ] **M1.9, analisi e confronto**: `analyze` (metadati, generazione, parametri, chiavi, integrità: i problemi trovati
   non sono errori del comando, codice 0; `--header-only` salta i pesi e non controlla nulla) e `compare` (distanza per
   blocco e componente; i numeri sono certi, ma una distanza piccola non prova che le immagini si somiglino: da
@@ -813,7 +833,34 @@ fp32; spiegazioni aggiunte da ogni passo alla lista "Spiegazioni per l'utente".
   che nominano la LoRA, test che controllano il file prodotto, spazio su disco con i file text encoder e controllato
   subito, nomi (NFC e maiuscole, lunghezza con `.partial`, separatori Unicode). Restano: `--check` si ferma al primo
   errore del piano text encoder invece di elencarlo con gli altri; la stima dello spazio conta solo i tensori.
-- Stato: M2.2 fatto (M2.2a e M2.2b); M2.3 da iniziare.
+- Studio del 2026-11-07, prima di M2.3 (script e CSV in `~/.cache/anima-merger-dev/study_acl_ngl/`, fuori dal repo):
+  due LoRA dell'utente sullo stesso soggetto, stesse impostazioni e circa 6200 passi, `acl` con 69 immagini e `ngl`
+  con 349. Coseno delle modifiche 0,083 (soggetti diversi, `acl` contro `blb`: 0,024; stesso training, epoca 6 contro
+  finale 0,98, epoca 2 contro finale 0,83; le prime epoche dei due training sono già a 0,07); parte comune nei blocchi
+  13-20 (0,10-0,18), quasi nulla nei blocchi 0-10; `ngl` più debole del 18%, soprattutto nei blocchi 22-27. Somma a
+  rank 32 con SVD: 97,5% dell'energia. Certo sui pesi. In Krita l'utente ha usato le due LoRA a 0,4 ciascuna con
+  buoni risultati, con l'impressione (da verificare) che `ngl` dia reattività e varietà e `acl` precisione sul soggetto.
+  Serve a tarare le soglie di M2.7: un coseno basso non vuol dire soggetti diversi.
+- M2.3 diviso in due parti (approvato il 2026-11-07): M2.3a merge nel core, M2.3b comando `lora-merge`.
+- M2.3a fatto il 2026-11-07: `core/lora_merge*.py`, `core/recipe_lora_merge.py` (ricetta schema 3, letta da `recipe`;
+  schema 1 e 2 invariati), `core/lora_findings.py` (avvisi comuni a bake e merge, testi del bake invariati),
+  `core/lora_format/names.py` (nomi kohya e PEFT, ora usati anche da `convert`), `cli_recipe_lora_merge.py`; 3629
+  test, copertura 100%, 51 test di integrazione passati. `concat` affianca i fattori (segno e scala su `up`, alpha
+  uguale al rank); `svd` con due QR e la SVD della matrice piccola R×R in float64, senza costruire la matrice piena, in
+  due passate (l'energia va nella ricetta, che sta nell'header). Prove reali, limite 4 GB: `acl` 0,4 + `ngl` 0,4 in
+  `concat`, rank 64, 183,6 MB, ogni modulo uguale a 0,4·acl + 0,4·ngl entro 1,6e-3 (arrotondamento bf16); la stessa
+  in `svd` rank 32, 91,9 MB in 3,2 s, energia 97,52% come nello studio; `blb` 0,8 + `fantastyle` 0,5, rank 8-40, 280
+  moduli del DiT e 196 del text encoder con avviso; `inspect` e `recipe` leggono le uscite. Nel test di integrazione il
+  bake della LoRA fusa coincide con il bake delle due LoRA separate (fp32, entro 1e-4). Review di
+  `ecc:python-reviewer` ed `ecc:security-reviewer`, nessun problema grave; corretti: dimensione dei metadati misurata
+  sul JSON scritto e controllata prima di hash e SVD, limite dei tag applicato mentre si sommano, metadati costruiti una
+  volta, voci copiate da `first` e `all` con caratteri di controllo o troppo lunghe saltate con avviso, `first` senza
+  `ss_network_args`, avviso per le chiavi di training tolte, energia di una somma che quasi si annulla, testo
+  dell'avviso di energia, test più forti (svd con rimappatura e con text encoder, un modulo alla volta). Non cambiato:
+  la scala resta tutta su `up` (in fp16 forze molto piccole possono finire nei subnormali, con avviso; `down` resta
+  quella della sorgente). Le uscite della prova sono in `~/.cache/anima-merger-dev/m23/`; `acl04_ngl04_concat` serve
+  alla prova in Krita di M2.10 (stessa immagine delle due LoRA caricate a 0,4).
+- Stato: M2.3a fatto; M2.3b (comando `lora-merge`) da iniziare.
 
 ## M3. Runtime e anteprime (Fase 3, circa 3-4 giorni)
 

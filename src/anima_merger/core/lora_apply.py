@@ -40,7 +40,7 @@ from anima_merger.core.hashing import hash_files
 from anima_merger.core.io_tensor_data import WEIGHT_DTYPES
 from anima_merger.core.io_write import write_safetensors
 from anima_merger.core.jobs import CancelFn, ProgressFn
-from anima_merger.core.lora_apply_check import complete_findings, lora_findings, name_findings
+from anima_merger.core.lora_apply_check import bake_lora_findings, complete_findings, name_findings
 from anima_merger.core.lora_apply_errors import BakeError
 from anima_merger.core.lora_apply_plan import BakePlan, build_bake_plan
 from anima_merger.core.lora_apply_prepare import Prepared, prepare
@@ -90,7 +90,7 @@ def _ready(
         SafetyReport(destination_findings(paths, dest) if destination else ()),
         SafetyReport(leftover_findings(dest)),
     )
-    loras = SafetyReport(lora_findings(prepared))
+    loras = SafetyReport(bake_lora_findings(prepared))
     if prepared.sources is None or loras.has_errors:
         return _Ready(None, None, SafetyReport.combine(loras, around))
     plan = build_bake_plan(request, prepared)

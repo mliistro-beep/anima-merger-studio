@@ -45,7 +45,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from anima_merger.core.arch import PEFT_DIT_PREFIX
 from anima_merger.core.io import SafetensorsHeader, TensorInfo
 from anima_merger.core.io_tensor_data import TensorReader, open_tensors
 from anima_merger.core.io_write import PlannedTensor, write_safetensors
@@ -53,8 +52,8 @@ from anima_merger.core.jobs import CancelFn, ProgressFn
 from anima_merger.core.lora_format.alpha import ALPHA_METADATA_KEY
 from anima_merger.core.lora_format.errors import LoraNotConvertible
 from anima_merger.core.lora_format.identify import IdentifiedLora, identify_lora
-from anima_merger.core.lora_format.keys import KOHYA_SUFFIXES, PEFT_SUFFIXES
 from anima_merger.core.lora_format.model import LoraFileFormat, LoraModule, ParsedLora
+from anima_merger.core.lora_format.names import kohya_key_names, peft_key_names
 from anima_merger.core.messages import message
 from anima_merger.core.precision import (
     DATA_HASH_KEYS,
@@ -68,8 +67,6 @@ from anima_merger.core.precision import (
 if TYPE_CHECKING:
     from _typeshed import ReadableBuffer
 
-_KOHYA_BY_ROLE = {role: suffix for suffix, role in KOHYA_SUFFIXES.items()}
-_PEFT_BY_ROLE = {role: suffix for suffix, role in PEFT_SUFFIXES.items()}
 # Dtypes a baked up matrix can be written back in.
 _BAKE_PRECISION = {
     precision.dtype_name: precision
@@ -179,23 +176,17 @@ def _plan(header: SafetensorsHeader, parsed: ParsedLora, target: LoraFileFormat)
 
 
 def _kohya_names(module: LoraModule) -> dict[str, str]:
-    base = module.target.kohya_name
-    names = {
-        module.down_key: f"{base}.{_KOHYA_BY_ROLE['down']}",
-        module.up_key: f"{base}.{_KOHYA_BY_ROLE['up']}",
-    }
+    keys = kohya_key_names(module.target)
+    names = {module.down_key: keys.down, module.up_key: keys.up}
     if module.alpha_key is not None:
-        names[module.alpha_key] = f"{base}.{_KOHYA_BY_ROLE['alpha']}"
+        names[module.alpha_key] = str(keys.alpha)
     return names
 
 
 def _peft_names(module: LoraModule) -> dict[str, str]:
     """The PEFT keys of a module; its alpha tensor, if any, is baked in and not carried over."""
-    base = f"{PEFT_DIT_PREFIX}{module.target.module}"
-    return {
-        module.down_key: f"{base}{_PEFT_BY_ROLE['down']}",
-        module.up_key: f"{base}{_PEFT_BY_ROLE['up']}",
-    }
+    keys = peft_key_names(module.target)
+    return {module.down_key: keys.down, module.up_key: keys.up}
 
 
 def _check_bakeable(header: SafetensorsHeader, module: LoraModule) -> None:

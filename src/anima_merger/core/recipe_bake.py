@@ -39,7 +39,6 @@ from anima_merger.core.recipe import (
     InvalidRecipe,
     Precision,
     Prefix,
-    Recipe,
     WeightsData,
     check_generation,
     check_sha256,
@@ -208,6 +207,3 @@ def build_bake_recipe(**fields: object) -> BakeRecipe:
         return BakeRecipe.model_validate(fields)
     except ValidationError as error:
         raise invalid_recipe(error, _BAKE_REDO) from error
-
-
-AnyRecipe = Recipe | BakeRecipe  # what `read_any_recipe` returns

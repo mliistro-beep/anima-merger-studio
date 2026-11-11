@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from typing import Final
 
 from anima_merger.core.escape import escape_for_record
-from anima_merger.core.recipe_bake import AnyRecipe
+from anima_merger.core.recipe_lora_merge import AnyRecipe
 
 MAX_LISTED: Final = 20
 MAX_META_ITEMS: Final = 50
