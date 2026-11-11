@@ -7,13 +7,15 @@ largest one among the LoRAs: `check_lora_merge` verifies that) and, optionally, 
 the LoRA was made for (else the stamp of the file, else a guess from its blocks).
 
 `mode` is `concat` (the default: the ranks are put side by side, nothing is lost, the rank of a
-module is the sum of the ranks) or `svd` (the sum of the updates is reduced to `rank`, losing
-what the smaller singular values hold). `rank` is needed for `svd` and means nothing for
-`concat`. `include_text_encoder` False leaves the `lora_te_*` modules out. `metadata` says what
-goes into the metadata of the output (see `core.lora_merge_metadata`). `file_format` is the
-format of the output; `precision` None keeps the type the factors of the first LoRA are stored
-in (fp8 is not allowed: its values are too small for a LoRA). `hash_sources` computes the SHA-256
-of every file for the recipe.
+module is the sum of the ranks) or `svd` (the sum of the updates is reduced, losing what the
+smaller singular values hold). The `svd` mode needs either a `rank` (the same for every module)
+or a `rank_rule` (`core.lora_rank_rules`: the rank of each module follows its singular values),
+not both; a fixed rule is turned into the rank. `rule` is the rule the svd mode works with. Both
+mean nothing for `concat`. `include_text_encoder` False leaves the `lora_te_*` modules out.
+`metadata` says what goes into the metadata of the output (see `core.lora_merge_metadata`).
+`file_format` is the format of the output; `precision` None keeps the type the factors of
+the first LoRA are stored in (fp8 is not allowed: its values are too small for a LoRA).
+`hash_sources` computes the SHA-256 of every file for the recipe.
 """
 
 import math
@@ -25,6 +27,7 @@ from anima_merger.core.io import SafetensorsHeader, short_text
 from anima_merger.core.lora_format import MAX_LORA_RANK
 from anima_merger.core.lora_format.model import LoraFileFormat
 from anima_merger.core.lora_merge_errors import InvalidLoraMergeRequest
+from anima_merger.core.lora_rank_rules import RankMethod, RankRule
 from anima_merger.core.precision import Precision
 from anima_merger.core.source_limits import MAX_MERGE_LORAS
 from anima_merger.core.weights import BlockWeights
@@ -92,6 +95,7 @@ class LoraMergeRequest:
     file_format: LoraFileFormat = "kohya"
     precision: Precision | None = None
     hash_sources: bool = True
+    rank_rule: RankRule | None = None
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "loras", tuple(self.loras))
@@ -107,6 +111,7 @@ class LoraMergeRequest:
                 f"{MAX_MERGE_LORAS}. Merge the LoRAs in two steps, or remove some"
             )
         self._check_rank()
+        self._normalize_fixed_rule()
         if self.file_format not in _FORMATS:
             raise InvalidLoraMergeRequest(
                 f"the output format {short_text(self.file_format)} is not known. Choose "
@@ -121,15 +126,36 @@ class LoraMergeRequest:
             )
 
     def _check_rank(self) -> None:
-        rank = self.rank
+        rank, rule = self.rank, self.rank_rule
+        if rule is not None and not isinstance(rule, RankRule):
+            raise InvalidLoraMergeRequest(
+                f"the rank rule must be a RankRule, not {short_text(rule)}. Build it with "
+                "RankRule(method, param, max_rank)"
+            )
         if self.mode is MergeMode.CONCAT:
-            if rank is not None:
+            if rank is not None or rule is not None:
+                given = short_text(rank) if rank is not None else "a rank rule"
                 raise InvalidLoraMergeRequest(
-                    f"a rank ({short_text(rank)}) only applies to the svd mode; the concat mode "
+                    f"a rank ({given}) only applies to the svd mode; the concat mode "
                     "keeps all the ranks side by side. Remove the rank, or choose the svd mode"
                 )
             return
-        if rank is None or isinstance(rank, bool) or not isinstance(rank, int):
+        if rank is not None and rule is not None:
+            raise InvalidLoraMergeRequest(
+                "give a rank or a rank rule, not both: the rank is the same for every module "
+                "and a rule sets it from the singular values. Remove one of them"
+            )
+        if rank is None and rule is None:
+            raise InvalidLoraMergeRequest(
+                "the svd mode needs a rank or a rank rule and none was given. Give the rank "
+                f"of the merged LoRA, from 1 to {MAX_LORA_RANK}, or a rank rule"
+            )
+        if rule is None:
+            self._check_whole_rank(rank)
+
+    @staticmethod
+    def _check_whole_rank(rank: object) -> None:
+        if isinstance(rank, bool) or not isinstance(rank, int):
             raise InvalidLoraMergeRequest(
                 f"the svd mode needs a rank that is a whole number, not {short_text(rank)}. "
                 f"Give the rank of the merged LoRA, from 1 to {MAX_LORA_RANK}"
@@ -139,6 +165,20 @@ class LoraMergeRequest:
                 f"the rank {rank} is outside what a LoRA can hold (1 to {MAX_LORA_RANK}). "
                 "Choose a rank in that range"
             )
+
+    def _normalize_fixed_rule(self) -> None:
+        """A fixed rule is the same thing as a rank: keep only the rank."""
+        rule = self.rank_rule
+        if rule is not None and rule.method is RankMethod.FIXED:
+            object.__setattr__(self, "rank", rule.max_rank)
+            object.__setattr__(self, "rank_rule", None)
+
+    @property
+    def rule(self) -> RankRule | None:
+        """The rule of the svd mode (a fixed one for a rank); None for concat."""
+        if self.mode is MergeMode.CONCAT:
+            return None
+        return self.rank_rule or RankRule(RankMethod.FIXED, None, self.rank or 1)
 
     def with_entries(self, loras: tuple[MergeEntry, ...]) -> "LoraMergeRequest":
         """A copy of the request with other LoRAs."""

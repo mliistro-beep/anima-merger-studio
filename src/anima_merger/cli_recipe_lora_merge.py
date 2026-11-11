@@ -1,4 +1,4 @@
-"""The lines of the `recipe` command for the recipe of a LoRA merge (LoRAs merged into one LoRA).
+"""The lines of the `recipe` command for the recipe of a LoRA merge or resize.
 
 Plain strings only (no printing, no I/O, no torch). Like the other recipes, everything shown goes
 through `safe_text`.
@@ -35,15 +35,33 @@ def _weights(recipe: LoraMergeRecipe, index: int) -> str:
     return f"Weights: {safe_text(format_weights(weights))}"
 
 
-def _mode_line(recipe: LoraMergeRecipe) -> str:
+def _kept(recipe: LoraMergeRecipe) -> str:
+    return "not measured" if recipe.energy_kept is None else f"{recipe.energy_kept:.2%}"
+
+
+def _mode_lines(recipe: LoraMergeRecipe) -> list[str]:
     if recipe.mode == "concat":
-        return "Mode: concat (the ranks side by side, nothing lost)"
-    kept = "not measured" if recipe.energy_kept is None else f"{recipe.energy_kept:.2%}"
-    return f"Mode: svd to rank {recipe.rank}; energy kept {kept}"
+        return ["Mode: concat (the ranks side by side, nothing lost)"]
+    if recipe.rank_method is None:
+        return [f"Mode: svd to rank {recipe.rank}; energy kept {_kept(recipe)}"]
+    return [
+        f"Mode: svd with a rank rule; energy kept {_kept(recipe)}",
+        f"Rank: {recipe.rank_rule.describe()}",
+    ]
 
 
-def lora_merge_recipe_lines(recipe: LoraMergeRecipe, path: Path) -> list[str]:
-    """The lines to print for the LoRA merge `recipe`, which was read from `path`."""
+def _resize_lines(recipe: LoraMergeRecipe, path: Path) -> list[str]:
+    lora = recipe.loras[0]
+    return [
+        f"Recipe of {safe_text(str(path))}",
+        "Operation: LoRA resize",
+        f"Generation of the resized LoRA: {recipe.target_blocks} blocks",
+        f"Source LoRA: {safe_text(lora.file_name)}  {_generation(lora)}  {_digest(lora.sha256)}",
+        f"Rank: {recipe.rank_rule.describe()}; energy kept {_kept(recipe)}",
+    ]
+
+
+def _merge_lines(recipe: LoraMergeRecipe, path: Path) -> list[str]:
     lines = [
         f"Recipe of {safe_text(str(path))}",
         "Operation: lora merge",
@@ -56,8 +74,17 @@ def lora_merge_recipe_lines(recipe: LoraMergeRecipe, path: Path) -> list[str]:
             f"{_generation(lora)}  {_digest(lora.sha256)}",
             f"    {_weights(recipe, number - 1)}",
         ]
+    return lines + _mode_lines(recipe)
+
+
+def lora_merge_recipe_lines(recipe: LoraMergeRecipe, path: Path) -> list[str]:
+    """The lines to print for the LoRA merge `recipe`, which was read from `path`."""
+    lines = (
+        _resize_lines(recipe, path)
+        if recipe.operation == "lora_resize"
+        else _merge_lines(recipe, path)
+    )
     lines += [
-        _mode_line(recipe),
         f"Text encoder part: {'included' if recipe.include_text_encoder else 'left out'}",
         f"Metadata option: {recipe.metadata}",
         f"Format: {recipe.file_format}",

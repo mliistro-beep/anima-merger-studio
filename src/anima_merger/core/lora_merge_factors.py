@@ -19,6 +19,11 @@ Precision: the two QRs run in float32 (Householder QR is backward stable, and th
 most float32 already); the core product and its SVD run in float64, because they are R x R and
 cost nothing, and because the energies (squares of the singular values) must not lose the small
 ones. The energy kept is sum(S[:N]^2) / sum(S^2): the share of ||dW||_F^2 the rank N holds.
+
+With a rank rule (`core.lora_rank_rules`) the rank N is not known beforehand: `ruled_energy` takes
+the singular values of the core (the float64 ones above), asks the rule and returns the rank with
+the energy it keeps, without building the factors. The plan is then made with those ranks and the
+writing builds the factors with `svd_factors` at the planned rank.
 """
 
 from collections.abc import Sequence
@@ -28,6 +33,7 @@ import torch
 
 from anima_merger.core.lora_delta_errors import FLOAT32_ADVICE, InvalidDeltaValue
 from anima_merger.core.lora_delta_shapes import check_factor_shapes
+from anima_merger.core.lora_rank_rules import RankRule, choose_rank
 
 Part = tuple[torch.Tensor, torch.Tensor, float]  # (down [r, in], up [out, r], factor)
 
@@ -87,7 +93,10 @@ def svd_factors(parts: Sequence[Part], rank: int) -> SvdFactors:
     `rank` must be at most min(sum of ranks, out, in), which the plan guarantees.
     """
     up, down = _stack(parts)
-    core = _core(up, down)
+    return _truncate(_core(up, down), rank)
+
+
+def _truncate(core: _Core, rank: int) -> SvdFactors:
     root = core.s[:rank].sqrt()
     new_up = core.qu @ (core.uc[:, :rank] * root).to(torch.float32)
     new_down = (root[:, None] * core.vh[:rank]).to(torch.float32) @ core.qd.T
@@ -120,3 +129,27 @@ def update_energy(
         return float(energy[:rank].sum()), float(energy.sum()), reference
     total = _gram_energy(up, down)
     return total, total, reference
+
+
+@dataclass(frozen=True)
+class RuledEnergy:
+    """What `ruled_energy` found: the rank the rule gives and the energy it keeps.
+
+    `kept` and `total` are as in `SvdFactors`; `reference` is as in `update_energy`.
+    """
+
+    rank: int
+    kept: float
+    total: float
+    reference: float
+
+
+def ruled_energy(parts: Sequence[Part], rule: RankRule, module_rank: int) -> RuledEnergy:
+    """The rank `rule` gives to the sum of the updates and the energy kept at that rank; the
+    factors are not built. `module_rank` is the most the module can hold (see `choose_rank`)."""
+    up, down = _stack(parts)
+    reference = sum(_gram_energy(u.to(torch.float32) * f, d) for d, u, f in parts)
+    s = _core(up, down).s
+    rank = choose_rank(rule, s.tolist(), module_rank)
+    energy = s.square()
+    return RuledEnergy(rank, float(energy[:rank].sum()), float(energy.sum()), reference)

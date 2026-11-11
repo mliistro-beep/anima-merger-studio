@@ -541,6 +541,18 @@ testo esiste in italiano e in inglese.
   tengono meno (certa la misura, l'effetto sulle immagini da verificare). Un valore oltre il float32 di solito viene
   da una forza o da pesi enormi, solo altrimenti da un file danneggiato. Codici di uscita come `bake`; con Ctrl+C non
   resta niente.
+- [ ] **M2.4a, resize di una LoRA**: cosa fa (porta una LoRA a un rank più piccolo, per avere un file più leggero; il
+  rank chiesto fa da massimo e un modulo non sale mai sopra il suo rank). Per ogni modulo tiene la migliore
+  approssimazione possibile a quel rank (certo). Regole: `fixed` (lo stesso rank per tutti; un modulo vuoto resta a
+  quel rank), `sv_ratio X` (tiene i valori singolari più grandi del massimo diviso X), `sv_cumulative X` (la quota X
+  della somma dei valori), `sv_fro X` (la quota X della norma: 0,95 vuol dire il 90,25% dell'energia; come in kohya,
+  quindi le guide valgono; valori intorno a 0,9-0,95 sono quelli più usati, probabile), `sv_knee X` (il gomito della
+  curva dell'energia, moltiplicato per X; un'euristica, probabile; su una curva piatta dà 1 e solo X può alzarlo).
+  Con una regola dinamica un modulo vuoto va a rank 1. L'energia conservata è misurata per modulo e in totale, con
+  avviso sotto il 90% (certa la misura; quale regola dia immagini buone su Anima è da verificare). Nella prova su
+  `acl` `fixed` 16 tiene l'88% e `sv_fro` 0,95 il 91% con un file un po' più piccolo, perché mette il rank dove
+  serve. Al rank pieno il resize restituisce la LoRA (certo). Metadati di default quelli della LoRA di partenza,
+  senza hash, rank e alpha.
 - [ ] **M1.9, analisi e confronto**: `analyze` (metadati, generazione, parametri, chiavi, integrità: i problemi trovati
   non sono errori del comando, codice 0; `--header-only` salta i pesi e non controlla nulla) e `compare` (distanza per
   blocco e componente; i numeri sono certi, ma una distanza piccola non prova che le immagini si somiglino: da
@@ -884,7 +896,28 @@ fp32; spiegazioni aggiunte da ogni passo alla lista "Spiegazioni per l'utente".
   0,5 con `blocks.0-13=0` in PEFT: senza `--no-te` rifiutato con il consiglio, con `--no-te` scritto (103,3 MB, rank
   32-40, 140 moduli su 560 lasciati fuori) con l'avviso sulla parte text encoder tolta; `recipe` e `inspect` leggono le
   uscite. Uscite in `~/.cache/anima-merger-dev/m23b/`.
-- Stato: M2.3 fatto; M2.4 (resize) da iniziare.
+- M2.4 diviso in due parti (approvato il 2026-11-11): M2.4a resize nel core, M2.4b comando `lora-resize` (con CSV per
+  modulo) e regole del rank anche in `lora-merge --mode svd`.
+- M2.4a fatto il 2026-11-12: `core/lora_rank_rules.py` (regole `fixed`, `sv_ratio`, `sv_cumulative`, `sv_fro` dalle
+  formule di sd-scripts, Apache-2.0, citate in `THIRD_PARTY_NOTICES.md`; `sv_knee` come Kneedle sull'energia
+  cumulativa, con il parametro che moltiplica il gomito), `core/lora_resize*.py` (resize come merge di una sola LoRA
+  in svd con la regola), svd di `lora_merge` con regola e due passate (la prima sceglie i rank, la seconda scrive con
+  quei rank), ricetta schema 3 con `operation` e regola (le ricette già scritte restano identiche), `recipe` mostra
+  "Operation: LoRA resize". 3937 test, copertura 100%, 54 test di integrazione passati. Review di
+  `ecc:python-reviewer` ed `ecc:security-reviewer`: l'unico punto grave era `sv_knee` copiato da ComfyUI-KJNodes,
+  la cui formula cerca il gomito di curve che salgono e sui valori singolari (che scendono) dava rank 2 o tutto a
+  seconda degli arrotondamenti; sostituito con Kneedle sull'energia cumulativa (gomito 16 su "piatto e poi crollo",
+  11 su un decadimento esponenziale). Corretti anche: valori enormi nella ricetta (OverflowError invece di "ricetta
+  non valida"), seconda passata con i rank pianificati (niente errore di rank cambiato), testo del text encoder nel
+  resize, caratteri bidi e invisibili nei metadati copiati con `first`/`all`, ordine dei campi della richiesta,
+  avviso dei moduli già piccoli solo quando il rank chiesto supera quello di un modulo. Non cambiato: con rank fisso
+  un modulo nullo resta al rank chiesto (in kohya scende a 1), così il rank fisso si pianifica dai soli header.
+  Prova reale, limite 4 GB, `acl` rank 32 (91,9 MB): `fixed` 16 46,0 MB, energia 88,1% (moduli più deboli 70-75%,
+  MLP dei blocchi 24-27); `sv_fro` 0,95 rank 2-25 (mediana 16) 44,6 MB, energia 90,9%; `sv_knee` 1 rank 1-13
+  (mediana 7) 20,1 MB, energia 73,7%; rank pieno 32 uguale alla sorgente entro lo 0,6% relativo (arrotondamento
+  bf16; in fp32 entro 1e-4 nel test di integrazione); circa 1,5 s ciascuno. Uscite in `~/.cache/anima-merger-dev/m24/`;
+  `acl_fixed16` e `acl_fro095` servono alla prova in Krita di M2.10.
+- Stato: M2.4a fatto; M2.4b (comando `lora-resize`) da iniziare.
 
 ## M3. Runtime e anteprime (Fase 3, circa 3-4 giorni)
 

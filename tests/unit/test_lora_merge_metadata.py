@@ -343,3 +343,13 @@ def test_nothing_in_the_sources_is_changed() -> None:
     build(MetadataMode.FIRST)
     build(MetadataMode.ALL)
     assert dict(A.metadata) == before
+
+
+@pytest.mark.parametrize("bad", ["a\u202eb", "a\u200bb", "a\u2028b", "a\u2029b", "a\ue000b"])
+def test_invisible_and_separator_characters_are_skipped_like_control_ones(bad: str) -> None:
+    odd = source("odd", fine="kept\nwith\ttabs", value=bad, **{f"key{bad}": "v"})
+    result = build_metadata(MetadataMode.FIRST, (odd,), RECIPE, rank=2)
+    assert result.metadata["fine"] == "kept\nwith\ttabs"
+    assert "value" not in result.metadata and not any(k.startswith("key") for k in result.metadata)
+    (text,) = result.warnings
+    assert "2 metadata entries" in text and "invisible" in text

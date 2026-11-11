@@ -74,3 +74,46 @@ def test_the_energy_is_weighted_by_the_size_of_each_module() -> None:
     )
     assert summary.share == pytest.approx(90.5 / 101.0)
     assert [item.module for item in summary.low] == ["small"]
+
+
+def test_recipe_prints_a_resize(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    from tests.unit.test_recipe_lora_resize import resize_data
+
+    path = write_safetensors(
+        tmp_path / "r.safetensors",
+        {"w": ("F32", (1,))},
+        {"anima_merger.recipe": json.dumps(resize_data())},
+    )
+    assert main(["recipe", str(path)]) == 0
+    text = capsys.readouterr().out
+    assert "Operation: LoRA resize" in text
+    assert "Rank: sv_fro 0.95, at most 32 per module; energy kept 98.77%" in text
+    assert "Source LoRA: style.safetensors" in text and "Strength" not in text
+    assert "Mode:" not in text and "LoRAs, in the order given" not in text
+    assert "Metadata option: first" in text and "Text encoder part: included" in text
+
+
+def test_recipe_prints_a_fixed_resize_and_a_missing_energy(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from tests.unit.test_recipe_lora_resize import resize_data
+
+    data = resize_data(rank_method=None, rank_param=None, energy_kept=None, rank=16)
+    path = write_safetensors(
+        tmp_path / "r.safetensors",
+        {"w": ("F32", (1,))},
+        {"anima_merger.recipe": json.dumps(data)},
+    )
+    assert main(["recipe", str(path)]) == 0
+    assert "Rank: fixed rank 16; energy kept not measured" in capsys.readouterr().out
+
+
+def test_recipe_prints_the_rule_of_a_merge(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    path = written(tmp_path, rank_method="sv_cumulative", rank_param=0.9)
+    assert main(["recipe", str(path)]) == 0
+    text = capsys.readouterr().out
+    assert "Operation: lora merge" in text
+    assert "Mode: svd with a rank rule; energy kept 98.77%" in text
+    assert "Rank: sv_cumulative 0.9, at most 16 per module" in text

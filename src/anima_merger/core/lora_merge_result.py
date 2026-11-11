@@ -3,10 +3,11 @@
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Final
+from typing import Final, Literal
 
 from anima_merger.core.lora_merge_plan import MergePlan
 from anima_merger.core.lora_merge_tensors import ModuleEnergy
+from anima_merger.core.lora_rank_rules import RankRule
 from anima_merger.core.messages import count_phrase
 from anima_merger.core.recipe_lora_merge import LoraMergeRecipe
 from anima_merger.core.safety_types import SafetyReport
@@ -51,6 +52,27 @@ def merge_stats(plan: MergePlan) -> MergeStats:
 
 
 @dataclass(frozen=True)
+class ModuleRanks:
+    """The rank of an output module and the rank of the update before it was reduced.
+
+    `source_rank` is the sum of the ranks of the contributions (for a resize, the rank of the
+    module in the LoRA); `rank` is what the output holds.
+    """
+
+    module: str
+    source_rank: int
+    rank: int
+    text_encoder: bool
+
+
+def module_ranks(plan: MergePlan) -> tuple[ModuleRanks, ...]:
+    return tuple(
+        ModuleRanks(item.target.module, item.full_rank, item.rank, item.is_text_encoder)
+        for item in plan.modules
+    )
+
+
+@dataclass(frozen=True)
 class MergeEnergy:
     """The energy the svd mode kept: overall (weighted by the energy of each module) and per module.
 
@@ -74,21 +96,42 @@ def _share(item: ModuleEnergy) -> float:
     return item.share
 
 
-def energy_warnings(energy: MergeEnergy, rank: int) -> tuple[str, ...]:
+@dataclass(frozen=True)
+class MergePurpose:
+    """What the merge machinery is used for, which sets the operation of the recipe and the words
+    of the energy warning: a merge of LoRAs, or the resize of one LoRA (`core.lora_resize`)."""
+
+    operation: Literal["lora_merge", "lora_resize"] = "lora_merge"
+    update: str = "the merged update"  # what the energy is measured on
+    advice: str = "Use a higher rank, or the concat mode, which loses nothing"
+
+
+MERGE_PURPOSE: Final = MergePurpose()
+RESIZE_PURPOSE: Final = MergePurpose(
+    "lora_resize",
+    "the update of the LoRA",
+    "Use a higher rank, or a rank rule that keeps more",
+)
+
+
+def energy_warnings(
+    energy: MergeEnergy, rule: RankRule, purpose: MergePurpose = MERGE_PURPOSE
+) -> tuple[str, ...]:
     """The warning for the modules that keep less than the threshold, in plain words."""
     if not energy.low:
         return ()
     names = [item.module for item in energy.low]
     weakest = energy.low[0]
+    where = f"At rank {rule.max_rank}" if not rule.is_dynamic else f"With {rule.describe()}"
     text = (
-        f"At rank {rank}, {count_phrase('module keeps', 'modules keep', names)} less than "
-        f"{ENERGY_WARNING_THRESHOLD:.0%} of the energy of the merged update (the weakest, "
+        f"{where}, {count_phrase('module keeps', 'modules keep', names)} less than "
+        f"{ENERGY_WARNING_THRESHOLD:.0%} of the energy of {purpose.update} (the weakest, "
         f"{weakest.module}, keeps {weakest.share:.1%}; overall {energy.share:.1%}). The energy is "
-        "the share of the squared size of the sum of the updates that the rank holds, measured on "
+        "the share of the squared size of the update (the sum of the updates, in a merge) that the "
+        "rank holds, measured on "
         "the float32 factors before the rounding to the output type, which comes on top of it "
         "(for bf16 or fp16); the rest is lost for good in this file (certain, it is measured "
-        "on the weights). How much that changes the images is to verify on Anima. Use a higher "
-        "rank, or the concat mode, which loses nothing"
+        f"on the weights). How much that changes the images is to verify on Anima. {purpose.advice}"
     )
     return (text,)
 
@@ -107,6 +150,7 @@ class LoraMergeResult:
     stats: MergeStats
     energy: MergeEnergy | None
     text_encoder_unverified: int
+    ranks: tuple[ModuleRanks, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -114,7 +158,9 @@ class MergeCheck:
     """What `check_lora_merge` found without writing: the report and the size of the output.
 
     `estimated_bytes` is the size of the file: tensor data, header and metadata (measured with the
-    hashes and energy a real run adds to the recipe).
+    hashes and energy a real run adds to the recipe). `energy` is None unless the check scanned the
+    factors (svd mode); `ranks` is the rank of every module. With a dynamic rank rule the ranks and
+    the size are the largest possible ones until the check has scanned the factors.
     """
 
     report: SafetyReport
@@ -122,3 +168,5 @@ class MergeCheck:
     target_blocks: int
     estimated_bytes: int
     recipe: LoraMergeRecipe
+    energy: MergeEnergy | None = None
+    ranks: tuple[ModuleRanks, ...] = ()

@@ -1,4 +1,4 @@
-"""The recipe of a LoRA merge: what a LoRA made from other LoRAs was made from.
+"""The recipe of a LoRA merge or resize: what a LoRA made from other LoRAs was made from.
 
 Schema version 3 of the recipe key (`core.recipe`; version 1 is the merge of checkpoints, version
 2 the bake). Like the others it is canonical JSON, holds no time, no user name and no folder (file
@@ -12,10 +12,16 @@ one it was mapped to), and for the merge: the generation it ended up in (`target
 the svd kept (`energy_kept`, 0 to 1, svd only; null if not measured), whether the text encoder part
 was included, the metadata option, the format and the precision of the output. This module
 imports no torch.
+
+The same recipe describes a LoRA resize (one LoRA reduced to a lower rank, `operation`
+`lora_resize`): it has one LoRA, the `svd` mode and, in `rank` and the optional `rank_method` and
+`rank_param`, the rank rule (`core.lora_rank_rules`): `rank` is the rank of a fixed rule or the
+most a dynamic one may give per module. Without `rank_method` the rank is fixed, and without
+`operation` the recipe is a merge: recipes written before the rules existed read as they were.
+Fields that are null are not written, so a recipe without a rule is byte for byte what it was.
 """
 
 import json
-import math
 from collections.abc import Sequence
 from typing import Annotated, Any, Literal, Self
 
@@ -34,6 +40,8 @@ from pydantic import (
 
 from anima_merger.core.arch import ArchProfile
 from anima_merger.core.lora_format import MAX_LORA_RANK
+from anima_merger.core.lora_merge_errors import InvalidLoraMergeRequest
+from anima_merger.core.lora_rank_rules import RankMethod, RankRule, is_finite_number
 from anima_merger.core.recipe import (
     LORA_MERGE_SCHEMA_VERSION,
     MAX_VERSION_CHARS,
@@ -61,12 +69,14 @@ class LoraMergeRecipe(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     schema_version: StrictInt
-    operation: Literal["lora_merge"]
+    operation: Literal["lora_merge", "lora_resize"] = "lora_merge"
     app_version: Annotated[StrictStr, Field(min_length=1, max_length=MAX_VERSION_CHARS)]
     loras: tuple[BakeLora, ...] = Field(min_length=1, max_length=MAX_MERGE_LORAS)
     target_blocks: StrictInt
     mode: Literal["concat", "svd"]
     rank: StrictInt | None
+    rank_method: Literal["sv_ratio", "sv_cumulative", "sv_fro", "sv_knee"] | None = None
+    rank_param: StrictInt | StrictFloat | None = None
     energy_kept: StrictInt | StrictFloat | None
     include_text_encoder: StrictBool
     metadata: Literal["merged", "minimal", "first", "all"]
@@ -93,7 +103,7 @@ class LoraMergeRecipe(BaseModel):
     @field_validator("energy_kept")
     @classmethod
     def _a_share(cls, value: float | None) -> float | None:
-        if value is not None and not (math.isfinite(value) and 0.0 <= value <= 1.0):
+        if value is not None and not (is_finite_number(value) and 0.0 <= value <= 1.0):
             raise ValueError("it must be a number from 0 to 1, or null")
         return value
 
@@ -106,12 +116,36 @@ class LoraMergeRecipe(BaseModel):
                 raise ValueError("the concat mode has no rank and no energy kept: both are null")
         elif self.rank is None or not 1 <= self.rank <= MAX_LORA_RANK:
             raise ValueError(f"the svd mode needs a rank from 1 to {MAX_LORA_RANK}")
+        if self.operation == "lora_resize" and (len(self.loras) != 1 or self.mode != "svd"):
+            raise ValueError("a resize has one LoRA and the svd mode")
+        self._check_rule()
         return self
+
+    def _check_rule(self) -> None:
+        if self.rank_method is None:
+            if self.rank_param is not None:
+                raise ValueError("a rank parameter needs a rank method: rank_method is null")
+            return
+        if self.mode == "concat":
+            raise ValueError("the concat mode has no rank rule")
+        try:
+            RankRule(RankMethod(self.rank_method), self.rank_param, self.rank or 1)
+        except InvalidLoraMergeRequest as error:
+            raise ValueError(f"the rank rule is not valid: {error}") from error
 
     @property
     def method(self) -> str:
         """The name shown where a merge shows its method."""
+        if self.operation == "lora_resize":
+            return "lora resize"
         return f"lora merge ({self.mode})"
+
+    @property
+    def rank_rule(self) -> RankRule:
+        """The rank rule the recipe records (a fixed rank when it has no method); only for svd."""
+        method = RankMethod.FIXED if self.rank_method is None else RankMethod(self.rank_method)
+        param = None if self.rank_method is None else self.rank_param
+        return RankRule(method, param, self.rank or 1)
 
     def source_labels(self) -> tuple[tuple[str, str], ...]:
         """(label, file name) of each LoRA, in order."""
@@ -120,6 +154,9 @@ class LoraMergeRecipe(BaseModel):
     def _data(self) -> dict[str, Any]:
         payload = self.model_dump(mode="json", exclude={"loras"})
         payload["loras"] = [lora.as_data() for lora in self.loras]
+        for key in ("rank_method", "rank_param"):  # absent means a fixed rank
+            if payload[key] is None:
+                del payload[key]
         return payload
 
     def with_hashes(self, hashes: Sequence[str | None]) -> "LoraMergeRecipe":

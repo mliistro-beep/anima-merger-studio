@@ -93,3 +93,9 @@ def test_with_entries_returns_a_new_request(one: MergeEntry) -> None:
     request = LoraMergeRequest((one,))
     other = request.with_entries((one, one))
     assert len(other.loras) == 2 and len(request.loras) == 1
+
+
+def test_the_rank_rule_is_the_last_field_so_positional_callers_stay_valid(one: MergeEntry) -> None:
+    request = LoraMergeRequest((one,), MergeMode.SVD, 4, False, MetadataMode.MINIMAL)
+    assert request.rank == 4 and request.include_text_encoder is False
+    assert request.metadata is MetadataMode.MINIMAL and request.rank_rule is None

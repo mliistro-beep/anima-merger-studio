@@ -44,6 +44,7 @@ gets its hashes and energy later, is put in with `MetadataResult.with_recipe`.
 
 import json
 import re
+import unicodedata
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -59,6 +60,7 @@ from pydantic import (
     ValidationError,
 )
 
+from anima_merger.core.escape import FORBIDDEN_CATEGORIES
 from anima_merger.core.io import short_text
 from anima_merger.core.lora_merge_errors import MetadataTooLarge
 from anima_merger.core.lora_merge_request import MetadataMode
@@ -151,6 +153,16 @@ def _own_free(metadata: Mapping[str, str]) -> dict[str, str]:
     return {key: value for key, value in metadata.items() if not key.startswith(OWN_PREFIX)}
 
 
+def _unshowable(text: str) -> bool:
+    """True for text with control characters (but newline and tab) or with the invisible, private,
+    unassigned and separator characters the recipe forbids (`FORBIDDEN_CATEGORIES`)."""
+    if _CONTROL.search(text):
+        return True
+    return not text.isascii() and any(
+        unicodedata.category(char) in FORBIDDEN_CATEGORIES for char in text if not char.isascii()
+    )
+
+
 def _copyable(metadata: Mapping[str, str], skipped: list[str]) -> dict[str, str]:
     """The entries that can be copied as they are; the keys of the others go to `skipped`."""
     kept: dict[str, str] = {}
@@ -158,8 +170,8 @@ def _copyable(metadata: Mapping[str, str], skipped: list[str]) -> dict[str, str]
         if (
             len(key) > MAX_COPY_KEY_CHARS
             or len(value) > MAX_COPY_VALUE_CHARS
-            or _CONTROL.search(key)
-            or _CONTROL.search(value)
+            or _unshowable(key)
+            or _unshowable(value)
         ):
             skipped.append(key)
         else:
@@ -189,7 +201,8 @@ def _skipped_warning(skipped: list[str]) -> list[str]:
         return []
     return [
         f"{count_phrase('metadata entry was', 'metadata entries were', skipped)} not copied "
-        "because the key or the value has control characters (other than newline and tab) or is "
+        "because the key or the value has control characters (other than newline and tab), "
+        "invisible or separator characters, or is "
         f"too long (over {MAX_COPY_KEY_CHARS} characters for a key, {MAX_COPY_VALUE_CHARS} for a "
         "value). The weights are not affected; the entries are only information. Keep the "
         "original LoRAs if you need them"

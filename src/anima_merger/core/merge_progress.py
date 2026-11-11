@@ -22,6 +22,7 @@ class MergeProgress:
         self._hash_sizes = tuple(hash_sizes)
         self._scan_start = sum(self._hash_sizes)
         self._write_start = self._scan_start + scan_bytes
+        self._write_span = write_bytes
         self.total = self._write_start + write_bytes
 
     def _report(self, done: int) -> None:
@@ -36,5 +37,7 @@ class MergeProgress:
         self._report(self._scan_start + bytes_done)
 
     def written(self, bytes_done: int, bytes_total: int) -> None:
-        """Progress of `write_safetensors`."""
-        self._report(self._write_start + bytes_done)
+        """Progress of `write_safetensors`. The writer's total may be below the `write_bytes` the
+        meter was made with (ranks chosen by a rule are known only after the scan): the writing
+        is then spread over the span that was reserved for it."""
+        self._report(self._write_start + bytes_done * self._write_span // max(bytes_total, 1))

@@ -58,6 +58,7 @@ def loaded_after(statement: str) -> set[str]:
         "anima_merger.core.output_destination",
         "anima_merger.core.lora_apply_errors",
         "anima_merger.core.lora_merge_errors",
+        "anima_merger.core.lora_rank_rules",
         "anima_merger.core.lora_findings",
         "anima_merger.core.recipe_lora_merge",
         "anima_merger.cli_recipe_bake",
@@ -100,6 +101,12 @@ def test_the_bake_loads_torch_and_the_recipe_models_but_not_qt() -> None:
 
 def test_the_lora_merge_loads_torch_and_the_recipe_models_but_not_qt() -> None:
     loaded = loaded_after("import anima_merger.core.lora_merge")
+    assert {"torch", "pydantic"} <= loaded
+    assert "PySide6" not in loaded
+
+
+def test_the_lora_resize_loads_torch_and_the_recipe_models_but_not_qt() -> None:
+    loaded = loaded_after("import anima_merger.core.lora_resize")
     assert {"torch", "pydantic"} <= loaded
     assert "PySide6" not in loaded
 

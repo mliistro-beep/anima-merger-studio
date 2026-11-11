@@ -1,4 +1,4 @@
-Last updated: 2026-11-11
+Last updated: 2026-11-12
 
 # Codemap index - Anima Merger Studio
 
@@ -28,7 +28,7 @@ Operations available today:
 - `recipe FILE`: show the recipe stored in a merged file.
 - `analyze FILE`: facts and integrity of a checkpoint. `compare A B`: distances per block and component.
 
-Not present: LoRA resize/extract,
+Not present: the `lora-resize` command (core done, M2.4b), LoRA extract,
 compatibility checks, previews, library, history, bootstrap/installer.
 
 ## Codemaps
@@ -97,8 +97,8 @@ Compared with the planned tree in `CLAUDE.md`:
 - Missing top-level files: `launcher.py`, `src/anima_merger/main.py` (the GUI entry point).
 - Missing packages: `bootstrap/`, `guide/`, `library/`, `history/`, `preview/`, `runtime_scripts/`,
   `ui/`.
-- Missing core modules: `lora_resize`, `lora_extract`, `compat`, `compat_fix`. Present under
-  `core/`: `arch/`, `io.py`, `io_tensor.py`, `io_tensor_data.py`, `io_write.py`, `precision.py`, `weights*.py`, `safety*.py`, `methods*.py`, `remap_*.py`, `merge_*.py`, `recipe.py`, `recipe_bake.py`, `recipe_lora_merge.py`, `output_destination.py`, `hashing.py`, `analyze*.py`, `lora_delta*.py`, `lora_apply*.py`, `lora_merge*.py`, `lora_findings.py`, `lora_te_plan.py`, `lora_te_split.py`, `source_limits.py`, `lora_format/`, `inspect/`,
+- Missing core modules: `lora_extract`, `compat`, `compat_fix`. Present under
+  `core/`: `arch/`, `io.py`, `io_tensor.py`, `io_tensor_data.py`, `io_write.py`, `precision.py`, `weights*.py`, `safety*.py`, `methods*.py`, `remap_*.py`, `merge_*.py`, `recipe.py`, `recipe_bake.py`, `recipe_lora_merge.py`, `output_destination.py`, `hashing.py`, `analyze*.py`, `lora_delta*.py`, `lora_apply*.py`, `lora_merge*.py`, `lora_rank_rules.py`, `lora_resize*.py`, `lora_findings.py`, `lora_te_plan.py`, `lora_te_split.py`, `source_limits.py`, `lora_format/`, `inspect/`,
   `blockmap/`, `atomic_file.py`, `safe_write.py`, `errors.py`, `jobs.py`, `messages.py`, `escape.py`.
 - Missing tests: `tests/e2e/` (no pytest-qt tests, no `e2e` marker), `tests/fixtures/`.
 - `DOCS/milestones.md`, `DOCS/anima-format.md`, `DOCS/CONTRIBUTING.md` exist; `PLAN.md` is at the

@@ -16,13 +16,16 @@ from anima_merger.core.lora_findings import (
 )
 from anima_merger.core.lora_merge_prepare import PreparedMerge
 from anima_merger.core.lora_merge_request import LoraMergeRequest
+from anima_merger.core.lora_merge_result import MERGE_PURPOSE, MergePurpose
 from anima_merger.core.merge_recipe import name_finding
 from anima_merger.core.messages import message
 from anima_merger.core.safety_turbo import lora_turbo_findings
 from anima_merger.core.safety_types import Code, Finding, Reliability, warning
 
 
-def merge_lora_findings(request: LoraMergeRequest, prepared: PreparedMerge) -> tuple[Finding, ...]:
+def merge_lora_findings(
+    request: LoraMergeRequest, prepared: PreparedMerge, purpose: MergePurpose = MERGE_PURPOSE
+) -> tuple[Finding, ...]:
     """The findings about the LoRAs, one list for all of them, with repeats removed."""
     findings: list[Finding] = []
     for item in prepared.loras:
@@ -37,14 +40,17 @@ def merge_lora_findings(request: LoraMergeRequest, prepared: PreparedMerge) -> t
             operation="merge",
         )
         findings += unverified_findings(path, item.source.parsed)
-    findings += _text_encoder_findings(request, prepared)
+    findings += _text_encoder_findings(request, prepared, purpose)
     findings += repeat_findings([item.entry.header.path for item in prepared.loras])
     return unique_findings(findings)
 
 
-def _text_encoder_findings(request: LoraMergeRequest, prepared: PreparedMerge) -> list[Finding]:
+def _text_encoder_findings(
+    request: LoraMergeRequest, prepared: PreparedMerge, purpose: MergePurpose
+) -> list[Finding]:
     """One finding for each LoRA that has a text encoder part, naming its file once."""
     findings: list[Finding] = []
+    resize = purpose.operation == "lora_resize"
     for item in prepared.loras:
         modules = len(item.source.parsed.text_encoder_modules)
         if not modules:
@@ -57,12 +63,18 @@ def _text_encoder_findings(request: LoraMergeRequest, prepared: PreparedMerge) -
                     message(
                         path,
                         f"this LoRA has a text encoder part ({modules} modules, keys starting "
-                        "with lora_te_). It is merged like the rest, with the strength of each "
-                        "LoRA alone (block weights belong to the DiT), but no loader was "
-                        "verified to apply a text encoder part for Anima, so it may do nothing "
-                        "or something different",
-                        "Keep the original LoRAs for the text encoder, or leave the text "
-                        "encoder part out of the merge, if you are not sure. " + TEST_ADVICE,
+                        "with lora_te_). "
+                        + (
+                            "It is resized with the same rule as the rest"
+                            if resize
+                            else "It is merged like the rest, with the strength of each "
+                            "LoRA alone (block weights belong to the DiT)"
+                        )
+                        + ", but no loader was verified to apply a text encoder part for "
+                        "Anima, so it may do nothing or something different",
+                        f"Keep the original {'LoRA' if resize else 'LoRAs'} for the text encoder, "
+                        "or leave the text encoder part out of the "
+                        f"{'resize' if resize else 'merge'}, if you are not sure. " + TEST_ADVICE,
                     ),
                     Reliability.TO_VERIFY,
                 )
@@ -74,8 +86,9 @@ def _text_encoder_findings(request: LoraMergeRequest, prepared: PreparedMerge) -
                     message(
                         path,
                         f"this LoRA has a text encoder part ({modules} modules) that you asked "
-                        "to leave out, so the merged LoRA has none",
-                        "Keep the original LoRAs for the text encoder part, or merge it too",
+                        f"to leave out, so the {'resized' if resize else 'merged'} LoRA has none",
+                        "Keep the original LoRAs for the text encoder part, or "
+                        f"{'resize' if resize else 'merge'} it too",
                     ),
                 )
             )

@@ -9,7 +9,10 @@ counted apart. The contributions that are left are grouped by module of the targ
 
 The rank of an output module is the sum of the ranks of its contributions in the `concat` mode
 (nothing is lost) and, in the `svd` mode, the requested rank capped by what the update can hold:
-`min(rank, sum of ranks, out, in)`. A module that is in one LoRA only keeps its rank in `concat`.
+`min(rank, sum of ranks, out, in)`. With a dynamic rank rule that is only the most the module can
+get (its plan is the largest possible one); the rule picks the rank from the singular values, which
+need the factors, and `MergePlan.with_ranks` returns the plan with the ranks it picked.
+A module that is in one LoRA only keeps its rank in `concat`.
 The output has no alpha tensor in PEFT and an alpha equal to the rank in kohya, so the scale of
 every output module is 1 and the scale and sign of each contribution live in the `up` matrix.
 
@@ -18,7 +21,8 @@ encoder). Their sizes come from the headers and must agree between LoRAs. No ten
 """
 
 import math
-from dataclasses import dataclass, field
+from collections.abc import Sequence
+from dataclasses import dataclass, field, replace
 from functools import cached_property
 from pathlib import Path
 
@@ -38,6 +42,7 @@ from anima_merger.core.lora_merge_errors import (
 )
 from anima_merger.core.lora_merge_prepare import PreparedMerge, PreparedMergeLora
 from anima_merger.core.lora_merge_request import LoraMergeRequest, MergeMode
+from anima_merger.core.lora_rank_rules import RankRule
 from anima_merger.core.messages import message
 from anima_merger.core.precision import Precision
 
@@ -104,6 +109,19 @@ class MergePlan:
     skipped_weight_zero: int  # contributions with weight 0 or alpha 0, never read
     skipped_copy_weights: int  # contributions the block weights say to copy
     text_encoder_left_out: int  # text encoder modules left out because the option says so
+    rule: RankRule | None = None  # the rank rule of the svd mode; None for concat
+
+    @property
+    def dynamic(self) -> bool:
+        """True when the ranks of the modules are chosen from their singular values."""
+        return self.rule is not None and self.rule.is_dynamic
+
+    def with_ranks(self, ranks: Sequence[int]) -> "MergePlan":
+        """The same plan with these ranks, one per module in order; the sizes follow."""
+        modules = tuple(
+            replace(module, rank=rank) for module, rank in zip(self.modules, ranks, strict=True)
+        )
+        return replace(self, modules=modules)
 
     def key_names(self, module: ModulePlan) -> ModuleKeyNames:
         """The keys of an output module in the format of the file."""
@@ -170,6 +188,7 @@ def build_merge_plan(request: LoraMergeRequest, prepared: PreparedMerge) -> Merg
         found.zero,
         found.copied,
         found.left_out,
+        request.rule,
     )
 
 
@@ -225,13 +244,13 @@ def _module_plan(
     contributions = tuple(found.by_module[key])
     out_features, in_features = _sizes(prepared, key[1], contributions)
     full = sum(item.module.rank for item in contributions)
-    if request.mode is MergeMode.CONCAT:
+    rule = request.rule
+    if rule is None:  # the concat mode
         if full > MAX_LORA_RANK:
             raise RankTooLarge(_too_large(prepared, key[1], contributions, full))
         rank = full
     else:
-        # the request checked that the svd mode has a rank
-        rank = min(request.rank or full, full, out_features, in_features)
+        rank = min(rule.max_rank, full, out_features, in_features)
     return ModulePlan(found.targets[key], contributions, out_features, in_features, rank)
 
 

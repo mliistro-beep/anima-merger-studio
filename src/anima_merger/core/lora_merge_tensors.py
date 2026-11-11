@@ -13,7 +13,10 @@ nothing is published.
 `measure_energy` is the first pass of the svd mode: the same factors are read and the energy the
 rank keeps is measured per module, without building the merged factors of a module that loses
 nothing. It is needed before the writing because the recipe, which goes into the header, states
-the energy kept.
+the energy kept. With a dynamic rank rule the pass also decides the rank of every module (the
+`rank` of its `ModuleEnergy`): the plan is then rebuilt with those ranks (`MergePlan.with_ranks`)
+before the header is made. The writing builds every module at the planned rank, so the file
+matches its header by construction.
 """
 
 import struct
@@ -26,7 +29,13 @@ from typing import TYPE_CHECKING
 from anima_merger.core.io_tensor_data import TensorReader, open_tensors
 from anima_merger.core.jobs import CancelFn, Cancelled
 from anima_merger.core.lora_delta import read_factors
-from anima_merger.core.lora_merge_factors import Part, concat_factors, svd_factors, update_energy
+from anima_merger.core.lora_merge_factors import (
+    Part,
+    concat_factors,
+    ruled_energy,
+    svd_factors,
+    update_energy,
+)
 from anima_merger.core.lora_merge_plan import MergePlan, ModulePlan
 from anima_merger.core.lora_merge_request import MergeMode
 from anima_merger.core.merge_snapshot import FileStamp, verify_stamps
@@ -124,7 +133,7 @@ def _merged(
 ) -> tuple["torch.Tensor", "torch.Tensor"]:
     if plan.mode is MergeMode.CONCAT:
         return concat_factors(parts)
-    result = svd_factors(parts, module.rank)
+    result = svd_factors(parts, module.rank)  # the rank planned: the file matches its header
     return result.down, result.up
 
 
@@ -151,13 +160,24 @@ def measure_energy(
         for module in plan.modules:
             if cancel is not None and cancel():
                 raise Cancelled
-            kept, total, reference = update_energy(
-                _parts(plan, module, readers), module.rank, truncated=module.truncated
-            )
+            rank, kept, total, reference = _module_energy(plan, module, readers)
             if total <= NEGLIGIBLE_ENERGY * reference:
                 kept = total
-            energies.append(ModuleEnergy(module.target.module, module.rank, kept, total))
+            energies.append(ModuleEnergy(module.target.module, rank, kept, total))
             if on_bytes is not None:
                 read += _module_bytes(plan, module)
                 on_bytes(read)
     return tuple(energies)
+
+
+def _module_energy(
+    plan: MergePlan, module: ModulePlan, readers: dict[Path, TensorReader]
+) -> tuple[int, float, float, float]:
+    """(rank, kept, total, reference) of a module: the rank is the one the rule picks, or the
+    planned one."""
+    parts = _parts(plan, module, readers)
+    if plan.rule is not None and plan.rule.is_dynamic:
+        found = ruled_energy(parts, plan.rule, module.lossless_rank)
+        return found.rank, found.kept, found.total, found.reference
+    kept, total, reference = update_energy(parts, module.rank, truncated=module.truncated)
+    return module.rank, kept, total, reference
