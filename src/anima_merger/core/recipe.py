@@ -14,10 +14,12 @@ data and checked again, for a given profile, when they are turned back into `Blo
 
 A bake (LoRAs applied into a checkpoint) has its own recipe, schema version 2
 (`core.recipe_bake.BakeRecipe`; an app that knows only version 1 reports it as made with a newer
-version). A merge of LoRAs into one LoRA has schema version 3 (`core.recipe_lora_merge`).
-`parse_any_recipe` and `read_any_recipe` return a `Recipe` (merge), a `BakeRecipe` or a
-`LoraMergeRecipe` according to the version: the code that shows or scans any recipe uses them,
-relying on what all have (`method`, `source_labels()`, `to_metadata()`, `to_json()`).
+version). A merge of LoRAs into one LoRA has schema version 3 (`core.recipe_lora_merge`), the
+extraction of a LoRA from two checkpoints version 4 (`core.recipe_lora_extract`).
+`parse_any_recipe` and `read_any_recipe` return a `Recipe` (merge), a `BakeRecipe`, a
+`LoraMergeRecipe` or a `LoraExtractRecipe` according to the version: the code that shows or
+scans any recipe uses them, relying on what all have (`method`, `source_labels()`,
+`to_metadata()`, `to_json()`).
 `parse_recipe` and `read_recipe` are for code that needs a merge recipe: they refuse the others
 with a clear message.
 
@@ -56,7 +58,8 @@ RECIPE_KEY: Final = "anima_merger.recipe"
 SCHEMA_VERSION: Final = 1  # the version of a merge recipe
 BAKE_SCHEMA_VERSION: Final = 2  # the version of a bake recipe (core.recipe_bake)
 LORA_MERGE_SCHEMA_VERSION: Final = 3  # the version of a LoRA merge recipe (core.recipe_lora_merge)
-MAX_KNOWN_VERSION: Final = LORA_MERGE_SCHEMA_VERSION
+LORA_EXTRACT_SCHEMA_VERSION: Final = 4  # a LoRA extraction recipe (core.recipe_lora_extract)
+MAX_KNOWN_VERSION: Final = LORA_EXTRACT_SCHEMA_VERSION
 # A real recipe is about 2 KB (weights of 52 blocks included); 256 KiB is far above any use.
 MAX_RECIPE_CHARS: Final = 262_144
 MAX_FILE_NAME_CHARS: Final = 255
@@ -74,6 +77,7 @@ _VERSION_FIELD = "schema_version"
 
 if TYPE_CHECKING:
     from anima_merger.core.recipe_bake import BakeRecipe
+    from anima_merger.core.recipe_lora_extract import LoraExtractRecipe
     from anima_merger.core.recipe_lora_merge import LoraMergeRecipe
 
 Precision = Literal["keep", "fp32", "bf16", "fp16", "fp8"]
@@ -310,9 +314,9 @@ def _loaded(text: str) -> dict[str, Any]:
     return data
 
 
-def parse_any_recipe(text: str) -> "Recipe | BakeRecipe | LoraMergeRecipe":
-    """The recipe in `text` (a merge, a bake or a LoRA merge), or an InvalidRecipe /
-    UnsupportedRecipeVersion that says why."""
+def parse_any_recipe(text: str) -> "Recipe | BakeRecipe | LoraMergeRecipe | LoraExtractRecipe":
+    """The recipe in `text` (a merge, a bake, a LoRA merge or a LoRA extraction), or an
+    InvalidRecipe / UnsupportedRecipeVersion that says why."""
     data = _loaded(text)
     version = data.get(_VERSION_FIELD)
     if isinstance(version, int) and not isinstance(version, bool) and version > MAX_KNOWN_VERSION:
@@ -330,6 +334,12 @@ def parse_any_recipe(text: str) -> "Recipe | BakeRecipe | LoraMergeRecipe":
             from anima_merger.core.recipe_lora_merge import LoraMergeRecipe  # noqa: PLC0415 - cycle
 
             return LoraMergeRecipe.model_validate(data)
+        if version == LORA_EXTRACT_SCHEMA_VERSION:
+            from anima_merger.core.recipe_lora_extract import (  # noqa: PLC0415 - cycle
+                LoraExtractRecipe,
+            )
+
+            return LoraExtractRecipe.model_validate(data)
         return Recipe.model_validate(data)
     except ValidationError as error:
         raise InvalidRecipe(f"the recipe is not valid ({_problems(error)}). {_REDO}") from error
@@ -338,6 +348,12 @@ def parse_any_recipe(text: str) -> "Recipe | BakeRecipe | LoraMergeRecipe":
 def parse_recipe(text: str) -> Recipe:
     """The merge recipe in `text`; InvalidRecipe for a bake recipe (see `parse_any_recipe`)."""
     recipe = parse_any_recipe(text)
+    if not isinstance(recipe, Recipe) and recipe.schema_version == LORA_EXTRACT_SCHEMA_VERSION:
+        raise InvalidRecipe(
+            "this is the recipe of a LoRA extraction (a LoRA made from the difference of two "
+            "checkpoints), not of a merge of checkpoints. Read it with the function for any "
+            "recipe, or show it with 'anima-merger recipe'"
+        )
     if not isinstance(recipe, Recipe) and recipe.schema_version == LORA_MERGE_SCHEMA_VERSION:
         raise InvalidRecipe(
             "this is the recipe of a LoRA merge (LoRAs merged into one LoRA), not of a merge of "
@@ -354,9 +370,9 @@ def parse_recipe(text: str) -> Recipe:
 
 def read_any_recipe(
     header: SafetensorsHeader,
-) -> "Recipe | BakeRecipe | LoraMergeRecipe | None":
-    """The recipe (merge, bake or LoRA merge) in the metadata of a file, or None when it has none;
-    damaged ones raise."""
+) -> "Recipe | BakeRecipe | LoraMergeRecipe | LoraExtractRecipe | None":
+    """The recipe (merge, bake, LoRA merge or LoRA extraction) in the metadata of a file, or None
+    when it has none; damaged ones raise."""
     text = header.metadata.get(RECIPE_KEY)
     return None if text is None else parse_any_recipe(text)
 

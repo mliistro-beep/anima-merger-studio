@@ -51,6 +51,9 @@ class Code(StrEnum):
     LORA_UNVERIFIED_MODULES = "lora_unverified_modules"
     LORA_GENERATION_NOTE = "lora_generation_note"
     MERGE_TEXT_ENCODER_UNVERIFIED = "merge_text_encoder_unverified"
+    EXTRACT_UNMATCHED_TENSORS = "extract_unmatched_tensors"
+    EXTRACT_MIXED_TYPES = "extract_mixed_types"
+    EXTRACT_SAME_FILE = "extract_same_file"
 
 
 @dataclass(frozen=True)

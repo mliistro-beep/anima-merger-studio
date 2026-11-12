@@ -88,7 +88,7 @@ def test_a_text_over_the_cap_is_refused_before_it_is_parsed() -> None:
 
 
 def test_a_future_schema_version_is_refused_clearly() -> None:
-    data = recipe_data(schema_version=4, brand_new_field=True)
+    data = recipe_data(schema_version=5, brand_new_field=True)
     with pytest.raises(UnsupportedRecipeVersion, match="newer version of Anima Merger Studio"):
         parse_recipe(json.dumps(data))
 

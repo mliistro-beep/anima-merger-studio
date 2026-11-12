@@ -61,8 +61,11 @@ def loaded_after(statement: str) -> set[str]:
         "anima_merger.core.lora_rank_rules",
         "anima_merger.core.lora_findings",
         "anima_merger.core.recipe_lora_merge",
+        "anima_merger.core.lora_extract_errors",
+        "anima_merger.core.recipe_lora_extract",
         "anima_merger.cli_recipe_bake",
         "anima_merger.cli_recipe_lora_merge",
+        "anima_merger.cli_recipe_lora_extract",
         "anima_merger.core.lora_te_plan",
         "anima_merger.cli_lora_groups",
         "anima_merger.cli_bake_help",
@@ -110,6 +113,12 @@ def test_the_lora_merge_loads_torch_and_the_recipe_models_but_not_qt() -> None:
 
 def test_the_lora_resize_loads_torch_and_the_recipe_models_but_not_qt() -> None:
     loaded = loaded_after("import anima_merger.core.lora_resize")
+    assert {"torch", "pydantic"} <= loaded
+    assert "PySide6" not in loaded
+
+
+def test_the_lora_extract_loads_torch_and_the_recipe_models_but_not_qt() -> None:
+    loaded = loaded_after("import anima_merger.core.lora_extract")
     assert {"torch", "pydantic"} <= loaded
     assert "PySide6" not in loaded
 
@@ -174,6 +183,8 @@ def test_only_the_expected_modules_import_torch_directly() -> None:
         "core/lora_delta.py",
         "core/lora_merge_factors.py",
         "core/lora_merge_tensors.py",
+        "core/lora_extract_factors.py",
+        "core/lora_extract_tensors.py",
     }
 
 

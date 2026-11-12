@@ -53,6 +53,7 @@ from anima_merger.core.recipe import (
     plain_text,
 )
 from anima_merger.core.recipe_bake import BakeLora, BakeRecipe
+from anima_merger.core.recipe_lora_extract import LoraExtractRecipe
 from anima_merger.core.source_limits import MAX_MERGE_LORAS
 from anima_merger.core.weights import BlockWeights
 
@@ -210,4 +211,6 @@ def build_lora_merge_recipe(**fields: object) -> LoraMergeRecipe:
         raise invalid_recipe(error, _REDO) from error
 
 
-AnyRecipe = Recipe | BakeRecipe | LoraMergeRecipe  # what `read_any_recipe` returns
+AnyRecipe = (
+    Recipe | BakeRecipe | LoraMergeRecipe | LoraExtractRecipe
+)  # what `read_any_recipe` returns

@@ -111,8 +111,8 @@ def test_the_labels_of_the_sources_name_the_checkpoint_and_each_lora() -> None:
 
 def test_a_newer_schema_is_refused_with_the_update_advice() -> None:
     with pytest.raises(UnsupportedRecipeVersion) as error:
-        parse_any_recipe(json.dumps(bake_data(schema_version=4)))
-    assert "up to 3" in str(error.value)
+        parse_any_recipe(json.dumps(bake_data(schema_version=5)))
+    assert "up to 4" in str(error.value)
 
 
 def test_a_merge_recipe_is_still_version_one_and_still_read() -> None:

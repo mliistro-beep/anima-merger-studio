@@ -565,6 +565,20 @@ testo esiste in italiano e in inglese.
   si può scrivere dopo la LoRA, la LoRA resta e il messaggio dice come rifare la tabella. In `lora-merge`
   `--rank-method` e `--rank-param` valgono solo con `--mode svd`, `--rank` resta obbligatorio e fa da massimo, e
   `--check` non legge i fattori, quindi rank e dimensione sono i più grandi possibili.
+- [ ] **M2.5a, estrazione di una LoRA**: cosa fa (da una base A e da un modello addestrato B ricava una LoRA che,
+  applicata ad A, avvicina B: per ogni modulo la differenza B − A ridotta a un rank). Di default i 10 moduli di
+  attenzione e MLP di ogni blocco; adaLN e `llm_adapter` su richiesta. Rank fisso 32 di default, oppure `sv_ratio` o
+  `sv_fro` (l'energia si misura sulla differenza intera); `sv_cumulative` e `sv_knee` non si possono usare qui:
+  estrarre a un rank alto (per esempio 128) e poi ridurre con il resize, che li calcola esatti. A e B devono essere
+  della stessa generazione e con le stesse forme; prefissi diversi vanno bene; lo stesso file due volte è un errore. I
+  moduli identici in A e B non entrano nella LoRA. L'energia conservata dice quanta parte della differenza la LoRA
+  tiene (certo la misura); per i moduli grandi si usa una SVD veloce che, su differenze "piatte", tiene un po' meno
+  della migliore possibile a quel rank (circa il 90% nel caso peggiore, probabile). Un buon fine-tune non è
+  sempre riducibile a una LoRA: tra base e aesthetic il rank 32 tiene il 17% e il rank 128 il 32% della differenza
+  (certo la misura; quanto si veda nelle immagini è da verificare su Anima). Per ogni blocco si riporta quanto è
+  cambiato rispetto al peso di A. Con il rank fisso la ricetta non registra l'energia (è nel riepilogo). Al rank
+  pieno l'estrazione seguita dal bake restituisce B (certo). Una LoRA cotta in un checkpoint bf16 si ritrova a meno
+  dell'arrotondamento bf16 del bake, che pesa di più nei moduli dove la LoRA cambia poco il peso.
 - [ ] **M1.9, analisi e confronto**: `analyze` (metadati, generazione, parametri, chiavi, integrità: i problemi trovati
   non sono errori del comando, codice 0; `--header-only` salta i pesi e non controlla nulla) e `compare` (distanza per
   blocco e componente; i numeri sono certi, ma una distanza piccola non prova che le immagini si somiglino: da
@@ -942,7 +956,26 @@ fp32; spiegazioni aggiunte da ogni passo alla lista "Spiegazioni per l'utente".
   esistente fermata prima di leggere i fattori; `lora-merge` di `acl` 0,4 + `ngl` 0,4 in svd con `sv_fro` 0,95 e
   massimo 64: rank 3-28 (mediana 21), 57,4 MB contro 183,6 MB della concat, energia 90,8%. Uscite in
   `~/.cache/anima-merger-dev/m24b/`.
-- Stato: M2.4 fatto; M2.5 (estrazione) da iniziare.
+- M2.5 diviso in due parti (approvato il 2026-11-12): M2.5a estrazione nel core, M2.5b comando `extract`.
+- M2.5a fatto il 2026-11-12: `core/lora_extract*.py`, `core/recipe_lora_extract.py` (ricetta schema 4, letta da
+  `recipe`), `cli_recipe_lora_extract.py`. SVD esatta per i moduli piccoli, altrimenti una SVD veloce randomizzata
+  scritta nel progetto (generatore con seed proprio, margine 10, 4 iterazioni, differenza scalata prima del calcolo),
+  parametri registrati nella ricetta; niente taglio al quantile e niente soglia come in sd-scripts. 4300 test,
+  copertura 100%, 56 test di integrazione passati. Review di `ecc:python-reviewer` ed `ecc:security-reviewer`,
+  nessun problema grave; corretti: col rank fisso una sola SVD per modulo (prima due) e energia non registrata nella
+  ricetta, pesi enormi che facevano fallire la SVD veloce senza spiegazione, stesso file due volte ora errore subito,
+  parametri della SVD nella ricetta, 4 iterazioni invece di 2 (su differenze piatte 2 tenevano circa l'82%
+  dell'ottimo), memoria della norma senza copie in float64, controllo dell'energia tra le due passate, tipo più
+  largo con tipi misti, testo dell'avviso sotto il 90%. L'agente ha scritto una volta `rm -f /dev/null` in un comando:
+  bloccato dal controllo dei permessi, niente eseguito. Prove reali, limite 8 GB, picco circa 650 MB:
+  base contro `m22/A` (blb cotta in bf16) a rank 32 in 138 s: energia 98,6%, errore relativo dei prodotti rispetto a
+  `blb` mediana 1,9%, massimo 44% su `blocks.27.cross_attn.v_proj`; sui tre moduli peggiori la SVD esatta dà lo stesso
+  errore, quindi è l'arrotondamento bf16 del bake (in quei moduli la LoRA vale lo 0,2-0,5% del peso e il rumore bf16 fino
+  al 59% della LoRA), non la SVD. Base contro aesthetic: rank 32 in 136 s, 91,9 MB, energia 17,4%; `sv_fro` 0,95 con
+  massimo 128 in 128 s, rank 66-128 (quasi tutti al massimo), 365,5 MB, energia 32,4%: la differenza è ad alto rank,
+  piccola (0,6-0,9% del peso) e più forte nei blocchi 15-19 e 0, più debole nei blocchi 3-6. Uscite in
+  `~/.cache/anima-merger-dev/m25/`; `aes_rank32` e `blb_rank32` servono alla prova in Krita di M2.10.
+- Stato: M2.5a fatto; M2.5b (comando `extract`) da iniziare.
 
 ## M3. Runtime e anteprime (Fase 3, circa 3-4 giorni)
 

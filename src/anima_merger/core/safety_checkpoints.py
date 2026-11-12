@@ -84,7 +84,7 @@ def all_shapes(model: LoadedCheckpoint) -> dict[str, tuple[int, ...]]:
     }
 
 
-def _size_differences(
+def size_differences(
     first: LoadedCheckpoint, other: LoadedCheckpoint, keys: Sequence[str]
 ) -> list[str]:
     """Plain words for the named sizes that differ, among those the differing tensors use."""
@@ -111,7 +111,7 @@ def _shape_findings(models: Sequence[LoadedCheckpoint]) -> list[Finding]:
         if not differing:
             continue
         examples = [f"{k}: {shapes_a[k]} against {shapes_b[k]}" for k in differing]
-        sizes = _size_differences(first, other, differing)
+        sizes = size_differences(first, other, differing)
         why = f"; they differ in {', '.join(sizes[:_SHOWN_SIZES])}" if sizes else ""
         findings.append(
             error(
