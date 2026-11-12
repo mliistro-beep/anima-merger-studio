@@ -27,14 +27,13 @@ from anima_merger.core.analyze_compare_types import (
     DistanceStats,
 )
 from anima_merger.core.analyze_types import CheckpointAnalysis, MetaItem, NameList
-from anima_merger.core.escape import escape_surrogates
+from anima_merger.core.escape import csv_text_cell, escape_surrogates
 from anima_merger.core.safe_write import check_destination, write_csv_rows, write_text_file
 
 SCHEMA_VERSION = 1
 JSON_SUFFIX = ".json"
 CSV_SUFFIX = ".csv"
 _INDENT = 2
-_FORMULA_STARTS = ("=", "+", "-", "@", "\t", "\r")
 
 ANALYSIS_COLUMNS: tuple[str, ...] = (
     "file",
@@ -201,18 +200,13 @@ def comparison_document(comparison: Comparison) -> dict[str, object]:
     }
 
 
-def _text(value: str) -> str:
-    value = escape_surrogates(value)
-    return "'" + value if value.startswith(_FORMULA_STARTS) else value
-
-
 def _num(value: float | int | None) -> str:
     return "" if value is None else repr(value)
 
 
 def analysis_rows(analysis: CheckpointAnalysis) -> list[list[str]]:
     """The rows of the analysis table: the groups, then (if read) the norm of each part."""
-    name = _text(analysis.file_name)
+    name = csv_text_cell(analysis.file_name)
     rows = [
         [name, "group", g.group, "", _num(g.tensors), _num(g.parameters), ""]
         for g in analysis.groups
@@ -253,8 +247,8 @@ def _stat_cells(stats: DistanceStats | None) -> list[str]:
 def comparison_rows(comparison: Comparison) -> list[list[str]]:
     """One row per thing measured, tagged by `level`."""
     files = [
-        _text(comparison.name_a),
-        _text(comparison.name_b),
+        csv_text_cell(comparison.name_a),
+        csv_text_cell(comparison.name_b),
         "true" if comparison.swapped else "false",
     ]
 

@@ -28,13 +28,13 @@ from anima_merger.cli_lora_merge_format import (
     check_summary,
     lora_module_total,
     result_lines,
-    space_line,
     understood_lines,
 )
 from anima_merger.cli_merge_format import finding_text
 from anima_merger.cli_merge_usage import DEFAULT_GLOBAL_WEIGHT
-from anima_merger.cli_op_format import warning_lines
+from anima_merger.cli_op_format import space_line, warning_lines
 from anima_merger.cli_parsers import KEEP_PRECISION
+from anima_merger.cli_rank_options import rank_rule_for
 from anima_merger.cli_run import byte_progress, failure_text, free_space, guarded, size_of
 from anima_merger.core.arch import GENERATIONS, build_profile
 from anima_merger.core.errors import AnimaMergerError
@@ -129,7 +129,7 @@ def _request(args: argparse.Namespace) -> tuple[LoraMergeRequest, PreparedMerge]
     request = LoraMergeRequest(
         entries,
         mode=MergeMode(args.mode),
-        rank=args.rank,
+        rank_rule=None if args.rank is None else rank_rule_for(args, args.rank),
         include_text_encoder=not args.no_te,
         metadata=MetadataMode(args.metadata),
         file_format=args.format,
@@ -160,10 +160,10 @@ def _report_findings(check: MergeCheck) -> None:
         print_error(finding_text(finding))
 
 
-def _space(needed: int, dest: Path) -> tuple[str, list[str]]:
+def _space(needed: int, dest: Path, *, exact: bool) -> tuple[str, list[str]]:
     """The disk space line and the errors (the folder of the output must exist)."""
     _, free = free_space(dest.parent)
-    line = space_line(needed, free, dest.parent)
+    line = space_line("merged LoRA", needed, free, dest.parent, exact=exact)
     if free >= needed:
         return line, []
     return line, [
@@ -183,7 +183,15 @@ def _merge_job(request: LoraMergeRequest, dest: Path, check: MergeCheck, total: 
     late = [w for w in result.warnings if w not in already_shown]
     print_lines(warning_lines(late))
     warned = bool(check.report.warnings or late)
-    print_lines(result_lines(result, size_of(result.path), total, warned=warned))
+    print_lines(
+        result_lines(
+            result,
+            size_of(result.path),
+            total,
+            warned=warned,
+            dynamic_rank=request.rank_rule is not None,
+        )
+    )
 
 
 def _stop(check: bool, errors: int, warnings: int) -> int:
@@ -206,7 +214,7 @@ def _lora_merge(args: argparse.Namespace) -> int:
     warnings = len(check.report.warnings)
     if check.report.has_errors:
         return _stop(args.check, len(check.report.errors), warnings)
-    line, problems = _space(check.estimated_bytes, dest)
+    line, problems = _space(check.estimated_bytes, dest, exact=request.rank_rule is None)
     print_lines([line])
     for problem in problems:
         print_error(problem)

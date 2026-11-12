@@ -27,7 +27,7 @@ reaches Python with lone surrogates; they are written as `\\xNN` (the byte: `bad
 or `\\uNNNN`, so the file can always be encoded.
 """
 
-from anima_merger.core.escape import escape_surrogates
+from anima_merger.core.escape import csv_text_cell
 from anima_merger.core.inspect.report import FileReport, InspectResult
 
 CSV_COLUMNS: tuple[str, ...] = (
@@ -57,18 +57,14 @@ CSV_COLUMNS: tuple[str, ...] = (
     "message",
 )
 
-_FORMULA_STARTS = ("=", "+", "-", "@", "\t", "\r")
 _LORA_CELLS = 12
 _CHECKPOINT_CELLS = 5
 _NO_CELLS = ("",)
 
 
 def _text(value: str | None) -> str:
-    """Outside text as a cell: empty for None, with a leading quote if it could be a formula."""
-    if value is None:
-        return ""
-    value = escape_surrogates(value)
-    return "'" + value if value.startswith(_FORMULA_STARTS) else value
+    """Outside text as a cell: empty for None, else neutralized (see `csv_text_cell`)."""
+    return "" if value is None else csv_text_cell(value)
 
 
 def _number(value: float | None) -> str:

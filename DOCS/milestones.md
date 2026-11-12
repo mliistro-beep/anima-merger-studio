@@ -553,6 +553,18 @@ testo esiste in italiano e in inglese.
   `acl` `fixed` 16 tiene l'88% e `sv_fro` 0,95 il 91% con un file un po' più piccolo, perché mette il rank dove
   serve. Al rank pieno il resize restituisce la LoRA (certo). Metadati di default quelli della LoRA di partenza,
   senza hash, rank e alpha.
+- [ ] **M2.4b, comando `lora-resize` e regole in `lora-merge`**: `--rank N` (da 1 a 4096) con `fixed`, il default;
+  con `--rank-method` dinamico serve `--rank-param` e `--rank` diventa il massimo (senza, il rank più alto del file).
+  Gli errori d'uso dicono cosa aggiungere (codice 2). `--check` legge tutti i fattori (il tempo cresce con il file:
+  circa 2 s per una LoRA di 92 MB, probabile) e non crea la LoRA; con `--csv FILE` scrive una riga per modulo (rank
+  prima e dopo, energia da 0 a 1); se c'è già un errore, per esempio la destinazione esiste, si ferma prima di
+  leggere. Lo spazio su disco è controllato sulla dimensione più grande possibile ("al massimo circa"). Metadati:
+  `first` (default) copia quelli della LoRA senza hash, argomenti di rete, rank e alpha vecchi; `merged` non copia
+  testo libero (ricetta, rank e alpha se uniformi, modello base e tipo di rete se testo semplice, tag) ed è la scelta
+  più sicura se non ci si fida della sorgente; `minimal` come `merged` senza tag; `all` sotto `lora1.`. Se il CSV non
+  si può scrivere dopo la LoRA, la LoRA resta e il messaggio dice come rifare la tabella. In `lora-merge`
+  `--rank-method` e `--rank-param` valgono solo con `--mode svd`, `--rank` resta obbligatorio e fa da massimo, e
+  `--check` non legge i fattori, quindi rank e dimensione sono i più grandi possibili.
 - [ ] **M1.9, analisi e confronto**: `analyze` (metadati, generazione, parametri, chiavi, integrità: i problemi trovati
   non sono errori del comando, codice 0; `--header-only` salta i pesi e non controlla nulla) e `compare` (distanza per
   blocco e componente; i numeri sono certi, ma una distanza piccola non prova che le immagini si somiglino: da
@@ -917,7 +929,20 @@ fp32; spiegazioni aggiunte da ogni passo alla lista "Spiegazioni per l'utente".
   (mediana 7) 20,1 MB, energia 73,7%; rank pieno 32 uguale alla sorgente entro lo 0,6% relativo (arrotondamento
   bf16; in fp32 entro 1e-4 nel test di integrazione); circa 1,5 s ciascuno. Uscite in `~/.cache/anima-merger-dev/m24/`;
   `acl_fixed16` e `acl_fro095` servono alla prova in Krita di M2.10.
-- Stato: M2.4a fatto; M2.4b (comando `lora-resize`) da iniziare.
+- M2.4b fatto il 2026-11-12: comando `lora-resize` (`cli_lora_resize*.py`), `cli_rank_options.py` con
+  `--rank-method`/`--rank-param` comuni a `lora-resize` e `lora-merge` (i nomi `--method`/`--param` previsti sono
+  cambiati perché `merge --method` vuol dire altro), CSV per modulo, `core/escape.csv_text_cell` unica per tutti i CSV
+  (prima in quattro copie; quella di `blockmap` non trattava tab e a capo iniziali). 4086 test, copertura 100%, 55
+  test di integrazione passati. Review di `ecc:python-reviewer` ed `ecc:security-reviewer`, nessun problema grave;
+  corretti: testo dell'help di `--metadata merged` (diceva "come first", ma non copia testo libero), `--check` che
+  leggeva i fattori anche con errori già trovati, copie della neutralizzazione del CSV, "al massimo circa" per lo
+  spazio con una regola in `lora-merge`, un solo messaggio per `--rank` e `--rank-param` mancanti, messaggio dopo un
+  errore del CSV, energia del CSV a 6 cifre. Prova reale da CLI, limite 4 GB: le quattro regole su `acl` danno tensori
+  identici (differenza 0) alle uscite di M2.4a; `--check --csv` con `sv_fro` 0,95 in 2,2 s, 280 righe; destinazione
+  esistente fermata prima di leggere i fattori; `lora-merge` di `acl` 0,4 + `ngl` 0,4 in svd con `sv_fro` 0,95 e
+  massimo 64: rank 3-28 (mediana 21), 57,4 MB contro 183,6 MB della concat, energia 90,8%. Uscite in
+  `~/.cache/anima-merger-dev/m24b/`.
+- Stato: M2.4 fatto; M2.5 (estrazione) da iniziare.
 
 ## M3. Runtime e anteprime (Fase 3, circa 3-4 giorni)
 

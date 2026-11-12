@@ -1,5 +1,5 @@
 """The `anima-merger` command line: `inspect`, `blockmap`, `merge`, `bake`, `lora-merge`,
-`convert`, `remap`, `recipe`, `analyze`, `compare`.
+`lora-resize`, `convert`, `remap`, `recipe`, `analyze`, `compare`.
 
     anima-merger inspect PATH [PATH ...] [--csv FILE] [--overwrite] [--no-recursive]
                          [--summary-only]
@@ -12,8 +12,15 @@
                       [--no-hash] [--te-dir DIR] [--check]
     anima-merger lora-merge --out FILE --lora FILE [--strength S] [--weights TEXT]
                             [--source-blocks N] [--lora FILE ...] [--mode concat|svd] [--rank N]
-                            [--no-te] [--metadata merged|minimal|first|all] [--format kohya|peft]
+                            [--rank-method fixed|sv_ratio|sv_cumulative|sv_fro|sv_knee]
+                            [--rank-param X] [--no-te] [--metadata merged|minimal|first|all]
+                            [--format kohya|peft]
                             [--precision keep|fp32|bf16|fp16] [--no-hash] [--check]
+    anima-merger lora-resize LORA --out FILE [--rank N]
+                             [--rank-method fixed|sv_ratio|sv_cumulative|sv_fro|sv_knee]
+                             [--rank-param X] [--source-blocks N] [--no-te]
+                             [--metadata first|merged|minimal|all] [--format kohya|peft]
+                             [--precision keep|fp32|bf16|fp16] [--no-hash] [--check] [--csv FILE]
     anima-merger convert FILE --out FILE (--precision P | --format F | --prefix PREFIX)
     anima-merger remap LORA --out FILE --blocks N [--source-blocks N]
     anima-merger recipe FILE
@@ -75,6 +82,7 @@ _LAZY_COMMANDS = {
     "merge": ("anima_merger.cli_merge", "run_merge"),
     "bake": ("anima_merger.cli_bake", "run_bake"),
     "lora-merge": ("anima_merger.cli_lora_merge", "run_lora_merge"),
+    "lora-resize": ("anima_merger.cli_lora_resize", "run_lora_resize"),
     "convert": ("anima_merger.cli_convert", "run_convert"),
     "remap": ("anima_merger.cli_remap", "run_remap"),
     "recipe": ("anima_merger.cli_recipe", "run_recipe"),
@@ -223,8 +231,8 @@ def _build_parsers() -> tuple[
     parser = SafeArgumentParser(
         prog=PROG,
         description="Anima Merger Studio on the command line.",
-        epilog="Commands: inspect, blockmap, merge, bake, lora-merge, convert, remap, recipe, "
-        "analyze, compare. Run 'anima-merger COMMAND --help' for the details of a command.",
+        epilog="Commands: inspect, blockmap, merge, bake, lora-merge, lora-resize, convert, remap, "
+        "recipe, analyze, compare. Run 'anima-merger COMMAND --help' for the details of a command.",
     )
     parser.add_argument("--version", action="version", version=f"{PROG} {__version__}")
     commands = parser.add_subparsers(dest="command", metavar="COMMAND")

@@ -16,6 +16,17 @@ def warning_lines(warnings: Iterable[str]) -> list[str]:
     return [f"warning: {safe_text(text)}" for text in warnings]
 
 
-def written_line(path: Path, size: int | None) -> str:
-    """`Written: path (56.0 MB)`; the size is `-` when it is not known."""
-    return f"Written: {safe_text(str(path))} ({format_size(size)})"
+def written_line(path: Path, size: int | None, label: str = "Written") -> str:
+    """`Written: path (56.0 MB)` (with another `label`, for example `CSV written`); the size is
+    `-` when it is not known."""
+    return f"{label}: {safe_text(str(path))} ({format_size(size)})"
+
+
+def space_line(subject: str, needed: int, free: int, folder: Path, *, exact: bool = True) -> str:
+    """The disk space the `subject` (for example `merged LoRA`) needs in `folder` against the free
+    one; `exact` is False when the size is the largest the rank rule can give."""
+    how = "about" if exact else "at most about"
+    return (
+        f"Disk space: the {subject} needs {how} {format_size(needed)}; "
+        f"{format_size(free)} free in {safe_text(str(folder))}"
+    )

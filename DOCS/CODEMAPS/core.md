@@ -15,7 +15,7 @@ Rule (CLAUDE.md): no Qt in `core/`; every operation is callable from the CLI and
 | `io_tensor.py` | Reads a few scalar tensors (LoRA alphas), one open per file | `read_scalars(header, keys)`, `ScalarReadError`, `FileChanged` | io |
 | `io_tensor_data.py` | Reads whole tensors one at a time as float32; **imports torch** | `open_tensors(header, max_tensor_bytes)` (context manager), `TensorReader`, `TensorReadError`, `DEFAULT_MAX_TENSOR_BYTES` (256 MiB) | io, io_tensor |
 | `messages.py` | Builds "what is wrong / what to do" text | `message(path, problem, advice)`, `count_phrase` | io |
-| `escape.py` | Makes file-system text safe to save (surrogates to escapes) | `escape_surrogates(text)` | none |
+| `escape.py` | Makes file-system text safe to save (surrogates to escapes) and CSV cells safe for spreadsheets (leading quote before `= + - @`, tab, CR), used by every CSV writer | `escape_surrogates(text)`, `csv_text_cell(text)` | none |
 | `jobs.py` | Progress and cancellation shared by long operations | `ProgressFn`, `CancelFn`, `Cancelled` (`Exception`, not an AnimaMergerError) | none |
 | `io_write.py` | Writes a safetensors file one tensor at a time from a plan; never overwrites; refuses early without disk space | `write_safetensors`, `planned_file_bytes` (size of the file a write would make, header and metadata included), `PlannedTensor`, `SafetensorsPlanError`, `TensorStreamError` | atomic_file, io, jobs, messages |
 | `precision.py` | fp32, bf16, fp16, fp8 output one tensor at a time; refuses overflow; fp8 only for checkpoints; **imports torch** | `Precision`, `encode_tensor`, `convert_precision`, `PrecisionError`, `PrecisionOverflow`, `Fp8NotAllowed`, `UnsupportedSource` | io, io_tensor_data, io_write, inspect, arch |

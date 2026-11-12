@@ -442,6 +442,26 @@ def test_a_note_that_could_be_a_formula_gets_a_leading_quote(tmp_path: Path, fir
     assert labels.rows[0].note == f"{first}1+2"  # the labels themselves are unchanged
 
 
+@pytest.mark.parametrize("first", ["\t", "\r"])
+def test_a_note_starting_with_a_tab_or_cr_gets_a_leading_quote_too(
+    tmp_path: Path, first: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # the labels file refuses such a note (leading white space is stripped, control characters are
+    # refused), so the cell is reached with a stand-in label: the table must not rely on that
+    from types import SimpleNamespace
+
+    from anima_merger.core.blockmap import csv_out
+
+    root = tmp_path / "loras"
+    root.mkdir()
+    write_const_lora(root / "a.safetensors", {MLP: 0.5})
+    monkeypatch.setattr(csv_out, "label_for", lambda labels, path: SimpleNamespace(
+        type="style", note=f"{first}1+2"))  # fmt: skip
+    result = block_map_paths([root])
+    rows = list(file_rows(result.maps, object()))  # type: ignore[arg-type]
+    assert rows[1][rows[0].index("note")] == f"'{first}1+2"
+
+
 def test_a_normal_note_is_unchanged(tmp_path: Path) -> None:
     root = tmp_path / "loras"
     root.mkdir()

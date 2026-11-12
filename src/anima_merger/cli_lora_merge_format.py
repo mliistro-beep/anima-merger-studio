@@ -4,9 +4,11 @@ Plain strings only (no printing, no I/O). Everything that comes from a file or f
 through `safe_text`, and the echo shows every resolved value in the form the user can type back.
 """
 
+import statistics
+from collections.abc import Sequence
 from pathlib import Path
 
-from anima_merger.cli_format import format_size, safe_text
+from anima_merger.cli_format import safe_text
 from anima_merger.cli_op_format import written_line
 from anima_merger.core.lora_merge_prepare import PreparedMerge, PreparedMergeLora
 from anima_merger.core.lora_merge_request import LoraMergeRequest, MergeMode
@@ -47,14 +49,14 @@ def lora_module_total(request: LoraMergeRequest, prepared: PreparedMerge) -> int
     )
 
 
-def _range(low: int, high: int) -> str:
+def rank_range(low: int, high: int) -> str:
     return str(low) if low == high else f"{low} to {high}"
 
 
-def _lora_ranks(item: PreparedMergeLora) -> str:
+def lora_ranks(item: PreparedMergeLora) -> str:
     parsed = item.source.parsed
     ranks = [module.rank for module in (*parsed.modules, *parsed.text_encoder_modules)]
-    return _range(min(ranks), max(ranks))
+    return rank_range(min(ranks), max(ranks))
 
 
 def understood_lines(request: LoraMergeRequest, prepared: PreparedMerge, dest: Path) -> list[str]:
@@ -68,9 +70,11 @@ def understood_lines(request: LoraMergeRequest, prepared: PreparedMerge, dest: P
             f"  LoRA {number}: {safe_text(entry.header.path.name)}  strength {entry.strength:g}",
             f"    Weights: {safe_text(format_weights(item.source.weights))}",
             f"    Generation: {generation_text(item, target)}",
-            f"    Ranks of its modules: {_lora_ranks(item)}",
+            f"    Ranks of its modules: {lora_ranks(item)}",
         ]
     mode = _MODE_TEXT.get(request.mode, f"{request.mode.value} at rank {request.rank}")
+    if request.rank_rule is not None:
+        mode = f"{request.mode.value}, {request.rank_rule.describe()}"
     precision = _KEPT if request.precision is None else request.precision.value
     lines += [
         f"  Target generation: {target} blocks (the largest among the LoRAs)",
@@ -84,14 +88,6 @@ def understood_lines(request: LoraMergeRequest, prepared: PreparedMerge, dest: P
         f"  Output: {safe_text(str(dest))}",
     ]
     return lines
-
-
-def space_line(needed: int, free: int, folder: Path) -> str:
-    """The disk space the merged LoRA needs in `folder` against the free one."""
-    return (
-        f"Disk space: the merged LoRA needs about {format_size(needed)}; "
-        f"{format_size(free)} free in {safe_text(str(folder))}"
-    )
 
 
 def check_summary(errors: int, warnings: int) -> str:
@@ -116,18 +112,33 @@ def _energy_lines(result: LoraMergeResult) -> list[str]:
     ]
 
 
-def _count_lines(result: LoraMergeResult, total: int) -> list[str]:
+def spread_words(low: int, median: float, high: int) -> str:
+    """`min 2, median 3.5, max 8`."""
+    return f"min {low}, median {median:g}, max {high}"
+
+
+def spread_of(ranks: Sequence[int]) -> str:
+    """The smallest, median and largest of the ranks in words."""
+    return spread_words(min(ranks), statistics.median(ranks), max(ranks))
+
+
+def _ranks_line(result: LoraMergeResult, *, dynamic_rank: bool) -> str:
+    stats = result.stats
+    if dynamic_rank:
+        return f"Ranks of the modules: {spread_of([item.rank for item in result.ranks])}"
+    text = rank_range(stats.min_rank, stats.max_rank)
+    if stats.min_rank == stats.max_rank:
+        return f"Rank of every module: {text}"
+    return f"Ranks of the modules: {text}"
+
+
+def _count_lines(result: LoraMergeResult, total: int, *, dynamic_rank: bool) -> list[str]:
     stats = result.stats
     lines = [
         f"Modules: {stats.modules - stats.text_encoder_modules} of the transformer, "
         f"{stats.text_encoder_modules} of the text encoder",
     ]
-    ranks = _range(stats.min_rank, stats.max_rank)
-    lines.append(
-        f"Rank of every module: {ranks}"
-        if stats.min_rank == stats.max_rank
-        else f"Ranks of the modules: {ranks}"
-    )
+    lines.append(_ranks_line(result, dynamic_rank=dynamic_rank))
     if stats.skipped_weight_zero:
         lines.append(
             f"LoRA modules left out: {stats.skipped_weight_zero} of {total} (weight 0 or alpha 0)."
@@ -146,12 +157,22 @@ def _count_lines(result: LoraMergeResult, total: int) -> list[str]:
 
 
 def result_lines(
-    result: LoraMergeResult, size: int | None, total: int, *, warned: bool
+    result: LoraMergeResult,
+    size: int | None,
+    total: int,
+    *,
+    warned: bool,
+    dynamic_rank: bool = False,
 ) -> list[str]:
     """The end of a merge: the file, the counts, the energy kept and where the recipe is.
 
-    `total` is the number of LoRA modules in all (see `lora_module_total`)."""
-    lines = [written_line(result.path, size), *_count_lines(result, total), *_energy_lines(result)]
+    `total` is the number of LoRA modules in all (see `lora_module_total`); with `dynamic_rank`
+    (a rank rule) the ranks are told as min, median and max."""
+    lines = [
+        written_line(result.path, size),
+        *_count_lines(result, total, dynamic_rank=dynamic_rank),
+        *_energy_lines(result),
+    ]
     lines.append("The recipe is saved inside the file: see it with 'anima-merger recipe FILE'.")
     if warned:
         lines.append("See the warnings above for what is unverified.")

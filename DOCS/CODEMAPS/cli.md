@@ -1,4 +1,4 @@
-Last updated: 2026-11-11
+Last updated: 2026-11-12
 
 # CLI codemap - `anima-merger`
 
@@ -6,7 +6,8 @@ Last updated: 2026-11-11
 `__main__.py` (`python -m anima_merger`) calls the same `main`.
 **Modules:** `cli.py`, `cli_parsers.py`, `cli_help.py`, `cli_run.py`, `cli_op_format.py`, `cli_format.py`,
 `cli_blockmap.py`, `cli_blockmap_format.py`, `cli_merge.py`, `cli_merge_usage.py`, `cli_merge_format.py`, `cli_bake.py`, `cli_bake_format.py`, `cli_bake_help.py`, `cli_lora_groups.py`,
-`cli_lora_merge.py`, `cli_lora_merge_parser.py`, `cli_lora_merge_format.py`, `cli_lora_merge_help.py`,
+`cli_lora_merge.py`, `cli_lora_merge_parser.py`, `cli_lora_merge_format.py`, `cli_lora_merge_help.py`, `cli_rank_options.py`,
+`cli_lora_resize.py`, `cli_lora_resize_parser.py`, `cli_lora_resize_format.py`, `cli_lora_resize_help.py`,
 `cli_convert.py`, `cli_remap.py`, `cli_recipe.py`, `cli_recipe_format.py`, `cli_analyze.py`, `cli_analyze_format.py`,
 `cli_compare.py`, `cli_compare_format.py`, `cli_help_analysis.py`.
 
@@ -30,11 +31,13 @@ descriptions `_INSPECT_DESCRIPTION` and `_BLOCKMAP_DESCRIPTION`.
 | Module | Role | Imports from the package |
 |--------|------|--------------------------|
 | `cli_parsers.py`, `cli_help.py` | Parsers of `merge`, `bake`, `lora-merge`, `convert`, `remap`, `recipe`, `SafeArgumentParser` (escapes errors, no abbreviations), help texts built from `METHODS` and `PRESETS`; torch-free | `core.methods_registry`, `core.weights_presets` |
-| `cli_run.py`, `cli_op_format.py` | Shared run guard (exit codes, plain OSError text), progress in bytes, free space of a folder (`free_space`, used by `bake` and `lora-merge`), warning and written lines | `core` errors |
+| `cli_run.py`, `cli_op_format.py` | Shared run guard (exit codes, plain OSError text), progress in bytes, free space of a folder (`free_space`, used by `bake`, `lora-merge` and `lora-resize`), warning lines, written lines with a label, the space line of `lora-merge` and `lora-resize` (`space_line`, "at most" when the size is an upper bound) | `core` errors |
 | `cli_merge.py`, `cli_merge_usage.py`, `cli_merge_format.py` | `merge`: usage rules, what was understood, findings, result, `--check` | `core.merge_ckpt`, `core.weights_text` |
 | `cli_bake.py`, `cli_bake_format.py`, `cli_bake_help.py` | `bake`: per-LoRA option groups from `cli_lora_groups`, what was understood, findings, disk space (result plus text encoder files, checked before hashing), TE plan and files written before the bake and removed by identity if the checkpoint was not published, summary with rounding loss; errors name the LoRA ("LoRA N (name)") | `core.lora_apply`, `core.lora_te_plan`, `core.lora_te_split` (lazy), `core.weights_text`, `cli_lora_groups` |
 | `cli_lora_groups.py` | The `--lora` groups of `bake` and `lora-merge`: argparse actions (`--strength`, `--weights`, `--source-blocks` apply to the last `--lora`; frozen `LoraGroup`), finite-number check, and the texts that differ per command (`LoraCommandTexts`: limit, `--lora` help, "too many" advice; `BAKE_TEXTS`, `MERGE_TEXTS`); torch-free | `core.source_limits` |
-| `cli_lora_merge.py`, `cli_lora_merge_parser.py`, `cli_lora_merge_format.py`, `cli_lora_merge_help.py` | `lora-merge`: same `--lora` groups as `bake` (up to 26); `--mode`/`--rank` rules (exit 2); a first `prepare_merge` without weights finds the target generation, then the weights are parsed for it (the note "the merge ends in N blocks because of LoRA X" only when the text would fit that LoRA's own generation); what was understood (printed before core errors), findings, disk space on the whole file size, progress, result with module counts, ranks, LoRA modules left out, energy total and the 5 weakest modules in svd | `core.lora_merge`, `core.lora_merge_prepare`, `core.weights_text`, `cli_lora_groups` |
+| `cli_lora_merge.py`, `cli_lora_merge_parser.py`, `cli_lora_merge_format.py`, `cli_lora_merge_help.py` | `lora-merge`: same `--lora` groups as `bake` (up to 26); `--mode`/`--rank` rules (exit 2); a first `prepare_merge` without weights finds the target generation, then the weights are parsed for it (the note "the merge ends in N blocks because of LoRA X" only when the text would fit that LoRA's own generation); what was understood (printed before core errors), findings, disk space on the whole file size, progress, result with module counts, ranks, LoRA modules left out, energy total and the 5 weakest modules in svd; with `--rank-method`/`--rank-param` (svd only, `--rank` is the maximum) the ranks min/median/max | `core.lora_merge`, `core.lora_merge_prepare`, `core.weights_text`, `cli_lora_groups`, `cli_rank_options` |
+| `cli_rank_options.py` | `--rank-method` and `--rank-param` shared by `lora-merge` and `lora-resize`: ranges per method checked at parse time (exit 2), `rank_value`, `finite_param`, `rank_rule_for` (core imported lazily); torch-free | `core.lora_format` |
+| `cli_lora_resize.py`, `cli_lora_resize_parser.py`, `cli_lora_resize_format.py`, `cli_lora_resize_help.py` | `lora-resize`: usage rules (fixed needs `--rank`, a dynamic method `--rank-param`; without `--rank` the maximum is the largest module rank of the file); CSV destination checked first; a header-only check first (errors stop before any factor is read), space on the largest possible size; `--check` scans and with `--csv` writes the table; result with ranks before and after, sizes, energy and the 5 weakest modules; CSV written after the LoRA (a failure keeps the LoRA and says so); `energy_kept` rounded to 6 digits | `core.lora_resize`, `core.lora_merge_prepare`, `core.analyze_export`, `core.escape`, `cli_rank_options` |
 | `cli_convert.py`, `cli_remap.py` | `convert`, `remap`: thin calls to the core | `core.precision`, `core.lora_format.convert`, `core.remap_*` |
 | `cli_recipe.py`, `cli_recipe_format.py`, `cli_recipe_lora_merge.py` | `recipe`: reads the header only, no torch; prints schema 1 (merge), 2 (bake) and 3 (LoRA merge: LoRAs, mode, rank, energy kept, metadata option, format, precision) | `core.recipe`, `core.recipe_lora_merge` |
 | `cli.py` | Parser (argparse, six sub-parsers, lazy dispatch), `main`, the `inspect` run, progress and error printing shared with `cli_blockmap` | `cli_format`, `core.errors`, `core.inspect` (top); `cli_blockmap` (lazy, inside `main`); `core.jobs` (type) |

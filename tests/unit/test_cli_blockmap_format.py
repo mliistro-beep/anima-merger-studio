@@ -293,3 +293,24 @@ def test_unused_row_paths_are_sanitized() -> None:
         summary_lines(result_of(maps), group_maps(maps, None), _usage(1, 0, "/g\x1b[2Jone"))
     )
     assert "\x1b" not in text and "/g\\x1b[2Jone" in text
+
+
+def test_written_line_takes_a_label() -> None:
+    from pathlib import Path
+
+    from anima_merger.cli_op_format import written_line
+
+    assert written_line(Path("/x/a.csv"), 2000) == "Written: /x/a.csv (2.0 KB)"
+    assert written_line(Path("/x/a.csv"), 2000, label="CSV written").startswith("CSV written: /x")
+
+
+def test_the_shared_space_line_has_an_exact_flag() -> None:
+    from pathlib import Path
+
+    from anima_merger.cli_op_format import space_line
+
+    exact = space_line("merged LoRA", 2000, 5000, Path("/x"))
+    assert exact == "Disk space: the merged LoRA needs about 2.0 KB; 5.0 KB free in /x"
+    assert "needs at most about 2.0 KB" in space_line(
+        "merged LoRA", 2000, 5000, Path("/x"), exact=False
+    )

@@ -32,6 +32,8 @@ from anima_merger.cli_help_analysis import (
 from anima_merger.cli_lora_groups import MERGE_TEXTS, add_lora_options, lora_groups
 from anima_merger.cli_lora_merge_help import LORA_MERGE_EXIT_CODES, lora_merge_description
 from anima_merger.cli_lora_merge_parser import add_merge_options, check_mode_and_rank
+from anima_merger.cli_lora_resize_help import LORA_RESIZE_EXIT_CODES, lora_resize_description
+from anima_merger.cli_lora_resize_parser import add_resize_options, check_resize_args
 from anima_merger.cli_merge_usage import check_merge_args
 from anima_merger.core.arch import PREFIXES
 from anima_merger.core.methods_registry import METHODS
@@ -232,6 +234,20 @@ def _add_lora_merge_parser(commands: _Commands) -> argparse.ArgumentParser:
     return parser
 
 
+def _add_lora_resize_parser(commands: _Commands) -> argparse.ArgumentParser:
+    parser = _command(
+        commands,
+        "lora-resize",
+        "lower the rank of a LoRA to get a smaller file, with a fixed or an adaptive rank",
+        lora_resize_description(),
+        LORA_RESIZE_EXIT_CODES,
+    )
+    parser.add_argument("lora", type=Path, metavar="LORA", help="the LoRA to resize (only read)")
+    parser.add_argument("--out", type=Path, required=True, metavar="FILE", help=_OUT_HELP)
+    add_resize_options(parser, KEEP_PRECISION, LORA_FORMATS)
+    return parser
+
+
 def _add_convert_parser(commands: _Commands) -> argparse.ArgumentParser:
     parser = _command(
         commands,
@@ -362,6 +378,7 @@ def add_operation_parsers(commands: _Commands) -> dict[str, argparse.ArgumentPar
         "merge": _add_merge_parser(commands),
         "bake": _add_bake_parser(commands),
         "lora-merge": _add_lora_merge_parser(commands),
+        "lora-resize": _add_lora_resize_parser(commands),
         "convert": _add_convert_parser(commands),
         "remap": _add_remap_parser(commands),
         "recipe": _add_recipe_parser(commands),
@@ -381,3 +398,5 @@ def check_operation_args(
     if args.command == "lora-merge":
         lora_groups(args, parsers["lora-merge"], MERGE_TEXTS)
         check_mode_and_rank(args, parsers["lora-merge"])
+    if args.command == "lora-resize":
+        check_resize_args(args, parsers["lora-resize"])

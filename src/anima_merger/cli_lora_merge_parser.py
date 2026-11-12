@@ -8,24 +8,17 @@ unit test checks that they match. A usage error ends with exit code 2.
 
 import argparse
 
+from anima_merger.cli_rank_options import (
+    add_rank_rule_options,
+    check_rank_param,
+    method_of,
+    rank_value,
+)
 from anima_merger.core.lora_format import MAX_LORA_RANK
 
 MERGE_MODES = ("concat", "svd")
 METADATA_MODES = ("merged", "minimal", "first", "all")
 LORA_PRECISIONS = ("fp32", "bf16", "fp16")  # no fp8: the values of a LoRA are too small for it
-
-
-def _rank(text: str) -> int:
-    try:
-        value = int(text)
-    except ValueError:
-        value = 0
-    if not 1 <= value <= MAX_LORA_RANK:
-        raise argparse.ArgumentTypeError(
-            f"{text!r} is not a rank a LoRA can hold. Use a whole number from 1 to "
-            f"{MAX_LORA_RANK}, for example 32"
-        )
-    return value
 
 
 def add_merge_options(
@@ -41,10 +34,16 @@ def add_merge_options(
     )
     parser.add_argument(
         "--rank",
-        type=_rank,
+        type=rank_value,
         metavar="N",
         help=f"the rank of the merged LoRA, from 1 to {MAX_LORA_RANK}; only with --mode svd, "
-        "where it is required",
+        "where it is required (with --rank-method it is the maximum a module may get)",
+    )
+    add_rank_rule_options(
+        parser,
+        "with --mode svd: how the rank of each module is chosen: fixed (default, the --rank for "
+        "all) or a rule that follows the singular values of each module; --rank is then the "
+        "maximum. The rules are explained in 'lora-resize --help'",
     )
     parser.add_argument(
         "--no-te",
@@ -87,6 +86,27 @@ def add_merge_options(
 
 def check_mode_and_rank(args: argparse.Namespace, parser: argparse.ArgumentParser) -> None:
     """Exit with a usage error when --rank and --mode do not fit together."""
+    if args.mode == "concat" and (args.rank_method is not None or args.rank_param is not None):
+        given = "--rank-method" if args.rank_method is not None else "--rank-param"
+        parser.error(
+            f"{given} only applies with --mode svd: the concat mode keeps all the ranks side by "
+            "side. Add --mode svd to reduce the merged LoRA, or remove it"
+        )
+    if args.mode == "svd" and args.rank is None and method_of(args) != "fixed":
+        both = args.rank_param is None
+        parser.error(
+            f"--rank-method {args.rank_method} needs --rank N, the maximum rank a module may get "
+            f"(from 1 to {MAX_LORA_RANK}, for example --rank 64)"
+            + (
+                " and --rank-param X, a number for the method (for example --rank-param 0.95)"
+                if both
+                else ""
+            )
+            + ". Add "
+            + ("both" if both else "it")
+        )
+    if args.mode == "svd":
+        check_rank_param(args, parser)
     if args.mode == "concat" and args.rank is not None:
         parser.error(
             "--rank only applies with --mode svd: the concat mode keeps all the ranks side by "

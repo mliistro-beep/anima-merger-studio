@@ -7,7 +7,7 @@ under `src/anima_merger/`.
 
 ## What the app is today
 
-A command line tool with ten commands: `inspect`, `blockmap`, `merge`, `bake`, `lora-merge`, `convert`, `remap`, `recipe`, `analyze`, `compare`. There is no GUI yet: `ui/` does
+A command line tool with eleven commands: `inspect`, `blockmap`, `merge`, `bake`, `lora-merge`, `lora-resize`, `convert`, `remap`, `recipe`, `analyze`, `compare`. There is no GUI yet: `ui/` does
 not exist, and `anima-merger` with no command prints the help and exits with 2. The GUI is
 planned for M4. The core operations are pure Python callables under `core/`, which the CLI calls
 the same way a future GUI would.
@@ -22,13 +22,16 @@ Operations available today:
 - `bake CHECKPOINT --lora FILE [--strength S] [--weights TEXT] [--source-blocks N] ... --out FILE`: LoRAs baked into a
   checkpoint, per-LoRA options after their `--lora`; `--te-dir DIR` saves the text encoder parts apart; `--check`.
 - `lora-merge --lora FILE [--strength S] [--weights TEXT] [--source-blocks N] ... --out FILE`: LoRAs merged into one
-  LoRA, `--mode concat|svd` (`--rank N` for svd), `--no-te`, `--metadata`, `--format`, `--precision`, `--check`.
+  LoRA, `--mode concat|svd` (`--rank N` for svd, with `--rank-method`/`--rank-param` as a maximum), `--no-te`,
+  `--metadata`, `--format`, `--precision`, `--check`.
+- `lora-resize LORA --out FILE [--rank N] [--rank-method M --rank-param X]`: a LoRA to a smaller rank, fixed or per
+  module by a rule; `--check` reads the factors and writes nothing, `--csv FILE` one row per module.
 - `convert FILE --out FILE`: precision, LoRA format or checkpoint prefix.
 - `remap LORA --out FILE --blocks N`: a LoRA to a larger generation.
 - `recipe FILE`: show the recipe stored in a merged file.
 - `analyze FILE`: facts and integrity of a checkpoint. `compare A B`: distances per block and component.
 
-Not present: the `lora-resize` command (core done, M2.4b), LoRA extract,
+Not present: LoRA extract,
 compatibility checks, previews, library, history, bootstrap/installer.
 
 ## Codemaps

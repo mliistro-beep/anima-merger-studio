@@ -31,6 +31,17 @@ def escape_surrogates(text: str) -> str:
     return _SURROGATES.sub(_escape, text)
 
 
+_FORMULA_STARTS = ("=", "+", "-", "@", "\t", "\r")
+
+
+def csv_text_cell(text: str) -> str:
+    """Outside text as a CSV cell: lone surrogates escaped (see `escape_surrogates`), and a
+    leading `'` if a spreadsheet could read it as a formula (it starts with `=`, `+`, `-`, `@`,
+    tab or carriage return; OWASP guidance). Numbers made by the program are never passed here."""
+    text = escape_surrogates(text)
+    return "'" + text if text.startswith(_FORMULA_STARTS) else text
+
+
 def _code(char: str) -> str:
     code = ord(char)
     if code in _ESCAPED_BYTES:

@@ -50,6 +50,15 @@ Mode (--mode, default concat).
 --rank without --mode svd is refused (exit code 2), as is --mode svd without --rank: concat has
 no rank to choose, and a rank is never guessed.
 
+Rank rules (--rank-method, --rank-param). Only with --mode svd. By default (fixed) every module
+gets --rank. With --rank-method sv_ratio, sv_cumulative, sv_fro or sv_knee and --rank-param X each
+module gets the rank its own singular values call for, and --rank becomes the maximum a module may
+get (it stays required). The ranks are told as minimum, median and maximum. The rules, the meaning
+of X and their labels are in 'anima-merger lora-resize --help'; they work the same here, on the
+sum of the updates. --check does not read the factors, so with a rule the ranks and the size shown
+are the largest possible; the real run is smaller. The options without --mode svd are refused
+(exit code 2).
+
 Different generations. The merge ends in the largest generation among the LoRAs (28, 40 or 52
 blocks). A LoRA made for a smaller one is moved in memory with the mapping of 'remap', and a
 warning says so: the mapping is certo, how well such a LoRA works on the larger model is da
