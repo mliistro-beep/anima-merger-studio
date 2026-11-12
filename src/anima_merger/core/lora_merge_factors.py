@@ -87,6 +87,12 @@ def _core(up: torch.Tensor, down: torch.Tensor) -> _Core:
     return _Core(qu, qd, uc, s, vh)
 
 
+def core_singular_values(down: torch.Tensor, up: torch.Tensor) -> torch.Tensor:
+    """The singular values (float64, descending) of `up @ down` without building the product:
+    the two QRs in float32 and the SVD of the small core in float64, as in `svd_factors`."""
+    return _core(up.to(torch.float32), down.to(torch.float32)).s
+
+
 def svd_factors(parts: Sequence[Part], rank: int) -> SvdFactors:
     """The best rank-`rank` factors of the sum of the updates (see the module text).
 

@@ -61,7 +61,7 @@ Rules visible in the code (checked by static import analysis and a runtime check
 - `core/` never imports Qt. No module under `src/` imports PySide6.
 - `cli` imports neither torch, numpy nor pydantic. The `blockmap` command loads them on use.
 - `core.inspect` is free of torch, numpy and pydantic.
-- Only sixteen modules import torch directly: `core/lora_extract_factors.py`, `core/lora_extract_tensors.py`, `core/lora_merge_factors.py`, `core/lora_merge_tensors.py`, `core/lora_apply_tensors.py`, `core/lora_apply_rounding.py`, `core/io_tensor_data.py`, `core/precision.py`, `core/methods.py`, `core/merge_tensors.py`,
+- Only seventeen modules import torch directly: `core/lora_analysis_weights.py`, `core/lora_extract_factors.py`, `core/lora_extract_tensors.py`, `core/lora_merge_factors.py`, `core/lora_merge_tensors.py`, `core/lora_apply_tensors.py`, `core/lora_apply_rounding.py`, `core/io_tensor_data.py`, `core/precision.py`, `core/methods.py`, `core/merge_tensors.py`,
   `core/analyze_compare.py`, `core/analyze_math.py`, `core/analyze_scan.py`, `core/lora_delta.py`,
   `core/blockmap/norms.py`, `core/blockmap/info_out.py`; `core/lora_format/convert.py` reaches it
   through `core/precision.py` and is not exported by `core/lora_format/__init__.py`. pydantic is used by `core/blockmap/labels.py`,
@@ -103,7 +103,7 @@ Compared with the planned tree in `CLAUDE.md`:
 - Missing packages: `bootstrap/`, `guide/`, `library/`, `history/`, `preview/`, `runtime_scripts/`,
   `ui/`.
 - Missing core modules: `compat`, `compat_fix`. Present under
-  `core/`: `arch/`, `io.py`, `io_tensor.py`, `io_tensor_data.py`, `io_write.py`, `precision.py`, `weights*.py`, `safety*.py`, `methods*.py`, `remap_*.py`, `merge_*.py`, `recipe.py`, `recipe_bake.py`, `recipe_lora_merge.py`, `output_destination.py`, `hashing.py`, `analyze*.py`, `lora_delta*.py`, `lora_apply*.py`, `lora_merge*.py`, `lora_rank_rules.py`, `lora_resize*.py`, `lora_extract*.py`, `recipe_lora_extract.py`, `lora_findings.py`, `lora_te_plan.py`, `lora_te_split.py`, `source_limits.py`, `lora_format/`, `inspect/`,
+  `core/`: `arch/`, `io.py`, `io_tensor.py`, `io_tensor_data.py`, `io_write.py`, `precision.py`, `weights*.py`, `safety*.py`, `methods*.py`, `remap_*.py`, `merge_*.py`, `recipe.py`, `recipe_bake.py`, `recipe_lora_merge.py`, `output_destination.py`, `hashing.py`, `analyze*.py`, `lora_delta*.py`, `lora_apply*.py`, `lora_merge*.py`, `lora_rank_rules.py`, `lora_resize*.py`, `lora_extract*.py`, `recipe_lora_extract.py`, `lora_analysis*.py`, `lora_training*.py`, `lora_setting.py`, `lora_tag*.py`, `lora_findings.py`, `lora_te_plan.py`, `lora_te_split.py`, `source_limits.py`, `lora_format/`, `inspect/`,
   `blockmap/`, `atomic_file.py`, `safe_write.py`, `errors.py`, `jobs.py`, `messages.py`, `escape.py`.
 - Missing tests: `tests/e2e/` (no pytest-qt tests, no `e2e` marker), `tests/fixtures/`.
 - `DOCS/milestones.md`, `DOCS/anima-format.md`, `DOCS/CONTRIBUTING.md` exist; `PLAN.md` is at the

@@ -26,7 +26,7 @@ from anima_merger.core.jobs import CancelFn, ProgressFn
 BLOCKS_GROUP = "blocks"
 
 
-def _dtype_counts(header: SafetensorsHeader) -> tuple[DtypeCount, ...]:
+def dtype_counts(header: SafetensorsHeader) -> tuple[DtypeCount, ...]:
     tensors: Counter[str] = Counter()
     parameters: Counter[str] = Counter()
     for info in header.tensors.values():
@@ -54,7 +54,7 @@ def _without_path(text: str, path: Path) -> str:
 def _rejected(header: SafetensorsHeader, exc: ArchitectureError) -> CheckpointAnalysis:
     """The facts of the header and the key differences of a file the layout check refused."""
     diff = key_diff(header)
-    dtypes = _dtype_counts(header)
+    dtypes = dtype_counts(header)
     return CheckpointAnalysis(
         file_name=header.path.name,
         size_bytes=header.file_size,
@@ -88,7 +88,7 @@ def analyze_checkpoint(
         raise
     except ArchitectureError as exc:
         return _rejected(header, exc)
-    dtypes = _dtype_counts(header)
+    dtypes = dtype_counts(header)
     scan = None
     if read_weights:
         # imported here: reading weights needs torch, and a header-only run must not load it

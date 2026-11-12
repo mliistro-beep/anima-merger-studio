@@ -160,15 +160,20 @@ def turbo_findings(models: Sequence[LoadedCheckpoint]) -> list[Finding]:
     return findings
 
 
-def _lora_sign(lora: IdentifiedLora) -> TurboSign | None:
-    """The word in the file name of the LoRA, else in the value of one of the few metadata keys
+def turbo_sign_of(file_name: str, metadata: Mapping[str, str]) -> TurboSign | None:
+    """The word in the file name of a LoRA, else in the value of one of the few metadata keys
     named in `LORA_METADATA_KEYS` (never in the other keys: see `core.turbo_sign`)."""
-    if has_turbo_word(lora.parsed.path.name):
+    if has_turbo_word(file_name):
         return TurboSign("file name")
     for key in LORA_METADATA_KEYS:
-        if has_turbo_word(lora.parsed.metadata.get(key, "")):
+        if has_turbo_word(metadata.get(key, "")):
             return TurboSign("metadata", key)
     return None
+
+
+def lora_turbo_sign(lora: IdentifiedLora) -> TurboSign | None:
+    """The Turbo sign of an identified LoRA (see `turbo_sign_of`)."""
+    return turbo_sign_of(lora.parsed.path.name, lora.parsed.metadata)
 
 
 def _lora_where(sign: TurboSign) -> str:
@@ -187,7 +192,7 @@ def lora_turbo_findings(lora: IdentifiedLora) -> list[Finding]:
     Probable, never certain: the word is the only sign (see the module text), and a renamed
     LoRA without it is not recognized, which the message says.
     """
-    sign = _lora_sign(lora)
+    sign = lora_turbo_sign(lora)
     if sign is None:
         return []
     return [

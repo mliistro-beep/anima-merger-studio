@@ -28,10 +28,16 @@ from anima_merger.core.lora_format.identify import (
 )
 from anima_merger.core.lora_format.model import AlphaSource, LoraFileFormat, LoraModule, ParsedLora
 from anima_merger.core.lora_format.parse import parse_lora
-from anima_merger.core.lora_format.recognize import count_anima_modules
+from anima_merger.core.lora_format.recognize import (
+    KOHYA_DIT_START,
+    KOHYA_TE_START,
+    count_anima_modules,
+)
 from anima_merger.core.lora_format.shapes import MAX_LORA_RANK
 
 __all__ = [
+    "KOHYA_DIT_START",
+    "KOHYA_TE_START",
     "MAX_LORA_RANK",
     "AlphaSource",
     "BeyondSupportedLora",

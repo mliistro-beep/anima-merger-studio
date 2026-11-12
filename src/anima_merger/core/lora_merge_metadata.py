@@ -50,16 +50,9 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Annotated
 
-from pydantic import (
-    AfterValidator,
-    Field,
-    StrictInt,
-    StrictStr,
-    StringConstraints,
-    TypeAdapter,
-    ValidationError,
-)
+from pydantic import AfterValidator, StrictStr, StringConstraints, TypeAdapter, ValidationError
 
+from anima_merger.core import lora_tag_frequency as _tags
 from anima_merger.core.escape import FORBIDDEN_CATEGORIES
 from anima_merger.core.io import short_text
 from anima_merger.core.lora_merge_errors import MetadataTooLarge
@@ -68,14 +61,14 @@ from anima_merger.core.messages import count_phrase, message
 from anima_merger.core.precision import DATA_HASH_KEYS, LEGACY_HASH_KEY
 from anima_merger.core.recipe import RECIPE_KEY, plain_text
 
+TAGS_KEY = _tags.TAGS_KEY
+MAX_TAG_CHARS = _tags.MAX_TAG_CHARS  # the merge tests import the limits from this module
+MAX_TAG_ENTRIES = _tags.MAX_TAG_ENTRIES
+_parse_tags = _tags.parse_tag_frequency  # a name of its own: a test replaces it to count calls
 OWN_PREFIX = "anima_merger."
-TAGS_KEY = "ss_tag_frequency"
 DIM_KEY = "ss_network_dim"
 ALPHA_KEY = "ss_network_alpha"
 _KEPT_IF_SAME = ("ss_base_model_version", "ss_network_module")
-MAX_TAG_CHARS = 4 * 1024 * 1024  # of the tag text of one input, and of the summed one
-MAX_TAG_ENTRIES = 200_000  # (dataset, tag) pairs of one input
-MAX_TAG_COUNT = 10**12
 # Keys and values together, as the JSON of the header: the header limit is 16 MiB, and the rest
 # is for the tensor entries (three per module, a few hundred bytes each, a few thousand modules).
 MAX_METADATA_BYTES = 12 * 1024 * 1024
@@ -90,10 +83,6 @@ _ShortText = Annotated[
     StrictStr, StringConstraints(max_length=_MAX_SHORT_CHARS), AfterValidator(plain_text)
 ]
 _ShortTextAdapter: TypeAdapter[str] = TypeAdapter(_ShortText)
-_TagCount = Annotated[StrictInt, Field(ge=0, le=MAX_TAG_COUNT)]
-_TagsAdapter: TypeAdapter[dict[str, dict[str, int]]] = TypeAdapter(
-    dict[StrictStr, dict[StrictStr, _TagCount]]
-)
 
 
 @dataclass(frozen=True)
@@ -296,18 +285,6 @@ def _unreadable_warning(unreadable: list[str]) -> list[str]:
         "left out of the merged tags. Nothing is wrong with the merged weights: the tags are "
         "only information for people and tools that read them"
     ]
-
-
-def _parse_tags(text: str) -> dict[str, dict[str, int]] | None:
-    if len(text) > MAX_TAG_CHARS:
-        return None
-    try:
-        counts = _TagsAdapter.validate_json(text)
-    except (ValidationError, ValueError, RecursionError):
-        return None
-    if sum(len(tags) for tags in counts.values()) > MAX_TAG_ENTRIES:
-        return None
-    return counts
 
 
 def encoded_size(metadata: Mapping[str, str]) -> int:

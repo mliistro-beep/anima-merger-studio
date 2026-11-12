@@ -67,6 +67,16 @@ def loaded_after(statement: str) -> set[str]:
         "anima_merger.cli_recipe_lora_merge",
         "anima_merger.cli_recipe_lora_extract",
         "anima_merger.core.lora_te_plan",
+        "anima_merger.core.lora_setting",
+        "anima_merger.core.lora_tag_frequency",
+        "anima_merger.core.lora_training_dataset",
+        "anima_merger.core.lora_training_info",
+        "anima_merger.core.lora_tags",
+        "anima_merger.core.lora_analysis_types",
+        "anima_merger.core.lora_analysis_errors",
+        "anima_merger.core.lora_analysis_header",
+        "anima_merger.core.lora_analysis",
+        "anima_merger.core.lora_analysis_views",
         "anima_merger.cli_lora_groups",
         "anima_merger.cli_bake_help",
         "anima_merger.cli_lora_merge_parser",
@@ -140,6 +150,21 @@ def test_a_header_only_analysis_does_not_load_torch_but_reading_weights_does(
     assert "torch" in loaded_after(run.format(True))
 
 
+def test_a_header_only_lora_analysis_does_not_load_torch_but_reading_weights_does(
+    tmp_path: Path,
+) -> None:
+    from tests.unit.lora_analysis_helpers import header_of
+
+    path = header_of(tmp_path, blocks=1).path
+    run = (
+        "from anima_merger.core.lora_analysis import analyze_lora; "
+        "from anima_merger.core.io import read_header; "
+        f"h = read_header({str(path)!r}); analyze_lora(h, read_weights={{}})"
+    )
+    assert "torch" not in loaded_after(run.format(False))
+    assert "torch" in loaded_after(run.format(True))
+
+
 def test_importing_the_lora_format_package_does_not_import_the_conversion() -> None:
     assert "anima_merger.core.lora_format.convert" not in loaded_after(
         "import anima_merger.core.lora_format"
@@ -187,6 +212,7 @@ def test_only_the_expected_modules_import_torch_directly() -> None:
         "core/lora_merge_tensors.py",
         "core/lora_extract_factors.py",
         "core/lora_extract_tensors.py",
+        "core/lora_analysis_weights.py",
     }
 
 

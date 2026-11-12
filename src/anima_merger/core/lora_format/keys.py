@@ -80,7 +80,8 @@ class KeyScan:
     unknown: tuple[str, ...]  # keys with an unknown prefix or suffix
 
 
-def _variant_names(keys: Iterable[str]) -> list[str]:
+def variant_names(keys: Iterable[str]) -> list[str]:
+    """The sorted names of the LoRA variants (LoHa, LoKr, DoRA...) that some key shows."""
     names: set[str] = set()
     for key in keys:
         names.update(name for marker, name in _VARIANT_MARKERS if marker in key)
@@ -112,9 +113,9 @@ def _split(key: str) -> tuple[LoraFileFormat, str, str] | None:
 def scan_keys(path: Path, keys: Iterable[str]) -> KeyScan:
     """Classify the keys; UnsupportedLoraType and MixedLoraFormats are raised here."""
     keys = list(keys)
-    variants = _variant_names(keys)
+    variants = variant_names(keys)
     if variants:
-        shown = [k for k in keys if _variant_names([k])]
+        shown = [k for k in keys if variant_names([k])]
         raise UnsupportedLoraType(
             message(
                 path,

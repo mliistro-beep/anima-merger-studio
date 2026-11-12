@@ -49,7 +49,7 @@ def check_lora_on_checkpoint(
         *_size_findings(lora, checkpoint),
         *_adaln_findings(lora, weights),
         *_text_encoder_findings(lora),
-        *_alpha_findings(lora),
+        *alpha_findings(lora),
         *turbo,
     ]
     return SafetyReport(tuple(findings))
@@ -162,7 +162,7 @@ def _text_encoder_findings(lora: IdentifiedLora) -> list[Finding]:
     ]
 
 
-def _alpha_findings(lora: IdentifiedLora) -> list[Finding]:
+def alpha_findings(lora: IdentifiedLora) -> list[Finding]:
     parsed = lora.parsed
     if not parsed.metadata_alpha_disagrees or parsed.metadata_alpha is None:
         return []

@@ -13,8 +13,8 @@ from anima_merger.core.arch import (
 )
 from anima_merger.core.io import SafetensorsHeader
 
-_KOHYA_DIT_START = f"{KOHYA_UNET_PREFIX}_"
-_KOHYA_TE_START = f"{KOHYA_TE_PREFIX}_"
+KOHYA_DIT_START = f"{KOHYA_UNET_PREFIX}_"
+KOHYA_TE_START = f"{KOHYA_TE_PREFIX}_"
 
 
 def _peft_module(rest: str, table: Mapping[str, LoraTarget]) -> str | None:
@@ -39,10 +39,10 @@ def count_anima_modules(
     modules: set[str] = set()
     for key in header.tensors:
         name = key.partition(".")[0]
-        if key.startswith(_KOHYA_DIT_START):
+        if key.startswith(KOHYA_DIT_START):
             if name in profile.lora_by_kohya:
                 modules.add(name)
-        elif key.startswith(_KOHYA_TE_START):
+        elif key.startswith(KOHYA_TE_START):
             if name in te_profile.lora_by_kohya:
                 modules.add(name)
         elif key.startswith(PEFT_DIT_PREFIX):

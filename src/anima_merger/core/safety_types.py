@@ -39,6 +39,7 @@ class Code(StrEnum):
     LORA_HAS_TEXT_ENCODER = "lora_has_text_encoder"
     SAME_FILE_TWICE = "same_file_twice"
     ALPHA_METADATA_DISAGREES = "alpha_metadata_disagrees"
+    DIM_METADATA_DISAGREES = "dim_metadata_disagrees"
     CONNECTOR_MISMATCH = "connector_mismatch"
     TURBO = "turbo"
     TURBO_MIXED = "turbo_mixed"

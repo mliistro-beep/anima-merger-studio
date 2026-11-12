@@ -7,6 +7,7 @@ from anima_merger.core.lora_delta_errors import InvalidDeltaValue, InvalidLoraFa
 from anima_merger.core.lora_merge_factors import (
     Part,
     concat_factors,
+    core_singular_values,
     svd_factors,
     update_energy,
 )
@@ -140,3 +141,24 @@ def test_a_factor_that_overflows_only_in_the_product_is_refused() -> None:
 def test_factors_that_are_not_a_pair_of_matrices_are_refused() -> None:
     with pytest.raises(InvalidLoraFactors):
         concat_factors([(torch.zeros(2, IN), torch.zeros(OUT, 3), 1.0)])
+
+
+def test_the_singular_values_of_the_product_come_without_building_it() -> None:
+    down, up, _ = part(4, 1.0, seed=7)
+    got = core_singular_values(down, up)
+    want = torch.linalg.svdvals(up.double() @ down.double())[:4]  # the rest is zero (rank 4)
+    assert got.shape == want.shape
+    assert got.dtype == torch.float64
+    assert close(got, want, rtol=1e-5)
+
+
+def test_the_singular_values_are_in_descending_order_and_as_many_as_the_rank() -> None:
+    down, up, _ = part(3, 1.0, seed=8)
+    got = core_singular_values(down, up)
+    assert got.shape == (3,)
+    assert bool((got[:-1] >= got[1:]).all())
+
+
+def test_the_singular_values_of_an_all_zero_update_are_zero() -> None:
+    got = core_singular_values(torch.zeros(2, IN), torch.zeros(OUT, 2))
+    assert got.shape == (2,) and float(got.abs().sum()) == 0.0

@@ -588,6 +588,16 @@ testo esiste in italiano e in inglese.
   `--no-hash` evita una lettura in più; memoria sotto 1 GB (probabile). Il risultato dice anche i 5 blocchi più e
   meno cambiati rispetto alla base; il CSV ha una riga per modulo con blocco, rank, energia e cambiamento. Se il
   CSV non si può scrivere la LoRA resta, e per avere la tabella bisogna rifare l'estrazione con un nuovo nome.
+- [ ] **M2.6a, analisi di una LoRA**: cosa dice (formato, generazione e come è stata decisa, gruppi di moduli, rank e
+  alpha di ogni modulo, dim e alpha dichiarati confrontati con quelli veri, segno Turbo da nome e metadati,
+  probabile). Dai pesi: quanto pesa ogni modulo, blocco e componente (la heatmap; certa la misura, cosa faccia ogni
+  blocco su Anima è da verificare) e il rank effettivo, cioè quanti rank servono per tenere il 90% e il 95% della
+  modifica (certo; quanto si possa ridurre senza danno nelle immagini è da verificare); moduli nulli. Le
+  impostazioni di addestramento sono quelle dichiarate dallo strumento, non misurate (probabile; `ss_output_name` si
+  è visto sbagliato). I tag sono quelli delle didascalie; le trigger candidate sono i tag presenti in quasi tutte le
+  immagini, "probabile trigger" se compaiono anche nel nome di output, del file o della cartella (probabile: un tag
+  sempre presente può essere solo una descrizione comune, come `photo`). LoHa e LoKr: solo i dati degli header.
+  La parte text encoder è contata a parte.
 - [ ] **M1.9, analisi e confronto**: `analyze` (metadati, generazione, parametri, chiavi, integrità: i problemi trovati
   non sono errori del comando, codice 0; `--header-only` salta i pesi e non controlla nulla) e `compare` (distanza per
   blocco e componente; i numeri sono certi, ma una distanza piccola non prova che le immagini si somiglino: da
@@ -1000,7 +1010,28 @@ fp32; spiegazioni aggiunte da ogni passo alla lista "Spiegazioni per l'utente".
   componenti più cambiati `k_proj` (0,91% in media) e `mlp.layer1` (0,88%), meno `output_proj` (0,67%); lo stesso
   file come base e tuned è fermato prima di leggere; `sv_knee` è rifiutato con il consiglio. Uscite in
   `~/.cache/anima-merger-dev/m25b/`.
-- Stato: M2.5 fatto; M2.6 (analisi delle LoRA) da iniziare.
+- M2.6 diviso in due parti (approvato il 2026-11-12): M2.6a analisi nel core, M2.6b `analyze` sulle LoRA.
+- M2.6a fatto il 2026-11-12: `core/lora_analysis*.py`, `core/lora_training_info.py`, `lora_training_dataset.py`,
+  `lora_setting.py`, `lora_tags.py`, `lora_tag_frequency.py` (parser dei tag spostato da `lora_merge_metadata.py`).
+  4761 test, copertura 100% (anche con la cartella temporanea su ext4), 61 test di integrazione passati. Review di
+  `ecc:python-reviewer` ed `ecc:security-reviewer`: tre punti gravi trovati con file costruiti apposta e corretti
+  (una data di addestramento ai limiti del calendario che faceva andare in crash l'analisi; fattori finiti ma enormi,
+  intorno a 3e38, che facevano fallire la SVD; un `ss_tag_frequency` con nomi lunghissimi e migliaia di tag che
+  bloccava la ricerca delle trigger per ore). Corretti anche: candidate trigger con un numero di immagini stimato,
+  tag con cifre nei nomi (`abc2`, `1girl`), varianti a 40 e 52 blocchi contate sul profilo a 28 (in `analyze_lora`
+  sono ora riconosciute; il limite di `inspect` descritto in M5 resta), testi lunghi mostrati accorciati invece di
+  "non leggibili", messaggio dedicato per un checkpoint, nome del file reso innocuo, avviso sul dim con rank per
+  modulo, totali per blocco e componente nel core. L'agente aveva lanciato un test di integrazione mentre girava
+  un'altra serie: nessun danno (limite di memoria), ma la regola "una cosa pesante alla volta" va ripetuta.
+  Prove reali, limite 4 GB, meno di 2 s per file: `acl` e `ngl` 280 moduli a rank 32 con dim e alpha giusti, trigger
+  `acl` e `ngl` dal nome di output (le altre candidate sono descrizioni comuni: `photo`, `photorealistic`, `1girl`);
+  rank effettivo al 90% mediana 16 (`acl`) e 17 (`ngl`), coerente con il resize `sv_fro` 0,95 di M2.4a; blocchi più
+  forti 15-17 in tutte e due, come nello studio del 2026-11-07; MLP circa il 40-44% dell'energia. `fantastyle`: rank
+  8, 196 moduli text encoder (norma 1,5 contro 3,6 del DiT), trigger `fantastyle` dal nome della cartella, Prodigy
+  con learning rate 1. La LoRA Turbo PEFT: 508 moduli, adaLN 41% dell'energia, rank effettivo al 90% mediana 2 (molto
+  più bassa del rank 32 dichiarato) e i 60 moduli `llm_adapter` esattamente nulli: in questo file la parte
+  `llm_adapter` non cambia niente (certo sui pesi). Script in `~/.cache/anima-merger-dev/m26/`.
+- Stato: M2.6a fatto; M2.6b (`analyze` sulle LoRA) da iniziare.
 
 ## M3. Runtime e anteprime (Fase 3, circa 3-4 giorni)
 
