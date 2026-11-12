@@ -605,6 +605,20 @@ testo esiste in italiano e in inglese.
   può condividere). `--source-blocks N` vale solo per le LoRA. Un tag presente in ogni immagine può essere solo una
   descrizione comune come `photo` (probabile). Il rank effettivo va letto per gruppo: nella LoRA Turbo i blocchi
   hanno mediana 19, gli adaLN 1-2.
+- [ ] **M2.7a, compatibilità tra LoRA**: cosa dice (prima di caricare insieme da 2 a 8 LoRA, in generazione o in un
+  merge, dove e come rischiano di scontrarsi, dai soli pesi e in pochi secondi). Il coseno dice se due LoRA spingono
+  nella stessa direzione (vicino a 1: l'effetto si somma, i tratti si bruciano) o opposta (vicino a −1: si
+  annullano); la sovrapposizione dice se usano le stesse direzioni del modello (vicino a 1: una tende a dominare),
+  confrontata con quanto darebbe il caso; la forza totale dice quanto la somma è più forte della LoRA più forte da
+  sola. Le misure sono certe; le soglie del semaforo (coseno 0,2 e 0,5, sovrapposizione 0,3 e 0,6, forza 1,5 e 2,5)
+  sono da verificare su Anima e verranno tarate con le anteprime in M3. Un coseno basso non vuol dire concetti
+  diversi: due LoRA dello stesso soggetto (acl e ngl) hanno 0,08. Con 3 o più LoRA le soglie della somma crescono
+  con il numero di LoRA, perché anche LoRA indipendenti sommate diventano più forti. Con `--base` si vede quanto la
+  somma cambia i pesi del checkpoint toccati dalle LoRA (senza semaforo per ora). Avvisi: stessa trigger probabile in
+  due LoRA (si fondono con un solo prompt, probabile), adaLN in più di una LoRA (ipotesi: aspetto globale, da
+  verificare). Suggerimenti: abbassare la LoRA che richiede il cambio più piccolo, limitare una LoRA ai blocchi dove
+  non si sovrappone (solo se le resta almeno il 40% della sua energia), usare trigger distinte; sono probabili, da
+  provare con un'immagine. LoRA fatte per modelli di dimensioni diverse non si possono confrontare (errore).
 - [ ] **M1.9, analisi e confronto**: `analyze` (metadati, generazione, parametri, chiavi, integrità: i problemi trovati
   non sono errori del comando, codice 0; `--header-only` salta i pesi e non controlla nulla) e `compare` (distanza per
   blocco e componente; i numeri sono certi, ma una distanza piccola non prova che le immagini si somiglino: da
@@ -1053,7 +1067,24 @@ fp32; spiegazioni aggiunte da ogni passo alla lista "Spiegazioni per l'utente".
   output, impostazioni e durata dell'addestramento (3 h 42 min); Turbo: avvisi Turbo e moduli non verificati,
   adaLN 40,9% dell'energia, 60 moduli nulli; `fantastyle`: text encoder a parte, trigger dal nome della cartella
   `14_Fantastyle`. Uscite in `~/.cache/anima-merger-dev/m26b/`.
-- Stato: M2.6 fatto; M2.7 (compatibilità tra LoRA) da iniziare.
+- M2.7 diviso in due parti (approvato il 2026-11-12): M2.7a compatibilità nel core, M2.7b comando `compat`.
+- M2.7a fatto il 2026-11-12: `core/compat*.py` (14 file, torch solo in `compat_measures.py` e `compat_run.py`),
+  `core_left_basis` in `lora_merge_factors.py`. 5000 test, copertura 100% (anche su ext4), 67 test di integrazione
+  passati. Il TDD della prima stesura è stato fatto a metà (per molti gruppi il rosso era ottenuto disattivando
+  funzioni già scritte); la revisione ha giudicato i test solidi perché confrontano ogni misura con il calcolo sulla
+  matrice piena e con casi esatti, e le correzioni sono state fatte con il test prima. Review di
+  `ecc:python-reviewer` ed `ecc:security-reviewer`: matematica corretta; corretti il suggerimento "abbassa B" (abbassava
+  sempre la seconda LoRA anche se più forte: con B il doppio di A suggeriva B a 0,25 invece di A a 0,9), suggerimenti
+  anche per blocchi e somme di più LoRA, "limita i blocchi" solo se resta il 40% dell'energia, overflow con forze
+  assurde (circa 1e115), LoRA di larghezze diverse che mandavano in errore torch, sovrapposizione al netto del caso
+  (nei moduli piccoli il caso vale già circa 0,5), soglie della somma scalate con il numero di LoRA, nome del campo
+  della base. Prove reali, limite 8 GB, 2-3 s per coppia: acl+ngl coseno 0,083 come lo studio, blocchi in comune 17,
+  16, 15, 14 (0,14-0,18), forza 1,34, verde; acl+blb 0,024, verde; acl+`@manara` 0,004, verde; acl+Turbo 0,000 e
+  Turbo con adaLN al 41%, verde; `blb` epoca 4 contro la finale 0,974, sovrapposizione 0,95, rosso, con l'avviso
+  "stessa trigger `blb`" e i suggerimenti abbassa e trigger distinte; quattro LoRA (acl, ngl, blb, fantastyle) tutte
+  le coppie verdi, somma 1,60 verde; acl 0,4 + ngl 0,4 con `--base anima_baseV10` in 18 s: la somma cambia l'1,0% dei
+  pesi toccati (blocchi 0, 17, 15, 1 i più cambiati, 1,3-1,7%). Script in `~/.cache/anima-merger-dev/m27/`.
+- Stato: M2.7a fatto; M2.7b (comando `compat`) da iniziare.
 
 ## M3. Runtime e anteprime (Fase 3, circa 3-4 giorni)
 

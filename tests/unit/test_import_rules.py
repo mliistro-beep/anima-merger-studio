@@ -78,6 +78,13 @@ def loaded_after(statement: str) -> set[str]:
         "anima_merger.core.lora_analysis_header",
         "anima_merger.core.lora_analysis",
         "anima_merger.core.lora_analysis_views",
+        "anima_merger.core.compat_errors",
+        "anima_merger.core.compat_types",
+        "anima_merger.core.compat_module",
+        "anima_merger.core.compat_verdict",
+        "anima_merger.core.compat_prompt",
+        "anima_merger.core.compat_aggregate",
+        "anima_merger.core.compat_advice",
         "anima_merger.cli_lora_groups",
         "anima_merger.cli_bake_help",
         "anima_merger.cli_lora_merge_parser",
@@ -133,6 +140,12 @@ def test_the_lora_resize_loads_torch_and_the_recipe_models_but_not_qt() -> None:
 def test_the_lora_extract_loads_torch_and_the_recipe_models_but_not_qt() -> None:
     loaded = loaded_after("import anima_merger.core.lora_extract")
     assert {"torch", "pydantic"} <= loaded
+    assert "PySide6" not in loaded
+
+
+def test_the_compatibility_check_loads_torch_but_not_qt() -> None:
+    loaded = loaded_after("import anima_merger.core.compat")
+    assert "torch" in loaded
     assert "PySide6" not in loaded
 
 
@@ -219,6 +232,8 @@ def test_only_the_expected_modules_import_torch_directly() -> None:
         "core/lora_extract_factors.py",
         "core/lora_extract_tensors.py",
         "core/lora_analysis_weights.py",
+        "core/compat_measures.py",
+        "core/compat_run.py",
     }
 
 

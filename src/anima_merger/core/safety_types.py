@@ -55,6 +55,10 @@ class Code(StrEnum):
     EXTRACT_UNMATCHED_TENSORS = "extract_unmatched_tensors"
     EXTRACT_MIXED_TYPES = "extract_mixed_types"
     EXTRACT_SAME_FILE = "extract_same_file"
+    COMPAT_SAME_TRIGGER = "compat_same_trigger"
+    COMPAT_ADALN_SEVERAL = "compat_adaln_several"
+    COMPAT_MODULE_PROBLEM = "compat_module_problem"
+    COMPAT_TEXT_ENCODER = "compat_text_encoder"
 
 
 @dataclass(frozen=True)

@@ -93,6 +93,14 @@ def core_singular_values(down: torch.Tensor, up: torch.Tensor) -> torch.Tensor:
     return _core(up.to(torch.float32), down.to(torch.float32)).s
 
 
+def core_left_basis(down: torch.Tensor, up: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+    """(left singular vectors [out, m] and singular values [m]) of `up @ down`, both float64, the
+    values descending: an orthonormal basis of the output directions the update uses, without
+    building the product (the two QRs in float32 and the core in float64, as in `svd_factors`)."""
+    core = _core(up.to(torch.float32), down.to(torch.float32))
+    return core.qu.double() @ core.uc, core.s
+
+
 def svd_factors(parts: Sequence[Part], rank: int) -> SvdFactors:
     """The best rank-`rank` factors of the sum of the updates (see the module text).
 
