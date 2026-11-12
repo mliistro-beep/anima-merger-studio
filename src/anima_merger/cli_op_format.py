@@ -8,6 +8,7 @@ from pathlib import Path
 
 from anima_merger.cli_format import format_size, safe_text
 
+CSV_DIGITS = 6  # significant digits of the numbers of a CSV table
 RELIABILITY_OF_METHOD = "Reliability of the method (the math, not how the images will look)"
 
 
@@ -30,3 +31,8 @@ def space_line(subject: str, needed: int, free: int, folder: Path, *, exact: boo
         f"Disk space: the {subject} needs {how} {format_size(needed)}; "
         f"{format_size(free)} free in {safe_text(str(folder))}"
     )
+
+
+def csv_number(value: float | None) -> str:
+    """A number of a CSV table with 6 significant digits (`0.00623412`), empty when not known."""
+    return "" if value is None else repr(float(f"{value:.{CSV_DIGITS}g}"))

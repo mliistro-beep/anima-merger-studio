@@ -11,10 +11,10 @@ Tensors are read one at a time, and the files are written through the atomic wri
 renamed when complete, never overwritten).
 
 All or nothing: when a file fails (or the job is cancelled) the files this call already published
-are removed, but only those this call created: the identity (device and inode) of each file is
-taken right after it is published, and a file that is no longer a regular file with that identity
-is left in place (`remove_written` says so). What could not be removed, or was left, is named in
-notes of the error.
+are removed, but only those this call created: the identity (device, inode, size and time) of
+each file is taken right after it is published, and a file that is no longer a regular file with
+that identity is left in place (`remove_written` says so). What could not be removed, or was
+left, is named in notes of the error.
 """
 
 import os
@@ -41,10 +41,11 @@ APP_KEY_PREFIX = "anima_merger."
 
 @dataclass(frozen=True)
 class WrittenFile:
-    """A file this run published, with the (device, inode) it had right after."""
+    """A file this run published, with the identity it had right after: (device, inode, size,
+    modification time in ns)."""
 
     path: Path
-    identity: tuple[int, int]
+    identity: tuple[int, int, int, int]
 
 
 @dataclass(frozen=True)
@@ -57,10 +58,14 @@ class Removal:
     failed: tuple[Path, ...]
 
 
-def identity_of(path: Path) -> tuple[int, int]:
-    """The (device, inode) of the file at `path`, links not followed."""
-    info = os.lstat(path)
-    return info.st_dev, info.st_ino
+def _identity(info: os.stat_result) -> tuple[int, int, int, int]:
+    return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns
+
+
+def identity_of(path: Path) -> tuple[int, int, int, int]:
+    """The (device, inode, size, modification time) of the file at `path`, links not followed.
+    The size and the time tell a replacement from the file when the system reused its inode."""
+    return _identity(os.lstat(path))
 
 
 def te_metadata(part: TePart) -> dict[str, str]:
@@ -100,7 +105,7 @@ def _still_ours(file: WrittenFile) -> bool | None:
         info = os.lstat(file.path)
     except FileNotFoundError:
         return None
-    return stat.S_ISREG(info.st_mode) and (info.st_dev, info.st_ino) == file.identity
+    return stat.S_ISREG(info.st_mode) and _identity(info) == file.identity
 
 
 def remove_written(files: Iterable[WrittenFile]) -> Removal:

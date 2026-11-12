@@ -20,7 +20,7 @@ from anima_merger.core.weights_text import parse_weights
 from tests.synthetic import PREFIX_BASE
 from tests.unit.bake_helpers import entry, make_checkpoint, make_lora, request_for
 from tests.unit.cli_helpers import ClosedPipe
-from tests.unit.conversion_helpers import names_in_dir
+from tests.unit.conversion_helpers import names_in_dir, replace_file
 
 
 def run(capsys: pytest.CaptureFixture[str], *argv: str | Path) -> tuple[int, str, str]:
@@ -290,8 +290,7 @@ def test_a_te_file_replaced_during_the_run_is_left_in_place_and_reported(
     te = work / "te" / "style-te.safetensors"
 
     def replace_then_fail(*args: Any, **kwargs: Any) -> Any:
-        te.unlink()
-        te.write_bytes(b"somebody else's file")
+        replace_file(te, b"somebody else's file")
         raise KeyboardInterrupt
 
     monkeypatch.setattr(cli_bake, "bake_loras", replace_then_fail)

@@ -30,12 +30,12 @@ from anima_merger.cli_lora_merge_format import (
     result_lines,
     understood_lines,
 )
-from anima_merger.cli_merge_format import finding_text
 from anima_merger.cli_merge_usage import DEFAULT_GLOBAL_WEIGHT
-from anima_merger.cli_op_format import space_line, warning_lines
+from anima_merger.cli_op_format import warning_lines
+from anima_merger.cli_op_report import check_disk_space, report_findings
 from anima_merger.cli_parsers import KEEP_PRECISION
 from anima_merger.cli_rank_options import rank_rule_for
-from anima_merger.cli_run import byte_progress, failure_text, free_space, guarded, size_of
+from anima_merger.cli_run import byte_progress, failure_text, guarded, size_of
 from anima_merger.core.arch import GENERATIONS, build_profile
 from anima_merger.core.errors import AnimaMergerError
 from anima_merger.core.io import read_header
@@ -54,7 +54,6 @@ from anima_merger.core.weights_errors import WeightsError
 from anima_merger.core.weights_text import parse_weights
 
 DEFAULT_STRENGTH = 1.0
-_DISK_FULL = "not enough free disk space"
 _PEFT_TEXT_ENCODER = (
     "the PEFT format has no text encoder part, and the merged LoRA would have one (modules "
     "whose keys start with lora_te_). Add --no-te to leave that part out, or use --format "
@@ -153,25 +152,6 @@ def _check(request: LoraMergeRequest, dest: Path) -> MergeCheck:
         raise LoraMergeInputError(_PEFT_TEXT_ENCODER) from exc
 
 
-def _report_findings(check: MergeCheck) -> None:
-    """Warnings on the output, errors on the error stream, each with its reliability label."""
-    print_lines(f"warning: {finding_text(f)}" for f in check.report.warnings)
-    for finding in check.report.errors:
-        print_error(finding_text(finding))
-
-
-def _space(needed: int, dest: Path, *, exact: bool) -> tuple[str, list[str]]:
-    """The disk space line and the errors (the folder of the output must exist)."""
-    _, free = free_space(dest.parent)
-    line = space_line("merged LoRA", needed, free, dest.parent, exact=exact)
-    if free >= needed:
-        return line, []
-    return line, [
-        f"{_DISK_FULL} in {dest.parent} for the merged LoRA. Free some space or choose another "
-        "folder"
-    ]
-
-
 def _merge_job(request: LoraMergeRequest, dest: Path, check: MergeCheck, total: int) -> None:
     try:
         result = merge_loras(
@@ -210,11 +190,13 @@ def _lora_merge(args: argparse.Namespace) -> int:
     dest = Path(os.path.abspath(args.out))
     print_lines(understood_lines(request, prepared, dest))
     check = _check(request, dest)
-    _report_findings(check)
+    report_findings(check.report)
     warnings = len(check.report.warnings)
     if check.report.has_errors:
         return _stop(args.check, len(check.report.errors), warnings)
-    line, problems = _space(check.estimated_bytes, dest, exact=request.rank_rule is None)
+    line, problems = check_disk_space(
+        "merged LoRA", check.estimated_bytes, dest, exact=request.rank_rule is None
+    )
     print_lines([line])
     for problem in problems:
         print_error(problem)

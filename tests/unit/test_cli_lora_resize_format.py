@@ -24,9 +24,13 @@ def test_a_row_per_module_with_the_part_and_the_share_from_0_to_1() -> None:
     assert rows == [["blocks.0.q", "dit", "8", "4", "0.5"], ["layers.1.k", "te", "8", "8", "1.0"]]
 
 
-def test_the_energy_is_rounded_to_six_digits() -> None:
+def test_the_energy_has_six_significant_digits() -> None:
     rows = csv_rows([module("m", 8, 4, 0.123456789), module("n", 8, 4, 1.0)])
     assert [row[4] for row in rows] == ["0.123457", "1.0"]
+
+
+def test_a_small_energy_keeps_six_significant_digits() -> None:
+    assert csv_rows([module("m", 8, 4, 0.00123456789)])[0][4] == "0.00123457"
 
 
 def test_an_unknown_energy_is_an_empty_cell() -> None:

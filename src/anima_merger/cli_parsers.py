@@ -12,6 +12,8 @@ from pathlib import Path
 from typing import Any, NoReturn
 
 from anima_merger.cli_bake_help import BAKE_EXIT_CODES, bake_description
+from anima_merger.cli_extract_help import EXTRACT_EXIT_CODES, extract_description
+from anima_merger.cli_extract_parser import add_extract_options, check_extract_args
 from anima_merger.cli_format import safe_text
 from anima_merger.cli_help import (
     CONVERT_EXIT_CODES,
@@ -248,6 +250,19 @@ def _add_lora_resize_parser(commands: _Commands) -> argparse.ArgumentParser:
     return parser
 
 
+def _add_extract_parser(commands: _Commands) -> argparse.ArgumentParser:
+    parser = _command(
+        commands,
+        "extract",
+        "extract a LoRA from the difference between a base checkpoint and a tuned one",
+        extract_description(),
+        EXTRACT_EXIT_CODES,
+    )
+    parser.add_argument("--out", type=Path, required=True, metavar="FILE", help=_OUT_HELP)
+    add_extract_options(parser, KEEP_PRECISION, LORA_FORMATS)
+    return parser
+
+
 def _add_convert_parser(commands: _Commands) -> argparse.ArgumentParser:
     parser = _command(
         commands,
@@ -379,6 +394,7 @@ def add_operation_parsers(commands: _Commands) -> dict[str, argparse.ArgumentPar
         "bake": _add_bake_parser(commands),
         "lora-merge": _add_lora_merge_parser(commands),
         "lora-resize": _add_lora_resize_parser(commands),
+        "extract": _add_extract_parser(commands),
         "convert": _add_convert_parser(commands),
         "remap": _add_remap_parser(commands),
         "recipe": _add_recipe_parser(commands),
@@ -400,3 +416,5 @@ def check_operation_args(
         check_mode_and_rank(args, parsers["lora-merge"])
     if args.command == "lora-resize":
         check_resize_args(args, parsers["lora-resize"])
+    if args.command == "extract":
+        check_extract_args(args, parsers["extract"])

@@ -74,6 +74,8 @@ def loaded_after(statement: str) -> set[str]:
         "anima_merger.cli_rank_options",
         "anima_merger.cli_lora_resize_parser",
         "anima_merger.cli_lora_resize_help",
+        "anima_merger.cli_extract_parser",
+        "anima_merger.cli_extract_help",
         "anima_merger.cli_parsers",
     ],
 )
@@ -230,3 +232,19 @@ def test_parsing_a_lora_resize_command_line_does_not_load_torch() -> None:
 def test_the_lora_resize_command_module_is_imported_only_when_the_command_runs() -> None:
     assert "anima_merger.cli_lora_resize" not in loaded_after("import anima_merger.cli")
     assert "torch" in loaded_after("import anima_merger.cli_lora_resize")
+
+
+def test_parsing_an_extract_command_line_does_not_load_torch() -> None:
+    run = (
+        "from anima_merger import cli; "
+        "cli._parse(['extract', '--base', 'a.safetensors', '--tuned', 'b.safetensors',"
+        " '--out', 'o.safetensors', '--rank-method', 'sv_fro', '--rank-param', '0.95',"
+        " '--include', 'adaln,llm_adapter', '--csv', 't.csv'])"
+    )
+    loaded = loaded_after(run)
+    assert "torch" not in loaded and "pydantic" not in loaded
+
+
+def test_the_extract_command_module_is_imported_only_when_the_command_runs() -> None:
+    assert "anima_merger.cli_extract" not in loaded_after("import anima_merger.cli")
+    assert "torch" in loaded_after("import anima_merger.cli_extract")

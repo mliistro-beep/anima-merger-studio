@@ -27,7 +27,6 @@ from anima_merger.cli import (
     print_error,
     print_lines,
 )
-from anima_merger.cli_format import safe_text
 from anima_merger.cli_lora_resize_format import (
     CSV_COLUMNS,
     CsvOutcome,
@@ -37,11 +36,11 @@ from anima_merger.cli_lora_resize_format import (
     result_lines,
     understood_lines,
 )
-from anima_merger.cli_merge_format import finding_text
-from anima_merger.cli_op_format import space_line, warning_lines, written_line
+from anima_merger.cli_op_format import warning_lines
+from anima_merger.cli_op_report import check_disk_space, report_findings, write_table
 from anima_merger.cli_parsers import KEEP_PRECISION
 from anima_merger.cli_rank_options import rank_rule_for
-from anima_merger.cli_run import byte_progress, failure_text, free_space, guarded, size_of
+from anima_merger.cli_run import byte_progress, guarded, size_of
 from anima_merger.core.analyze_export import check_csv_destination, write_csv
 from anima_merger.core.errors import AnimaMergerError
 from anima_merger.core.io import SafetensorsHeader, read_header
@@ -58,7 +57,6 @@ from anima_merger.core.lora_resize import (
 )
 from anima_merger.core.precision import Precision
 
-_DISK_FULL = "not enough free disk space"
 _PEFT_TEXT_ENCODER = (
     "the PEFT format has no text encoder part, and the resized LoRA would have one (modules "
     "whose keys start with lora_te_). Add --no-te to leave that part out, or use --format "
@@ -118,50 +116,19 @@ def _check(request: LoraResizeRequest, dest: Path, *, scan: bool) -> LoraResizeC
 
 
 def _report_findings(check: LoraResizeCheck, already: Sequence[str] = ()) -> list[str]:
-    """Print the warnings not shown yet (with their label) and the errors; return all the
-    warnings shown so far, `already` included."""
-    new_findings = [f for f in check.report.warnings if f.message not in already]
-    print_lines(f"warning: {finding_text(f)}" for f in new_findings)
-    new_texts = [text for text in check.warnings if text not in already]
-    print_lines(warning_lines(new_texts))
-    for finding in check.report.errors:
-        print_error(finding_text(finding))
-    return [*already, *(f.message for f in new_findings), *new_texts]
-
-
-def _space(needed: int, dest: Path, *, exact: bool) -> tuple[str, list[str]]:
-    """The disk space line and the errors (the folder of the output must exist)."""
-    _, free = free_space(dest.parent)
-    line = space_line("resized LoRA", needed, free, dest.parent, exact=exact)
-    if free >= needed:
-        return line, []
-    return line, [
-        f"{_DISK_FULL} in {dest.parent} for the resized LoRA. Free some space or choose another "
-        "folder"
-    ]
+    return report_findings(check.report, already=already, extra=check.warnings)
 
 
 def _write_table(
     modules: tuple[ResizeModule, ...], csv_dest: Path | None, *, lora: Path | None
 ) -> int:
-    """Write the CSV if one was asked for and return the exit code; `lora` is the LoRA already
-    published, which stays when the table cannot be written."""
-    if csv_dest is None:
-        return EXIT_OK
-    try:
-        path = write_csv(CSV_COLUMNS, csv_rows(modules), csv_dest)
-    except (AnimaMergerError, OSError) as exc:
-        kept = (
-            "" if lora is None else f" The LoRA is kept and not touched ({safe_text(str(lora))})."
-        )
-        print_error(
-            f"the CSV was not written: {failure_text(exc)}.{kept} To get the table, run the "
-            f"{'same command' if lora else 'command'} again with --check --csv NEW.csv, a new "
-            "file name"
-        )
-        return EXIT_BAD_INPUT
-    print_lines([written_line(path, size_of(path), label="CSV written")])
-    return EXIT_OK
+    advice = (
+        f"To get the table, run the {'same command' if lora else 'command'} again with --check "
+        "--csv NEW.csv, a new file name"
+    )
+    return write_table(
+        write_csv, CSV_COLUMNS, csv_rows(modules), csv_dest, lora=lora, advice=advice
+    )
 
 
 def _resize_job(
@@ -213,8 +180,11 @@ def _lora_resize(args: argparse.Namespace) -> int:
         return _stop(args.check, len(check.report.errors), len(shown))
     if args.check:
         check, shown = _check_with_scan(request, dest, shown)
-    line, problems = _space(
-        check.estimated_bytes, dest, exact=args.check or not request.rule.is_dynamic
+    line, problems = check_disk_space(
+        "resized LoRA",
+        check.estimated_bytes,
+        dest,
+        exact=args.check or not request.rule.is_dynamic,
     )
     print_lines([line])
     for problem in problems:

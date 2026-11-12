@@ -1,6 +1,7 @@
 """Helpers of the conversion tests: read a written file back, build odd source files."""
 
 import math
+import os
 import struct
 from pathlib import Path
 
@@ -33,6 +34,15 @@ def reference_tensors(path: Path) -> dict[str, torch.Tensor]:
     """The tensors as the reference safetensors library reads them (not our reader)."""
     with safe_open(str(path), framework="pt") as handle:
         return {key: handle.get_tensor(key) for key in handle.keys()}  # noqa: SIM118
+
+
+def replace_file(path: Path, content: bytes) -> None:
+    """Put another file under the name `path`, as someone else would: the replacement is written
+    under a second name while the old file is alive, then renamed over it, so the new file never
+    gets the inode of the old one (a file system may reuse an inode freed by unlink at once)."""
+    other = path.with_name(path.name + ".other")
+    other.write_bytes(content)
+    os.replace(other, path)
 
 
 def names_in_dir(folder: Path) -> list[str]:

@@ -1,5 +1,6 @@
 """The text encoder part of a LoRA written as a file of its own (`core.lora_te_split`)."""
 
+import os
 from pathlib import Path
 
 import pytest
@@ -26,7 +27,7 @@ from anima_merger.core.lora_te_split import (
     write_te_parts,
 )
 from tests.unit.bake_helpers import make_lora
-from tests.unit.conversion_helpers import names_in_dir, stored
+from tests.unit.conversion_helpers import names_in_dir, replace_file, stored
 
 
 def _headers(*paths: Path) -> list:  # type: ignore[type-arg]
@@ -262,17 +263,35 @@ def test_remove_written_removes_only_the_file_this_run_created(
     files = [
         WrittenFile(mine, identity_of(mine)),
         WrittenFile(replaced, identity_of(replaced)),
-        WrittenFile(gone, (1, 1)),
-        WrittenFile(out / "dir", (1, 1)),
+        WrittenFile(gone, (1, 1, 1, 1)),
+        WrittenFile(out / "dir", (1, 1, 1, 1)),
     ]
-    replaced.unlink()
-    replaced.write_bytes(b"someone else")  # a new file under the same name: another inode
+    replace_file(replaced, b"someone else")  # a new file under the same name: another inode
     (out / "dir").mkdir()  # not a regular file any more
     report = remove_written(files)
     assert not mine.exists() and replaced.read_bytes() == b"someone else"
     assert report.removed == (mine,) and report.failed == ()
     assert report.left_in_place == (replaced, out / "dir")
     assert stuck.exists()  # never listed
+
+
+def test_a_file_rewritten_in_place_with_another_size_or_time_is_not_ours(
+    folders: tuple[Path, Path],
+) -> None:
+    """A replacement may get the inode of the old file back: size and time tell them apart."""
+    _, out = folders
+    longer, newer = out / "longer", out / "newer"
+    for path in (longer, newer):
+        path.write_bytes(b"x")
+    records = [WrittenFile(path, identity_of(path)) for path in (longer, newer)]
+    inodes = [os.lstat(path).st_ino for path in (longer, newer)]
+    longer.write_bytes(b"much longer content")  # same inode, other size
+    stamp = os.lstat(newer)
+    os.utime(newer, ns=(stamp.st_atime_ns, stamp.st_mtime_ns + 5_000_000_000))  # other time
+    assert [os.lstat(path).st_ino for path in (longer, newer)] == inodes
+    report = remove_written(records)
+    assert report.removed == () and report.left_in_place == (longer, newer)
+    assert longer.exists() and newer.exists()
 
 
 def test_a_symlink_put_in_place_of_the_file_is_left_alone(folders: tuple[Path, Path]) -> None:
@@ -301,8 +320,7 @@ def test_a_cancel_after_the_first_file_leaves_a_file_that_was_replaced(
     def cancel() -> bool:
         if first_dest.exists() and not swapped["done"]:
             swapped["done"] = True
-            first_dest.unlink()
-            first_dest.write_bytes(b"someone else")
+            replace_file(first_dest, b"someone else")
         return first_dest.exists()
 
     with pytest.raises(Cancelled) as caught:

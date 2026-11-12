@@ -55,11 +55,11 @@ reported too. Exit code 0 if there is no error, 1 otherwise.
 
 CSV (--csv FILE). Writes one row per module, with the columns module, part (dit for the
 transformer, te for the text encoder), old_rank, new_rank and energy_kept (the share kept, from 0
-to 1, rounded to 6 digits; empty when it is not known). It must be a new file ending in .csv: it is
-checked before any work, and an existing file is never overwritten. With --check it is written
-after the scan; in a real run, after the LoRA. If the CSV cannot be written after the LoRA was
-published, the LoRA stays and the message says so (exit code 1). Names that a spreadsheet could
-read as a formula get a leading quote.
+to 1, with 6 significant digits; empty when it is not known). It must be a new file ending in
+.csv: it is checked before any work, and an existing file is never overwritten. With --check it
+is written after the scan; in a real run, after the LoRA. If the CSV cannot be written after the
+LoRA was published, the LoRA stays and the message says so (exit code 1). Names that a
+spreadsheet could read as a formula get a leading quote.
 
 Metadata (--metadata, default first). The recipe is always saved: see it with 'anima-merger
 recipe FILE'. Besides it:

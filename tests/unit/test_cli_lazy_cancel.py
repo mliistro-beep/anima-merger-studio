@@ -20,6 +20,7 @@ def _interrupted_import(name: str) -> object:
         ["remap", "a", "--out", "o.safetensors", "--blocks", "40"],
         ["lora-merge", "--out", "o.safetensors", "--lora", "a"],
         ["lora-resize", "a", "--out", "o.safetensors", "--rank", "8"],
+        ["extract", "--base", "a", "--tuned", "b", "--out", "o.safetensors"],
         ["recipe", "a"],
         ["blockmap", "a"],
     ],

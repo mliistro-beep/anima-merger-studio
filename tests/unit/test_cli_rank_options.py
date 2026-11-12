@@ -1,5 +1,6 @@
 """The rank rule options of `lora-resize` and `lora-merge`: every usage rule is exit code 2."""
 
+import argparse
 import math
 
 import pytest
@@ -188,3 +189,44 @@ def test_rank_rule_for_builds_the_rule_of_the_command_line() -> None:
     assert fixed_rule == RankRule(RankMethod.FIXED, None, 16)
     rule = rank_rule_for(Namespace(rank_method="sv_fro", rank_param=0.95), 32)
     assert rule == RankRule(RankMethod.SV_FRO, 0.95, 32)
+
+
+# --- a command that allows only some of the methods ------------------------------------------
+
+
+def parser_with(methods: tuple[str, ...], advice: str = "") -> argparse.ArgumentParser:
+    from anima_merger.cli_parsers import SafeArgumentParser
+    from anima_merger.cli_rank_options import add_rank_rule_options
+
+    parser = SafeArgumentParser(prog="t")
+    add_rank_rule_options(parser, "help", methods, advice)
+    return parser
+
+
+def test_a_command_can_allow_only_some_of_the_methods(capsys: pytest.CaptureFixture[str]) -> None:
+    parser = parser_with(("fixed", "sv_fro"))
+    assert parser.parse_args(["--rank-method", "sv_fro"]).rank_method == "sv_fro"
+    with pytest.raises(SystemExit) as stop:
+        parser.parse_args(["--rank-method", "sv_ratio"])
+    assert stop.value.code == 2
+    assert "'sv_ratio' cannot be used here." in capsys.readouterr().err
+    with pytest.raises(SystemExit):
+        parser.parse_args(["--rank-method", "nonsense"])
+    assert "invalid choice" in capsys.readouterr().err
+    assert "fixed|sv_fro" in parser.format_help().replace("{", "").replace("}", "")
+
+
+def test_a_refused_method_says_what_to_do_instead(capsys: pytest.CaptureFixture[str]) -> None:
+    parser = parser_with(("fixed", "sv_fro"), "Do the other thing")
+    with pytest.raises(SystemExit) as stop:
+        parser.parse_args(["--rank-method", "sv_knee"])
+    assert stop.value.code == 2
+    err = capsys.readouterr().err
+    assert "'sv_knee' cannot be used here. Do the other thing" in err
+    assert "invalid choice" not in err
+
+
+def test_all_the_methods_are_allowed_by_default() -> None:
+    parser = parser_with(RANK_METHODS)
+    for method in RANK_METHODS:
+        assert parser.parse_args(["--rank-method", method]).rank_method == method

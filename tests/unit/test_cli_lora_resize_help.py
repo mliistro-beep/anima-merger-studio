@@ -83,7 +83,7 @@ def test_check_and_csv_are_explained(raw: str) -> None:
     for column in ("module", "part", "old_rank", "new_rank", "energy_kept"):
         assert column in csv
     assert "0 to 1" in csv and "new file" in csv and ".csv" in csv
-    assert "rounded to 6 digits" in csv
+    assert "6 significant digits" in csv
 
 
 def test_metadata_format_precision_and_text_encoder_are_explained(raw: str) -> None:

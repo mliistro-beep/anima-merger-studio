@@ -579,6 +579,15 @@ testo esiste in italiano e in inglese.
   cambiato rispetto al peso di A. Con il rank fisso la ricetta non registra l'energia (è nel riepilogo). Al rank
   pieno l'estrazione seguita dal bake restituisce B (certo). Una LoRA cotta in un checkpoint bf16 si ritrova a meno
   dell'arrotondamento bf16 del bake, che pesa di più nei moduli dove la LoRA cambia poco il peso.
+- [ ] **M2.5b, comando `extract`**: `--base` e `--tuned` hanno un nome apposta, perché scambiati danno la LoRA
+  opposta (il riepilogo dice la direzione). `--rank` vale 32 e con `sv_ratio` o `sv_fro` fa da massimo: se non lo si
+  alza, la regola non può superare 32 (il riepilogo lo ricorda). `sv_cumulative` e `sv_knee` sono rifiutati subito,
+  con il consiglio di estrarre a un rank alto e usare `lora-resize`. `--include adaln,llm_adapter` aggiunge quei moduli;
+  attenzione e MLP ci sono sempre. `--check` legge solo gli header (pochi secondi) e non può scrivere il CSV, che
+  richiede i pesi. Tempo: circa 2 minuti su CPU per due checkpoint da 4 GB a rank 32, hash compresi (probabile);
+  `--no-hash` evita una lettura in più; memoria sotto 1 GB (probabile). Il risultato dice anche i 5 blocchi più e
+  meno cambiati rispetto alla base; il CSV ha una riga per modulo con blocco, rank, energia e cambiamento. Se il
+  CSV non si può scrivere la LoRA resta, e per avere la tabella bisogna rifare l'estrazione con un nuovo nome.
 - [ ] **M1.9, analisi e confronto**: `analyze` (metadati, generazione, parametri, chiavi, integrità: i problemi trovati
   non sono errori del comando, codice 0; `--header-only` salta i pesi e non controlla nulla) e `compare` (distanza per
   blocco e componente; i numeri sono certi, ma una distanza piccola non prova che le immagini si somiglino: da
@@ -975,7 +984,23 @@ fp32; spiegazioni aggiunte da ogni passo alla lista "Spiegazioni per l'utente".
   massimo 128 in 128 s, rank 66-128 (quasi tutti al massimo), 365,5 MB, energia 32,4%: la differenza è ad alto rank,
   piccola (0,6-0,9% del peso) e più forte nei blocchi 15-19 e 0, più debole nei blocchi 3-6. Uscite in
   `~/.cache/anima-merger-dev/m25/`; `aes_rank32` e `blb_rank32` servono alla prova in Krita di M2.10.
-- Stato: M2.5a fatto; M2.5b (comando `extract`) da iniziare.
+- M2.5b fatto il 2026-11-12: comando `extract` (`cli_extract*.py`), `cli_op_report.py` con avvisi, spazio su disco e
+  scrittura del CSV comuni a `lora-merge`, `lora-resize` ed `extract`, `csv_number` (6 cifre significative, ora anche
+  nel CSV di `lora-resize`, che prima arrotondava a 6 decimali), metodi del rank limitabili per comando. 4431 test,
+  copertura 100%, 57 test di integrazione passati. Review di `ecc:python-reviewer` ed `ecc:security-reviewer`,
+  nessun problema grave; corretti: copie del codice comune, numeri del CSV, testi (tempo con hash compresi,
+  `sv_fro` con massimo 128, messaggio dopo un errore del CSV, `--include attn_mlp`), il massimo 32 di default detto
+  nel riepilogo. Trovato un difetto dei test di `bake --te-dir` (M2.2b): simulavano un file sostituito cancellandolo
+  e ricreandolo, e su ext4 l'inode viene riusato subito, quindi passavano solo su `/tmp` (tmpfs); corretti, e nel
+  prodotto l'identità dei file text encoder scritti ora comprende anche dimensione e data di modifica, così un file
+  sostituito non viene preso per nostro e cancellato. I test si fanno girare anche con la cartella temporanea su ext4.
+  Prove reali da CLI, limite 8 GB: `--check` base contro aesthetic in 2 s; base contro `m22/A` a rank 32 in 144 s,
+  tensori identici (differenza 0) all'uscita di M2.5a; base contro aesthetic con `sv_fro` 0,95 senza `--rank` in 225
+  s: tutti i moduli fermi al massimo 32, energia 17,4%, e il riepilogo lo aveva detto; il CSV (280 righe) dà come
+  componenti più cambiati `k_proj` (0,91% in media) e `mlp.layer1` (0,88%), meno `output_proj` (0,67%); lo stesso
+  file come base e tuned è fermato prima di leggere; `sv_knee` è rifiutato con il consiglio. Uscite in
+  `~/.cache/anima-merger-dev/m25b/`.
+- Stato: M2.5 fatto; M2.6 (analisi delle LoRA) da iniziare.
 
 ## M3. Runtime e anteprime (Fase 3, circa 3-4 giorni)
 

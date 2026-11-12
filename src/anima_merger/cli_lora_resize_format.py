@@ -15,7 +15,7 @@ from anima_merger.cli_lora_merge_format import (
     lora_ranks,
     spread_words,
 )
-from anima_merger.cli_op_format import written_line
+from anima_merger.cli_op_format import csv_number, written_line
 from anima_merger.core.escape import csv_text_cell
 from anima_merger.core.lora_merge_prepare import PreparedMerge
 from anima_merger.core.lora_resize_request import LoraResizeRequest
@@ -29,7 +29,6 @@ from anima_merger.core.lora_resize_result import (
 
 CSV_COLUMNS = ("module", "part", "old_rank", "new_rank", "energy_kept")
 type CsvOutcome = Literal["none", "written", "failed"]
-ENERGY_DIGITS = 6  # as the recipe rounds the energy it stores
 _KEPT = "keep (the type the factors of the LoRA are stored in)"
 
 
@@ -46,7 +45,7 @@ def csv_rows(modules: Sequence[ResizeModule]) -> list[list[str]]:
             "te" if item.text_encoder else "dit",
             str(item.old_rank),
             str(item.new_rank),
-            "" if item.energy_share is None else repr(round(item.energy_share, ENERGY_DIGITS)),
+            csv_number(item.energy_share),
         ]
         for item in modules
     ]

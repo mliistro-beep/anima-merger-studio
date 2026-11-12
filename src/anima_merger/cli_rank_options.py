@@ -9,7 +9,7 @@ the core. A usage error ends with exit code 2 and says what to do.
 
 import argparse
 import math
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from typing import TYPE_CHECKING, Final
 
 from anima_merger.core.lora_format import MAX_LORA_RANK
@@ -59,12 +59,34 @@ def finite_param(text: str) -> float:
     return value
 
 
-def add_rank_rule_options(parser: argparse.ArgumentParser, method_help: str) -> None:
-    """Add `--rank-method` and `--rank-param`; `method_help` says what the default is."""
+def _allowed_method(methods: Sequence[str], advice: str) -> Callable[[str], str]:
+    """argparse type of `--rank-method` for a command that allows only some methods."""
+
+    def convert(text: str) -> str:
+        if text in RANK_METHODS and text not in methods:
+            raise argparse.ArgumentTypeError(f"{text!r} cannot be used here. {advice}".rstrip())
+        return text
+
+    return convert
+
+
+def add_rank_rule_options(
+    parser: argparse.ArgumentParser,
+    method_help: str,
+    methods: Sequence[str] = RANK_METHODS,
+    refused_advice: str = "",
+) -> None:
+    """Add `--rank-method` and `--rank-param`; `method_help` says what the default is.
+
+    `methods` are the methods the command allows (all by default). A known method that is not
+    allowed is refused with `refused_advice`, which says what to do instead.
+    """
+    restricted = tuple(methods) != RANK_METHODS
     parser.add_argument(
         "--rank-method",
-        choices=RANK_METHODS,
-        metavar="|".join(RANK_METHODS),
+        type=_allowed_method(methods, refused_advice) if restricted else str,
+        choices=tuple(methods),
+        metavar="|".join(methods),
         help=method_help,
     )
     parser.add_argument(
