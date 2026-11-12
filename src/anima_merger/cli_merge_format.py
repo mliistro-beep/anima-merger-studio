@@ -10,7 +10,6 @@ from anima_merger.cli_format import safe_text
 from anima_merger.cli_op_format import RELIABILITY_OF_METHOD, written_line
 from anima_merger.core.merge_request import MergeRequest, MergeResult
 from anima_merger.core.methods_registry import method_info
-from anima_merger.core.safety_types import Finding, Reliability
 from anima_merger.core.weights_text import format_weights
 
 
@@ -19,18 +18,6 @@ def _role_label(method: str, index: int) -> str:
     roles = method_info(method).roles
     role = roles[min(index, len(roles) - 1)]
     return letter if role == letter else f"{letter} ({role})"
-
-
-RELIABILITY_LABELS = {
-    Reliability.CERTAIN: "certo",
-    Reliability.PROBABLE: "probabile",
-    Reliability.TO_VERIFY: "da verificare su Anima",
-}
-
-
-def finding_text(finding: Finding) -> str:
-    """The message of a finding with its reliability label, safe to show."""
-    return f"{safe_text(finding.message)} (reliability: {RELIABILITY_LABELS[finding.reliability]})"
 
 
 def check_summary(errors: int, warnings: int) -> str:

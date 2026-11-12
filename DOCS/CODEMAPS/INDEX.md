@@ -31,7 +31,7 @@ Operations available today:
 - `convert FILE --out FILE`: precision, LoRA format or checkpoint prefix.
 - `remap LORA --out FILE --blocks N`: a LoRA to a larger generation.
 - `recipe FILE`: show the recipe stored in a merged file.
-- `analyze FILE`: facts and integrity of a checkpoint. `compare A B`: distances per block and component.
+- `analyze FILE`: facts and integrity of a checkpoint, or the analysis of a LoRA (modules, terminal heatmap, effective rank, training settings, tags, trigger candidates), with `--json` and `--csv`. `compare A B`: distances per block and component.
 
 Not present:
 compatibility checks, previews, library, history, bootstrap/installer.

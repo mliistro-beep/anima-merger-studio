@@ -8,8 +8,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from anima_merger.cli_format import format_size, safe_text
-from anima_merger.cli_merge_format import finding_text
-from anima_merger.cli_op_format import written_line
+from anima_merger.cli_op_format import finding_text, written_line
 from anima_merger.core.lora_apply_prepare import Prepared, PreparedLora
 from anima_merger.core.lora_apply_request import BakeRequest
 from anima_merger.core.lora_apply_result import BakeResult

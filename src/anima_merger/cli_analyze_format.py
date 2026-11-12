@@ -7,7 +7,7 @@ file; what they say about images is not claimed.
 from anima_merger.cli_format import describe, format_size, safe_text
 from anima_merger.core.analyze_types import CheckpointAnalysis, MetadataSplit, NameList, WeightScan
 from anima_merger.core.arch import GENERATIONS
-from anima_merger.core.inspect import FileKind, FileReport
+from anima_merger.core.inspect import FileReport
 
 _MAX_SHOWN_ITEMS = 3
 
@@ -175,21 +175,15 @@ def analysis_lines(analysis: CheckpointAnalysis, *, weights_read: bool) -> list[
     return lines
 
 
-_LORA_KINDS = (FileKind.LORA, FileKind.LORA_REJECTED)
 _NEXT = "Use 'anima-merger inspect FILE' to see what the file is"
 
 
-def not_checkpoint_text(path: str, report: FileReport, *, is_lora: bool) -> str:
-    """What to say when the file is not a checkpoint: what it is, and where to look instead."""
+def not_checkpoint_text(path: str, report: FileReport) -> str:
+    """What to say when the file is neither an Anima checkpoint nor a LoRA: what it is, and where
+    to look instead."""
     name = safe_text(path)
-    if is_lora or report.kind in _LORA_KINDS:
-        return (
-            f"{name}: this file is a LoRA, and analysing a LoRA is not available yet in this "
-            "command (it comes later). Use 'anima-merger inspect FILE' to see its format, rank "
-            "and modules, and 'anima-merger blockmap FILE' to see where it changes the model"
-        )
     what = safe_text(describe(report) or report.group)
     return (
-        f"{name}: this is not an Anima checkpoint ({safe_text(report.group)}"
-        f"{': ' + what if what else ''}), and 'analyze' only reads checkpoints. {_NEXT}"
+        f"{name}: this is not an Anima checkpoint or LoRA ({safe_text(report.group)}"
+        f"{': ' + what if what else ''}), and 'analyze' only reads those. {_NEXT}"
     )

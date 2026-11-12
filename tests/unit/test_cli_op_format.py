@@ -21,3 +21,16 @@ def test_a_number_has_six_significant_digits_and_none_is_empty(
     value: float | None, text: str
 ) -> None:
     assert csv_number(value) == text
+
+
+def test_a_finding_text_carries_its_reliability_label_and_is_safe() -> None:
+    from anima_merger.cli_op_format import finding_text
+    from anima_merger.core.safety_types import Code, Reliability, warning
+
+    for reliability, label in (
+        (Reliability.CERTAIN, "certo"),
+        (Reliability.PROBABLE, "probabile"),
+        (Reliability.TO_VERIFY, "da verificare su Anima"),
+    ):
+        found = warning(Code.TURBO_LORA, "a\x1bb", reliability)
+        assert finding_text(found) == f"a\\x1bb (reliability: {label})"

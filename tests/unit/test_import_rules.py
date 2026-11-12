@@ -46,6 +46,7 @@ def loaded_after(statement: str) -> set[str]:
         "anima_merger.core.analyze_meta",
         "anima_merger.core.analyze_structure",
         "anima_merger.core.analyze_export",
+        "anima_merger.core.lora_analysis_export",
         "anima_merger.core.analyze_compare_types",
         "anima_merger.core.turbo_sign",
         "anima_merger.core.safety_turbo",
@@ -163,6 +164,11 @@ def test_a_header_only_lora_analysis_does_not_load_torch_but_reading_weights_doe
     )
     assert "torch" not in loaded_after(run.format(False))
     assert "torch" in loaded_after(run.format(True))
+
+
+def test_the_analyze_command_modules_do_not_load_torch_until_weights_are_read() -> None:
+    for module in ("cli_analyze", "cli_analyze_lora", "cli_analyze_lora_format"):
+        assert "torch" not in loaded_after(f"import anima_merger.{module}")
 
 
 def test_importing_the_lora_format_package_does_not_import_the_conversion() -> None:

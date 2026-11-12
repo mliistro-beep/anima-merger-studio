@@ -357,17 +357,24 @@ def _add_analyze_parser(commands: _Commands) -> argparse.ArgumentParser:
     parser = _command(
         commands,
         "analyze",
-        "report what a checkpoint is, its metadata, integrity and the norm of each block",
+        "report what a checkpoint or LoRA is: metadata, integrity, norms, rank, tags",
         analyze_description(),
         ANALYZE_EXIT_CODES,
     )
     parser.add_argument(
-        "file", type=Path, metavar="FILE", help="the Anima checkpoint to analyze (only read)"
+        "file", type=Path, metavar="FILE", help="the checkpoint or LoRA to analyze (only read)"
     )
     parser.add_argument(
         "--header-only",
         action="store_true",
         help="do not read the weights: instant, but no integrity check and no norms",
+    )
+    parser.add_argument(
+        "--source-blocks",
+        type=int,
+        metavar="N",
+        help="LoRAs only: the generation the LoRA was made for (28, 40 or 52 blocks), if you know "
+        "it; it overrides the stamp of the file and the guess",
     )
     _add_export_options(parser)
     return parser

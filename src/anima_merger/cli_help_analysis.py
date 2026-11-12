@@ -15,10 +15,13 @@ one side is all zeros) is null in the JSON and an empty cell in the CSV.
 """
 
 ANALYZE_TEXT = """\
-Look inside one Anima checkpoint and report what it is and whether it looks healthy: size, number
-of parameters, the generation found from the keys (28, 40 or 52 blocks), the key prefix, the
-storage types, the tensors by group, the metadata, and, unless you ask for the header only, an
-integrity check and the norm of the weights of each block.
+Look inside one Anima checkpoint or LoRA and report what it is and whether it looks healthy. The
+file is looked at as what it is, from its header: a checkpoint gets the report below, a LoRA gets
+the LoRA report described further down, and anything else is refused with what it is.
+
+For a checkpoint: size, number of parameters, the generation found from the keys (28, 40 or 52
+blocks), the key prefix, the storage types, the tensors by group, the metadata, and, unless you
+ask for the header only, an integrity check and the norm of the weights of each block.
 
 What each part means.
   Structure (certo): read from the header only. The keys and shapes are checked against the
@@ -45,11 +48,68 @@ What each part means.
 check and the norms. Without it every tensor is read once, one at a time, so memory stays near
 the size of one tensor, but a 4 GB file takes a while; progress is shown on a terminal.
 
-Not a checkpoint. A LoRA is not analysed by this command yet (LoRA analysis comes later): the
-command says so and points to 'anima-merger inspect FILE' (what the file is) and 'anima-merger
-blockmap FILE' (where the LoRA changes the model), and exits with 1. The same for a text
-encoder or another kind of file, with what the file is. A ComfyUI "fp8 scaled" file is refused,
-as everywhere in this app, because its weights are wrong unless the stored scales are applied.
+Other files. A file that is neither an Anima checkpoint nor a LoRA (a text encoder, a VAE, a
+model of another family) is not analysed: the command says what the file is, points to
+'anima-merger inspect FILE', and exits with 1. A ComfyUI "fp8 scaled" file is refused, as
+everywhere in this app, because its weights are wrong unless the stored scales are applied.
+
+A LoRA. For a LoRA the command reports, in this order: the file (name, size, format, the
+generation it is read for and how that was decided, the storage types); the modules (how many
+per group, the rank with its minimum, median and maximum and the counts, alpha and scale, and
+what the metadata declares against the real values); findings (warnings about the file, printed
+as 'warning: ...', they are not errors of the command); the weights (the norm of the update of
+the transformer and of the text encoder, the share of each component, one line per block with its
+share and a bar of # scaled to the strongest block, and the parts outside the main blocks on one
+line); the effective rank; the zero and negligible modules; the training settings, the tags and
+the trigger candidates the file declares; and the recipe of this app, if the file has one.
+
+What each LoRA part means.
+  Modules and weights (certo): the rank, alpha and scale are read from the shapes and the alpha
+  numbers, never from the metadata; the norms, the shares and the effective rank are measured on
+  the tensors. The norm of a module is the length of its update (scale x up x down); its share is
+  its part of the energy (the norm squared) of the whole transformer; the effective rank is the
+  smallest rank that holds 90% or 95% of the energy of the module, so a rank-32 LoRA with an
+  effective rank of 16 uses about half of its rank. On a real rank-32 character LoRA the
+  effective rank at 90% had a median of 16.
+  What each block does on Anima (da verificare su Anima): the heatmap says where the update is,
+  not what it changes. A big share in a block is neither good nor bad by itself; compare LoRAs
+  and test with images.
+  Declared by the training tool (probabile): the training settings, the declared dim and alpha,
+  the tags and the trigger candidates are what the tool wrote in the metadata, not measured on
+  the weights, and a tool can write anything (the output name has been seen to be wrong). A value
+  that cannot be read is shown as not readable, a text that was cut is marked shortened, and the
+  other keys are only counted.
+  Trigger candidates (probabile): a tag that is in nearly every image of a folder is a likely
+  trigger when it also appears in the output name, the file name or the folder name (the report
+  says where); on that rank-32 example its trigger came from the output name (probabile). A tag
+  that is in every image can be just a common description like 'photo' or '1girl': 'always in the
+  captions' is not a trigger by itself, and a LoRA trained without a trigger word has none.
+
+--source-blocks N (LoRAs only) is the generation the LoRA was made for: 28, 40 or 52 blocks. The
+report says how the generation was decided: given by you, taken from the stamp of an earlier
+remap (a file can carry a wrong stamp), or a guess, the smallest generation that holds the blocks
+of the file. A guess is only a lower bound: a LoRA made for a larger model that touches only low
+blocks looks the same, so it is da verificare su Anima; give --source-blocks N when you know it.
+A wrong or too small generation stops the command with exit code 1 and an explanation. For a
+checkpoint the option is refused with exit code 1, because a checkpoint has no source generation
+to choose.
+
+Variants. A LoRA of another type (LoHa, LoKr, DoRA, OFT, LoCon, a full difference) is not a plain
+pair of low-rank matrices, so the norms, shares and effective rank do not apply to it: the report
+shows what the header and the metadata say, and why the weights are not measured.
+
+With a LoRA, --header-only is instant and never loads torch: no norms, no shares, no effective
+rank and no zero or negligible modules, one line says that the weights were not read. Without
+it every module is read once; a very high rank takes seconds, and Ctrl+C is checked between
+modules.
+
+LoRA files. For a LoRA, --json writes a document with "kind": "lora" and its own
+schema_version (now 1): the file, the generation, the network, the Turbo sign, every module, the
+cells of the heatmap, the findings with their code, severity and reliability, every setting with
+its state (ok, shortened or not readable), the tags (20 tags per folder) and the trigger
+candidates. --csv writes one row per module (module, group, block, component, rank, alpha,
+scale, norm, energy, effective_rank_90, effective_rank_95) with 6 significant digits; a number
+that is not known (weights not read) is an empty cell in the CSV and null in the JSON.
 
 {export_rules}"""
 
@@ -57,8 +117,10 @@ ANALYZE_EXIT_CODES = """\
 exit codes:
   0    the analysis was done. Problems found in the weights (NaN, infinite values, zero tensors)
        are results, not errors: read the Integrity lines
-  1    the file cannot be read, is a LoRA or not an Anima checkpoint, was rejected by the
-       structure check (it is explained), or a --json/--csv destination is not valid
+  1    the file cannot be read, is not an Anima checkpoint or LoRA, is a LoRA that cannot be
+       analysed (another model, too new, damaged) or a wrong --source-blocks, is a checkpoint
+       given --source-blocks, was rejected by the structure check (it is explained), or a
+       --json/--csv destination is not valid
   2    wrong command line
   130  cancelled with Ctrl+C; nothing was written
   141  the program reading the output (for example 'head') closed it early

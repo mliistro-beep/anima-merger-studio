@@ -28,7 +28,7 @@
     anima-merger convert FILE --out FILE (--precision P | --format F | --prefix PREFIX)
     anima-merger remap LORA --out FILE --blocks N [--source-blocks N]
     anima-merger recipe FILE
-    anima-merger analyze FILE [--header-only] [--json FILE] [--csv FILE]
+    anima-merger analyze FILE [--header-only] [--source-blocks N] [--json FILE] [--csv FILE]
     anima-merger compare A B [--json FILE] [--csv FILE]
 
 Exit codes (the same for every command; the meaning of 0 and 1 is in each command's `--help`):

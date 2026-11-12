@@ -9,7 +9,7 @@ import pytest
 from anima_merger import cli_analyze
 from anima_merger.cli import main
 from tests.st_files import write_safetensors
-from tests.synthetic import write_checkpoint, write_lora
+from tests.synthetic import write_checkpoint
 from tests.unit.analyze_helpers import write_model
 from tests.unit.test_import_rules import loaded_after
 
@@ -120,16 +120,6 @@ def test_a_rejected_checkpoint_explains_itself_and_exits_1(
     assert "1 key missing" in out and "net." + BLOCK3 in out
     assert err.startswith("anima-merger: error: ") and "missing" in err
     assert "Integrity" not in out
-
-
-def test_a_lora_is_pointed_to_inspect_and_blockmap(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
-    lora = write_lora(tmp_path / "lora.safetensors", blocks=28)
-    code, out, err = run(capsys, lora)
-    assert (code, out) == (1, "")
-    assert "LoRA" in err and "anima-merger inspect" in err and "anima-merger blockmap" in err
-    assert "not available yet" in err
 
 
 def test_another_kind_of_file_is_named_from_the_inspect_classification(

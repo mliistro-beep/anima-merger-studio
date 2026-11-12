@@ -598,6 +598,13 @@ testo esiste in italiano e in inglese.
   immagini, "probabile trigger" se compaiono anche nel nome di output, del file o della cartella (probabile: un tag
   sempre presente può essere solo una descrizione comune, come `photo`). LoHa e LoKr: solo i dati degli header.
   La parte text encoder è contata a parte.
+- [ ] **M2.6b, `analyze` su una LoRA**: lo stesso comando dei checkpoint, che riconosce da solo il tipo di file. Per
+  una LoRA stampa file, moduli, avvisi, pesi (una riga per blocco con una barra: la mappa dei blocchi nel terminale,
+  dove la barra più lunga è il blocco più forte), rank effettivo, moduli nulli, impostazioni di addestramento, tag e
+  trigger candidate; `--json` e `--csv` salvano tutto (il JSON non contiene il percorso completo del file, così si
+  può condividere). `--source-blocks N` vale solo per le LoRA. Un tag presente in ogni immagine può essere solo una
+  descrizione comune come `photo` (probabile). Il rank effettivo va letto per gruppo: nella LoRA Turbo i blocchi
+  hanno mediana 19, gli adaLN 1-2.
 - [ ] **M1.9, analisi e confronto**: `analyze` (metadati, generazione, parametri, chiavi, integrità: i problemi trovati
   non sono errori del comando, codice 0; `--header-only` salta i pesi e non controlla nulla) e `compare` (distanza per
   blocco e componente; i numeri sono certi, ma una distanza piccola non prova che le immagini si somiglino: da
@@ -1029,9 +1036,24 @@ fp32; spiegazioni aggiunte da ogni passo alla lista "Spiegazioni per l'utente".
   forti 15-17 in tutte e due, come nello studio del 2026-11-07; MLP circa il 40-44% dell'energia. `fantastyle`: rank
   8, 196 moduli text encoder (norma 1,5 contro 3,6 del DiT), trigger `fantastyle` dal nome della cartella, Prodigy
   con learning rate 1. La LoRA Turbo PEFT: 508 moduli, adaLN 41% dell'energia, rank effettivo al 90% mediana 2 (molto
-  più bassa del rank 32 dichiarato) e i 60 moduli `llm_adapter` esattamente nulli: in questo file la parte
+  più bassa del rank 32 dichiarato; corretto in M2.6b: quella mediana metteva insieme gruppi diversi e i moduli
+  nulli, per gruppo i blocchi hanno mediana 19, gli adaLN 1-2, cioè modifiche quasi a rank 1) e i 60 moduli
+  `llm_adapter` esattamente nulli: in questo file la parte
   `llm_adapter` non cambia niente (certo sui pesi). Script in `~/.cache/anima-merger-dev/m26/`.
-- Stato: M2.6a fatto; M2.6b (`analyze` sulle LoRA) da iniziare.
+- M2.6b fatto il 2026-11-12: `analyze` sceglie da solo tra checkpoint e LoRA (`cli_analyze_lora*.py`,
+  `core/lora_analysis_export.py`); etichette di affidabilità e `finding_text` spostati in `cli_op_format.py` e usati da
+  tutti i comandi. 4860 test, copertura 100% (anche su ext4), 64 test di integrazione passati. Review di
+  `ecc:python-reviewer` ed `ecc:security-reviewer`: nessun problema grave; file con escape, bidi e caratteri di
+  controllo nel nome, nei metadati e nei tag non arrivano mai grezzi nel terminale, nel JSON o nel CSV. Corretti:
+  etichette scritte in due modi, `--source-blocks` ignorato su un checkpoint di generazione non supportata, percorso
+  completo del file nei messaggi del JSON, colonna `group` del CSV, nota sulla generazione ripetuta, barra con quota
+  non finita. Prove reali: su `anima_baseV10` l'uscita è identica byte per byte all'ultimo commit (con e senza
+  `--header-only`, codice vecchio estratto con `git archive`); `acl` con `--json` e `--csv` (144 KB e 23 KB): mappa
+  dei blocchi nel terminale con 15 e 17 i più forti, rank effettivo al 90% mediana 16, trigger `acl` dal nome di
+  output, impostazioni e durata dell'addestramento (3 h 42 min); Turbo: avvisi Turbo e moduli non verificati,
+  adaLN 40,9% dell'energia, 60 moduli nulli; `fantastyle`: text encoder a parte, trigger dal nome della cartella
+  `14_Fantastyle`. Uscite in `~/.cache/anima-merger-dev/m26b/`.
+- Stato: M2.6 fatto; M2.7 (compatibilità tra LoRA) da iniziare.
 
 ## M3. Runtime e anteprime (Fase 3, circa 3-4 giorni)
 

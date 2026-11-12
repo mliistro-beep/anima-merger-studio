@@ -22,12 +22,11 @@ from anima_merger.cli import (
 )
 from anima_merger.cli_merge_format import (
     check_summary,
-    finding_text,
     result_lines,
     understood_lines,
 )
 from anima_merger.cli_merge_usage import DEFAULT_GLOBAL_WEIGHT
-from anima_merger.cli_op_format import warning_lines
+from anima_merger.cli_op_format import finding_text, warning_lines
 from anima_merger.cli_parsers import KEEP_PRECISION
 from anima_merger.cli_run import byte_progress, guarded, size_of
 from anima_merger.core.arch import ArchProfile, detect_anima

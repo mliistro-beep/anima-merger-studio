@@ -27,6 +27,7 @@ from anima_merger.core.turbo_sign import LORA_LIMIT, LORA_NATURE, has_turbo_word
 
 _INDENT = "    "
 _SIZE_BASE = 1000
+_PERCENT = 100.0
 _SIZE_UNITS = ("KB", "MB", "GB", "TB")
 # controls, format characters (zero-width, text direction overrides, tags), line and paragraph
 # separators
@@ -237,3 +238,8 @@ def left_out_lines(
         )
         lines += [f"  {safe_text(str(folder))}" for folder in unreadable_folders]
     return lines
+
+
+def percent(share: float, digits: int = 1) -> str:
+    """A share (0 to 1) as a percentage with `digits` decimals: `6.9%`."""
+    return f"{share * _PERCENT:.{digits}f}%"

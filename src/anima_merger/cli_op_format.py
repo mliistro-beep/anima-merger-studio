@@ -7,7 +7,13 @@ from collections.abc import Iterable
 from pathlib import Path
 
 from anima_merger.cli_format import format_size, safe_text
+from anima_merger.core.safety_types import Finding, Reliability
 
+RELIABILITY_LABELS = {
+    Reliability.CERTAIN: "certo",
+    Reliability.PROBABLE: "probabile",
+    Reliability.TO_VERIFY: "da verificare su Anima",
+}
 CSV_DIGITS = 6  # significant digits of the numbers of a CSV table
 RELIABILITY_OF_METHOD = "Reliability of the method (the math, not how the images will look)"
 
@@ -36,3 +42,8 @@ def space_line(subject: str, needed: int, free: int, folder: Path, *, exact: boo
 def csv_number(value: float | None) -> str:
     """A number of a CSV table with 6 significant digits (`0.00623412`), empty when not known."""
     return "" if value is None else repr(float(f"{value:.{CSV_DIGITS}g}"))
+
+
+def finding_text(finding: Finding) -> str:
+    """The message of a finding with its reliability label, safe to show."""
+    return f"{safe_text(finding.message)} (reliability: {RELIABILITY_LABELS[finding.reliability]})"

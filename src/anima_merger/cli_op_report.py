@@ -6,8 +6,7 @@ from pathlib import Path
 
 from anima_merger.cli import EXIT_BAD_INPUT, EXIT_OK, print_error, print_lines
 from anima_merger.cli_format import safe_text
-from anima_merger.cli_merge_format import finding_text
-from anima_merger.cli_op_format import space_line, warning_lines, written_line
+from anima_merger.cli_op_format import finding_text, space_line, warning_lines, written_line
 from anima_merger.cli_run import failure_text, free_space, size_of
 from anima_merger.core.errors import AnimaMergerError
 from anima_merger.core.safety_types import SafetyReport

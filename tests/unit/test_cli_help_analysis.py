@@ -49,15 +49,96 @@ def test_analyze_explains_each_part_with_its_reliability(
     assert "not what they do" in structure and "da verificare su Anima" in structure
 
 
-def test_analyze_explains_header_only_and_what_is_not_a_checkpoint(
+def test_analyze_explains_header_only_and_what_it_refuses(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     text = raw(capsys, "analyze")
     header_only = paragraph(text, "--header-only reads no weights")
     assert "never loads torch" in header_only and "norms" in header_only
-    other = paragraph(text, "Not a checkpoint.")
-    assert "anima-merger inspect FILE" in other and "anima-merger blockmap FILE" in other
-    assert "exits with 1" in other and "fp8 scaled" in other
+    other = paragraph(text, "Other files.")
+    assert "neither an Anima checkpoint nor a LoRA" in other
+    assert "anima-merger inspect FILE" in other and "exits with 1" in other
+    assert "fp8 scaled" in other and "analysing a LoRA is not available" not in text
+
+
+def test_analyze_describes_both_kinds_of_file(capsys: pytest.CaptureFixture[str]) -> None:
+    text = raw(capsys, "analyze")
+    opening = paragraph(text, "Look inside one Anima checkpoint or LoRA")
+    assert "checkpoint" in opening and "LoRA" in opening and "healthy" in opening
+    assert "The file is looked at as what it is" in opening
+
+
+def test_analyze_lists_the_sections_of_a_lora_report_in_order(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    overview = paragraph(raw(capsys, "analyze"), "A LoRA.")
+    needles = (
+        "the file",
+        "the modules",
+        "findings",
+        "the weights",
+        "the effective rank",
+        "zero and negligible modules",
+        "training settings",
+        "tags",
+        "trigger candidates",
+        "recipe of this app",
+    )
+    positions = [overview.index(needle) for needle in needles]
+    assert positions == sorted(positions)
+    assert "'warning: ...'" in overview and "not errors of the command" in overview
+    assert "scaled to the strongest block" in overview
+
+
+def test_analyze_labels_each_lora_claim_with_its_reliability(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    parts = paragraph(raw(capsys, "analyze"), "What each LoRA part means.")
+    assert "Modules and weights (certo)" in parts
+    assert "effective rank" in parts and "smallest rank that holds 90% or 95%" in parts
+    assert "What each block does on Anima (da verificare su Anima)" in parts
+    assert "not what it changes" in parts
+    assert "Declared by the training tool (probabile)" in parts
+    assert "not measured on the weights" in parts and "not readable" in parts
+    assert "shortened" in parts and "only counted" in parts
+    assert "Trigger candidates (probabile)" in parts
+
+
+def test_analyze_gives_the_real_example_and_the_warning_about_common_tags(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    parts = paragraph(raw(capsys, "analyze"), "What each LoRA part means.")
+    assert "rank-32 character LoRA" in parts and "effective rank at 90% had a median of 16" in parts
+    assert "its trigger came from the output name (probabile)" in parts
+    assert "common description like 'photo'" in parts
+
+
+def test_analyze_explains_source_blocks_variants_and_header_only_for_a_lora(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    text = raw(capsys, "analyze")
+    source = paragraph(text, "--source-blocks N")
+    assert "LoRAs only" in source and "28, 40 or 52" in source and "guess" in source
+    assert "stamp" in source and "da verificare su Anima" in source
+    assert "checkpoint" in source and "exit code 1" in source
+    variants = paragraph(text, "Variants.")
+    assert "LoHa" in variants and "LoKr" in variants and "header" in variants
+    header_only = paragraph(text, "With a LoRA, --header-only")
+    assert "instant" in header_only and "norms" in header_only and "effective rank" in header_only
+
+
+def test_analyze_documents_the_lora_json_and_csv(capsys: pytest.CaptureFixture[str]) -> None:
+    files = paragraph(raw(capsys, "analyze"), "LoRA files.")
+    assert '"kind": "lora"' in files and "its own schema_version" in files
+    assert "20 tags per folder" in files and "every setting with its state" in files
+    assert "one row per module" in files and "6 significant digits" in files
+    assert "empty cell" in files and "null" in files
+
+
+def test_analyze_shows_its_options_and_the_file_help(capsys: pytest.CaptureFixture[str]) -> None:
+    text = words(raw(capsys, "analyze"))
+    assert "the checkpoint or LoRA to analyze (only read)" in text
+    assert "--source-blocks N" in text and "LoRAs only" in text
 
 
 def test_analyze_documents_the_files_and_the_exit_codes(
@@ -71,7 +152,8 @@ def test_analyze_documents_the_files_and_the_exit_codes(
     zero = option(text, "0 ")
     assert "results, not errors" in zero
     one = option(text, "1 ")
-    assert "LoRA" in one and "rejected" in one
+    assert "not an Anima checkpoint or LoRA" in one and "rejected" in one
+    assert "LoRA that cannot be analysed" in one and "--source-blocks" in one
     assert "130" in text and "141" in text
 
 
@@ -110,6 +192,8 @@ def test_the_new_commands_are_listed_in_the_top_level_help(
     assert cli.main(["--help"]) == 0
     out = capsys.readouterr().out
     assert "analyze" in out and "compare" in out
+    assert "checkpoint or LoRA" in words(out)
+    assert "analyze FILE [--header-only] [--source-blocks N]" in words(cli.__doc__ or "")
 
 
 def test_compare_labels_the_claims_that_are_not_certain(capsys: pytest.CaptureFixture[str]) -> None:

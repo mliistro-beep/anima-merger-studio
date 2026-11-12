@@ -23,6 +23,7 @@ def _interrupted_import(name: str) -> object:
         ["extract", "--base", "a", "--tuned", "b", "--out", "o.safetensors"],
         ["recipe", "a"],
         ["blockmap", "a"],
+        ["analyze", "a"],
     ],
 )
 def test_ctrl_c_while_importing_a_command_is_exit_130_with_a_plain_message(
