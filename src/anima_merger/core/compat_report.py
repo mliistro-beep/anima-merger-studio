@@ -48,11 +48,16 @@ from anima_merger.core.weights import BlockWeights
 OPERATION = "compatibility check"
 
 
+def _named(item: LoraFacts) -> str:
+    """`name (LoRA N)`: the same file given twice must read clearly."""
+    return f"{item.name} (LoRA {item.index + 1})"
+
+
 def _reasons(
     a: LoraFacts, b: LoraFacts, total: PairMeasures, significant: Sequence[BlockRow]
 ) -> tuple[Reason, ...]:
     """The reasons a pair is not green: one per measure at most (see `reason_for`)."""
-    names = f"{a.name} and {b.name}"
+    names = f"{_named(a)} and {_named(b)}"
     specs: tuple[
         tuple[str, Callable[[PairMeasures], float | None], Callable[[float | None], Light | None]],
         ...,
@@ -96,7 +101,10 @@ def _pair(a: LoraFacts, b: LoraFacts, modules: Sequence[ModuleMeasure], blocks: 
         modules_only_b=sum(1 for m in dit if b.index in m.energies and a.index not in m.energies),
         light=light,
         reasons=reasons,
-        verdict=verdict_text(light, reasons, f"{a.name} and {b.name}"),
+        verdict=verdict_text(light, reasons, f"{_named(a)} and {_named(b)}"),
+        total_cosine_light=cosine_light(total.cosine),
+        total_overlap_light=overlap_light(total.overlap_adjusted),
+        total_strength_light=strength_light(total.strength_ratio),
     )
 
 
@@ -200,4 +208,5 @@ def build_report(
         findings=_findings(request, prepared, facts, problems),
         problems=tuple(problems),
         modules_measured=len(modules),
+        base_given=request.base is not None,
     )

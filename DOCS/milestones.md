@@ -619,6 +619,15 @@ testo esiste in italiano e in inglese.
   verificare). Suggerimenti: abbassare la LoRA che richiede il cambio più piccolo, limitare una LoRA ai blocchi dove
   non si sovrappone (solo se le resta almeno il 40% della sua energia), usare trigger distinte; sono probabili, da
   provare con un'immagine. LoRA fatte per modelli di dimensioni diverse non si possono confrontare (errore).
+- [ ] **M2.7b, comando `compat`**: da 2 a 8 `--lora`, con forza e pesi come in `lora-merge`. Il testo mostra il
+  semaforo con i motivi, una riga per LoRA, la tabella delle coppie e la mappa per blocco della coppia peggiore (una
+  barra di `+` se spingono nella stessa direzione, di `-` se opposta; `.` dove una LoRA pesa poco e il blocco non è
+  giudicato). I suggerimenti hanno una riga pronta da incollare (`--strength 0.51`, `--weights "..."`), da usare dopo
+  il `--lora` di quella LoRA o, per la forza, in Krita e ComfyUI. Abbassare la forza cura la forza totale, non la
+  direzione: due epoche della stessa LoRA restano rosse per il coseno anche a forza ridotta, e lì conviene usarne
+  una sola. `--base` richiede circa 20 s su un disco veloce con il file in cache, di più su un disco lento
+  (probabile). `--json` e `--csv` non contengono percorsi completi. Qualunque colore del semaforo è un risultato
+  (codice 0).
 - [ ] **M1.9, analisi e confronto**: `analyze` (metadati, generazione, parametri, chiavi, integrità: i problemi trovati
   non sono errori del comando, codice 0; `--header-only` salta i pesi e non controlla nulla) e `compare` (distanza per
   blocco e componente; i numeri sono certi, ma una distanza piccola non prova che le immagini si somiglino: da
@@ -1084,7 +1093,22 @@ fp32; spiegazioni aggiunte da ogni passo alla lista "Spiegazioni per l'utente".
   "stessa trigger `blb`" e i suggerimenti abbassa e trigger distinte; quattro LoRA (acl, ngl, blb, fantastyle) tutte
   le coppie verdi, somma 1,60 verde; acl 0,4 + ngl 0,4 con `--base anima_baseV10` in 18 s: la somma cambia l'1,0% dei
   pesi toccati (blocchi 0, 17, 15, 1 i più cambiati, 1,3-1,7%). Script in `~/.cache/anima-merger-dev/m27/`.
-- Stato: M2.7a fatto; M2.7b (comando `compat`) da iniziare.
+- M2.7b fatto il 2026-11-12: comando `compat` (`cli_compat*.py`, `core/compat_export.py`), `cli_lora_entries.py`
+  estratto da `lora-merge` e condiviso. 5132 test, copertura 100% (anche su ext4), 69 test di integrazione passati.
+  Review di `ecc:security-reviewer` (nessun problema: nomi, tag e trigger costruiti con escape, bidi, `$(id)`,
+  backtick e virgolette non arrivano mai grezzi; i frammenti da incollare contengono solo numeri e numeri di blocco)
+  e di `ecc:python-reviewer`; corretti: semafori totali e della coppia conservati nel core e uguali in CSV e JSON,
+  scelta della coppia peggiore per gravità relativa alle soglie, messaggio per 0 o 1 LoRA, limite di 8 preso da un
+  solo punto, posizioni e forze nel CSV, "(scritto per N blocchi)" per i pesi di una LoRA rimappata, nome del file
+  al posto del percorso nel JSON, `base` dichiarata nel JSON anche se non leggibile, motivi con le posizioni delle
+  LoRA, frammento su una riga a parte. Prove reali da CLI, limite 8 GB: `blb` epoca 4 + finale rosso in tutti i 28
+  blocchi (coseno 0,96-0,98), suggerimento "LoRA 1 da 1 a 0,51" e avviso "stessa trigger `blb`"; applicato il
+  suggerimento la forza scende da 1,95 a 1,48 ma la coppia resta rossa per il coseno 0,974 (abbassare la forza non
+  cambia la direzione: da tenere presente in M3 per i suggerimenti sulle epoche); acl + ngl + `@manara` tutte verdi,
+  somma 1,41 (limiti per 3 LoRA 1,84 e 3,06); acl 0,4 + ngl 0,4 con `--base` in 18 s, 1,01% dei pesi toccati; una
+  sola LoRA rifiutata con codice 2. Da fare in un piccolo commit separato: `bake` usa ancora il suo `BakeInputError`
+  e il suo `DEFAULT_STRENGTH` invece di `cli_lora_entries`. Uscite in `~/.cache/anima-merger-dev/m27b/`.
+- Stato: M2.7 fatto; M2.8 (confronto tra epoche dentro `compat`) da iniziare.
 
 ## M3. Runtime e anteprime (Fase 3, circa 3-4 giorni)
 

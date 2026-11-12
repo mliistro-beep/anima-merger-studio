@@ -30,6 +30,8 @@ class LoraCommandTexts:
     lora_help: str  # the help of --lora
     noun: str  # "a bake": the limit message reads "but {noun} records at most {limit}"
     advice: str  # what to do when there are too many
+    minimum: int = 1  # fewest LoRAs the command takes
+    verb: str = "records"  # the limit message reads "but {noun} {verb} at most {limit}"
 
 
 BAKE_TEXTS = LoraCommandTexts(
@@ -48,6 +50,18 @@ MERGE_TEXTS = LoraCommandTexts(
     "the --lora they follow",
     "a merge",
     "Merge them in two steps, or remove some",
+)
+
+
+COMPAT_LORA_LIMIT = 8  # MAX_COMPAT_LORAS of the core, which needs pydantic (a test compares them)
+COMPAT_TEXTS = LoraCommandTexts(
+    COMPAT_LORA_LIMIT,
+    f"a LoRA to check (only read). Repeat --lora: a check takes 2 to {COMPAT_LORA_LIMIT} LoRAs. "
+    "The three options below belong to the --lora they follow",
+    "a compatibility check",
+    "Check them in smaller groups, or remove some",
+    minimum=2,
+    verb="takes",
 )
 
 
@@ -174,10 +188,16 @@ def lora_groups(
 ) -> None:
     """Exit with a usage error when no LoRA was given or there are too many."""
     count = len(getattr(args, GROUPS_DEST))
-    if count == 0:
+    if count == 0 and texts.minimum == 1:
         parser.error("no LoRA was given. Add at least one: --lora FILE")
+    if count < texts.minimum:
+        parser.error(
+            f"{count} {'LoRA was' if count == 1 else 'LoRAs were'} given, but {texts.noun} "
+            f"compares LoRAs with each other. Add at least {texts.minimum} LoRAs: "
+            "--lora FILE --lora FILE"
+        )
     if count > texts.limit:
         parser.error(
-            f"{count} LoRAs were given, but {texts.noun} records at most {texts.limit}. "
+            f"{count} LoRAs were given, but {texts.noun} {texts.verb} at most {texts.limit}. "
             f"{texts.advice}"
         )

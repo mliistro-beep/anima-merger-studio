@@ -1,5 +1,5 @@
 """The `anima-merger` command line: `inspect`, `blockmap`, `merge`, `bake`, `lora-merge`,
-`lora-resize`, `extract`, `convert`, `remap`, `recipe`, `analyze`, `compare`.
+`lora-resize`, `extract`, `convert`, `remap`, `recipe`, `compat`, `analyze`, `compare`.
 
     anima-merger inspect PATH [PATH ...] [--csv FILE] [--overwrite] [--no-recursive]
                          [--summary-only]
@@ -28,6 +28,8 @@
     anima-merger convert FILE --out FILE (--precision P | --format F | --prefix PREFIX)
     anima-merger remap LORA --out FILE --blocks N [--source-blocks N]
     anima-merger recipe FILE
+    anima-merger compat --lora FILE [--strength S] [--weights TEXT] [--source-blocks N]
+                        --lora FILE [...] [--base CKPT] [--all-pairs] [--json FILE] [--csv FILE]
     anima-merger analyze FILE [--header-only] [--source-blocks N] [--json FILE] [--csv FILE]
     anima-merger compare A B [--json FILE] [--csv FILE]
 
@@ -91,6 +93,7 @@ _LAZY_COMMANDS = {
     "convert": ("anima_merger.cli_convert", "run_convert"),
     "remap": ("anima_merger.cli_remap", "run_remap"),
     "recipe": ("anima_merger.cli_recipe", "run_recipe"),
+    "compat": ("anima_merger.cli_compat", "run_compat"),
     "analyze": ("anima_merger.cli_analyze", "run_analyze"),
     "compare": ("anima_merger.cli_compare", "run_compare"),
 }
@@ -237,8 +240,8 @@ def _build_parsers() -> tuple[
         prog=PROG,
         description="Anima Merger Studio on the command line.",
         epilog="Commands: inspect, blockmap, merge, bake, lora-merge, lora-resize, extract, "
-        "convert, remap, recipe, analyze, compare. Run 'anima-merger COMMAND --help' for the "
-        "details of a command.",
+        "convert, remap, recipe, compat, analyze, compare. Run 'anima-merger COMMAND --help' "
+        "for the details of a command.",
     )
     parser.add_argument("--version", action="version", version=f"{PROG} {__version__}")
     commands = parser.add_subparsers(dest="command", metavar="COMMAND")

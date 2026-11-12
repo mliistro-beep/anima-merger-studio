@@ -144,6 +144,9 @@ class PairResult:
     light: Light
     reasons: tuple[Reason, ...]
     verdict: str
+    total_cosine_light: Light | None = None  # the lights of the whole DiT (see compat_verdict)
+    total_overlap_light: Light | None = None  # judged on the overlap above chance
+    total_strength_light: Light | None = None
 
 
 @dataclass(frozen=True)
@@ -225,3 +228,4 @@ class CompatReport:
     findings: tuple[Finding, ...]
     problems: tuple[ModuleProblem, ...]
     modules_measured: int
+    base_given: bool = False  # a base checkpoint was part of the request

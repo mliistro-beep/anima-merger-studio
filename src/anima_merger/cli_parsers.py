@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any, NoReturn
 
 from anima_merger.cli_bake_help import BAKE_EXIT_CODES, bake_description
+from anima_merger.cli_compat_help import compat_description, compat_exit_codes
 from anima_merger.cli_extract_help import EXTRACT_EXIT_CODES, extract_description
 from anima_merger.cli_extract_parser import add_extract_options, check_extract_args
 from anima_merger.cli_format import safe_text
@@ -31,7 +32,12 @@ from anima_merger.cli_help_analysis import (
     analyze_description,
     compare_description,
 )
-from anima_merger.cli_lora_groups import MERGE_TEXTS, add_lora_options, lora_groups
+from anima_merger.cli_lora_groups import (
+    COMPAT_TEXTS,
+    MERGE_TEXTS,
+    add_lora_options,
+    lora_groups,
+)
 from anima_merger.cli_lora_merge_help import LORA_MERGE_EXIT_CODES, lora_merge_description
 from anima_merger.cli_lora_merge_parser import add_merge_options, check_mode_and_rank
 from anima_merger.cli_lora_resize_help import LORA_RESIZE_EXIT_CODES, lora_resize_description
@@ -394,6 +400,31 @@ def _add_compare_parser(commands: _Commands) -> argparse.ArgumentParser:
     return parser
 
 
+def _add_compat_parser(commands: _Commands) -> argparse.ArgumentParser:
+    parser = _command(
+        commands,
+        "compat",
+        "check what happens when 2 to 8 LoRAs are used together, from their weights alone",
+        compat_description(),
+        compat_exit_codes(),
+    )
+    add_lora_options(parser, COMPAT_TEXTS)
+    parser.add_argument(
+        "--base",
+        type=Path,
+        metavar="CKPT",
+        help="an Anima checkpoint of the generation of the LoRAs (only read): also say how much "
+        "the sum of the updates changes the weights it touches",
+    )
+    parser.add_argument(
+        "--all-pairs",
+        action="store_true",
+        help="print the map of the blocks of every pair, not only of the worst one",
+    )
+    _add_export_options(parser)
+    return parser
+
+
 def add_operation_parsers(commands: _Commands) -> dict[str, argparse.ArgumentParser]:
     """Add the commands; the parsers are returned by name for the usage checks."""
     return {
@@ -405,6 +436,7 @@ def add_operation_parsers(commands: _Commands) -> dict[str, argparse.ArgumentPar
         "convert": _add_convert_parser(commands),
         "remap": _add_remap_parser(commands),
         "recipe": _add_recipe_parser(commands),
+        "compat": _add_compat_parser(commands),
         "analyze": _add_analyze_parser(commands),
         "compare": _add_compare_parser(commands),
     }
@@ -421,6 +453,8 @@ def check_operation_args(
     if args.command == "lora-merge":
         lora_groups(args, parsers["lora-merge"], MERGE_TEXTS)
         check_mode_and_rank(args, parsers["lora-merge"])
+    if args.command == "compat":
+        lora_groups(args, parsers["compat"], COMPAT_TEXTS)
     if args.command == "lora-resize":
         check_resize_args(args, parsers["lora-resize"])
     if args.command == "extract":

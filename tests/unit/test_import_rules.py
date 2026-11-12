@@ -85,6 +85,14 @@ def loaded_after(statement: str) -> set[str]:
         "anima_merger.core.compat_prompt",
         "anima_merger.core.compat_aggregate",
         "anima_merger.core.compat_advice",
+        "anima_merger.core.compat_export",
+        "anima_merger.cli_compat_help",
+        "anima_merger.cli_compat_table",
+        "anima_merger.cli_compat_blocks",
+        "anima_merger.cli_compat_sum",
+        "anima_merger.cli_compat_advice",
+        "anima_merger.cli_compat_format",
+        "anima_merger.cli_compat_csv",
         "anima_merger.cli_lora_groups",
         "anima_merger.cli_bake_help",
         "anima_merger.cli_lora_merge_parser",
@@ -264,6 +272,22 @@ def test_parsing_a_lora_merge_command_line_does_not_load_torch() -> None:
 def test_the_lora_merge_command_module_is_imported_only_when_the_command_runs() -> None:
     assert "anima_merger.cli_lora_merge" not in loaded_after("import anima_merger.cli")
     assert "torch" in loaded_after("import anima_merger.cli_lora_merge")
+
+
+def test_parsing_a_compat_command_line_does_not_load_torch() -> None:
+    run = (
+        "from anima_merger import cli; "
+        "cli._parse(['compat', '--lora', 'a.safetensors', '--strength', '0.5', '--lora', "
+        "'b.safetensors', '--weights', 'global=0.5', '--base', 'c.safetensors', '--all-pairs', "
+        "'--json', 'r.json', '--csv', 'r.csv'])"
+    )
+    loaded = loaded_after(run)
+    assert "torch" not in loaded and "pydantic" not in loaded
+
+
+def test_the_compat_command_module_is_imported_only_when_the_command_runs() -> None:
+    assert "anima_merger.cli_compat" not in loaded_after("import anima_merger.cli")
+    assert "torch" in loaded_after("import anima_merger.cli_compat")
 
 
 def test_parsing_a_lora_resize_command_line_does_not_load_torch() -> None:

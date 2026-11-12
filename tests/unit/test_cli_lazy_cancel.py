@@ -23,6 +23,7 @@ def _interrupted_import(name: str) -> object:
         ["extract", "--base", "a", "--tuned", "b", "--out", "o.safetensors"],
         ["recipe", "a"],
         ["blockmap", "a"],
+        ["compat", "--lora", "a", "--lora", "b"],
         ["analyze", "a"],
     ],
 )
