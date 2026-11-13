@@ -1,4 +1,5 @@
-"""The LoRAs of the command line as merge entries, shared by `lora-merge` and `compat`.
+"""The LoRAs of the command line as merge entries, shared by `lora-merge` and `compat`; `bake`
+uses only the default strength and the error, because it reads the weights for its checkpoint.
 
 Order: read the header of every `--lora` (strength 1 when none was given) without block weights,
 let `prepare_merge` fix the generation they end in, then read each weights text against that

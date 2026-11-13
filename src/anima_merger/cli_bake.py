@@ -35,6 +35,7 @@ from anima_merger.cli_bake_format import (
     te_plan_lines,
     understood_lines,
 )
+from anima_merger.cli_lora_entries import DEFAULT_STRENGTH, LoraInputError
 from anima_merger.cli_lora_groups import GROUPS_DEST, LoraGroup
 from anima_merger.cli_merge_usage import DEFAULT_GLOBAL_WEIGHT
 from anima_merger.cli_op_format import warning_lines
@@ -53,12 +54,7 @@ from anima_merger.core.precision import Precision
 from anima_merger.core.safety_types import SafetyReport
 from anima_merger.core.weights_text import parse_weights
 
-DEFAULT_STRENGTH = 1.0
 _DISK_FULL = "not enough free disk space"
-
-
-class BakeInputError(AnimaMergerError):
-    """One of the LoRAs of the command line could not be read or understood."""
 
 
 def _entry(number: int, group: LoraGroup, profile: ArchProfile) -> LoraEntry:
@@ -72,7 +68,7 @@ def _entry(number: int, group: LoraGroup, profile: ArchProfile) -> LoraEntry:
             group.source_blocks,
         )
     except (AnimaMergerError, OSError) as exc:
-        raise BakeInputError(f"LoRA {number} ({group.path.name}): {failure_text(exc)}") from exc
+        raise LoraInputError(f"LoRA {number} ({group.path.name}): {failure_text(exc)}") from exc
 
 
 def _request(args: argparse.Namespace) -> BakeRequest:
