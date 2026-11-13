@@ -605,6 +605,34 @@ testo esiste in italiano e in inglese.
   può condividere). `--source-blocks N` vale solo per le LoRA. Un tag presente in ogni immagine può essere solo una
   descrizione comune come `photo` (probabile). Il rank effettivo va letto per gruppo: nella LoRA Turbo i blocchi
   hanno mediana 19, gli adaLN 1-2.
+- [ ] **M2.8a, confronto tra le epoche di una LoRA** (core; il comando arriva con M2.8b): cosa dice (come cambia
+  una LoRA da un'epoca all'altra e quali epoche vale la pena provare, dai soli pesi e in pochi secondi, senza
+  generare immagini). Servono da 2 a 30 file dello stesso addestramento, da una cartella o da un elenco, tutti con
+  la stessa forza e gli stessi pesi per blocco (una forza diversa sembrerebbe crescita). L'ordine viene da
+  `ss_epoch` (e dagli step, per i salvataggi ogni N step dentro la stessa epoca), poi da `ss_steps`, poi dal
+  suffisso `-0000NN` del nome (il file senza suffisso è l'ultimo); se nessuno di questi c'è in tutti i file vale
+  l'ordine dato, con un avviso. Per ogni epoca: norma, crescita (per 1000 step; per epoca se gli step mancano o
+  non crescono, mai le due unità insieme), movimento rispetto all'epoca prima, coseno con la precedente e con la
+  finale, forza della finale che equivale a quell'epoca (solo se la direzione è già quella finale, coseno almeno
+  0,95: probabile); per blocco norma e quota dell'energia; con un checkpoint base quanto l'epoca cambia i pesi
+  che tocca, come numero senza giudizio (manca una soglia fondata). Le misure sono certe. Segnali di "cottura",
+  da verificare su Anima: la LoRA cresce oltre il 15% senza cambiare direzione (coseno con la precedente almeno
+  0,99), contato solo da quando la direzione è già quella finale, perché nelle prime epoche crescere in fretta è
+  normale; la quota di un blocco sale di 1,5 volte dalla prima all'ultima epoca, o un blocco quasi fermo
+  all'inizio prende una quota vera (consiglio: abbassare il peso di quei blocchi). Epoche candidate, al massimo 3,
+  da verificare con le anteprime: la prima dopo la quale la LoRA cambia poco (direzione già finale e movimento
+  dell'epoca dopo sotto il 10%), l'ultima prima del primo segnale (solo se ha già la direzione finale e non è la
+  prima), la finale a forza ridotta (solo se quella forza è sotto 0,95: vicino a 1 sarebbe la finale così
+  com'è). I pesi non dicono la qualità delle immagini: le candidate sono epoche da
+  provare, non un verdetto. Non c'è un semaforo tra le epoche: due epoche della stessa LoRA spingono nella stessa
+  direzione, quindi non vanno usate insieme (nel `compat` normale ora c'è l'avviso "sembrano epoche dello stesso
+  addestramento", probabile). Avvisi: nomi di addestramento diversi tra i file, step che non crescono con l'epoca
+  (addestramenti diversi o ripreso: crescita data per epoca), moduli non misurabili in un file (NaN, infiniti:
+  quei moduli sono esclusi da tutte le epoche; se sono la maggior parte, l'addestramento è probabilmente
+  divergito a quell'epoca: rifare senza quel file). Errori, ciascuno con cosa fare: stesso file dato due volte,
+  due file con stessa epoca e stessi step, file di generazioni o con moduli diversi, cartella con più
+  addestramenti o con più di 200 file (passare i file a mano), nessun modulo del DiT misurabile, solo moduli del
+  text encoder.
 - [ ] **M2.7a, compatibilità tra LoRA**: cosa dice (prima di caricare insieme da 2 a 8 LoRA, in generazione o in un
   merge, dove e come rischiano di scontrarsi, dai soli pesi e in pochi secondi). Il coseno dice se due LoRA spingono
   nella stessa direzione (vicino a 1: l'effetto si somma, i tratti si bruciano) o opposta (vicino a −1: si
@@ -1106,9 +1134,38 @@ fp32; spiegazioni aggiunte da ogni passo alla lista "Spiegazioni per l'utente".
   suggerimento la forza scende da 1,95 a 1,48 ma la coppia resta rossa per il coseno 0,974 (abbassare la forza non
   cambia la direzione: da tenere presente in M3 per i suggerimenti sulle epoche); acl + ngl + `@manara` tutte verdi,
   somma 1,41 (limiti per 3 LoRA 1,84 e 3,06); acl 0,4 + ngl 0,4 con `--base` in 18 s, 1,01% dei pesi toccati; una
-  sola LoRA rifiutata con codice 2. Da fare in un piccolo commit separato: `bake` usa ancora il suo `BakeInputError`
-  e il suo `DEFAULT_STRENGTH` invece di `cli_lora_entries`. Uscite in `~/.cache/anima-merger-dev/m27b/`.
-- Stato: M2.7 fatto; M2.8 (confronto tra epoche dentro `compat`) da iniziare.
+  sola LoRA rifiutata con codice 2. `bake` usava ancora il suo `BakeInputError` e il suo `DEFAULT_STRENGTH` invece di
+  `cli_lora_entries`: fatto il 2026-11-13 nel commit `f130e32`. Uscite in `~/.cache/anima-merger-dev/m27b/`.
+- M2.8 diviso in due parti (specifica in 16 punti approvata il 2026-11-13): M2.8a confronto tra epoche nel core,
+  M2.8b `compat --epochs CARTELLA|FILE...` con testo, JSON e CSV.
+- M2.8a fatto il 2026-11-13: `core/compat_epochs*.py` (15 file,
+  nessuno importa torch: le letture passano da `compat_run.for_each_task`, il ciclo ora comune con il `compat`
+  normale, che resta identico: i suoi 287 test passano senza modifiche), `core/compat_training.py` (avviso
+  "stesso addestramento" nel `compat` normale). 5276 test, copertura 100% (su ext4 e integrazione, 69 test con limite
+  8 GB, prima delle ultime due modifiche alle candidate, che non toccano file); ruff, mypy e bandit puliti. Review di `ecc:python-reviewer` ed `ecc:security-reviewer`
+  (nessun problema di sicurezza grave); corretti con il test prima: segnale di crescita contato solo da quando la
+  direzione è quella finale (prima scattava nelle prime epoche e proponeva l'epoca meno allenata), ordine per
+  (epoca, step) così i salvataggi ogni N step non sono presi per doppioni, avviso per epoca con moduli non
+  misurabili ed errore se non resta nessun modulo del DiT, moduli contati una volta sola, una sola unità di
+  crescita per report, blocco che parte da zero o quasi contato come crescita concentrata (senza rapporti
+  infiniti), avviso per nomi di addestramento diversi, stesso file due volte rifiutato, avviso se gli step non
+  crescono con l'epoca, limite di 200 file nella cartella prima di leggere gli header, nome dell'addestramento
+  mostrato con escape. Tolto il segnale "sopra la base": la soglia 0,25 era un segnaposto senza dati; resta il
+  numero, la soglia si valuta in M3. Trovato con i test: da 27 a 30 epoche la richiesta era accettata ma il
+  riconoscimento falliva per il limite di 26 LoRA del merge; ora i file sono riconosciuti a gruppi
+  (`compat_epochs_prepare.py`). Soglie in `compat_epochs_thresholds.py`, tutte da verificare su Anima e da tarare
+  in M3: crescita 0,15, stessa direzione 0,99, concentrazione 1,5, direzione stabile 0,95, movimento piccolo 0,10,
+  finale a forza ridotta solo sotto 0,95.
+  Prove reali, limite 8 GB: `blb` (epoche 4-7, 690 step l'una) in 2,6 s, 280 moduli; coseno con la finale 0,974,
+  0,996, 0,9998 (lo 0,974 dell'epoca 4 coincide con M2.7); movimento 22%, 9%, 1,9%; crescita 5,2%, 1,1%, 0% per
+  1000 step; nessun segnale; candidata l'epoca 5 (dopo cambia poco); blocchi più
+  cresciuti 8, 17, 26 (da 1,06 a 1,10 volte); con `--base anima_baseV10` 16 s, modifica dall'1,30% all'1,35% dei
+  pesi toccati. `@manara` (epoche 12-16, 343 step l'una) in 4,2 s: già ferma, coseno con la finale da 0,998,
+  movimento dal 5,9% allo 0,3%, crescita sotto lo 0,5%; candidata l'epoca 12. La prima prova proponeva anche
+  "la finale a forza 0,99" (`blb`) e "a forza 1,00" (`@manara`), che non dicono nulla, e scriveva il coseno
+  0,9957 come "1,00": ora la finale a forza ridotta è proposta solo sotto 0,95 e il coseno ha tre decimali.
+  Script e uscite in `~/.cache/anima-merger-dev/m28a/`.
+- Stato: M2.7 e M2.8a fatti; M2.8b (comando) da iniziare.
 
 ## M3. Runtime e anteprime (Fase 3, circa 3-4 giorni)
 

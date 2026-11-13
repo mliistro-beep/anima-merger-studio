@@ -16,6 +16,7 @@ from anima_merger.core.compat_aggregate import (
 from anima_merger.core.compat_module import ModuleMeasure
 from anima_merger.core.compat_prompt import adaln_findings, likely_triggers, trigger_findings
 from anima_merger.core.compat_request import CompatRequest
+from anima_merger.core.compat_training import same_training_findings
 from anima_merger.core.compat_types import (
     BlockRow,
     Combined,
@@ -140,6 +141,7 @@ def _findings(
         found += unverified_findings(item.entry.header.path, item.source.parsed)
     found += repeat_findings([e.header.path for e in request.loras])
     found += trigger_findings(facts)
+    found += same_training_findings([e.header for e in request.loras])
     found += adaln_findings(facts)
     if any(f.text_encoder_modules for f in facts):
         found.append(

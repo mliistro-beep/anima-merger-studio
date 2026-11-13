@@ -6,9 +6,13 @@ read for its norm and dropped too. A tensor that cannot be read (NaN, an infinit
 large to measure make a `ModuleProblem` for that LoRA: it has no update in that module and the
 rest goes on. `cancel` is asked before each module (`Cancelled`); `progress(done, total)` counts
 bytes: the stored size of the factors read and of the base tensors.
+
+The loop over the tasks (open the files, the sizes, cancel, progress, the base tensor) is
+`for_each_task`, shared with the epoch comparison (`core.compat_epochs_run`), which measures
+other things from the same reads.
 """
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from contextlib import ExitStack
 from dataclasses import dataclass
 from pathlib import Path
@@ -70,6 +74,84 @@ def _base_energy(reader: TensorReader, key: str) -> float | str:
     return float(torch.linalg.vector_norm(weight, dtype=torch.float64)) ** 2
 
 
+@dataclass(frozen=True)
+class TaskRead:
+    """One task read: the factors of the LoRAs that could be read (`parts`, by LoRA position),
+    the energy of the base tensor when it was read, and the problems met, in the order met.
+    `damaged` is True when a LoRA had a problem in this module."""
+
+    task: Task
+    parts: dict[int, Factors]
+    base_energy: float | None
+    problems: tuple[ModuleProblem, ...]
+    damaged: bool
+
+
+def _read_task(
+    prepared: PreparedMerge,
+    readers: dict[Path, TensorReader],
+    base: tuple[TensorReader, AnimaModel] | None,
+    task: Task,
+    *,
+    skip_base_if_damaged: bool,
+) -> TaskRead:
+    parts: dict[int, Factors] = {}
+    problems: list[ModuleProblem] = []
+    for item in task.items:
+        found = _read_item(prepared, readers, item)
+        if isinstance(found, str):
+            problems.append(_problem(prepared, item.lora, task.info.module, found))
+        else:
+            parts[item.lora] = found
+    damaged = bool(problems)
+    energy = None
+    if base is not None and _wants_base(task, parts) and not (damaged and skip_base_if_damaged):
+        reader, model = base
+        got = _base_energy(reader, base_key(model, task))
+        if isinstance(got, str):
+            problems.append(
+                ModuleProblem(BASE_PROBLEM_INDEX, "base checkpoint", task.info.module, got)
+            )
+        else:
+            energy = got
+    return TaskRead(task, parts, energy, tuple(problems), damaged)
+
+
+def for_each_task(
+    prepared: PreparedMerge,
+    tasks: Sequence[Task],
+    base: tuple[SafetensorsHeader, AnimaModel] | None,
+    handle: Callable[[TaskRead], None],
+    *,
+    progress: ProgressFn | None = None,
+    cancel: CancelFn | None = None,
+    skip_base_if_damaged: bool = False,
+) -> None:
+    """Read each task and give it to `handle`, asking `cancel` before it and reporting
+    `progress` after it. The base tensor of a task is not read when `skip_base_if_damaged` and a
+    LoRA had a problem in it."""
+    header, model = base if base is not None else (None, None)
+    sizes = [_task_bytes(prepared, task, header, model) for task in tasks]
+    total, done = sum(sizes), 0
+    with ExitStack() as stack:
+        readers = {
+            item.entry.header.path: stack.enter_context(open_tensors(item.entry.header))
+            for item in prepared.loras
+        }
+        base_reader = stack.enter_context(open_tensors(header)) if header is not None else None
+        base_open = (base_reader, model) if base_reader is not None and model is not None else None
+        for task, size in zip(tasks, sizes, strict=True):
+            if cancel is not None and cancel():
+                raise Cancelled
+            read = _read_task(
+                prepared, readers, base_open, task, skip_base_if_damaged=skip_base_if_damaged
+            )
+            handle(read)
+            done += size
+            if progress is not None:
+                progress(done, total)
+
+
 def measure_all(
     prepared: PreparedMerge,
     tasks: Sequence[Task],
@@ -79,40 +161,14 @@ def measure_all(
     cancel: CancelFn | None = None,
 ) -> Measured:
     """The measures of every task; see the module text."""
-    header, model = base if base is not None else (None, None)
-    sizes = [_task_bytes(prepared, task, header, model) for task in tasks]
-    total, done = sum(sizes), 0
     measured: list[ModuleMeasure] = []
     problems: list[ModuleProblem] = []
-    with ExitStack() as stack:
-        readers = {
-            item.entry.header.path: stack.enter_context(open_tensors(item.entry.header))
-            for item in prepared.loras
-        }
-        base_reader = stack.enter_context(open_tensors(header)) if header is not None else None
-        for task, size in zip(tasks, sizes, strict=True):
-            if cancel is not None and cancel():
-                raise Cancelled
-            parts: dict[int, Factors] = {}
-            for item in task.items:
-                found = _read_item(prepared, readers, item)
-                if isinstance(found, str):
-                    problems.append(_problem(prepared, item.lora, task.info.module, found))
-                else:
-                    parts[item.lora] = found
-            energy = None
-            if base_reader is not None and model is not None and _wants_base(task, parts):
-                got = _base_energy(base_reader, base_key(model, task))
-                if isinstance(got, str):
-                    problems.append(
-                        ModuleProblem(BASE_PROBLEM_INDEX, "base checkpoint", task.info.module, got)
-                    )
-                else:
-                    energy = got
-            measured.append(measure_module(task.info, parts, energy))
-            done += size
-            if progress is not None:
-                progress(done, total)
+
+    def measure(read: TaskRead) -> None:
+        problems.extend(read.problems)
+        measured.append(measure_module(read.task.info, read.parts, read.base_energy))
+
+    for_each_task(prepared, tasks, base, measure, progress=progress, cancel=cancel)
     return Measured(tuple(measured), tuple(problems))
 
 

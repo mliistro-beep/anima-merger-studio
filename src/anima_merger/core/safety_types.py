@@ -59,6 +59,13 @@ class Code(StrEnum):
     COMPAT_ADALN_SEVERAL = "compat_adaln_several"
     COMPAT_MODULE_PROBLEM = "compat_module_problem"
     COMPAT_TEXT_ENCODER = "compat_text_encoder"
+    COMPAT_SAME_TRAINING = "compat_same_training"
+    EPOCHS_ORDER_GIVEN = "epochs_order_given"
+    EPOCHS_DIFFERENT_SESSION = "epochs_different_session"
+    EPOCHS_MODULE_PROBLEM = "epochs_module_problem"
+    EPOCHS_FILE_PROBLEM = "epochs_file_problem"
+    EPOCHS_STEPS_NOT_RISING = "epochs_steps_not_rising"
+    EPOCHS_DIFFERENT_NAMES = "epochs_different_names"
 
 
 @dataclass(frozen=True)
