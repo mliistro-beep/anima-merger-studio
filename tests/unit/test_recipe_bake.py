@@ -111,8 +111,8 @@ def test_the_labels_of_the_sources_name_the_checkpoint_and_each_lora() -> None:
 
 def test_a_newer_schema_is_refused_with_the_update_advice() -> None:
     with pytest.raises(UnsupportedRecipeVersion) as error:
-        parse_any_recipe(json.dumps(bake_data(schema_version=5)))
-    assert "up to 4" in str(error.value)
+        parse_any_recipe(json.dumps(bake_data(schema_version=6)))
+    assert "up to 5" in str(error.value)
 
 
 def test_a_merge_recipe_is_still_version_one_and_still_read() -> None:
@@ -214,6 +214,13 @@ def test_a_bake_recipe_with_another_schema_version_is_invalid_when_validated_dir
 def test_a_strength_that_is_not_finite_is_invalid(bad: float) -> None:
     with pytest.raises(InvalidRecipe):
         parse_any_recipe(json.dumps(bake_data(loras=[_lora(strength=bad)])))
+
+
+@pytest.mark.parametrize("bad", [10**400, -(10**400)])
+def test_a_strength_that_is_a_huge_integer_is_invalid_not_an_overflow_error(bad: int) -> None:
+    text = json.dumps(bake_data(loras=[_lora(strength=bad)]))
+    with pytest.raises(InvalidRecipe):
+        parse_any_recipe(text)
 
 
 def test_build_bake_recipe_raises_invalid_recipe_never_a_pydantic_error() -> None:

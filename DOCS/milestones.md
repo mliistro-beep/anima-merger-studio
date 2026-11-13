@@ -605,6 +605,34 @@ testo esiste in italiano e in inglese.
   può condividere). `--source-blocks N` vale solo per le LoRA. Un tag presente in ogni immagine può essere solo una
   descrizione comune come `photo` (probabile). Il rank effettivo va letto per gruppo: nella LoRA Turbo i blocchi
   hanno mediana 19, gli adaLN 1-2.
+- [ ] **M2.9a, rimedio ai conflitti tra due LoRA** (core; il comando `compat-fix` arriva con M2.9b): cosa fa (una
+  LoRA, il riferimento, resta com'è; all'altra viene tolta la parte che ha in comune con il riferimento, e il
+  risultato è una LoRA nuova: i file di partenza non vengono mai toccati). Un solo rimedio, la proiezione
+  (NP-LoRA, arXiv 2511.11051). Opzioni: `side`, il lato da correggere: `output` (default) cambia solo le matrici
+  `up` e toglie quello che la LoRA scrive nelle stesse direzioni d'uscita del riferimento; `input` cambia solo le
+  `down`, come nell'articolo. `amount` da 0 a 1 (default 1 = toglie tutto; 0,33 è la proiezione morbida
+  dell'articolo; 0 non cambia niente). `directions`: `all` o le N direzioni più forti del riferimento (al massimo
+  1024). `blocks`: limita la correzione ad alcuni blocchi; gli altri moduli sono copiati. Quando usare quale lato
+  (misurato su poche LoRA reali, probabile): LoRA addestrate con lo stesso seed hanno le `down` quasi uguali in
+  partenza, quindi il lato d'ingresso cancella due terzi di una LoRA che non c'entra (ne restano il 33-38%),
+  mentre il lato d'uscita ne lascia il 92-96%; tutti e due portano il coseno a 0. Cosa dice il rapporto: coseno,
+  sovrapposizione e forza della somma prima e dopo, quota dell'aggiornamento rimasta (totale, per blocco, per
+  componente), conteggio dei moduli corretti e copiati. Che il coseno vada a 0 con quantità 1 e tutte le direzioni
+  è certo; che le immagini migliorino è da verificare su Anima. Avvisi: "resta poco" sotto il 40% (o le due LoRA
+  sono quasi la stessa cosa, per esempio due epoche, o hanno la stessa partenza, o i due file hanno lo stesso
+  contenuto: abbassare la quantità, meno direzioni, lato d'uscita, oppure scegliere una sola LoRA); blocchi sotto
+  il 40%; "stessa partenza" (solo sul lato d'ingresso: l'energia delle `down` sta per oltre metà nelle direzioni
+  d'ingresso del riferimento e almeno 5 volte più del caso; sulle LoRA reali 82-83% contro 1,7%; probabile, soglie
+  da verificare); sovrapposizione di `compat`: con lato d'uscita, quantità 1 e tutte le direzioni va a circa 0 nei
+  moduli corretti (certo), con una correzione parziale di solito scende (probabile), con il lato d'ingresso può
+  salire o scendere (probabile): va rimisurata con `compat`; arrotondamento della precisione; moduli copiati
+  (convertiti se la precisione è diversa) e perché; moduli con NaN nella LoRA da correggere: sono copiati e il
+  file scritto li contiene, l'avviso lo dice e consiglia di non usarlo. Errori, con cosa fare: generazioni
+  diverse; blocchi fuori intervallo; niente da correggere; rank oltre 1024 in un modulo che va misurato (ridurre
+  con `lora-resize`); risultato danneggiato (NaN, o numeri che non entrano in fp16: scrivere in fp32 o bf16, niente
+  viene scritto); memoria esaurita; algebra fallita; stesso file o stesso contenuto; errori di lettura del file
+  (fermano il lavoro, niente viene scritto). La ricetta (schema 5) registra le due LoRA con gli hash, lato,
+  quantità, direzioni e blocchi; `recipe` la legge.
 - [ ] **M2.8b, comando `compat --epochs`**: una cartella con le epoche di un addestramento, oppure da 2 a 30 file;
   è alternativo a `--lora` (insieme sono rifiutati: `--lora` confronta LoRA diverse, `--epochs` le epoche di una
   sola). `--strength`, `--weights` e `--source-blocks` si danno una volta e valgono per tutte le epoche; `--base`
@@ -918,9 +946,10 @@ Specifica approvata dall'utente il 2026-11-06, con tutti i consigli proposti. St
   cross-attention, adaLN; semaforo e suggerimenti con etichetta; calcolo sulle matrici r×r.
 - M2.8, confronto tra epoche dentro `compat`: crescita per epoca e per blocco, rischio di
   "cottura", epoca consigliata.
-- M2.9, F6 rimedi, `core/compat_fix.py`: ortogonalizzazione Gram-Schmidt delle `down` e proiezione
-  nel null space (NP-LoRA) con parametro di forza; nuova LoRA e conflitto rimisurato. Se si allunga,
-  proposta di spostarlo dopo M3.
+- M2.9, F6 rimedi, `core/compat_fix.py`: un solo rimedio, la proiezione (NP-LoRA) con quantità,
+  direzioni e lato (`output` di default, `input` come nell'articolo; il Gram-Schmidt sulle `down` è il
+  lato d'ingresso con tutte le direzioni e quantità 1, solo quando `up` ha rank pieno); nuova LoRA e
+  conflitto rimisurato. M2.9a il core, M2.9b il comando `compat-fix`.
 - M2.10, prove reali e chiusura: epoche di `blb`, LoRA di personaggio contro stili `@`, bake ed
   estrazione su `anima_baseV10`; in Krita il checkpoint con la LoRA applicata deve dare la stessa
   immagine di checkpoint più LoRA.
@@ -1208,7 +1237,26 @@ fp32; spiegazioni aggiunte da ogni passo alla lista "Spiegazioni per l'utente".
   codice 0 con i due avvisi "nome diverso" e "sessione diversa", coseno 0,005, e l'intestazione "2 files whose
   training names differ, so they may not be epochs of one LoRA" (ritocco aggiunto dopo la prova); nel `compat` normale l'avviso
   "stesso addestramento" ora nomina `compat --epochs`. Uscite in `~/.cache/anima-merger-dev/m28b/`.
-- Stato: M2.7 e M2.8 fatti; M2.9 (rimedi: Gram-Schmidt, NP-LoRA) da iniziare.
+- M2.9a fatto il 2026-11-13: rimedio ai conflitti nel core (`core/compat_fix*.py`, 17
+  file; `recipe_lora_fix.py`, ricetta schema 5 registrata nel lettore generico; `lora_output_precision.py`
+  condiviso con `lora-merge`). La consegna prevedeva solo il lato d'ingresso, come l'articolo; sulle LoRA reali
+  (tutte con `ss_seed` 42) le `down` hanno l'82-83% dell'energia nelle stesse direzioni d'ingresso (caso 1,7%), e
+  quel lato lascia solo il 33-38% di una LoRA che non c'entra: aggiunto il lato d'uscita, ora default. Due giri di
+  review (`ecc:python-reviewer`, `ecc:security-reviewer`), nessun problema grave; matematica verificata contro
+  SVD densa in float64 sui due lati. Corretti con il test prima: testo della sovrapposizione (sul lato d'uscita
+  pieno va a 0 per costruzione, non "può salire o scendere"), `OverflowError` su interi enormi nelle ricette
+  (anche in quella di bake), testo "stessa partenza" che diceva più di quanto misura, errori di torch presi troppo
+  in largo (ora solo `LinAlgError` e memoria; il resto resta un bug visibile), limite di rank esteso a tutti i
+  moduli misurati, overflow nella copia, errori di lettura che non devono diventare "problema del modulo"
+  (`TensorNotFinite`), misure sulle LoRA reali scritte una volta sola come misure. 5826 test unit, copertura 100%
+  (anche su ext4); integrazione 69 test con limite 8 GB; ruff, mypy e bandit puliti. Prove reali con scrittura,
+  limite 8 GB, file rimisurati con `compat` (circa 4 s l'una): `acl`→`ngl` lato d'uscita coseno 0,083→0,
+  sovrapposizione 0,048→0, resta 92,0%; `@manara`→`acl` resta 95,9%; `blb`→`blb` epoca 4 coseno 0,974→0, resta
+  3,6% con l'avviso "resta poco"; `acl`→`ngl` lato d'ingresso coseno 0, sovrapposizione 0,047, resta 33,4% con
+  gli avvisi "stessa partenza" e "resta poco"; quantità 0,33 coseno 0,057, sovrapposizione 0,023, resta 95,6%;
+  `recipe` rilegge la ricetta dal file scritto. Script e uscite in `~/.cache/anima-merger-dev/m29a/` (`run.py`,
+  `run3.txt`). Soglie da verificare: `LOW_REMAINING` 0,40, `SAME_INIT_MIN_SHARE` 0,5, `SAME_INIT_CHANCE_RATIO` 5.
+- Stato: M2.7, M2.8 e M2.9a fatti; M2.9b (comando `compat-fix`, suggerimento in `compat`) da iniziare.
 
 ## M3. Runtime e anteprime (Fase 3, circa 3-4 giorni)
 

@@ -17,6 +17,7 @@ from anima_merger.core.methods_registry import METHODS
 from anima_merger.core.recipe import Recipe, RecipeSource
 from anima_merger.core.recipe_bake import BakeRecipe
 from anima_merger.core.recipe_lora_extract import LoraExtractRecipe
+from anima_merger.core.recipe_lora_fix import LoraFixRecipe
 from anima_merger.core.recipe_lora_merge import AnyRecipe, LoraMergeRecipe
 from anima_merger.core.weights_errors import WeightsError
 from anima_merger.core.weights_text import format_weights
@@ -63,6 +64,14 @@ def recipe_lines(recipe: AnyRecipe, path: Path) -> list[str]:
         return lora_merge_recipe_lines(recipe, path)
     if isinstance(recipe, LoraExtractRecipe):
         return lora_extract_recipe_lines(recipe, path)
+    if isinstance(recipe, LoraFixRecipe):  # the full text of the fix is the job of compat-fix
+        return [
+            f"Recipe of {safe_text(str(path))}",
+            f"Method: {recipe.method_name}",
+            *(f"  {label}: {safe_text(name)}" for label, name in recipe.source_labels()),
+            f"Side: {recipe.side}; amount: {recipe.amount:g}; directions: {recipe.directions}",
+            f"App version: {safe_text(recipe.app_version)} (recipe schema {recipe.schema_version})",
+        ]
     info = METHODS[recipe.method]
     width = max(len(safe_text(source.file_name)) for source in recipe.sources)
     return [

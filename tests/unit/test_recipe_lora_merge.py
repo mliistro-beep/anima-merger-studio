@@ -132,9 +132,9 @@ def test_too_many_loras_are_refused() -> None:
 
 
 def test_a_newer_schema_is_refused_with_the_update_advice() -> None:
-    assert MAX_KNOWN_VERSION == 4
-    with pytest.raises(UnsupportedRecipeVersion, match="up to 4"):
-        parse_any_recipe(json.dumps(merge_data(schema_version=5)))
+    assert MAX_KNOWN_VERSION == 5
+    with pytest.raises(UnsupportedRecipeVersion, match="up to 5"):
+        parse_any_recipe(json.dumps(merge_data(schema_version=6)))
 
 
 def test_versions_one_and_two_are_read_as_before() -> None:

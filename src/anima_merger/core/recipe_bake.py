@@ -13,7 +13,6 @@ memory). Also the precision of the output and its key prefix. This module import
 """
 
 import json
-import math
 from collections.abc import Sequence
 from typing import Annotated, Any, Literal, Self
 
@@ -31,6 +30,7 @@ from pydantic import (
 )
 
 from anima_merger.core.arch import ArchProfile
+from anima_merger.core.lora_rank_rules import is_finite_number
 from anima_merger.core.recipe import (
     BAKE_SCHEMA_VERSION,
     MAX_VERSION_CHARS,
@@ -101,7 +101,7 @@ class BakeLora(BaseModel):
     @field_validator("strength")
     @classmethod
     def _finite(cls, value: float) -> float:
-        if not math.isfinite(value):
+        if not is_finite_number(value):
             raise ValueError("it must be a finite number")
         return value
 

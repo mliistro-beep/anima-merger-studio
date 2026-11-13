@@ -79,6 +79,12 @@ class TensorReadError(SafetensorsHeaderError):
         self.problem = problem
 
 
+class TensorNotFinite(TensorReadError):
+    """A tensor holds NaN or infinite values: the file is damaged. The one read error an operation
+    may treat as a problem of one module; every other TensorReadError (no memory, a size over the
+    limit, a wrong dtype, a closed file) is about the read, not about the values."""
+
+
 class TensorValueTooLarge(TensorReadError):
     """An F64 value is finite but does not fit float32, the math of this app."""
 
@@ -174,8 +180,8 @@ class TensorReader:
                 raise self._not_finite(key)
         return raw
 
-    def _not_finite(self, key: str) -> TensorReadError:
-        return TensorReadError(
+    def _not_finite(self, key: str) -> TensorNotFinite:
+        return TensorNotFinite(
             self.header.path,
             f"tensor {short_text(key)} holds NaN or infinite values. The file is damaged: "
             "download or save it again",

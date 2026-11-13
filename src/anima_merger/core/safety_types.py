@@ -66,6 +66,21 @@ class Code(StrEnum):
     EPOCHS_FILE_PROBLEM = "epochs_file_problem"
     EPOCHS_STEPS_NOT_RISING = "epochs_steps_not_rising"
     EPOCHS_DIFFERENT_NAMES = "epochs_different_names"
+    FIX_MOSTLY_ERASED = "fix_mostly_erased"
+    FIX_BLOCKS_LOW = "fix_blocks_low"
+    FIX_OVERLAP_MAY_MOVE = "fix_overlap_may_move"
+    FIX_OVERLAP_REMOVED = "fix_overlap_removed"
+    FIX_OVERLAP_LOWER = "fix_overlap_lower"
+    FIX_SAME_INITIALISATION = "fix_same_initialisation"
+    FIX_NOTHING_CHANGED = "fix_nothing_changed"
+    FIX_ROUNDING = "fix_rounding"
+    FIX_PRECISION_LOSS = "fix_precision_loss"
+    FIX_COPIED_ONLY_FIXED = "fix_copied_only_fixed"
+    FIX_COPIED_TEXT_ENCODER = "fix_copied_text_encoder"
+    FIX_COPIED_OUTSIDE_BLOCKS = "fix_copied_outside_blocks"
+    FIX_COPIED_NO_UPDATE = "fix_copied_no_update"
+    FIX_MODULE_PROBLEM = "fix_module_problem"
+    FIX_METADATA = "fix_metadata"
 
 
 @dataclass(frozen=True)

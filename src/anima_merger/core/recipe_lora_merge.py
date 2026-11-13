@@ -54,6 +54,7 @@ from anima_merger.core.recipe import (
 )
 from anima_merger.core.recipe_bake import BakeLora, BakeRecipe
 from anima_merger.core.recipe_lora_extract import LoraExtractRecipe
+from anima_merger.core.recipe_lora_fix import LoraFixRecipe
 from anima_merger.core.source_limits import MAX_MERGE_LORAS
 from anima_merger.core.weights import BlockWeights
 
@@ -212,5 +213,5 @@ def build_lora_merge_recipe(**fields: object) -> LoraMergeRecipe:
 
 
 AnyRecipe = (
-    Recipe | BakeRecipe | LoraMergeRecipe | LoraExtractRecipe
+    Recipe | BakeRecipe | LoraMergeRecipe | LoraExtractRecipe | LoraFixRecipe
 )  # what `read_any_recipe` returns

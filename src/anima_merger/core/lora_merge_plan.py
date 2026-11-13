@@ -38,19 +38,15 @@ from anima_merger.core.lora_merge_errors import (
     LoraSizesDiffer,
     NothingToMerge,
     RankTooLarge,
-    UnsupportedStoredType,
 )
 from anima_merger.core.lora_merge_prepare import PreparedMerge, PreparedMergeLora
 from anima_merger.core.lora_merge_request import LoraMergeRequest, MergeMode
+from anima_merger.core.lora_output_precision import stored_precision
 from anima_merger.core.lora_rank_rules import RankRule
 from anima_merger.core.messages import message
 from anima_merger.core.precision import Precision
 
 ALPHA_DTYPE = "F32"  # the alpha tensors of a kohya output: tiny, and exact for any rank
-_STORED = {
-    precision.dtype_name: precision
-    for precision in (Precision.FP32, Precision.BF16, Precision.FP16)
-}
 
 
 @dataclass(frozen=True)
@@ -294,19 +290,4 @@ def _too_large(
 
 def _output_precision(request: LoraMergeRequest, prepared: PreparedMerge) -> Precision:
     """The precision asked for, else the one the factors of the first LoRA are stored in."""
-    if request.precision is not None:
-        return request.precision
-    first = prepared.loras[0]
-    parsed = first.source.parsed
-    module = (*parsed.modules, *parsed.text_encoder_modules)[0]
-    dtype = first.entry.header.tensors[module.up_key].dtype
-    if dtype not in _STORED:
-        raise UnsupportedStoredType(
-            message(
-                first.entry.header.path,
-                f"the factors of this LoRA are stored as {dtype}, a type the merge cannot write "
-                "back",
-                "Choose an output precision (fp32, bf16 or fp16)",
-            )
-        )
-    return _STORED[dtype]
+    return stored_precision(request.precision, prepared.loras[0], "merge")
