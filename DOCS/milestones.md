@@ -605,6 +605,27 @@ testo esiste in italiano e in inglese.
   può condividere). `--source-blocks N` vale solo per le LoRA. Un tag presente in ogni immagine può essere solo una
   descrizione comune come `photo` (probabile). Il rank effettivo va letto per gruppo: nella LoRA Turbo i blocchi
   hanno mediana 19, gli adaLN 1-2.
+- [ ] **M2.8b, comando `compat --epochs`**: una cartella con le epoche di un addestramento, oppure da 2 a 30 file;
+  è alternativo a `--lora` (insieme sono rifiutati: `--lora` confronta LoRA diverse, `--epochs` le epoche di una
+  sola). `--strength`, `--weights` e `--source-blocks` si danno una volta e valgono per tutte le epoche; `--base`
+  aggiunge la colonna "vs base" (numero senza giudizio, circa 14 s). Il testo: intestazione (addestramento, come
+  sono state ordinate le epoche, unità della crescita), legenda numero di epoca → file, tabella delle epoche (`-`
+  dove un numero non è definito; i coseni hanno 4 decimali e `>0.9999` vuol dire "appena sotto 1", non "uguale"),
+  una riga per blocco (barra della norma nell'ultima epoca, quota dell'energia prima → ultima, rapporto di
+  crescita, `*` sui blocchi nominati da un segnale), componenti, segnali, candidate, consiglio, avvisi, moduli non
+  misurati, promemoria. La candidata "finale a forza ridotta" ha una riga pronta `--strength 0.52` (da mettere
+  dopo il `--lora` di quel file in `lora-merge` o `bake`, o come forza in Krita e ComfyUI: probabile); se sono
+  stati dati dei `--weights` la riga dice che quella forza vale solo insieme a quei pesi. I nomi dei file sono
+  tra virgolette: un nome può contenere testo che somiglia a un'opzione, e così si vede che è un nome. `--json`
+  (senza percorsi, con le soglie usate) e `--csv` (una riga per epoca e ambito) sono file nuovi, mai
+  sovrascritti. Codici: 0 per qualunque risultato, segnali compresi; 1 se i file non si possono usare (anche
+  `--strength 0` o pesi che azzerano tutto: non resta nulla da confrontare); 2 per la riga di comando (un solo
+  file, più di 30, cartella insieme a file, due cartelle, percorso che non esiste, `--all-pairs`, opzione data
+  due volte). Due file di addestramenti diversi non sono un errore: il confronto viene fatto con due avvisi
+  (nome e sessione diversi, probabile), perché un addestramento ripreso ha la stessa forma; se i nomi sono
+  diversi l'intestazione non parla di "epoche di una LoRA" ma di file che forse non lo sono. Per tutti i comandi:
+  un percorso che è una cartella, un dispositivo o una pipe ora dice "non è un file regolare" invece di parlare
+  di `.ckpt`.
 - [ ] **M2.8a, confronto tra le epoche di una LoRA** (core; il comando arriva con M2.8b): cosa dice (come cambia
   una LoRA da un'epoca all'altra e quali epoche vale la pena provare, dai soli pesi e in pochi secondi, senza
   generare immagini). Servono da 2 a 30 file dello stesso addestramento, da una cartella o da un elenco, tutti con
@@ -1165,7 +1186,29 @@ fp32; spiegazioni aggiunte da ogni passo alla lista "Spiegazioni per l'utente".
   "la finale a forza 0,99" (`blb`) e "a forza 1,00" (`@manara`), che non dicono nulla, e scriveva il coseno
   0,9957 come "1,00": ora la finale a forza ridotta è proposta solo sotto 0,95 e il coseno ha tre decimali.
   Script e uscite in `~/.cache/anima-merger-dev/m28a/`.
-- Stato: M2.7 e M2.8a fatti; M2.8b (comando) da iniziare.
+- M2.8b fatto il 2026-11-13: `compat --epochs` (`cli_compat_epochs*.py`, 8 file; `core/compat_epochs_export.py`).
+  Le opzioni date una volta sono raccolte da `cli_lora_groups` (`EpochOptions`), usato così solo da `compat`:
+  `bake` e `lora-merge` non cambiano. 5461 test, copertura 100% (su ext4 e integrazione, 69 test con limite 8 GB,
+  prima del ritocco all'intestazione, che cambia solo una riga di testo); ruff, mypy e bandit puliti. Il primo agente è stato fermato per errore a lavoro quasi finito;
+  un secondo ha verificato i 17 punti senza trovare nulla da cambiare. Review di `ecc:python-reviewer` ed
+  `ecc:security-reviewer`: nessun problema grave; escape, bidi e a capo nei nomi e nei metadati non arrivano mai
+  grezzi al terminale, la riga pronta contiene solo un numero, CSV protetto dalle formule, JSON senza percorsi,
+  destinazioni mai sovrascritte, FIFO e header enormi rifiutati. Corretti con il test prima: messaggio "con
+  --epochs" dato anche a chi usava solo `--lora` (opzione due volte), percorso inesistente preso per "un solo
+  file", `--strength 0` e pesi a zero che davano la colpa ai file, riga `--strength` pronta che non diceva di
+  valere solo con i `--weights` dati, coseno 0,99996 stampato 1.0000, conteggi esportati tra le soglie (ora
+  `thresholds` e `limits` con nomi espliciti e un test che blocca una costante dimenticata), nomi dei file tra
+  virgolette, frase sulla qualità delle immagini ripetuta in ogni candidata, testo dell'errore per file non
+  regolari (in `core/io.py`, vale per tutti i comandi). Lasciati: i file dati a mano con un'altra estensione sono
+  accettati se il contenuto è safetensors, come negli altri comandi (un pickle non viene mai caricato). Prove
+  reali da CLI, limite 8 GB: `blb` da cartella e da elenco danno lo stesso testo; `@manara` da cartella; `blb` con
+  `--base anima_baseV10` in 14 s, JSON e CSV riletti (132 righe, nessun percorso); `--weights "blocks.0-13=0.5"`
+  accettato; rifiuti con i codici attesi (un file 2, `--lora` 2, `--all-pairs` 2, percorso inesistente 2,
+  cartella con file 2, cartella senza epoche 1, forza 0 e pesi a zero 1); `blb` finale insieme a `@manara` finale:
+  codice 0 con i due avvisi "nome diverso" e "sessione diversa", coseno 0,005, e l'intestazione "2 files whose
+  training names differ, so they may not be epochs of one LoRA" (ritocco aggiunto dopo la prova); nel `compat` normale l'avviso
+  "stesso addestramento" ora nomina `compat --epochs`. Uscite in `~/.cache/anima-merger-dev/m28b/`.
+- Stato: M2.7 e M2.8 fatti; M2.9 (rimedi: Gram-Schmidt, NP-LoRA) da iniziare.
 
 ## M3. Runtime e anteprime (Fase 3, circa 3-4 giorni)
 

@@ -266,7 +266,12 @@ def open_regular(path: Path) -> tuple[BufferedReader, int]:
     try:
         info = os.fstat(fd)
         if not stat.S_ISREG(info.st_mode):
-            raise _error(path, "not a regular file")
+            error = SafetensorsHeaderError(
+                f"{str(path)!r}: not a regular file (a folder, a device or a pipe). Give the "
+                "path of a .safetensors file"
+            )
+            error.own_advice = True  # the message says what to do: no generic hint is added
+            raise error
         return os.fdopen(fd, "rb"), info.st_size
     except BaseException:
         os.close(fd)

@@ -8,13 +8,14 @@ already load torch.
 """
 
 from dataclasses import replace
+from pathlib import Path
 
 from anima_merger.cli_lora_groups import LoraGroup
 from anima_merger.cli_merge_usage import DEFAULT_GLOBAL_WEIGHT
 from anima_merger.cli_run import failure_text
 from anima_merger.core.arch import GENERATIONS, build_profile
 from anima_merger.core.errors import AnimaMergerError
-from anima_merger.core.io import read_header
+from anima_merger.core.io import SafetensorsHeader, read_header
 from anima_merger.core.lora_merge_prepare import PreparedMerge, PreparedMergeLora
 from anima_merger.core.lora_merge_request import MergeEntry
 from anima_merger.core.weights_errors import WeightsError
@@ -34,6 +35,16 @@ def read_entry(number: int, group: LoraGroup) -> MergeEntry:
         return MergeEntry(read_header(group.path), strength, None, group.source_blocks)
     except (AnimaMergerError, OSError) as exc:
         raise LoraInputError(f"LoRA {number} ({group.path.name}): {failure_text(exc)}") from exc
+
+
+def base_header(path: Path | None) -> SafetensorsHeader | None:
+    """The header of the `--base` checkpoint, or None when none was given."""
+    if path is None:
+        return None
+    try:
+        return read_header(path)
+    except (AnimaMergerError, OSError) as exc:
+        raise LoraInputError(f"base checkpoint ({path.name}): {failure_text(exc)}") from exc
 
 
 def _deciding_lora(prepared: PreparedMerge) -> str:

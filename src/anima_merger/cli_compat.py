@@ -17,11 +17,12 @@ from pathlib import Path
 
 from anima_merger.cli import clear_progress, print_lines
 from anima_merger.cli_compat_csv import COMPAT_COLUMNS, compat_rows
+from anima_merger.cli_compat_epochs import run_compat_epochs
 from anima_merger.cli_compat_format import compat_lines
-from anima_merger.cli_lora_entries import LoraInputError, read_entry, weighted_entry
+from anima_merger.cli_lora_entries import base_header, read_entry, weighted_entry
 from anima_merger.cli_lora_groups import GROUPS_DEST, LoraGroup
 from anima_merger.cli_op_format import written_line
-from anima_merger.cli_run import byte_progress, failure_text, guarded, size_of
+from anima_merger.cli_run import byte_progress, guarded, size_of
 from anima_merger.core.analyze_export import (
     check_csv_destination,
     check_json_destination,
@@ -32,19 +33,8 @@ from anima_merger.core.compat import check_compatibility
 from anima_merger.core.compat_export import compat_document
 from anima_merger.core.compat_request import CompatRequest
 from anima_merger.core.compat_types import CompatReport
-from anima_merger.core.errors import AnimaMergerError
-from anima_merger.core.io import SafetensorsHeader, read_header
 from anima_merger.core.lora_merge_prepare import prepare_merge
 from anima_merger.core.lora_merge_request import LoraMergeRequest
-
-
-def _base_header(path: Path | None) -> SafetensorsHeader | None:
-    if path is None:
-        return None
-    try:
-        return read_header(path)
-    except (AnimaMergerError, OSError) as exc:
-        raise LoraInputError(f"base checkpoint ({path.name}): {failure_text(exc)}") from exc
 
 
 def _request(args: argparse.Namespace) -> CompatRequest:
@@ -56,7 +46,7 @@ def _request(args: argparse.Namespace) -> CompatRequest:
         weighted_entry(n, entry, group, first)
         for n, (entry, group) in enumerate(zip(entries, groups, strict=True), start=1)
     )
-    return CompatRequest(weighted, _base_header(args.base))
+    return CompatRequest(weighted, base_header(args.base))
 
 
 def _measure(request: CompatRequest) -> CompatReport:
@@ -91,6 +81,8 @@ def _compat(args: argparse.Namespace) -> int:
 
 def run_compat(args: argparse.Namespace) -> int:
     """Run the command for the parsed `args` and return the exit code."""
+    if args.epochs is not None:
+        return run_compat_epochs(args)
     return guarded(
         lambda: _compat(args), cancelled="Compatibility check cancelled; nothing was written."
     )

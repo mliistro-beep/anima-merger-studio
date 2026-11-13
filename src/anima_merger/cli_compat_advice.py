@@ -1,9 +1,11 @@
 """Suggestions, findings, module problems and the closing reminder of `compat`."""
 
+from collections.abc import Sequence
+
 from anima_merger.cli_format import safe_text
 from anima_merger.cli_op_format import RELIABILITY_LABELS, finding_text
-from anima_merger.core.compat_types import CompatReport, Suggestion
-from anima_merger.core.safety_types import Reliability
+from anima_merger.core.compat_types import CompatReport, ModuleProblem, Suggestion
+from anima_merger.core.safety_types import Finding, Reliability
 
 MAX_PROBLEMS_SHOWN = 10
 
@@ -44,23 +46,34 @@ def suggestion_lines(report: CompatReport) -> list[str]:
     return lines
 
 
-def finding_lines(report: CompatReport) -> list[str]:
-    """The findings of the check, each with its reliability label."""
-    if not report.findings:
+def findings_section(findings: Sequence[Finding]) -> list[str]:
+    """Findings, each with its reliability label (shared with the epoch comparison)."""
+    if not findings:
         return ["Findings: none"]
     return [
-        f"Findings ({len(report.findings)}):",
-        *(f"  - {finding.level.value}: {finding_text(finding)}" for finding in report.findings),
+        f"Findings ({len(findings)}):",
+        *(f"  - {finding.level.value}: {finding_text(finding)}" for finding in findings),
     ]
+
+
+def finding_lines(report: CompatReport) -> list[str]:
+    """The findings of the check, each with its reliability label."""
+    return findings_section(report.findings)
 
 
 def problem_lines(report: CompatReport) -> list[str]:
     """The modules that could not be measured (a damaged file, numbers too large)."""
-    if not report.problems:
+    return module_problem_lines(report.problems)
+
+
+def module_problem_lines(problems: Sequence[ModuleProblem]) -> list[str]:
+    """The modules that could not be measured, from the problems of a report (shared with the
+    epoch comparison)."""
+    if not problems:
         return []
-    shown = report.problems[:MAX_PROBLEMS_SHOWN]
+    shown = problems[:MAX_PROBLEMS_SHOWN]
     lines = [
-        f"Modules that could not be measured ({len(report.problems)}): they are left out of the "
+        f"Modules that could not be measured ({len(problems)}): they are left out of the "
         "sums; the file may be damaged"
     ]
     for problem in shown:
@@ -69,8 +82,8 @@ def problem_lines(report: CompatReport) -> list[str]:
             f"  - {owner}{safe_text(problem.name)}: {safe_text(problem.module)}: "
             f"{safe_text(problem.problem)}"
         )
-    if len(report.problems) > len(shown):
-        lines.append(f"  ... and {len(report.problems) - len(shown)} more (see --json)")
+    if len(problems) > len(shown):
+        lines.append(f"  ... and {len(problems) - len(shown)} more (see --json)")
     return lines
 
 

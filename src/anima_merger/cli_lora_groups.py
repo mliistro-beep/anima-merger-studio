@@ -20,6 +20,12 @@ from typing import Any
 from anima_merger.core.source_limits import MAX_BAKE_LORAS, MAX_MERGE_LORAS
 
 GROUPS_DEST = "lora_groups"
+EPOCH_OPTIONS_DEST = "epoch_options"
+OPTION_OF_FIELD = {
+    "strength": "--strength",
+    "weights": "--weights",
+    "source_blocks": "--source-blocks",
+}
 
 
 @dataclass(frozen=True)
@@ -75,6 +81,19 @@ class LoraGroup:
     source_blocks: int | None = None
 
 
+@dataclass(frozen=True)
+class EpochOptions:
+    """The options of `compat --epochs`, given once for every epoch; None means not given.
+    `repeated` names the fields (`strength`, ...) that were given more than once before any
+    `--lora`: the command line decides afterwards which message that gets, as it depends on
+    whether `--epochs` was given."""
+
+    strength: float | None = None
+    weights: str | None = None
+    source_blocks: int | None = None
+    repeated: tuple[str, ...] = ()
+
+
 def _finite_number(text: str) -> float:
     try:
         value = float(text)
@@ -105,12 +124,23 @@ class _LoraAction(argparse.Action):
 _EXAMPLE_VALUES = {"strength": "0.8", "weights": "global=0.5", "source_blocks": "28"}
 
 
+def _before_any_lora(option: str, field: str) -> str:
+    return (
+        f"{option} comes before any --lora, so it belongs to no LoRA. Put {option} "
+        f"after the --lora it belongs to, for example: --lora style.safetensors "
+        f"{option} {_EXAMPLE_VALUES[field]}"
+    )
+
+
 class _GroupOption(argparse.Action):
     """An option of the last group; `group_field` is the field of `LoraGroup` it sets."""
 
-    def __init__(self, *args: Any, group_field: str, **kwargs: Any) -> None:
+    def __init__(
+        self, *args: Any, group_field: str, with_epochs: bool = False, **kwargs: Any
+    ) -> None:
         super().__init__(*args, **kwargs)
         self._field = group_field
+        self._with_epochs = with_epochs
 
     def __call__(
         self,
@@ -121,12 +151,11 @@ class _GroupOption(argparse.Action):
     ) -> None:
         groups: tuple[LoraGroup, ...] = getattr(namespace, self.dest)
         option = option_string or self.option_strings[0]
+        if not groups and self._with_epochs:
+            self._set_for_epochs(namespace, values)
+            return
         if not groups:
-            parser.error(
-                f"{option} comes before any --lora, so it belongs to no LoRA. Put {option} "
-                f"after the --lora it belongs to, for example: --lora style.safetensors "
-                f"{option} {_EXAMPLE_VALUES[self._field]}"
-            )
+            parser.error(_before_any_lora(option, self._field))
         last = groups[-1]
         if getattr(last, self._field) is not None:
             parser.error(
@@ -137,22 +166,25 @@ class _GroupOption(argparse.Action):
         changes: dict[str, Any] = {self._field: values}
         setattr(namespace, self.dest, (*groups[:-1], replace(last, **changes)))
 
+    def _set_for_epochs(
+        self, namespace: argparse.Namespace, values: str | Sequence[Any] | None
+    ) -> None:
+        kept: EpochOptions = getattr(namespace, EPOCH_OPTIONS_DEST, None) or EpochOptions()
+        if getattr(kept, self._field) is not None:
+            repeated = (*kept.repeated, self._field)
+            setattr(namespace, EPOCH_OPTIONS_DEST, replace(kept, repeated=repeated))
+            return
+        changes: dict[str, Any] = {self._field: values}
+        setattr(namespace, EPOCH_OPTIONS_DEST, replace(kept, **changes))
 
-def add_lora_options(parser: argparse.ArgumentParser, texts: LoraCommandTexts = BAKE_TEXTS) -> None:
-    """Add `--lora` and the per-LoRA options to the parser of `bake` (or of `lora-merge`)."""
-    parser.add_argument(
-        "--lora",
-        action=_LoraAction,
-        dest=GROUPS_DEST,
-        default=(),
-        type=Path,
-        metavar="FILE",
-        help=texts.lora_help,
-    )
+
+def _add_group_options(parser: argparse.ArgumentParser, *, with_epochs: bool) -> None:
+    """The three options that belong to the `--lora` before them."""
     parser.add_argument(
         "--strength",
         action=_GroupOption,
         group_field="strength",
+        with_epochs=with_epochs,
         dest=GROUPS_DEST,
         type=_finite_number,
         metavar="S",
@@ -163,6 +195,7 @@ def add_lora_options(parser: argparse.ArgumentParser, texts: LoraCommandTexts = 
         "--weights",
         action=_GroupOption,
         group_field="weights",
+        with_epochs=with_epochs,
         dest=GROUPS_DEST,
         metavar="TEXT",
         help="block weights of the --lora before it, as text (global=0.5, blocks.0-13=0.2) or a "
@@ -172,6 +205,7 @@ def add_lora_options(parser: argparse.ArgumentParser, texts: LoraCommandTexts = 
         "--source-blocks",
         action=_GroupOption,
         group_field="source_blocks",
+        with_epochs=with_epochs,
         dest=GROUPS_DEST,
         type=int,
         metavar="N",
@@ -179,6 +213,29 @@ def add_lora_options(parser: argparse.ArgumentParser, texts: LoraCommandTexts = 
         "know it. Without it the stamp of the file is used, else the smallest generation that "
         "holds its blocks (a guess, said in the summary)",
     )
+
+
+def add_lora_options(
+    parser: argparse.ArgumentParser,
+    texts: LoraCommandTexts = BAKE_TEXTS,
+    *,
+    with_epochs: bool = False,
+) -> None:
+    """Add `--lora` and the per-LoRA options to the parser of `bake` (or of `lora-merge`).
+
+    With `with_epochs` (`compat`) an option given before any `--lora` is kept in `EpochOptions`
+    (for `--epochs`, where one value applies to every epoch) instead of being refused here;
+    `refuse_loose_options` refuses it afterwards when `--epochs` was not given."""
+    parser.add_argument(
+        "--lora",
+        action=_LoraAction,
+        dest=GROUPS_DEST,
+        default=(),
+        type=Path,
+        metavar="FILE",
+        help=texts.lora_help,
+    )
+    _add_group_options(parser, with_epochs=with_epochs)
 
 
 def lora_groups(
@@ -201,3 +258,12 @@ def lora_groups(
             f"{count} LoRAs were given, but {texts.noun} {texts.verb} at most {texts.limit}. "
             f"{texts.advice}"
         )
+
+
+def refuse_loose_options(args: argparse.Namespace, parser: argparse.ArgumentParser) -> None:
+    """Exit with the usage error of an option before any `--lora`, for the options that were
+    kept for `--epochs` but no `--epochs` came (`compat` without it)."""
+    kept: EpochOptions = getattr(args, EPOCH_OPTIONS_DEST)
+    for field, option in OPTION_OF_FIELD.items():
+        if getattr(kept, field) is not None:
+            parser.error(_before_any_lora(option, field))

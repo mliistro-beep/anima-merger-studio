@@ -30,6 +30,9 @@ Operations available today:
   from the difference of two checkpoints; `--include adaln,llm_adapter`; `--check` reads headers only; `--csv FILE`.
 - `compat --lora A [--strength S] [--weights TEXT] --lora B [...] [--base CKPT]`: the compatibility of 2-8 LoRAs
   (cosine, overlap, strength, traffic light, block map of the worst pair, ready-to-use suggestions), `--json`, `--csv`.
+- `compat --epochs FOLDER | FILE FILE [...] [--strength S] [--weights TEXT] [--base CKPT]`: the epochs of one LoRA
+  compared with each other (2-30 files: growth, movement, cosines, blocks, signs of overcooking, candidate epochs),
+  `--json`, `--csv`.
 - `convert FILE --out FILE`: precision, LoRA format or checkpoint prefix.
 - `remap LORA --out FILE --blocks N`: a LoRA to a larger generation.
 - `recipe FILE`: show the recipe stored in a merged file.

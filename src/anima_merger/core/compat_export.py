@@ -38,12 +38,12 @@ SCHEMA_VERSION = 1
 _PATH_PREFIX = re.compile(r"""^(?P<q>['"])(?P<path>(?:(?!(?P=q))[^\\]|\\.)*)(?P=q): """)
 
 
-def _number(value: float | None) -> float | None:
+def json_number(value: float | None) -> float | None:
     """A float as it goes to JSON: None for a number that is not defined or not finite."""
     return value if value is not None and math.isfinite(value) else None
 
 
-def _text(text: str) -> str:
+def json_text(text: str) -> str:
     return escape_surrogates(text)
 
 
@@ -54,42 +54,42 @@ def _light(light: Light | None) -> str | None:
 def _lora(facts: LoraFacts) -> dict[str, Any]:
     return {
         "index": facts.index,
-        "name": _text(facts.name),
+        "name": json_text(facts.name),
         "made_for_blocks": facts.made_for_blocks,
         "remapped": facts.remapped,
-        "strength": _number(facts.strength),
+        "strength": json_number(facts.strength),
         "dit_modules": facts.dit_modules,
-        "dit_energy": _number(facts.dit_energy),
-        "dit_norm": _number(facts.dit_norm),
+        "dit_energy": json_number(facts.dit_energy),
+        "dit_norm": json_number(facts.dit_norm),
         "text_encoder_modules": facts.text_encoder_modules,
-        "text_encoder_energy": _number(facts.text_encoder_energy),
-        "kv_energy": _number(facts.kv_energy),
-        "kv_share": _number(facts.kv_share),
+        "text_encoder_energy": json_number(facts.text_encoder_energy),
+        "kv_energy": json_number(facts.kv_energy),
+        "kv_share": json_number(facts.kv_share),
         "adaln_modules": facts.adaln_modules,
-        "adaln_energy": _number(facts.adaln_energy),
-        "adaln_share": _number(facts.adaln_share),
-        "likely_triggers": [_text(word) for word in facts.likely_triggers],
+        "adaln_energy": json_number(facts.adaln_energy),
+        "adaln_share": json_number(facts.adaln_share),
+        "likely_triggers": [json_text(word) for word in facts.likely_triggers],
     }
 
 
 def _measures(m: PairMeasures) -> dict[str, Any]:
     return {
         "modules": m.modules,
-        "norm_a": _number(m.norm_a),
-        "norm_b": _number(m.norm_b),
-        "cosine": _number(m.cosine),
-        "overlap": _number(m.overlap),
-        "chance": _number(m.chance),
-        "overlap_adjusted": _number(m.overlap_adjusted),
-        "strength_ratio": _number(m.strength_ratio),
+        "norm_a": json_number(m.norm_a),
+        "norm_b": json_number(m.norm_b),
+        "cosine": json_number(m.cosine),
+        "overlap": json_number(m.overlap),
+        "chance": json_number(m.chance),
+        "overlap_adjusted": json_number(m.overlap_adjusted),
+        "strength_ratio": json_number(m.strength_ratio),
     }
 
 
 def _block(row: BlockRow) -> dict[str, Any]:
     return {
         "block": row.block,
-        "share_a": _number(row.share_a),
-        "share_b": _number(row.share_b),
+        "share_a": json_number(row.share_a),
+        "share_b": json_number(row.share_b),
         "significant": row.significant,
         "measures": _measures(row.measures),
         "cosine_light": _light(row.cosine_light),
@@ -107,9 +107,9 @@ def _reason(reason: Reason) -> dict[str, Any]:
         "pair": None if reason.pair is None else list(reason.pair),
         "measure": reason.measure,
         "light": reason.light.value,
-        "value": _number(reason.value),
+        "value": json_number(reason.value),
         "blocks": list(reason.blocks),
-        "text": _text(reason.text),
+        "text": json_text(reason.text),
     }
 
 
@@ -119,10 +119,10 @@ def _pair(pair: PairResult, report: CompatReport) -> dict[str, Any]:
         "b": pair.b,
         "number_a": pair.a + 1,
         "number_b": pair.b + 1,
-        "strength_a": _number(report.loras[pair.a].strength),
-        "strength_b": _number(report.loras[pair.b].strength),
-        "name_a": _text(pair.name_a),
-        "name_b": _text(pair.name_b),
+        "strength_a": json_number(report.loras[pair.a].strength),
+        "strength_b": json_number(report.loras[pair.b].strength),
+        "name_a": json_text(pair.name_a),
+        "name_b": json_text(pair.name_b),
         "total": _measures(pair.total),
         "total_lights": {
             "cosine": _light(pair.total_cosine_light),
@@ -132,8 +132,8 @@ def _pair(pair: PairResult, report: CompatReport) -> dict[str, Any]:
         "blocks": [_block(row) for row in pair.blocks],
         "components": [_component(row) for row in pair.components],
         "prompt": {
-            "share_a": _number(pair.prompt.share_a),
-            "share_b": _number(pair.prompt.share_b),
+            "share_a": json_number(pair.prompt.share_a),
+            "share_b": json_number(pair.prompt.share_b),
             "measures": _measures(pair.prompt.measures),
         },
         "text_encoder": None if pair.text_encoder is None else _measures(pair.text_encoder),
@@ -141,22 +141,22 @@ def _pair(pair: PairResult, report: CompatReport) -> dict[str, Any]:
         "modules_only_b": pair.modules_only_b,
         "light": pair.light.value,
         "reasons": [_reason(reason) for reason in pair.reasons],
-        "verdict": _text(pair.verdict),
+        "verdict": json_text(pair.verdict),
     }
 
 
 def _combined_block(row: CombinedBlock) -> dict[str, Any]:
     return {
         "block": row.block,
-        "strength_ratio": _number(row.strength_ratio),
-        "relative_to_touched_base": _number(row.relative_to_touched_base),
+        "strength_ratio": json_number(row.strength_ratio),
+        "relative_to_touched_base": json_number(row.relative_to_touched_base),
         "light": _light(row.light),
     }
 
 
 def _combined(total: Combined) -> dict[str, Any]:
     return {
-        "strength_ratio": _number(total.strength_ratio),
+        "strength_ratio": json_number(total.strength_ratio),
         "total_light": _light(total.total_light),
         "light": total.light.value,
         "blocks": [_combined_block(row) for row in total.blocks],
@@ -170,8 +170,8 @@ def _base(report: CompatReport) -> dict[str, Any] | None:
     total = report.combined
     return {
         "given": True,
-        "relative_to_touched_base": _number(total.relative_to_touched_base),
-        "base_norm": _number(total.base_norm),
+        "relative_to_touched_base": json_number(total.relative_to_touched_base),
+        "base_norm": json_number(total.base_norm),
         "unread_modules": total.base_unread_modules,
     }
 
@@ -181,11 +181,11 @@ def _suggestion(item: Suggestion) -> dict[str, Any]:
         "kind": item.kind,
         "lora": item.lora,
         "other": item.other,
-        "text": _text(item.text),
+        "text": json_text(item.text),
         "reliability": item.reliability.value,
-        "strength": _number(item.strength),
+        "strength": json_number(item.strength),
         "blocks": list(item.blocks),
-        "weights_text": None if item.weights_text is None else _text(item.weights_text),
+        "weights_text": None if item.weights_text is None else json_text(item.weights_text),
     }
 
 
@@ -201,21 +201,21 @@ def _file_name_only(text: str) -> str:
     return f"{quote}{name}{quote}: {text[found.end() :]}"
 
 
-def _finding(finding: Finding) -> dict[str, Any]:
+def finding_json(finding: Finding) -> dict[str, Any]:
     return {
         "code": finding.code.value,
         "severity": finding.level.value,
         "reliability": finding.reliability.value,
-        "message": _text(_file_name_only(finding.message)),
+        "message": json_text(_file_name_only(finding.message)),
     }
 
 
-def _problem(problem: ModuleProblem) -> dict[str, Any]:
+def problem_json(problem: ModuleProblem) -> dict[str, Any]:
     return {
         "lora": problem.lora,
-        "name": _text(problem.name),
-        "module": _text(problem.module),
-        "problem": _text(problem.problem),
+        "name": json_text(problem.name),
+        "module": json_text(problem.module),
+        "problem": json_text(problem.problem),
     }
 
 
@@ -234,6 +234,6 @@ def compat_document(report: CompatReport) -> dict[str, object]:
         "combined": _combined(report.combined),
         "base": _base(report),
         "suggestions": [_suggestion(item) for item in report.suggestions],
-        "findings": [_finding(finding) for finding in report.findings],
-        "problems": [_problem(problem) for problem in report.problems],
+        "findings": [finding_json(finding) for finding in report.findings],
+        "problems": [problem_json(problem) for problem in report.problems],
     }

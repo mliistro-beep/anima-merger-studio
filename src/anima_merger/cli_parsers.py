@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any, NoReturn
 
 from anima_merger.cli_bake_help import BAKE_EXIT_CODES, bake_description
+from anima_merger.cli_compat_epochs_args import add_epochs_option, check_epochs_args
 from anima_merger.cli_compat_help import compat_description, compat_exit_codes
 from anima_merger.cli_extract_help import EXTRACT_EXIT_CODES, extract_description
 from anima_merger.cli_extract_parser import add_extract_options, check_extract_args
@@ -37,6 +38,7 @@ from anima_merger.cli_lora_groups import (
     MERGE_TEXTS,
     add_lora_options,
     lora_groups,
+    refuse_loose_options,
 )
 from anima_merger.cli_lora_merge_help import LORA_MERGE_EXIT_CODES, lora_merge_description
 from anima_merger.cli_lora_merge_parser import add_merge_options, check_mode_and_rank
@@ -408,7 +410,8 @@ def _add_compat_parser(commands: _Commands) -> argparse.ArgumentParser:
         compat_description(),
         compat_exit_codes(),
     )
-    add_lora_options(parser, COMPAT_TEXTS)
+    add_lora_options(parser, COMPAT_TEXTS, with_epochs=True)
+    add_epochs_option(parser)
     parser.add_argument(
         "--base",
         type=Path,
@@ -454,7 +457,10 @@ def check_operation_args(
         lora_groups(args, parsers["lora-merge"], MERGE_TEXTS)
         check_mode_and_rank(args, parsers["lora-merge"])
     if args.command == "compat":
-        lora_groups(args, parsers["compat"], COMPAT_TEXTS)
+        check_epochs_args(args, parsers["compat"])
+        if args.epochs is None:
+            refuse_loose_options(args, parsers["compat"])
+            lora_groups(args, parsers["compat"], COMPAT_TEXTS)
     if args.command == "lora-resize":
         check_resize_args(args, parsers["lora-resize"])
     if args.command == "extract":

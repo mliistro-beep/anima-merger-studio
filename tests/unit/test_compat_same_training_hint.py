@@ -23,7 +23,10 @@ def test_the_same_output_name_gives_the_hint(tmp_path: Path) -> None:
     assert "a.safetensors" in finding.message
     assert "b.safetensors" in finding.message
     assert "epochs of the same training" in finding.message
-    assert "epoch comparison" in finding.message
+    assert finding.message.endswith(
+        "To choose among the epochs of a training, use the epoch comparison: "
+        "anima-merger compat --epochs FOLDER"
+    )
 
 
 def test_the_same_session_gives_the_hint(tmp_path: Path) -> None:

@@ -35,7 +35,7 @@ def same_training_findings(headers: Sequence[SafetensorsHeader]) -> list[Finding
             f"the LoRAs {names} look like epochs of the same training (they share the training "
             "session or the output name in their metadata). Epochs of one LoRA add up the same "
             "direction, so this check shows them as conflicting. To choose among the epochs of a "
-            "training, use the epoch comparison instead",
+            "training, use the epoch comparison: anima-merger compat --epochs FOLDER",
             Reliability.PROBABLE,
         )
     ]

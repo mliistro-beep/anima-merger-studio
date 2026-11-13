@@ -2,6 +2,7 @@
 da verificare su Anima). Only strings and the thresholds of the traffic light (a module without
 torch); building the help never loads torch."""
 
+from anima_merger.cli_compat_epochs_help import epochs_help_section
 from anima_merger.cli_lora_groups import COMPAT_LORA_LIMIT
 from anima_merger.core.compat_verdict import (
     COSINE_RED_ABOVE,
@@ -123,12 +124,16 @@ Cancelling with Ctrl+C is safe: no file is written.
 
 _EXIT_CODES = """\
 exit codes:
-  0    the check was done: any light (green, yellow or red) is a result, not an error
+  0    the check was done: any light (green, yellow or red) is a result, not an error; the
+       same for an epoch comparison (--epochs): signs and candidates are results
   1    a LoRA or the base cannot be used (a file that cannot be read, LoRAs made for different
-       model sizes, a base of another generation, a weights text that does not fit) or a
-       destination is not valid; nothing is written
+       model sizes, a base of another generation, a weights text that does not fit; with
+       --epochs also files that are not epochs of one training, the same epoch twice, a folder
+       with no epochs or with several trainings) or a destination is not valid; nothing is
+       written
   2    wrong command line (fewer than 2 LoRAs, more than {limit}, --strength before the first
-       --lora, an option given twice for the same LoRA)
+       --lora, an option given twice for the same LoRA; with --epochs: together with --lora or
+       --all-pairs, a folder mixed with files, two folders, one file, more than 30 files)
   130  cancelled with Ctrl+C; nothing is written
   141  the program reading the output (for example 'head') closed it early; a --json or --csv
        file may already be written, so look before running again
@@ -136,8 +141,9 @@ exit codes:
 
 
 def compat_description() -> str:
-    """The long help of `compat`, with the limits and the thresholds filled in."""
-    return _TEXT.format(
+    """The long help of `compat`, with the limits and the thresholds filled in, and the section
+    of `--epochs` after it."""
+    normal = _TEXT.format(
         max_loras=COMPAT_LORA_LIMIT,
         cos_yellow=COSINE_YELLOW_FROM,
         cos_red=COSINE_RED_ABOVE,
@@ -146,6 +152,7 @@ def compat_description() -> str:
         st_yellow=STRENGTH_YELLOW_FROM,
         st_red=STRENGTH_RED_ABOVE,
     )
+    return f"{normal}\n{epochs_help_section()}"
 
 
 def compat_exit_codes() -> str:

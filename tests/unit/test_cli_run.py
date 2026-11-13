@@ -1,5 +1,6 @@
 """The guard and the progress of the operation commands."""
 
+import os
 import re
 import shutil
 import sys
@@ -158,3 +159,22 @@ def test_free_space_gives_the_device_and_the_free_bytes_of_a_folder(
 ) -> None:
     monkeypatch.setattr(shutil, "disk_usage", lambda path: shutil._ntuple_diskusage(10, 9, 1))
     assert free_space(tmp_path) == (tmp_path.stat().st_dev, 1)
+
+
+def _not_regular_text(path: object) -> str:
+    return (
+        f"anima-merger: error: {str(path)!r}: not a regular file (a folder, a device or a pipe). "
+        "Give the path of a .safetensors file\n"
+    )
+
+
+def test_a_pipe_a_device_and_a_folder_are_said_not_to_be_regular_files(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    fifo = tmp_path / "pipe.safetensors"
+    os.mkfifo(fifo)
+    for path in (fifo, tmp_path, Path("/dev/null")):
+        assert main(["recipe", str(path)]) == 1
+        err = capsys.readouterr().err
+        assert err == _not_regular_text(path)
+        assert "Only .safetensors files are read" not in err

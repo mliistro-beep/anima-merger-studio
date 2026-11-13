@@ -30,6 +30,8 @@
     anima-merger recipe FILE
     anima-merger compat --lora FILE [--strength S] [--weights TEXT] [--source-blocks N]
                         --lora FILE [...] [--base CKPT] [--all-pairs] [--json FILE] [--csv FILE]
+    anima-merger compat --epochs PATH [PATH ...] [--strength S] [--weights TEXT]
+                        [--source-blocks N] [--base CKPT] [--json FILE] [--csv FILE]
     anima-merger analyze FILE [--header-only] [--source-blocks N] [--json FILE] [--csv FILE]
     anima-merger compare A B [--json FILE] [--csv FILE]
 
