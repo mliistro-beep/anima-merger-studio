@@ -22,6 +22,9 @@ _KEEP_TE_HINT = (
     " To keep that part, run again with --te-dir FOLDER: it is saved there as NAME-te.safetensors"
 )
 _SAVED_TE_HINT = " It is saved as a separate file (see 'Text encoder files')"
+# What the disk space line calls the two things `bake` writes: the first is singular.
+RESULT_NAME = "the result"
+TE_FILES_NAME = "the text encoder files"
 
 
 def _generation(item: PreparedLora) -> str:
@@ -89,11 +92,12 @@ def te_plan_lines(parts: Sequence[TePart]) -> list[str]:
     ]
 
 
-def space_line(needed: int, free: int, folder: Path, what: str) -> str:
-    """The disk space `what` needs in `folder` against the free one."""
+def space_line(needed: int, free: int, folder: Path, names: Sequence[str]) -> str:
+    """The disk space the things in `names` need together in `folder` against the free one."""
+    alone = len(names) == 1 and names[0] == RESULT_NAME
     return (
-        f"Disk space: {what} need about {format_size(needed)}; "
-        f"{format_size(free)} free in {safe_text(str(folder))}"
+        f"Disk space: {' and '.join(names)} {'needs' if alone else 'need'} about "
+        f"{format_size(needed)}; {format_size(free)} free in {safe_text(str(folder))}"
     )
 
 

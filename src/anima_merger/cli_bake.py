@@ -27,6 +27,8 @@ from anima_merger.cli import (
     print_lines,
 )
 from anima_merger.cli_bake_format import (
+    RESULT_NAME,
+    TE_FILES_NAME,
     bake_finding_text,
     check_summary,
     cleanup_lines,
@@ -95,11 +97,9 @@ def _report_findings(report: SafetyReport, *, saving_te: bool) -> None:
 def _space(result_bytes: int, dest: Path, parts: Sequence[TePart]) -> tuple[list[str], list[str]]:
     """The disk space lines and the errors: the result and the text encoder files together on
     one disk, or each on its own when the folders are on different disks."""
-    needs = [("the result", result_bytes, dest.parent)]
+    needs = [(RESULT_NAME, result_bytes, dest.parent)]
     if parts:
-        needs.append(
-            ("the text encoder files", sum(p.data_bytes for p in parts), parts[0].dest.parent)
-        )
+        needs.append((TE_FILES_NAME, sum(p.data_bytes for p in parts), parts[0].dest.parent))
     by_disk: dict[int, tuple[list[str], int, int, Path]] = {}
     for what, size, folder in needs:
         device, free = free_space(folder)
@@ -108,9 +108,9 @@ def _space(result_bytes: int, dest: Path, parts: Sequence[TePart]) -> tuple[list
     lines: list[str] = []
     errors: list[str] = []
     for names, total, free, folder in by_disk.values():
-        what = " and ".join(names)
-        lines.append(space_line(total, free, folder, what))
+        lines.append(space_line(total, free, folder, names))
         if free < total:
+            what = " and ".join(names)
             errors.append(
                 f"{_DISK_FULL} in {folder} for {what}. Free some space or choose another folder"
             )
