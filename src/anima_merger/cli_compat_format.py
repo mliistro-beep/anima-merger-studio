@@ -1,5 +1,7 @@
 """The text of `compat`, as plain strings."""
 
+from collections.abc import Sequence
+
 from anima_merger.cli_compat_advice import (
     finding_lines,
     problem_lines,
@@ -10,6 +12,7 @@ from anima_merger.cli_compat_blocks import block_map_lines
 from anima_merger.cli_compat_sum import base_lines, combined_lines
 from anima_merger.cli_compat_table import number, pair_label, table
 from anima_merger.cli_format import percent, safe_text
+from anima_merger.cli_lora_groups import LoraGroup
 from anima_merger.cli_op_format import RELIABILITY_LABELS
 from anima_merger.core.compat_types import CompatReport, LoraFacts
 from anima_merger.core.safety_types import Reliability
@@ -84,8 +87,11 @@ def pair_lines(report: CompatReport) -> list[str]:
     ]
 
 
-def compat_lines(report: CompatReport, *, all_pairs: bool = False) -> list[str]:
-    """Every section of the report in order."""
+def compat_lines(
+    report: CompatReport, *, all_pairs: bool = False, groups: Sequence[LoraGroup] | None = None
+) -> list[str]:
+    """Every section of the report in order; `groups` are the `--lora` groups, for the ready
+    command of a conflict fix."""
     sections = (
         overall_lines(report),
         lora_lines(report),
@@ -93,7 +99,7 @@ def compat_lines(report: CompatReport, *, all_pairs: bool = False) -> list[str]:
         block_map_lines(report, all_pairs=all_pairs),
         combined_lines(report),
         base_lines(report),
-        suggestion_lines(report),
+        suggestion_lines(report, groups),
         finding_lines(report),
         problem_lines(report),
         reminder_lines(),

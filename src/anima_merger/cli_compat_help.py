@@ -7,6 +7,7 @@ from anima_merger.cli_lora_groups import COMPAT_LORA_LIMIT
 from anima_merger.core.compat_verdict import (
     COSINE_RED_ABOVE,
     COSINE_YELLOW_FROM,
+    FIX_MAX_COSINE,
     OVERLAP_RED_ABOVE,
     OVERLAP_YELLOW_FROM,
     STRENGTH_RED_ABOVE,
@@ -82,6 +83,22 @@ LoRA's --lora in lora-merge, or in bake when the checkpoint has N blocks (da ver
 A suggestion to use distinct trigger words has no option. Always generate a
 test image with the combination before trusting it.
 
+The conflict fix. When two LoRAs collide, a suggestion offers one line, 'anima-merger compat-fix
+--keep A --fix B --out NEW.safetensors': it writes a new LoRA (B again, without the part of its
+update that lies along A) and leaves both files as they are. Replace NEW.safetensors with a real
+--out name, a new file: an existing file is never overwritten. It always proposes to fix the
+second LoRA of the pair and to keep the first; to keep the second and fix the first, swap --keep
+and --fix. The strengths and block weights you gave to compat are not carried into the line: the
+fix works on the LoRAs as they are, and you still apply strengths and weights when you use the
+result; the --source-blocks you gave are carried. With three or more LoRAs each line fixes one
+pair, and the fixed LoRAs may still collide with each other: measure again. It is not offered for
+LoRAs made for different generations (remap one first), nor for nearly identical LoRAs (a total
+cosine above {fix_max}, such as two epochs of one training: almost nothing of the fixed LoRA would
+remain). The fix makes the cosine and the overlap of the pair go to about 0 in the corrected
+modules with its default settings, by construction (its own report measures it); that the images
+improve is da verificare su Anima. If a file name has unusual characters the line is not shown
+ready and a note says so: type the names by hand. See 'anima-merger compat-fix --help'.
+
 Different generations. As in 'lora-merge', the LoRAs are put on the largest generation among them
 (28, 40 or 52 blocks); a smaller one is moved in memory with the mapping of 'remap', and a
 finding says so. Block weights must be written for that generation, not for the one of the LoRA.
@@ -151,6 +168,7 @@ def compat_description() -> str:
         ov_red=OVERLAP_RED_ABOVE,
         st_yellow=STRENGTH_YELLOW_FROM,
         st_red=STRENGTH_RED_ABOVE,
+        fix_max=FIX_MAX_COSINE,
     )
     return f"{normal}\n{epochs_help_section()}"
 

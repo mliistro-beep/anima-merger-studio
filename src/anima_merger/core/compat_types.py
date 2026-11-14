@@ -196,7 +196,8 @@ class ModuleProblem:
 
 @dataclass(frozen=True)
 class Suggestion:
-    """A practical step. `kind`: "lower_strength", "limit_blocks" or "distinct_triggers".
+    """A practical step. `kind`: "lower_strength", "limit_blocks", "distinct_triggers" or
+    "fix_conflict" (`lora` is the LoRA to fix and `other` the one that stays).
 
     `lora` is the LoRA to change and `other` the one it collides with (-1: all the others, for a
     sum of three or more); `strength` the strength to use (lower_strength; None when no value is

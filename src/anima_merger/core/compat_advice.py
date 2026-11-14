@@ -21,6 +21,20 @@
   Anima.
 - `distinct_triggers`: the pair shares a likely trigger word and reads the prompt through
   overlapping directions (k/v overlap above chance at or above the green limit).
+- `fix_conflict`: the cosine or the overlap light of the pair is not green in the whole DiT or in
+  a block both LoRAs have a real share of (the same condition as `limit_blocks`): offer the
+  conflict fix (`anima-merger compat-fix`), which writes one LoRA again without the part of its
+  update that lies along the other. `lora` is ALWAYS the second LoRA of the pair (`pair.b`, the
+  one `limit_blocks` and `distinct_triggers` pick too) and `other`, the first, is the reference
+  that stays; the text says that swapping `--keep` and `--fix` does the opposite. Not offered
+  when the two LoRAs were made for different generations (the fix does not remap), nor when the
+  total cosine of the pair is above `FIX_MAX_COSINE` (nearly the same thing: almost nothing of
+  the fixed LoRA would remain). Nothing is measured here: the text is a prediction (with the
+  default settings of the fix the cosine and the overlap go to about 0 in the corrected modules,
+  by construction; the report of `compat-fix` measures it), and that the images improve is to
+  verify on Anima. It says that the strengths and block weights given to `compat` are not part
+  of the fix, and, for three or more LoRAs, that each line fixes one pair and the fixed LoRAs may
+  still collide with each other.
 """
 
 import math
@@ -38,6 +52,7 @@ from anima_merger.core.compat_types import (
     Suggestion,
 )
 from anima_merger.core.compat_verdict import (
+    FIX_MAX_COSINE,
     OVERLAP_YELLOW_FROM,
     STRENGTH_YELLOW_FROM,
     block_ranges,
@@ -316,6 +331,53 @@ def _trigger_suggestion(pair: PairResult, facts: Sequence[LoraFacts]) -> Suggest
     return Suggestion("distinct_triggers", pair.b, pair.a, text, Reliability.TO_VERIFY)
 
 
+def _collides(pair: PairResult) -> bool:
+    totals = (pair.total_cosine_light, pair.total_overlap_light)
+    return bool(_conflict_blocks(pair)) or any(
+        light is not None and LIGHT_ORDER[light] > LIGHT_ORDER[Light.GREEN] for light in totals
+    )
+
+
+_FIX_NOT_PART = (
+    "The strengths and block weights given to compat are not part of the fix: it works on the "
+    "LoRAs as they are, and you still apply strengths and weights when you use the result."
+)
+_FIX_MANY = (
+    "Each line of this kind fixes one pair, and the fixed LoRAs may still collide with each "
+    "other: measure again with compat."
+)
+
+
+def _fix_offered(pair: PairResult, facts: Sequence[LoraFacts]) -> bool:
+    """A collision between two LoRAs of one generation that the fix can still help: not when the
+    total cosine says they are nearly the same thing (see `FIX_MAX_COSINE`)."""
+    cosine = pair.total.cosine
+    if cosine is not None and abs(cosine) > FIX_MAX_COSINE:
+        return False
+    return facts[pair.a].made_for_blocks == facts[pair.b].made_for_blocks and _collides(pair)
+
+
+def _fix_suggestion(pair: PairResult, facts: Sequence[LoraFacts]) -> Suggestion | None:
+    if not _fix_offered(pair, facts):
+        return None
+    blocks = _conflict_blocks(pair)
+    where = f"in blocks {block_ranges(blocks)}" if blocks else "in the whole model"
+    fixed, kept = facts[pair.b], facts[pair.a]
+    text = (
+        f"{pair.name_a} (LoRA {pair.a + 1}) and {pair.name_b} (LoRA {pair.b + 1}) collide "
+        f"{where}: the conflict fix (the compat-fix command) writes {fixed.name} (LoRA "
+        f"{pair.b + 1}) again as a new LoRA without the part of its update that lies along "
+        f"{kept.name} (LoRA {pair.a + 1}), which stays as it is; to keep {fixed.name} and fix "
+        f"{kept.name} instead, swap --keep and --fix. With the default settings (output side, "
+        "full amount, every direction) the cosine goes to 0 and the overlap to about 0 in the "
+        "corrected modules, by construction; the report of compat-fix measures it. That the "
+        f"images improve is to verify on Anima. {_FIX_NOT_PART}"
+    )
+    if len(facts) >= 3:
+        text = f"{text} {_FIX_MANY}"
+    return Suggestion("fix_conflict", pair.b, pair.a, text, Reliability.TO_VERIFY)
+
+
 def suggest(
     pairs: Sequence[PairResult],
     facts: Sequence[LoraFacts],
@@ -331,6 +393,7 @@ def suggest(
             strength,
             _blocks_suggestion(pair, weights[pair.b], strength is not None),
             _trigger_suggestion(pair, facts),
+            _fix_suggestion(pair, facts),
         ]
     found.append(_sum_strength(pairs, combined, facts))
     return tuple(item for item in found if item is not None)

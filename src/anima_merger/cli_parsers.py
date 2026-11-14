@@ -13,6 +13,8 @@ from typing import Any, NoReturn
 
 from anima_merger.cli_bake_help import BAKE_EXIT_CODES, bake_description
 from anima_merger.cli_compat_epochs_args import add_epochs_option, check_epochs_args
+from anima_merger.cli_compat_fix_help import COMPAT_FIX_EXIT_CODES, compat_fix_description
+from anima_merger.cli_compat_fix_parser import add_compat_fix_files, add_compat_fix_options
 from anima_merger.cli_compat_help import compat_description, compat_exit_codes
 from anima_merger.cli_extract_help import EXTRACT_EXIT_CODES, extract_description
 from anima_merger.cli_extract_parser import add_extract_options, check_extract_args
@@ -428,6 +430,20 @@ def _add_compat_parser(commands: _Commands) -> argparse.ArgumentParser:
     return parser
 
 
+def _add_compat_fix_parser(commands: _Commands) -> argparse.ArgumentParser:
+    parser = _command(
+        commands,
+        "compat-fix",
+        "fix the conflict between two LoRAs: write one again without what it has in common "
+        "with the other",
+        compat_fix_description(),
+        COMPAT_FIX_EXIT_CODES,
+    )
+    add_compat_fix_files(parser, _OUT_HELP)
+    add_compat_fix_options(parser, KEEP_PRECISION)
+    return parser
+
+
 def add_operation_parsers(commands: _Commands) -> dict[str, argparse.ArgumentParser]:
     """Add the commands; the parsers are returned by name for the usage checks."""
     return {
@@ -440,6 +456,7 @@ def add_operation_parsers(commands: _Commands) -> dict[str, argparse.ArgumentPar
         "remap": _add_remap_parser(commands),
         "recipe": _add_recipe_parser(commands),
         "compat": _add_compat_parser(commands),
+        "compat-fix": _add_compat_fix_parser(commands),
         "analyze": _add_analyze_parser(commands),
         "compare": _add_compare_parser(commands),
     }

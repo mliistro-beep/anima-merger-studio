@@ -15,6 +15,7 @@ from anima_merger.core.analyze_types import shown_name
 from anima_merger.core.compat_aggregate import COMPONENT_ORDER, pair_measures
 from anima_merger.core.compat_fix_findings import (
     RELIABILITY_NOTE,
+    blocks_limited_finding,
     copied_findings,
     nothing_changed_finding,
     overlap_finding,
@@ -166,6 +167,8 @@ def _findings(
         found.append(overlap_finding(path, request.side, request.amount, request.directions))
     else:
         found.append(nothing_changed_finding(path, request.amount))
+    if request.blocks is not None and counts.corrected and counts.copied_outside_blocks:
+        found.append(blocks_limited_finding(path, sorted(request.blocks)))
     if request.amount == FULL_AMOUNT and request.directions == ALL_DIRECTIONS and counts.corrected:
         cosine = pair_measures(run.corrected_after, 0, 1).cosine
         found += rounding_findings(path, plan.precision.value, cosine)

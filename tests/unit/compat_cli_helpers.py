@@ -41,6 +41,16 @@ def lora_pair_same(folder: Path) -> tuple[Path, Path]:
     )
 
 
+def lora_pair_partial(folder: Path) -> tuple[Path, Path]:
+    """Two LoRAs that are the same in blocks 14-18 and unrelated elsewhere: they collide there,
+    and their total cosine is far below the limit of the conflict fix."""
+    fn_a, fn_b = collide_in(range(14, 19))
+    return (
+        factors_lora(folder, "one.safetensors", fn_a),
+        factors_lora(folder, "two.safetensors", fn_b),
+    )
+
+
 def lora_pair_unrelated(folder: Path) -> tuple[Path, Path]:
     """Two LoRAs with unrelated random updates: green."""
     return (

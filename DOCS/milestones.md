@@ -633,6 +633,34 @@ testo esiste in italiano e in inglese.
   viene scritto); memoria esaurita; algebra fallita; stesso file o stesso contenuto; errori di lettura del file
   (fermano il lavoro, niente viene scritto). La ricetta (schema 5) registra le due LoRA con gli hash, lato,
   quantità, direzioni e blocchi; `recipe` la legge.
+- [ ] **M2.9b, comando `compat-fix`**: `anima-merger compat-fix --keep A --fix B --out FILE`. `--keep` è la LoRA
+  che resta com'è (il riferimento), `--fix` quella che viene riscritta come file nuovo; i file di partenza non
+  vengono mai toccati. Opzioni del rimedio (spiegate nella voce M2.9a): `--side output|input`, `--amount` da 0 a
+  1, `--directions all|N`, `--blocks` (elenco con virgole e intervalli inclusi, per esempio `0-13,20`; gli altri
+  blocchi sono copiati). Opzioni dell'uscita: `--precision keep|fp32|bf16|fp16`, `--metadata`, `--no-hash`,
+  `--keep-source-blocks` e `--fix-source-blocks` (la generazione di ciascuna LoRA, se la si conosce). `--check`
+  calcola tutto e stampa lo stesso rapporto senza creare la LoRA (`--out` resta obbligatorio); non calcola gli
+  hash, quindi per due file diversi con lo stesso contenuto dice "passato" mentre la corsa vera li rifiuta.
+  `--json FILE` salva rapporto e ricetta in un file nuovo (solo nomi di file, nessun percorso). Il testo: cosa è
+  stato capito, spazio su disco (calcolato dalle intestazioni, esatto), tabella prima → dopo con coseno,
+  sovrapposizione sopra il caso (quella che `compat` giudica) e quota rimasta, in totale, per blocco e per
+  componente; moduli corretti e copiati con il motivo; avvisi con etichetta; riga pronta per rimisurare la coppia
+  con `compat` e invito a provare un'immagine (che migliori è da verificare su Anima). Con `--blocks` una nota
+  dice che i totali non vanno a 0, perché i blocchi copiati tengono quello che hanno in comune (certo). Codici
+  d'uscita: 0 scritto (anche con avvisi) o controllo passato; 1 errore, niente creato (anche "niente da
+  correggere"; se fallisce solo il JSON la LoRA resta e il messaggio lo dice); 2 errore d'uso; 130 Ctrl+C: non
+  resta niente, tranne quando la LoRA era già completa (il messaggio dice dov'è e se il JSON è stato scritto).
+  `recipe` mostra il testo completo della ricetta schema 5. Suggerimento dentro `compat`: per ogni coppia che si
+  scontra (semaforo non verde su coseno o sovrapposizione, nel totale o in un blocco significativo) propone il
+  rimedio con la riga pronta `anima-merger compat-fix --keep X --fix Y --out NEW.safetensors`; corregge sempre la
+  seconda LoRA della coppia (per tenere l'altra si scambiano `--keep` e `--fix`); porta con sé `--source-blocks`
+  ma non forze e pesi per blocco, che si applicano ancora quando si usa il risultato; con tre o più LoRA ogni riga
+  corregge una coppia e le LoRA corrette possono ancora scontrarsi tra loro. Non è proposto se le due LoRA sono
+  di generazioni diverse, in `--epochs`, o se il coseno totale supera 0,5 in valore assoluto (LoRA quasi uguali,
+  per esempio due epoche: non ne resterebbe quasi niente; soglia da verificare: due epoche misurano 0,97, due
+  LoRA diverse 0,08). Etichetta: da verificare su Anima (i numeri scendono per costruzione, le immagini vanno
+  provate). Se un nome di file ha caratteri insoliti la riga pronta non viene mostrata e una nota dice di
+  scrivere i nomi a mano; un nome che comincia con `-` è scritto `./nome`.
 - [ ] **M2.8b, comando `compat --epochs`**: una cartella con le epoche di un addestramento, oppure da 2 a 30 file;
   è alternativo a `--lora` (insieme sono rifiutati: `--lora` confronta LoRA diverse, `--epochs` le epoche di una
   sola). `--strength`, `--weights` e `--source-blocks` si danno una volta e valgono per tutte le epoche; `--base`
@@ -1256,7 +1284,30 @@ fp32; spiegazioni aggiunte da ogni passo alla lista "Spiegazioni per l'utente".
   gli avvisi "stessa partenza" e "resta poco"; quantità 0,33 coseno 0,057, sovrapposizione 0,023, resta 95,6%;
   `recipe` rilegge la ricetta dal file scritto. Script e uscite in `~/.cache/anima-merger-dev/m29a/` (`run.py`,
   `run3.txt`). Soglie da verificare: `LOW_REMAINING` 0,40, `SAME_INIT_MIN_SHARE` 0,5, `SAME_INIT_CHANCE_RATIO` 5.
-- Stato: M2.7, M2.8 e M2.9a fatti; M2.9b (comando `compat-fix`, suggerimento in `compat`) da iniziare.
+- M2.9b fatto il 2026-11-14: comando `compat-fix` (`cli_compat_fix*.py`, `cli_ready_command.py`), testo completo
+  della ricetta schema 5 in `recipe` (`cli_recipe_lora_fix.py`), suggerimento `fix_conflict` dentro `compat`
+  (`core/compat_advice.py`, soglia `FIX_MAX_COSINE` 0,5 in `compat_verdict.py`), documento `--json`
+  (`core/compat_fix_export.py`), nota `FIX_BLOCKS_LIMITED`. Deciso con l'utente: una sola passata nella corsa
+  vera (niente controllo completo prima della scrittura); lo spazio su disco viene da
+  `estimate_compat_fix_bytes`, che dalle sole intestazioni dà la dimensione esatta. `--blocks` è un elenco con
+  virgole e intervalli inclusi (nel CLI non esisteva una sintassi per scegliere i blocchi). Una review
+  (`ecc:python-reviewer`, `ecc:security-reviewer`), nessun problema grave; 18 rilievi corretti con il test prima:
+  la riga pronta perdeva `--source-blocks`; il suggerimento poteva indicare una LoRA diversa da `limit_blocks`
+  (ora sempre la seconda della coppia); mancava che forze e pesi non entrano nel rimedio; era proposto anche per
+  LoRA quasi uguali; diceva "misurato" per una previsione; stima dello spazio più bassa del vero con tipi misti;
+  nomi di file con caratteri insoliti o con `-` iniziale nella riga pronta; Ctrl+C dopo la scrittura diceva
+  "annullato" con la LoRA già sul disco; `-0.000` in tabella; numeri enormi e cifre non ASCII nelle opzioni;
+  tetto di 1000 problemi nei JSON di `compat` e `compat-fix` (campo `problems_total`). 6048 test unit, copertura
+  100% (anche su ext4); integrazione 69 test con limite 8 GB; ruff, mypy e bandit puliti. Prove reali da CLI,
+  limite 8 GB: `acl`→`ngl` scritto in 7 s (91,9 MB, stima esatta), coseno 0,083→0, sovrapposizione 0,04→0, resta
+  92,0%, JSON di 34 KB, `recipe` rilegge la ricetta completa, `compat` sul file scritto dà verde con coseno 0;
+  `blb`→`blb` epoca 4 con `--check`: resta 3,6% con gli avvisi "resta poco", niente creato; `@manara`→`acl` con
+  `--side input --blocks 14-18 --amount 0.33 --precision fp16`: 50 moduli corretti, 230 copiati, nota sui blocchi
+  e avviso "stessa partenza" (76% contro 2%); rifiuti con i codici attesi (stesso file 1, uscita uguale a una
+  sorgente 1, blocco 30 su 28 blocchi 1, quantità 2 codice 2). Il suggerimento `fix_conflict` non è comparso su
+  nessuna coppia reale provata: `acl`+`ngl`, `@manara`+`acl` e `acl`+`blb` sono verdi, `blb`+`blb` epoca 4 ha
+  coseno 0,97 (sopra la soglia); è verificato solo dai test unit. Uscite in `~/.cache/anima-merger-dev/m29b/`.
+- Stato: M2.7, M2.8 e M2.9 fatti; M2.10 (prove reali e chiusura, Krita) da iniziare.
 
 ## M3. Runtime e anteprime (Fase 3, circa 3-4 giorni)
 

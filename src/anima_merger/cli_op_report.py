@@ -44,6 +44,24 @@ def check_disk_space(
     ]
 
 
+def write_report_file(
+    write: Callable[[], Path], *, kind: str, lora: Path | None, advice: str
+) -> int:
+    """Write a file of the report (`kind` is `CSV` or `JSON`) with `write` and return the exit
+    code. `lora` is the LoRA already published, which stays when the file cannot be written;
+    `advice` says what to do to get the file."""
+    try:
+        path = write()
+    except (AnimaMergerError, OSError) as exc:
+        kept = (
+            "" if lora is None else f" The LoRA is kept and not touched ({safe_text(str(lora))})."
+        )
+        print_error(f"the {kind} was not written: {failure_text(exc)}.{kept} {advice}")
+        return EXIT_BAD_INPUT
+    print_lines([written_line(path, size_of(path), label=f"{kind} written")])
+    return EXIT_OK
+
+
 def write_table(
     writer: Callable[..., Path],
     columns: tuple[str, ...],
@@ -58,13 +76,6 @@ def write_table(
     do to get the table."""
     if csv_dest is None:
         return EXIT_OK
-    try:
-        path = writer(columns, rows, csv_dest)
-    except (AnimaMergerError, OSError) as exc:
-        kept = (
-            "" if lora is None else f" The LoRA is kept and not touched ({safe_text(str(lora))})."
-        )
-        print_error(f"the CSV was not written: {failure_text(exc)}.{kept} {advice}")
-        return EXIT_BAD_INPUT
-    print_lines([written_line(path, size_of(path), label="CSV written")])
-    return EXIT_OK
+    return write_report_file(
+        lambda: writer(columns, rows, csv_dest), kind="CSV", lora=lora, advice=advice
+    )

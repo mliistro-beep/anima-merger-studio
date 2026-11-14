@@ -184,6 +184,29 @@ def _overlap_may_move(path: Path) -> Finding:
     )
 
 
+def blocks_limited_finding(path: Path, blocks: Sequence[int]) -> Finding:
+    """The fix was limited to some blocks: the pair as a whole cannot go to 0.
+
+    The modules of the other blocks are copied, so what they have in common with the reference
+    stays in them: the cosine and the overlap of the whole pair stay above what the corrected
+    modules alone would give, and only the corrected blocks go down as the other findings say
+    (certain: it follows from the construction)."""
+    chosen = sorted(blocks)
+    only = f"only {block_list(chosen)} {'was' if len(chosen) == 1 else 'were'}"
+    return warning(
+        Code.FIX_BLOCKS_LIMITED,
+        message(
+            path,
+            f"{only} corrected and the other blocks are copied as they are, so the cosine and "
+            "the overlap of the two LoRAs as a whole do not go to 0 in total: the copied blocks "
+            "keep what they have in common with the reference. The numbers of the corrected "
+            "blocks do go down, as the other notes say; the table per block shows both",
+            "To correct the whole pair, run the fix again without the blocks option. "
+            "Measure the result with the compat command",
+        ),
+    )
+
+
 def same_initialisation_findings(
     path: Path, share: float | None, chance: float | None, remaining: float | None
 ) -> tuple[Finding, ...]:

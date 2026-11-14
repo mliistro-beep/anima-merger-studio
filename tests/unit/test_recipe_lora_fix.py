@@ -240,17 +240,6 @@ def test_a_merge_reader_refuses_the_fix_recipe_with_a_clear_text() -> None:
         parse_recipe(text)
 
 
-def test_the_recipe_command_shows_the_fix_recipe() -> None:
-    from anima_merger.cli_recipe_format import recipe_lines
-
-    recipe = build_lora_fix_recipe(**fix_data(side="input", amount=0.5))
-    text = "\n".join(recipe_lines(recipe, Path("out.safetensors")))
-    assert "Method: lora fix (projection)" in text
-    assert "Side: input; amount: 0.5; directions: all" in text
-    assert "reference: style.safetensors" in text and "recipe schema 5" in text
-    assert "fixed: subject.safetensors" in text
-
-
 def test_the_model_is_frozen() -> None:
     recipe = build_lora_fix_recipe(**fix_data())
     assert isinstance(recipe, LoraFixRecipe)

@@ -71,6 +71,7 @@ class Code(StrEnum):
     FIX_OVERLAP_MAY_MOVE = "fix_overlap_may_move"
     FIX_OVERLAP_REMOVED = "fix_overlap_removed"
     FIX_OVERLAP_LOWER = "fix_overlap_lower"
+    FIX_BLOCKS_LIMITED = "fix_blocks_limited"
     FIX_SAME_INITIALISATION = "fix_same_initialisation"
     FIX_NOTHING_CHANGED = "fix_nothing_changed"
     FIX_ROUNDING = "fix_rounding"

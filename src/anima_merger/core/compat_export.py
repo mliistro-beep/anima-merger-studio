@@ -8,12 +8,14 @@ that is not defined (a cosine with no energy) or not finite is `null`, so the fi
 with `allow_nan=False`. `base` is null only when no base was given. LoRAs are referred to by their
 position in `loras` (`a`, `b`, `lora`, `other`, 0-based; `number_a` and `number_b` are the 1-based
 ones; `other` is -1 for all the others). Lights are `green`, `yellow` or `red`, or `null` where a
-block is not judged; a reliability is `certain`, `probable` or `to_verify`. Names and texts are
+block is not judged; a reliability is `certain`, `probable` or `to_verify`. `problems` lists at
+most `MAX_JSON_PROBLEMS` modules and `problems_total` is the real count. Names and texts are
 escaped for lone surrogates (`escape_surrogates`) so the file can always be saved as UTF-8.
 """
 
 import math
 import re
+from collections.abc import Sequence
 from typing import Any
 
 import anima_merger
@@ -35,6 +37,11 @@ from anima_merger.core.escape import escape_surrogates
 from anima_merger.core.safety_types import Finding
 
 SCHEMA_VERSION = 1
+# The most module problems a document lists; `problems_total` holds the real count. A damaged file
+# can have a problem in every module, and the file must stay small enough to open. The strings of
+# a problem are bounded already: the file name is shortened (`shown_name`), the module is a
+# recognized module path and the text is escaped and cut by the core (`_MAX_PROBLEM_CHARS`).
+MAX_JSON_PROBLEMS = 1000
 _PATH_PREFIX = re.compile(r"""^(?P<q>['"])(?P<path>(?:(?!(?P=q))[^\\]|\\.)*)(?P=q): """)
 
 
@@ -72,7 +79,7 @@ def _lora(facts: LoraFacts) -> dict[str, Any]:
     }
 
 
-def _measures(m: PairMeasures) -> dict[str, Any]:
+def measures_json(m: PairMeasures) -> dict[str, Any]:
     return {
         "modules": m.modules,
         "norm_a": json_number(m.norm_a),
@@ -91,7 +98,7 @@ def _block(row: BlockRow) -> dict[str, Any]:
         "share_a": json_number(row.share_a),
         "share_b": json_number(row.share_b),
         "significant": row.significant,
-        "measures": _measures(row.measures),
+        "measures": measures_json(row.measures),
         "cosine_light": _light(row.cosine_light),
         "overlap_light": _light(row.overlap_light),
         "strength_light": _light(row.strength_light),
@@ -99,7 +106,7 @@ def _block(row: BlockRow) -> dict[str, Any]:
 
 
 def _component(row: ComponentRow) -> dict[str, Any]:
-    return {"component": row.component, "measures": _measures(row.measures)}
+    return {"component": row.component, "measures": measures_json(row.measures)}
 
 
 def _reason(reason: Reason) -> dict[str, Any]:
@@ -123,7 +130,7 @@ def _pair(pair: PairResult, report: CompatReport) -> dict[str, Any]:
         "strength_b": json_number(report.loras[pair.b].strength),
         "name_a": json_text(pair.name_a),
         "name_b": json_text(pair.name_b),
-        "total": _measures(pair.total),
+        "total": measures_json(pair.total),
         "total_lights": {
             "cosine": _light(pair.total_cosine_light),
             "overlap": _light(pair.total_overlap_light),
@@ -134,9 +141,9 @@ def _pair(pair: PairResult, report: CompatReport) -> dict[str, Any]:
         "prompt": {
             "share_a": json_number(pair.prompt.share_a),
             "share_b": json_number(pair.prompt.share_b),
-            "measures": _measures(pair.prompt.measures),
+            "measures": measures_json(pair.prompt.measures),
         },
-        "text_encoder": None if pair.text_encoder is None else _measures(pair.text_encoder),
+        "text_encoder": None if pair.text_encoder is None else measures_json(pair.text_encoder),
         "modules_only_a": pair.modules_only_a,
         "modules_only_b": pair.modules_only_b,
         "light": pair.light.value,
@@ -219,6 +226,15 @@ def problem_json(problem: ModuleProblem) -> dict[str, Any]:
     }
 
 
+def problems_fields(problems: Sequence[ModuleProblem]) -> dict[str, Any]:
+    """`problems` (the first `MAX_JSON_PROBLEMS`) and `problems_total` (all of them), for a
+    document."""
+    return {
+        "problems": [problem_json(problem) for problem in problems[:MAX_JSON_PROBLEMS]],
+        "problems_total": len(problems),
+    }
+
+
 def compat_document(report: CompatReport) -> dict[str, object]:
     """The report as JSON-ready data."""
     return {
@@ -235,5 +251,5 @@ def compat_document(report: CompatReport) -> dict[str, object]:
         "base": _base(report),
         "suggestions": [_suggestion(item) for item in report.suggestions],
         "findings": [finding_json(finding) for finding in report.findings],
-        "problems": [problem_json(problem) for problem in report.problems],
+        **problems_fields(report.problems),
     }

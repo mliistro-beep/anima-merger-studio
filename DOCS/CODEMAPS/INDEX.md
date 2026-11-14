@@ -1,4 +1,4 @@
-Last updated: 2026-11-12
+Last updated: 2026-11-14
 
 # Codemap index - Anima Merger Studio
 
@@ -7,7 +7,7 @@ under `src/anima_merger/`.
 
 ## What the app is today
 
-A command line tool with thirteen commands: `inspect`, `blockmap`, `merge`, `bake`, `lora-merge`, `compat`, `lora-resize`, `extract`, `convert`, `remap`, `recipe`, `analyze`, `compare`. There is no GUI yet: `ui/` does
+A command line tool with fourteen commands: `inspect`, `blockmap`, `merge`, `bake`, `lora-merge`, `compat`, `compat-fix`, `lora-resize`, `extract`, `convert`, `remap`, `recipe`, `analyze`, `compare`. There is no GUI yet: `ui/` does
 not exist, and `anima-merger` with no command prints the help and exits with 2. The GUI is
 planned for M4. The core operations are pure Python callables under `core/`, which the CLI calls
 the same way a future GUI would.
@@ -30,6 +30,9 @@ Operations available today:
   from the difference of two checkpoints; `--include adaln,llm_adapter`; `--check` reads headers only; `--csv FILE`.
 - `compat --lora A [--strength S] [--weights TEXT] --lora B [...] [--base CKPT]`: the compatibility of 2-8 LoRAs
   (cosine, overlap, strength, traffic light, block map of the worst pair, ready-to-use suggestions), `--json`, `--csv`.
+- `compat-fix --keep A --fix B --out FILE [--side output|input] [--amount X] [--directions all|N] [--blocks LIST]`:
+  the conflict fix between two LoRAs (B is written again as a new LoRA without what it has in common with A;
+  before/after table, `--check`, `--json`); `compat` suggests it with a ready-to-use line.
 - `compat --epochs FOLDER | FILE FILE [...] [--strength S] [--weights TEXT] [--base CKPT]`: the epochs of one LoRA
   compared with each other (2-30 files: growth, movement, cosines, blocks, signs of overcooking, candidate epochs),
   `--json`, `--csv`.
@@ -107,7 +110,7 @@ Compared with the planned tree in `CLAUDE.md`:
 - Missing top-level files: `launcher.py`, `src/anima_merger/main.py` (the GUI entry point).
 - Missing packages: `bootstrap/`, `guide/`, `library/`, `history/`, `preview/`, `runtime_scripts/`,
   `ui/`.
-- Missing core modules: none (`compat_fix*.py` is there since M2.9a; its command `compat-fix` is not). Present under
+- Missing core modules: none (`compat_fix*.py` since M2.9a, its command `compat-fix` since M2.9b). Present under
   `core/`: `arch/`, `io.py`, `io_tensor.py`, `io_tensor_data.py`, `io_write.py`, `precision.py`, `weights*.py`, `safety*.py`, `methods*.py`, `remap_*.py`, `merge_*.py`, `recipe.py`, `recipe_bake.py`, `recipe_lora_merge.py`, `output_destination.py`, `hashing.py`, `analyze*.py`, `lora_delta*.py`, `lora_apply*.py`, `lora_merge*.py`, `lora_rank_rules.py`, `lora_resize*.py`, `lora_extract*.py`, `recipe_lora_extract.py`, `recipe_lora_fix.py`, `lora_output_precision.py`, `lora_analysis*.py`, `lora_training*.py`, `lora_setting.py`, `lora_tag*.py`, `compat*.py`, `lora_findings.py`, `lora_te_plan.py`, `lora_te_split.py`, `source_limits.py`, `lora_format/`, `inspect/`,
   `blockmap/`, `atomic_file.py`, `safe_write.py`, `errors.py`, `jobs.py`, `messages.py`, `escape.py`.
 - Missing tests: `tests/e2e/` (no pytest-qt tests, no `e2e` marker), `tests/fixtures/`.

@@ -1,5 +1,6 @@
 """The `anima-merger` command line: `inspect`, `blockmap`, `merge`, `bake`, `lora-merge`,
-`lora-resize`, `extract`, `convert`, `remap`, `recipe`, `compat`, `analyze`, `compare`.
+`lora-resize`, `extract`, `convert`, `remap`, `recipe`, `compat`, `compat-fix`, `analyze`,
+`compare`.
 
     anima-merger inspect PATH [PATH ...] [--csv FILE] [--overwrite] [--no-recursive]
                          [--summary-only]
@@ -32,6 +33,11 @@
                         --lora FILE [...] [--base CKPT] [--all-pairs] [--json FILE] [--csv FILE]
     anima-merger compat --epochs PATH [PATH ...] [--strength S] [--weights TEXT]
                         [--source-blocks N] [--base CKPT] [--json FILE] [--csv FILE]
+    anima-merger compat-fix --keep FILE --fix FILE --out FILE [--side output|input] [--amount X]
+                            [--directions all|N] [--blocks LIST]
+                            [--metadata first|merged|minimal|all]
+                            [--precision keep|fp32|bf16|fp16] [--no-hash] [--keep-source-blocks N]
+                            [--fix-source-blocks N] [--check] [--json FILE]
     anima-merger analyze FILE [--header-only] [--source-blocks N] [--json FILE] [--csv FILE]
     anima-merger compare A B [--json FILE] [--csv FILE]
 
@@ -96,6 +102,7 @@ _LAZY_COMMANDS = {
     "remap": ("anima_merger.cli_remap", "run_remap"),
     "recipe": ("anima_merger.cli_recipe", "run_recipe"),
     "compat": ("anima_merger.cli_compat", "run_compat"),
+    "compat-fix": ("anima_merger.cli_compat_fix", "run_compat_fix_command"),
     "analyze": ("anima_merger.cli_analyze", "run_analyze"),
     "compare": ("anima_merger.cli_compare", "run_compare"),
 }
@@ -242,8 +249,8 @@ def _build_parsers() -> tuple[
         prog=PROG,
         description="Anima Merger Studio on the command line.",
         epilog="Commands: inspect, blockmap, merge, bake, lora-merge, lora-resize, extract, "
-        "convert, remap, recipe, compat, analyze, compare. Run 'anima-merger COMMAND --help' "
-        "for the details of a command.",
+        "convert, remap, recipe, compat, compat-fix, analyze, compare. Run 'anima-merger COMMAND "
+        "--help' for the details of a command.",
     )
     parser.add_argument("--version", action="version", version=f"{PROG} {__version__}")
     commands = parser.add_subparsers(dest="command", metavar="COMMAND")

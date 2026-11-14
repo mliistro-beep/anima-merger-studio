@@ -23,6 +23,9 @@ cast to the output precision. The report also holds the share of the LoRA to fix
 the modules corrected, copied and left out for a problem, the findings and a note on what is
 certain (the numbers) and what is to verify on Anima (that the images improve).
 
+`estimate_compat_fix_bytes` gives the exact size of the file from the headers alone (a real run
+uses it for its disk space line, so it stays one pass: it never calls the check).
+
 `check_compat_fix` reads the factors only (cheap), computes everything and writes nothing. It does
 not hash the files, so it never finds two files with the same content: `FixSameFile` for that is
 raised by `run_compat_fix` only, and not at all with `hash_sources=False` (then the fix of a file
@@ -72,7 +75,13 @@ from anima_merger.core.messages import message
 from anima_merger.core.output_destination import check_output_destination
 from anima_merger.core.recipe_lora_fix import LoraFixRecipe
 
-__all__ = ["LoraFixCheck", "LoraFixResult", "check_compat_fix", "run_compat_fix"]
+__all__ = [
+    "LoraFixCheck",
+    "LoraFixResult",
+    "check_compat_fix",
+    "estimate_compat_fix_bytes",
+    "run_compat_fix",
+]
 
 _SAMPLE_HASHES = ["0" * 64, "1" * 64]  # as long as real ones (the recipe wants two different)
 
@@ -131,6 +140,17 @@ def check_compat_fix(
         pass  # drained, never written: the dry run
     report = build_fix_report(request, job.plan, run, job.metadata.warnings)
     return LoraFixCheck(report, job.recipe, _estimated_bytes(job, request, shown if dest else None))
+
+
+def estimate_compat_fix_bytes(request: CompatFixRequest, dest: str | Path | None = None) -> int:
+    """The size of the file `run_compat_fix` writes, from the headers alone: no factor is read and
+    no file is hashed, so it costs about as much as reading two headers. It is EXACT: the plan
+    gives the type and shape of every tensor written (the output precision, or the type of the
+    first module for all of them with `precision=None`; alphas keep their own type), the metadata
+    is built as the run builds it, and the recipe is as long as the real one (a hash is 64
+    characters whether or not it is known yet). `dest` only names the file in an error."""
+    shown = None if dest is None else Path(os.path.abspath(dest))
+    return _estimated_bytes(_prepare(request), request, shown)
 
 
 def _same_content(path: Path) -> FixSameFile:

@@ -271,3 +271,23 @@ def test_a_given_base_that_could_not_be_read_is_an_object_with_nulls(report: Com
         "base_norm": None,
         "unread_modules": 5,
     }
+
+
+def test_the_problems_are_capped_with_their_real_count(report: CompatReport) -> None:
+    from anima_merger.core.compat_export import MAX_JSON_PROBLEMS
+    from anima_merger.core.compat_types import ModuleProblem
+
+    many = tuple(
+        ModuleProblem(0, "a.safetensors", f"blocks.{n}.mlp.layer1", "has NaN")
+        for n in range(MAX_JSON_PROBLEMS + 25)
+    )
+    document = doc(replace(report, problems=many))
+    assert MAX_JSON_PROBLEMS == 1000
+    assert len(document["problems"]) == MAX_JSON_PROBLEMS
+    assert document["problems"][-1]["module"] == f"blocks.{MAX_JSON_PROBLEMS - 1}.mlp.layer1"
+    assert document["problems_total"] == MAX_JSON_PROBLEMS + 25
+
+
+def test_the_total_of_the_problems_is_there_when_there_are_none(report: CompatReport) -> None:
+    document = doc(report)
+    assert document["problems"] == [] and document["problems_total"] == 0

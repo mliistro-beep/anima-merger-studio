@@ -29,6 +29,10 @@ OVERLAP_RED_ABOVE: Final = 0.6
 STRENGTH_YELLOW_FROM: Final = 1.5
 STRENGTH_RED_ABOVE: Final = 2.5
 SIGNIFICANT_SHARE_OF_EVEN: Final = 0.5
+# The conflict fix is not offered for a pair whose total cosine is above this. First calibration,
+# to verify on Anima: two epochs of one training measured 0.97 and two different LoRAs 0.08;
+# above it almost nothing of the fixed LoRA would remain.
+FIX_MAX_COSINE: Final = 0.5
 
 CERTAINTY_TEXT: Final = (
     "The measures are certain (they are computed on the weights); what the light means for the "

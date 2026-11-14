@@ -74,7 +74,7 @@ def _compat(args: argparse.Namespace) -> int:
     json_dest = None if args.json is None else check_json_destination(args.json)
     csv_dest = None if args.csv is None else check_csv_destination(args.csv)
     report = _measure(_request(args))
-    print_lines(compat_lines(report, all_pairs=args.all_pairs))
+    print_lines(compat_lines(report, all_pairs=args.all_pairs, groups=getattr(args, GROUPS_DEST)))
     print_lines(_write_files(report, json_dest, csv_dest))
     return 0
 

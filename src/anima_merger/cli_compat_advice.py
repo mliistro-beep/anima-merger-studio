@@ -1,18 +1,46 @@
 """Suggestions, findings, module problems and the closing reminder of `compat`."""
 
 from collections.abc import Sequence
+from pathlib import Path
 
 from anima_merger.cli_format import safe_text
+from anima_merger.cli_lora_groups import LoraGroup
 from anima_merger.cli_op_format import RELIABILITY_LABELS, finding_text
+from anima_merger.cli_ready_command import UNUSUAL_NAME_NOTE, ready_path
 from anima_merger.core.compat_types import CompatReport, ModuleProblem, Suggestion
 from anima_merger.core.safety_types import Finding, Reliability
 
 MAX_PROBLEMS_SHOWN = 10
 
 
-def _fragment(report: CompatReport, suggestion: Suggestion) -> list[str]:
+def _fix_command(
+    report: CompatReport, suggestion: Suggestion, groups: Sequence[LoraGroup] | None
+) -> list[str]:
+    """The ready-to-use `compat-fix` line: the files as the user gave them (the file names when
+    the groups are not known) with the `--source-blocks` given to each of the two LoRAs, quoted
+    for a shell. The strengths and block weights are not part of the fix and are left out. A file
+    name `safe_text` would change gets a note instead of the line."""
+    shown = [LoraGroup(Path(item.name)) for item in report.loras] if groups is None else groups
+    keep, fix = shown[suggestion.other], shown[suggestion.lora]
+    names = (ready_path(keep.path), ready_path(fix.path))
+    if names[0] is None or names[1] is None:
+        return [f"     note: {UNUSUAL_NAME_NOTE}"]
+    parts = ["anima-merger", "compat-fix", "--keep", names[0]]
+    if keep.source_blocks is not None:
+        parts += ["--keep-source-blocks", str(keep.source_blocks)]
+    parts += ["--fix", names[1]]
+    if fix.source_blocks is not None:
+        parts += ["--fix-source-blocks", str(fix.source_blocks)]
+    return [f"     ready to use: {' '.join([*parts, '--out', 'NEW.safetensors'])}"]
+
+
+def _fragment(
+    report: CompatReport, suggestion: Suggestion, groups: Sequence[LoraGroup] | None = None
+) -> list[str]:
     """Two lines: which LoRA the option is for, then the option alone, ready to use; none when
-    the suggestion has no option."""
+    the suggestion has no option. A conflict fix has one line: the whole command."""
+    if suggestion.kind == "fix_conflict":
+        return _fix_command(report, suggestion, groups)
     if suggestion.strength is not None:
         option = f"--strength {suggestion.strength:g}"
         written_for = ""
@@ -31,8 +59,10 @@ def _fragment(report: CompatReport, suggestion: Suggestion) -> list[str]:
     ]
 
 
-def suggestion_lines(report: CompatReport) -> list[str]:
-    """The suggestions, each with its reliability label and, when it has one, the option to use."""
+def suggestion_lines(report: CompatReport, groups: Sequence[LoraGroup] | None = None) -> list[str]:
+    """The suggestions, each with its reliability label and, when it has one, the option to use.
+    `groups` are the `--lora` groups in the order of the report (their files and source blocks),
+    for the `compat-fix` line."""
     if not report.suggestions:
         return ["Suggestions: none (the measures give nothing to fix)"]
     lines = [
@@ -42,7 +72,7 @@ def suggestion_lines(report: CompatReport) -> list[str]:
     for number, suggestion in enumerate(report.suggestions, start=1):
         label = RELIABILITY_LABELS[suggestion.reliability]
         lines.append(f"  {number}. [{label}] {safe_text(suggestion.text)}")
-        lines += _fragment(report, suggestion)
+        lines += _fragment(report, suggestion, groups)
     return lines
 
 

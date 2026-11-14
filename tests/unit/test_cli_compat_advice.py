@@ -122,7 +122,9 @@ def test_when_lowering_one_lora_is_not_enough_no_fragment_is_invented(
     lines = section(out, "Suggestions")
     assert any("lowering this LoRA alone is not enough" in line for line in lines)
     assert sum("ready to use" in line for line in lines) == sum(
-        1 for s in report.suggestions if s.strength is not None or s.weights_text is not None
+        1
+        for s in report.suggestions
+        if s.strength is not None or s.weights_text is not None or s.kind == "fix_conflict"
     )
 
 
