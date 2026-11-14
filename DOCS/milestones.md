@@ -1371,7 +1371,7 @@ fp32; spiegazioni aggiunte da ogni passo alla lista "Spiegazioni per l'utente".
   `profile_choice.py`, `samplers.py`, profili VRAM, comando di inferenza, sd-scripts a un commit
   fissato, modelli collegati con verifica SHA-256.
 - Estensioni: più LoRA per immagine, DiT a scelta, conversione automatica delle LoRA PEFT,
-  generazioni a 40 e 52 blocchi se l'inferenza le supporta (questione aperta 8).
+  generazioni a 40 e 52 blocchi (questione aperta 8, chiusa in M3.0: il numero di blocchi si legge dal file).
 - Merge temporaneo + genera subito: scegliere tra file temporaneo e merge applicato al momento,
   misurando tempi e memoria.
 - Griglie XYZ su qualsiasi parametro, con coda; Effective Block Analyzer (un blocco alla volta,
@@ -1435,7 +1435,46 @@ fp32; spiegazioni aggiunte da ogni passo alla lista "Spiegazioni per l'utente".
     Lo stesso limite va applicato a `blb`, dataset fotografico di un altro soggetto.
   - Risultati e script: `~/.cache/anima-merger-dev/lsg-analysis/` e
     `~/.cache/anima-merger-dev/blb-analysis/`, fuori dal repository.
-- Stato: da iniziare.
+
+Componenti di M3 (suddivisione approvata il 2026-11-14, ramo `feat/m3-runtime`):
+
+- M3.0 ricognizione (nessun codice nell'app); M3.1 cartelle dati e impostazioni; M3.2 planner puro
+  dell'installazione con i marker; M3.3 runner, controllo hardware, `launcher.py` e comando `setup`; M3.4
+  modelli per le anteprime collegati con verifica di dimensione e SHA-256 (M3.4b lo scaricamento); M3.5
+  generazione (script nel venv, sampler, profili VRAM, comando `generate`, più LoRA, DiT a scelta, LoRA PEFT,
+  metadati PNG); M3.6 merge temporaneo e genera subito; M3.7 griglie XYZ con coda; M3.8 Effective Block
+  Analyzer; M3.9 esplorazione casuale; M3.10 prove reali e chiusura.
+
+Decisioni (2026-11-14): la finestra di setup passa a M4 con il resto della GUI, in M3 c'è il comando `setup`
+da terminale con l'avanzamento; l'app ha un venv proprio (non condivide quello di Lora Studio); per i modelli
+delle anteprime si usano quelli che ci sono già e all'utente si offre sempre di collegare i propri file invece
+di riscaricarli, lo scaricamento è l'ultima scelta; M3.3 e M3.4 hanno anche la review di sicurezza
+(sottoprocessi, percorsi, scaricamenti).
+
+- M3.0 fatto il 2026-11-14: ricognizione con il runtime già installato di Lora Studio in sola lettura
+  (sd-scripts al commit `690ea7f`, del 2026-09-24), script di prova fuori dal repository, limite di 13 GB di
+  RAM, Krita chiuso, RTX 3060 da 12 GB. Stesso prompt neutro, 1024x1024, 30 step, ER-SDE, CFG 6,5, seed 42.
+  Uscite in `~/.cache/anima-merger-dev/m30/` (fogli `sheet_1-5.jpg` e `sheet_6.jpg`).
+  - `anima_baseV10` senza LoRA: 98 s, profilo `standard`, picco 5,0 GB di RAM e 5,7 GB di GPU.
+  - Due LoRA di stile (`LobosStyleAnima` a 0,5, `@manara` a 0,6): 74 s, stessa memoria. sd-scripts fonde le
+    LoRA nei pesi al caricamento, più di una, ognuna con la sua forza: per le LoRA non serve un file temporaneo.
+  - Anima-2.9B così com'è: nessuna immagine, errore `Unexpected keys in checkpoint: blocks.28...` dopo 31 s.
+    La configurazione di Anima in sd-scripts ha `num_blocks: 28` fisso; i blocchi in più non vengono scartati
+    in silenzio.
+  - Anima-2.9B con il numero di blocchi letto dal file (una riga cambiata nello script di prova): immagine
+    corretta, 109 s, 6,6 GB di GPU. Questione aperta 8 chiusa: non serve un altro commit di sd-scripts. I 52
+    blocchi non sono provati (nessun modello utilizzabile). Le stime dei profili di memoria, tarate sui 28
+    blocchi, vanno scalate per i 40 (M3.5).
+  - LoRA PEFT (`anima-turbo-lora-v0.2`): i nomi sono convertiti in memoria e la LoRA è applicata, 85 s.
+  - Merge temporaneo di due checkpoint (`anima_baseV10` e `westernMixAnimaV30_v30`, somma pesata 0,5): su file
+    temporaneo 50 s di merge (65 con le impronte), 4,2 GB scritti, poi 96 s di generazione; in memoria durante
+    il caricamento, un tensore alla volta, 16 s dentro i 99 s totali, picco di RAM 6,1 GB. Le due immagini sono
+    identiche al pixel.
+  - Deciso: merge temporaneo in memoria (M3.6), con la matematica del nostro `core` usata dallo script di
+    generazione (il pacchetto `anima_merger` va nel venv del runtime), file temporaneo solo come ripiego se la
+    RAM non basta. Da misurare in M3.7: un processo che resta aperto per tutta la griglia, perché a 75-100 s per
+    immagine una griglia 3x3 dura 12-15 minuti e una parte è il ricaricamento del modello.
+- Stato: M3.0 fatto; M3.1 da iniziare.
 
 ## M4. GUI e guida (Fase 4, circa 4-5 giorni)
 
