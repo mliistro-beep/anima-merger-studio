@@ -513,7 +513,7 @@ testo esiste in italiano e in inglese.
 - [ ] **M2.3a, merge di LoRA**: cosa fa (più LoRA diventano una sola, ciascuna con forza anche negativa e pesi per
   blocco; con una sola LoRA serve a cambiarle forza, invertirla o azzerare dei blocchi). `concat` (default): affianca i
   rank, non perde niente, il file pesa circa quanto la somma delle LoRA e si comporta come caricarle insieme alle stesse
-  forze (certo sui pesi, da verificare in Krita in M2.10). `svd` a un rank scelto: riduce la somma a quel rank e perde
+  forze (certo sui pesi; in Krita, prova di M2.10, il soggetto resta stabile). `svd` a un rank scelto: riduce la somma a quel rank e perde
   le parti più piccole; l'energia conservata (la parte del quadrato della modifica che il rank tiene) è riportata per
   modulo e in totale, con avviso sotto il 90% (certa la misura, l'effetto sulle immagini è da verificare); la misura è
   fatta sui fattori in float32, l'arrotondamento a bf16 o fp16 si aggiunge. Generazioni diverse: la più grande fa da
@@ -605,6 +605,21 @@ testo esiste in italiano e in inglese.
   può condividere). `--source-blocks N` vale solo per le LoRA. Un tag presente in ogni immagine può essere solo una
   descrizione comune come `photo` (probabile). Il rank effettivo va letto per gruppo: nella LoRA Turbo i blocchi
   hanno mediana 19, gli adaLN 1-2.
+- [ ] **M2.10, cosa hanno detto le prove reali** (da riportare nelle spiegazioni dei comandi interessati):
+  un checkpoint con la LoRA fusa (`bake`) e lo stesso checkpoint con la LoRA caricata danno immagini vicine ma non
+  identiche; nelle prove il fuso ha dato risultati uguali o migliori (probabile: tre LoRA, un solo modello).
+  Salvare il fuso in fp32 non cambia le immagini in ComfyUI e Krita, che caricano Anima in bf16: raddoppia solo il
+  file (certo: i due file coincidono al bit dopo l'arrotondamento; non vale per i programmi che eseguono il modello
+  in fp32). Le parole chiave (trigger) della LoRA servono anche con il modello fuso: aiutano a far risaltare
+  quello che la LoRA ha imparato (probabile). `lora-merge` in `concat` equivale a caricare le LoRA insieme alle
+  stesse forze (certo sui pesi; in Krita il soggetto resta stabile). `lora-resize` con una regola dinamica
+  (`sv_fro` 0,95) può cambiare l'aspetto in modo visibile, per esempio una resa più 3D e plasticosa, anche se
+  conserva quasi tutta l'energia: confrontare sempre con l'originale prima di buttarlo (probabile, una LoRA). Il
+  rimedio ai conflitti (`compat-fix`) toglie gli artefatti del conflitto (sfocatura, sporcizia, deformazioni) ma
+  non il sovraccarico di due LoRA dello stesso soggetto a forza piena: per quello si abbassano le forze (da
+  verificare su Anima, una sola coppia). Le LoRA a 28 blocchi si usano sul modello a 40 blocchi dopo `remap`; i
+  ControlNet LLLite fatti per 28 blocchi no (tranne inpaint): l'errore `depth_embed slices missing` viene da quei
+  file e l'app non li converte (certo per i file provati).
 - [ ] **M2.9a, rimedio ai conflitti tra due LoRA** (core; il comando `compat-fix` arriva con M2.9b): cosa fa (una
   LoRA, il riferimento, resta com'è; all'altra viene tolta la parte che ha in comune con il riferimento, e il
   risultato è una LoRA nuova: i file di partenza non vengono mai toccati). Un solo rimedio, la proiezione
@@ -1018,7 +1033,8 @@ fp32; spiegazioni aggiunte da ogni passo alla lista "Spiegazioni per l'utente".
   `fantastyle`, 64% della Turbo; in fp32 circa 0. Dal codice di ComfyUI: Anima gira in bf16 di default e una
   LoRA caricata viene sommata e arrotondata in bf16 allo stesso modo, quindi la stessa perdita c'è anche in Krita
   con la LoRA caricata normalmente e un checkpoint fp32 viene eseguito in bf16 (salvo `--fp32-unet`); il bake bf16
-  dovrebbe comportarsi come la LoRA caricata (probabile, da verificare in M2.10). L'avviso lo dice come
+  dovrebbe comportarsi come la LoRA caricata (probabile; in M2.10 le immagini sono vicine ma non identiche, e il
+  fuso bf16 e quello fp32 sono identici). L'avviso lo dice come
   informazione, non come invito a usare fp32. I blocchi inseriti del modello più grande non ricevono niente, come
   nel file di `remap`. Review di `ecc:python-reviewer`: nessun problema grave; corretti l'avviso sulla generazione
   stimata (ora comincia dalla stima e dice come correggerla; il bake prosegue, come `remap`), la misura saltata in
@@ -1307,7 +1323,46 @@ fp32; spiegazioni aggiunte da ogni passo alla lista "Spiegazioni per l'utente".
   sorgente 1, blocco 30 su 28 blocchi 1, quantità 2 codice 2). Il suggerimento `fix_conflict` non è comparso su
   nessuna coppia reale provata: `acl`+`ngl`, `@manara`+`acl` e `acl`+`blb` sono verdi, `blb`+`blb` epoca 4 ha
   coseno 0,97 (sopra la soglia); è verificato solo dai test unit. Uscite in `~/.cache/anima-merger-dev/m29b/`.
-- Stato: M2.7, M2.8 e M2.9 fatti; M2.10 (prove reali e chiusura, Krita) da iniziare.
+- M2.10 fatto il 2026-11-14: prove reali e chiusura della Fase 2, nessuna funzione nuova. Prove da terminale,
+  limite 8 GB (uscite in `~/.cache/anima-merger-dev/m210/`): `compat --epochs` su `blb` con `--base` in 17,7 s,
+  coseni con l'epoca finale 0,974 / 0,996 / 0,9998 / 1, nessun segnale, candidata l'epoca 5; `compat --all-pairs`
+  su 8 LoRA (`acl`, `blb`, `ngl`, `@manara`, Beksinski, Bisley_v4, GigerV2, Disney) in 15 s, 28 coppie tutte
+  verdi (massimo `acl`+`ngl` 0,083), un avviso adaLN (Bisley 21,6%, Giger 18,4%, Disney 13,8%); bake di `blb` in
+  `anima_baseV10` (42 s, 4,2 GB), poi `extract` a rank 32 (127 s, energia 98,6%), poi `compat` tra l'estratta e
+  `blb`: coseno 1,000, sovrapposizione 1,00; `bake --check` su Anima-2.9B: la LoRA rimappata è riconosciuta a 40
+  blocchi dal timbro, l'originale a 28 è accettata e rimappata in memoria con avviso. Prove in Krita (dell'utente,
+  stesso prompt e seed, su `anima_baseV10`):
+  - checkpoint con `blb` fuso contro checkpoint più `blb` caricata: immagini vicine ma non identiche, differenza
+    accettabile, il fuso dà il risultato migliore; lo stesso con `@manara` e `LobosStyleAnima`. Il fuso in bf16 e
+    quello in fp32 danno la stessa immagine: verificato anche sui file, il file fp32 arrotondato a bf16 coincide
+    al bit con quello bf16 (0 valori diversi su 2,09 miliardi, due coppie), e il log di ComfyUI mostra Anima
+    caricato in bf16. Una prima prova aveva dato il fuso deformato: era un errore nelle condizioni della prova,
+    non del file (rifatta, uguale). Provato anche un fuso con tre stili (`lobos` a 1, `@manara` e `@borisv` a
+    0,6): bf16 e fp32 identici, anche con altre LoRA caricate sopra e `lobos` a -0,5;
+  - `acl` 0,4 più `ngl` 0,4 contro `acl04_ngl04_concat` a 1: personaggio stabile anche cambiando seed; sui file
+    la modifica del concat coincide con la somma pesata entro lo 0,14% (arrotondamento bf16), letta come fa
+    ComfyUI (`up @ down * alpha / rank`) con uno script che non usa il codice dell'app;
+  - `acl` contro `acl_fixed16` e `acl_fro095` (`lora-resize`): `fixed16` simile; `fro095` visibilmente diversa,
+    aspetto più 3D e plasticoso;
+  - `blb` contro la LoRA estratta a rank 32: quasi identica;
+  - `acl` più `ngl` contro `acl` più `ngl` corretta da `compat-fix`: a 1 e 1 la coppia originale dà un'immagine
+    fotografica con sfocatura, sporcizia e un po' di deformazione; con la `ngl` corretta l'immagine è più pulita,
+    proporzionata e nitida, ma resta sovraccarica; a 0,5 e 0,5 tutte e due le coppie si avvicinano ad `acl` da
+    sola, e la corretta resta la più pulita. Una sola coppia (coseno di partenza 0,083): l'etichetta del rimedio
+    resta "da verificare su Anima";
+  - ControlNet LLLite sul 2.9B: inpaint funziona; lineart e gli altri danno `depth_embed slices missing for
+    module idx(es) [28 ... 39]`: quei file hanno dati solo per 28 blocchi. È un limite dei file ControlNet, non
+    dell'app.
+  Corretta la riga dello spazio su disco di `bake` ("the result need about" diventa "needs"; resta "need" con i
+  file del text encoder): `space_line` in `cli_bake_format.py` riceve i nomi e concorda il verbo, tre test nuovi
+  (`tests/unit/test_cli_bake_space_line.py`), review di `ecc:python-reviewer` senza rilievi sopra LOW. 6051 test
+  unit, copertura 100%; ruff, mypy e bandit puliti. Integrazione con limite 8 GB: 67 passati e 2 falliti con i
+  link di prova ancora nelle cartelle dei modelli (`test_lora_format_real` e `test_synthetic_matches_real`
+  leggono ogni LoRA che trovano, e i nostri file `7_acl_fro095` e `6_acl04_ngl04_concat` non sono LoRA
+  addestrate); tolti i link, i due file di test rifatti: 17 passati. Da ricordare: non lasciare uscite dell'app
+  nelle cartelle dei modelli durante i test di integrazione. I file di prova e i link in Krita (`M210_*`) sono
+  stati tolti.
+- Stato: M2 fatto (M2.1-M2.10).
 
 ## M3. Runtime e anteprime (Fase 3, circa 3-4 giorni)
 
