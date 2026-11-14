@@ -8,6 +8,10 @@ pip), the checkout, the requirements, the app and the GPU check each leave a mar
 `<data>/markers` holding what they were done for, so a new pinned commit or a new app version
 redoes exactly what is needed; a new venv always gets the requirements and the app again.
 
+Every Python command runs in isolated mode (`-I`): the folder it is started in is not searched
+for modules, so a file named like a module in the data folder or in sd-scripts cannot take its
+place.
+
 torch comes from the sd-scripts requirements; torchvision is added to the same pip run because
 sd-scripts imports it but does not list it, so pip picks a version that matches torch. The app
 itself is installed in the venv because the generation script uses the merge math of `core`:
@@ -19,6 +23,7 @@ a machine without a usable GPU it fails every time, and merging and analysis sti
 The runner must refuse to run a plan that has problems: the commands then hold placeholders.
 """
 
+import os
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -46,6 +51,7 @@ NO_GIT_MESSAGE = "git not found. Install git (on Debian/Ubuntu: sudo apt install
 APP_SOURCE_MESSAGE = "the folder of the app has no pyproject.toml, so the app cannot be installed"
 APP_SOURCE_RELATIVE_MESSAGE = "the folder of the app is not a full path"
 VERIFY_KEY = "verify"
+REQUIREMENTS_KEY = "requirements"  # the big download: torch and its libraries
 
 # Fails the step when torch cannot see a GPU, so a broken driver shows up at install time.
 GPU_CHECK = (
@@ -57,6 +63,10 @@ GPU_CHECK = (
     "too old, or this torch was built without CUDA. Merging and analysis work without it; "
     "only the previews need the GPU.')"
 )
+
+# For every git command on the sd-scripts folder: hooks and the file system monitor of a
+# repository are programs git would run, and the folder may have been prepared by someone else.
+GIT_SAFE_OPTIONS = ("-c", f"core.hooksPath={os.devnull}", "-c", "core.fsmonitor=false")
 
 # A file sd-scripts must have for the generation: without it the checkout is not complete.
 _SD_SCRIPTS_PROBE = Path("library") / "anima_utils.py"
@@ -71,6 +81,8 @@ class InstallRequest:
     git: str | None
     app_source: Path  # the folder with the app's pyproject.toml
     app_version: str
+    # Install the app again at the same version: in development the code changes, the version not.
+    reinstall_app: bool = False
 
 
 @dataclass(frozen=True)
@@ -169,7 +181,7 @@ def _venv_steps(paths: RuntimePaths, python: str | None) -> tuple[InstallStep, .
         InstallStep(
             "venv",
             "Create the Python environment of the app",
-            (python or "python3", "-m", "venv", str(paths.venv_dir)),
+            (python or "python3", "-I", "-m", "venv", str(paths.venv_dir)),
             paths.root,
         ),
         InstallStep(
@@ -189,13 +201,15 @@ def _sd_scripts_steps(paths: RuntimePaths, git: str | None) -> tuple[InstallStep
         return ()
     git_path = git or "git"
     folder = str(paths.sd_scripts_dir)
+    in_folder = (git_path, *GIT_SAFE_OPTIONS, "-C", folder)
     init: tuple[InstallStep, ...] = ()
     if not (paths.sd_scripts_dir / ".git").exists():
         init = (
             InstallStep(
                 "sd_scripts_init",
                 "Prepare the sd-scripts folder",
-                (git_path, "init", folder),
+                # No template: hooks copied from a template folder would run at the checkout.
+                (git_path, "init", "--template=", folder),
                 paths.root,
             ),
         )
@@ -204,7 +218,7 @@ def _sd_scripts_steps(paths: RuntimePaths, git: str | None) -> tuple[InstallStep
         InstallStep(
             "sd_scripts_fetch",
             f"Download sd-scripts (commit {SD_SCRIPTS_COMMIT[:7]})",
-            (git_path, "-C", folder, "fetch", "--depth", "1", SD_SCRIPTS_URL, SD_SCRIPTS_COMMIT),
+            (*in_folder, "fetch", "--depth", "1", SD_SCRIPTS_URL, SD_SCRIPTS_COMMIT),
             paths.root,
         ),
         InstallStep(
@@ -212,7 +226,7 @@ def _sd_scripts_steps(paths: RuntimePaths, git: str | None) -> tuple[InstallStep
             "Check out sd-scripts",
             # --force: the folder belongs to the app, and an interrupted checkout may have
             # left files that would otherwise block it.
-            (git_path, "-C", folder, "checkout", "--detach", "--force", "FETCH_HEAD"),
+            (*in_folder, "checkout", "--detach", "--force", "FETCH_HEAD"),
             paths.root,
             sd_scripts_marker(paths),
             SD_SCRIPTS_COMMIT,
@@ -226,7 +240,7 @@ def _requirements_steps(paths: RuntimePaths, *, redo: bool) -> tuple[InstallStep
         return ()
     return (
         InstallStep(
-            "requirements",
+            REQUIREMENTS_KEY,
             "Install torch and the sd-scripts requirements (several GB, can take a while)",
             (*_pip(paths), "-r", "requirements.txt", *EXTRA_PACKAGES),
             paths.sd_scripts_dir,
@@ -240,7 +254,7 @@ def _app_steps(
     paths: RuntimePaths, request: InstallRequest, *, redo: bool
 ) -> tuple[InstallStep, ...]:
     marker = app_marker(paths)
-    if not redo and _is_current(marker, request.app_version):
+    if not (redo or request.reinstall_app) and _is_current(marker, request.app_version):
         return ()
     return (
         InstallStep(
@@ -259,7 +273,7 @@ def _verify_step(paths: RuntimePaths) -> InstallStep:
     return InstallStep(
         VERIFY_KEY,
         "Check that torch sees the GPU",
-        (str(paths.venv_python), "-c", GPU_CHECK),
+        (str(paths.venv_python), "-I", "-c", GPU_CHECK),
         paths.root,
         verified_marker(paths),
         REQUIREMENTS_STAMP,
@@ -269,7 +283,7 @@ def _verify_step(paths: RuntimePaths) -> InstallStep:
 def _pip(paths: RuntimePaths) -> tuple[str, ...]:
     """`pip install` of the venv, for a runner without a terminal."""
     python = str(paths.venv_python)
-    return (python, "-m", "pip", "install", "--disable-pip-version-check", "--no-input")
+    return (python, "-I", "-m", "pip", "install", "--disable-pip-version-check", "--no-input")
 
 
 def _is_current(marker: Path, stamp: str) -> bool:

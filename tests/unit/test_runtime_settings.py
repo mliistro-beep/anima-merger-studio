@@ -8,9 +8,9 @@ from typing import Any
 import pytest
 from pydantic import ValidationError
 
+from anima_merger.runtime.data_dir import MAX_SETTINGS_BYTES
 from anima_merger.runtime.settings import (
     MAX_LINKED_MODELS,
-    MAX_SETTINGS_BYTES,
     SETTINGS_VERSION,
     InvalidSettings,
     LinkedModel,
@@ -19,6 +19,7 @@ from anima_merger.runtime.settings import (
     UnsupportedSettingsVersion,
     load_settings,
     save_settings,
+    with_data_dir,
 )
 
 SHA = "ab" * 32
@@ -263,6 +264,22 @@ def test_the_link_of_a_model_is_found_by_key() -> None:
     settings = full_settings()
     assert settings.linked_model("vae") == linked()
     assert settings.linked_model("dit") is None
+
+
+def test_another_data_folder_gives_new_validated_settings() -> None:
+    settings = full_settings()
+    changed = with_data_dir(settings, Path("/other/./disk/data"))
+    assert changed.data_dir == Path("/other/disk/data")
+    assert changed.linked_models == settings.linked_models
+    assert settings.data_dir == Path("/big/disk/data")
+
+
+@pytest.mark.parametrize("bad", ["relative/data", "/data/\x1b[31m"])
+def test_a_data_folder_that_cannot_be_used_is_an_error(bad: str) -> None:
+    with pytest.raises(SettingsError) as caught:
+        with_data_dir(Settings(), Path(bad))
+    assert "cannot be the data folder" in str(caught.value)
+    assert "\x1b[31m" not in str(caught.value).replace("\\x1b", "")
 
 
 def test_a_broken_file_is_never_overwritten(tmp_path: Path) -> None:

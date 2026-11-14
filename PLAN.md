@@ -176,6 +176,8 @@ Il `launcher.py` gira con il Python di sistema. Il planner puro calcola solo gli
 2. creazione del venv (Python ≤ 3.13 per sicurezza con torch)
 3. installazione di torch dall'indice giusto (cu12x, ROCm o CPU)
 4. `requirements.lock` con versioni fissate
+
+   Per la 0.1 (deciso il 2026-11-14, M3.3): torch arriva dai requisiti di sd-scripts al commit fissato, provati solo su Linux con NVIDIA; la scelta dell'indice per AMD e per Windows e il file con le versioni fissate sono rimandati; per il venv si accetta anche Python 3.14, con cui la generazione è stata provata in M3.0.
 5. sd-scripts a un commit fissato, per F7 (come in Lora Studio)
 6. modelli per F7: si collegano quelli che l'utente ha già (accettati dopo verifica di dimensione e SHA-256), altrimenti si scaricano nella cartella dati
 7. file marker per ogni step con l'hash di versione: se la versione cambia, l'installazione riparte dallo step giusto

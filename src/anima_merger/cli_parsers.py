@@ -47,6 +47,7 @@ from anima_merger.cli_lora_merge_parser import add_merge_options, check_mode_and
 from anima_merger.cli_lora_resize_help import LORA_RESIZE_EXIT_CODES, lora_resize_description
 from anima_merger.cli_lora_resize_parser import add_resize_options, check_resize_args
 from anima_merger.cli_merge_usage import check_merge_args
+from anima_merger.cli_setup_format import SETUP_DESCRIPTION, SETUP_EXIT_CODES, SETUP_SUMMARY
 from anima_merger.core.arch import PREFIXES
 from anima_merger.core.methods_registry import METHODS
 from anima_merger.core.weights_presets import PRESETS
@@ -444,6 +445,28 @@ def _add_compat_fix_parser(commands: _Commands) -> argparse.ArgumentParser:
     return parser
 
 
+def _add_setup_parser(commands: _Commands) -> argparse.ArgumentParser:
+    parser = _command(commands, "setup", SETUP_SUMMARY, SETUP_DESCRIPTION, SETUP_EXIT_CODES)
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="show where the settings and the data are and which steps are missing; "
+        "install nothing",
+    )
+    parser.add_argument(
+        "--reinstall-app",
+        action="store_true",
+        help="install the copy of the app again even at the same version (for a changed "
+        "source folder)",
+    )
+    parser.add_argument(
+        "--data-dir",
+        metavar="DIR",
+        help="use DIR as the data folder and save it in the settings file",
+    )
+    return parser
+
+
 def add_operation_parsers(commands: _Commands) -> dict[str, argparse.ArgumentParser]:
     """Add the commands; the parsers are returned by name for the usage checks."""
     return {
@@ -459,6 +482,7 @@ def add_operation_parsers(commands: _Commands) -> dict[str, argparse.ArgumentPar
         "compat-fix": _add_compat_fix_parser(commands),
         "analyze": _add_analyze_parser(commands),
         "compare": _add_compare_parser(commands),
+        "setup": _add_setup_parser(commands),
     }
 
 

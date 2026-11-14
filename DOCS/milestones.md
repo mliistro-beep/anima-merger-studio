@@ -868,6 +868,46 @@ testo esiste in italiano e in inglese.
   anteprime no, e l'installazione risulta completa. Etichetta: certo per i passi e la ripresa (provati sul
   planner); da verificare su Anima per i tempi e lo spazio reali, che si misurano in M3.3.
 
+- [ ] **M3.3a, il comando `setup`**: `anima-merger setup` installa ciò che manca del runtime delle
+  anteprime e mostra ogni riga dei programmi che esegue; le stesse righe finiscono in un file di log nella
+  cartella dati (`logs/setup-<data>.log`), da allegare se si chiede aiuto. `setup --check` non installa
+  niente: dice dove sono il file delle impostazioni e la cartella dati, quali passi mancano, quali strumenti
+  mancano sul sistema e se il controllo della scheda video è passato. `--data-dir CARTELLA` sceglie la
+  cartella dati e la salva nelle impostazioni, ma solo dopo che la cartella ha passato i controlli; non si
+  usa insieme alla variabile `ANIMA_MERGER_DATA_DIR`, perché vincerebbe la variabile. `--reinstall-app`
+  reinstalla la copia dell'app nel suo ambiente Python: serve a chi modifica il codice. Ctrl+C ferma il
+  passo in corso con tutto ciò che ha avviato; rilanciando il comando si riparte da quel passo. Due `setup`
+  insieme sulla stessa cartella non partono: il secondo dice di aspettare. Sicurezza: una cartella dati
+  creata dall'app è accessibile solo all'utente; una cartella di un altro utente è rifiutata, perché
+  quell'utente potrebbe cambiare i programmi che l'app esegue; se altri utenti possono scriverci l'app
+  avvisa e continua (succede sempre sui dischi NTFS ed exFAT: su un computer usato da una persona sola si
+  può ignorare); `venv`, `sd-scripts`, `markers` e `logs` dentro la cartella dati non possono essere
+  collegamenti, mentre `models` e `generated` sì, per tenere i file grandi su un altro disco.
+  L'installazione non usa il file `pip.conf` dell'utente né le variabili `PIP_*`, `PYTHON*` e `GIT_*` del
+  terminale, così il risultato è lo stesso da qualsiasi terminale: chi usa un indice di pacchetti proprio
+  lo troverà ignorato; i proxy impostati con le variabili d'ambiente restano validi. Errori: strumento
+  mancante (dice cosa installare), passo fallito (dice il passo, il codice d'uscita e il file di log),
+  controllo della scheda video non passato (l'installazione è comunque completa e le altre operazioni
+  funzionano; solo le anteprime no). Etichetta: certo per il comportamento del comando; da verificare su
+  Anima per l'installazione completa, che si prova in M3.3b.
+
+- [ ] **M3.3b, avvio dell'app, controllo del computer e sicurezza della cartella dati**: `python3
+  launcher.py` avvia l'app da qualsiasi cartella: al primo avvio installa ciò che manca (come `setup`), poi
+  la fa partire; agli avvii successivi parte subito. Serve Python 3.12 o più recente: con uno più vecchio
+  il launcher lo dice e spiega cosa installare. Prima di installare l'app guarda il computer: se sul disco
+  della cartella dati ci sono meno di 12 GB liberi si ferma e dice quanti ne servono e quanti ce ne sono
+  (l'installazione ne occupa circa 6, il resto serve durante lo scaricamento); se non trova una scheda
+  NVIDIA avvisa che sta per scaricare diversi GB utili solo alle anteprime, e prosegue; se la scheda ha meno
+  di 6 GB di memoria avvisa che le anteprime potrebbero non entrarci. `setup --check` mostra scheda, memoria
+  e spazio libero. Tempi misurati: circa 7 minuti con una buona connessione, quasi tutti per torch. A ogni
+  avvio l'app ricontrolla la cartella dati prima di eseguire ciò che contiene: se nel frattempo è diventata
+  di un altro utente, o scrivibile da altri, o se `venv`, `sd-scripts`, `markers` o `logs` sono diventati
+  collegamenti, non parte e dice cosa correggere (di solito `chmod go-w` sulla cartella). Su dischi NTFS ed
+  exFAT, dove ogni cartella risulta scrivibile da tutti, resta un avviso a ogni avvio; su una condivisione
+  di rete la cartella aperta è rifiutata, perché lì altri possono scrivere davvero. Su Windows e macOS
+  l'installazione automatica non è provata e l'app lo dice. Etichetta: certo su Linux con NVIDIA (provato
+  con un'installazione reale); da verificare su Anima per gli altri sistemi.
+
 ## M1. Core e CLI (Fase 1, circa 4-6 giorni)
 
 Stima rivista il 2026-11-03 (era 2-3 giorni): M0 ne aveva stimati 1,5-2 e git mostra commit su 3
@@ -1562,7 +1602,90 @@ di riscaricarli, lo scaricamento è l'ultima scelta; M3.3 e M3.4 hanno anche la 
   - Aperto: in sviluppo la versione dell'app non cambia, quindi una modifica al codice non viene reinstallata
     nel venv da sola; da decidere in M3.3 (opzione di `setup` che rifà il passo `app`). Per Windows resta da
     decidere da dove prendere un torch con CUDA: l'indice predefinito di pip dà quello per sola CPU.
-- Stato: M3.0, M3.1 e M3.2 fatti; M3.3 da iniziare.
+- M3.3 è diviso in due consegne: M3.3a (eseguire i passi, strumenti, permessi, comando `setup`) e M3.3b
+  (controllo dell'hardware, `launcher.py`, installazione reale con tempi e spazio misurati). Per la 0.1 le
+  anteprime sono provate solo su Linux con NVIDIA e si usano i requisiti di sd-scripts così come sono.
+- M3.3a fatto il 2026-11-14, senza Qt e con la sola libreria standard nei moduli di `bootstrap/` e in
+  `runtime/data_dir_access.py`:
+  - `bootstrap/runner.py`: `run_plan` esegue i passi come liste di argomenti, mai una shell, senza input e
+    con l'ambiente ripulito (via `PYTHON*`, `PIP_*`, `CONDA_*`, `VIRTUAL_ENV`, `GIT_*`; pip senza
+    `pip.conf`, git senza richieste al terminale). Ogni passo ha la sua sessione, e fermarlo ferma tutto il
+    gruppo: prima una richiesta, dopo l'attesa la forza. Il marker è scritto solo a passo riuscito. La corsa
+    finisce in un solo modo: torna, oppure `StepFailed`, `PlanNotReady` o `Cancelled`; in ogni uscita, anche
+    con Ctrl+C o un errore di chi riceve l'avanzamento, il passo in corso viene fermato. L'uscita dei comandi
+    arriva riga per riga, ripulita dai caratteri di controllo e limitata in lunghezza.
+  - `bootstrap/tools.py`: cerca un Python 3.12, 3.13 o 3.14 che sappia creare un venv con pip, e git;
+    percorsi sempre assoluti.
+  - `bootstrap/lock.py`: un solo `setup` alla volta per cartella dati (`setup.lock`, rilasciato dal sistema
+    quando il processo finisce, comunque finisca).
+  - `runtime/data_dir_access.py`: cartella dati creata con accesso del solo utente; rifiutata se è di un
+    altro utente; avviso se è scrivibile da tutti o da un gruppo che non è quello dell'utente (il gruppo
+    proprio non conta: su Debian e Ubuntu ogni cartella nuova lo ha); `venv`, `sd-scripts`, `markers` e
+    `logs` non possono essere link né appartenere ad altri, `models` e `generated` possono essere link.
+  - Comando `anima-merger setup [--check] [--reinstall-app] [--data-dir DIR]` (`cli_setup.py`,
+    `cli_setup_format.py`): mostra dove sono impostazioni e dati, installa ciò che manca, salva il log in
+    `logs/setup-<data>.log` (file nuovo, leggibile solo dall'utente, mai attraverso un link). `--data-dir`
+    è salvata nelle impostazioni solo dopo che la cartella ha passato tutti i controlli, e non si può usare
+    insieme alla variabile `ANIMA_MERGER_DATA_DIR`. Codici d'uscita: 0 anche se fallisce solo la verifica
+    della GPU (con avviso), 1 per strumenti mancanti, cartella non utilizzabile o passo fallito, 130 per
+    Ctrl+C.
+  - Planner aggiornato: `InstallRequest.reinstall_app`; i comandi Python girano in modalità isolata (`-I`),
+    così un file con il nome di un modulo nella cartella in cui girano non può prenderne il posto; git con
+    `init --template=` e `-c core.hooksPath=/dev/null -c core.fsmonitor=false`, perché gli hook di un
+    repository sono programmi che git eseguirebbe.
+  - Review `ecc:python-reviewer` e `ecc:security-reviewer`: niente di CRITICAL. Corretti i due HIGH (il
+    runner restava bloccato se un processo avviato dal passo teneva aperta l'uscita dopo la fine del passo:
+    ora si aspetta un secondo e si ferma il gruppo; `--data-dir` veniva salvata prima dei controlli) e i
+    MEDIUM (errori veri scambiati per "GPU non disponibile", pulizia incompleta in uscita anomala, due
+    `setup` insieme, log aperto seguendo i link, memoria senza limite con una riga senza fine, variabili
+    `GIT_*`, hook di git, Python avviato da una cartella cercata per i moduli, percorsi relativi dal PATH).
+    Lasciati (LOW): `LD_*` e i certificati nell'ambiente non tolti, cartelle del PATH scrivibili da altri
+    non controllate, `--prefer-binary` non usato, scrittura del log senza tolleranza a un disco pieno.
+  - Provato davvero solo `setup --check` (elenca gli 8 passi, non scrive niente) e, nel test di
+    integrazione, la creazione di un venv senza rete. Da provare in M3.3b con l'installazione reale: che i
+    requisiti di sd-scripts si installino in modalità isolata e senza `pip.conf`.
+  - Deciso per M3.3b (2026-11-14): una cartella dati scrivibile da altri è rifiutata sui file system Linux
+    nativi, dove è quasi sempre un errore di permessi; resta l'avviso per NTFS, exFAT e simili.
+- M3.3b fatto il 2026-11-14:
+  - `bootstrap/hardware.py`: schede NVIDIA e memoria da `nvidia-smi` (percorso assoluto, tempo massimo,
+    qualunque uscita non fa fallire il programma), spazio libero sul disco della cartella dati. Sotto 12 GB
+    liberi l'installazione del passo dei requisiti si ferma prima di iniziare; nessuna scheda o meno di 6 GB
+    di memoria video sono solo avvisi. Su Windows e macOS un avviso dice che l'installazione automatica è
+    provata solo su Linux.
+  - `bootstrap/session.py`: `prepare` (tutti i controlli prima del primo passo) e `install` (blocco, log,
+    esecuzione), usati allo stesso modo da `setup` e dal launcher.
+  - `launcher.py` nella cartella dell'app e `bootstrap/launch.py`: con il Python di sistema e la sola
+    libreria standard controlla la versione di Python (3.12 o più), trova la cartella dati (`saved_data_dir`
+    legge solo il campo `data_dir` di `settings.json`, con gli stessi controlli sul percorso), installa ciò
+    che manca e avvia `venv/bin/python -I -m anima_merger` con gli argomenti ricevuti. La sola verifica
+    della GPU mancante non fa partire un'installazione.
+  - `runtime/data_dir_access.py`: `check_data_dir_access` controlla senza creare niente ed è eseguito a ogni
+    avvio del launcher e a ogni `setup`, prima di fidarsi dei marker e di eseguire il venv: una cartella a
+    posto al momento dell'installazione può essere cambiata dopo. Una cartella dati (o `venv`, `venv/bin`,
+    `sd-scripts`, `markers`, `logs`) scrivibile da altri è rifiutata sui file system che conservano i
+    permessi e solo segnalata su NTFS, exFAT, vfat e simili (tipo letto da `/proc/mounts`; se non si riesce a
+    leggerlo resta l'avviso). Le condivisioni di rete non sono tra le eccezioni. Il permesso di scrittura del
+    gruppo è ignorato solo se il gruppo dell'utente non ha altri membri.
+  - `setup --check` mostra anche scheda video, memoria e spazio libero.
+  - Review `ecc:python-reviewer` e `ecc:security-reviewer`: niente di CRITICAL. Corretto l'HIGH (il launcher
+    eseguiva il venv senza ricontrollare la cartella dati quando non c'era niente da installare) e i MEDIUM
+    (gruppo primario condiviso, nomi di disco accentati in `/proc/mounts`, righe di `nvidia-smi` con virgole
+    o memoria non numerica, voci vuote o relative del PATH, limite di lunghezza del percorso diverso tra
+    launcher e app). Lasciati (LOW): il launcher stesso gira senza modalità isolata (stesso utente); le
+    cartelle sopra la cartella dati non sono controllate; il launcher legge solo `data_dir`, quindi un file
+    delle impostazioni non valido in altri campi viene rifiutato solo dall'app, dopo l'installazione.
+  - Prova reale (cartella dati di prova `~/.cache/anima-merger-dev/m33/data`, impostazioni di prova, limite
+    di 10 GB di RAM, RTX 3060): `setup` ha fatto i primi cinque passi in meno di un minuto; interrotto con
+    Ctrl+C durante lo scaricamento di torch è uscito con codice 130, ha fermato pip e ha lasciato i marker
+    dei soli passi finiti (venv e sd-scripts); rilanciato, è ripartito dai requisiti (3 passi invece di 8) e
+    ha finito in 357 secondi, con parte dei pacchetti già nella cache di pip. Risultato: Python 3.13.18 nel
+    venv (il 3.12 non c'è sul sistema), torch 2.15.0 con CUDA 13.2, torchvision 0.29.2, pydantic 2.14.3,
+    la nostra app 0.1.0.dev0; la verifica vede la RTX 3060. Spazio: 6,1 GB (6,0 il venv, 26 MB sd-scripts).
+    Cartella dati 0700 e log 0600. `setup --check` dopo: niente da installare, verifica passata.
+    `launcher.py --version` con il Python 3.14 di sistema avvia l'app dal venv. Confermato quindi che i
+    requisiti di sd-scripts si installano con Python in modalità isolata e senza `pip.conf`.
+  - La cartella di prova resta sul disco (6,1 GB): serve per le prove di generazione di M3.5.
+- Stato: M3.0, M3.1, M3.2 e M3.3 (a e b) fatti; M3.4 da iniziare.
 
 ## M4. GUI e guida (Fase 4, circa 4-5 giorni)
 

@@ -11,7 +11,6 @@ replaces it with the defaults, and `save_settings` refuses to write over it.
 import json
 import os
 import re
-import stat
 import unicodedata
 from pathlib import Path
 from typing import Annotated, Any, Final, Self
@@ -31,12 +30,11 @@ from anima_merger.core.escape import FORBIDDEN_CATEGORIES
 from anima_merger.core.io import short_text
 from anima_merger.core.messages import message
 from anima_merger.core.safe_write import write_text_file
+from anima_merger.runtime.data_dir import MAX_PATH_CHARS, MAX_SETTINGS_BYTES, read_settings_bytes
 
 SETTINGS_VERSION: Final = 1
 SETTINGS_SUFFIX: Final = ".json"
-MAX_SETTINGS_BYTES: Final = 1_048_576
 MAX_LINKED_MODELS: Final = 64
-MAX_PATH_CHARS: Final = 4096
 MAX_GPU_INDEX: Final = 63
 MODEL_SUFFIX: Final = ".safetensors"
 
@@ -149,6 +147,17 @@ class Settings(BaseModel):
         return next((model for model in self.linked_models if model.key == key), None)
 
 
+def with_data_dir(settings: Settings, data_dir: Path) -> Settings:
+    """`settings` with another data folder, validated like one read from the file."""
+    try:
+        return Settings.model_validate({**settings.model_dump(), "data_dir": data_dir})
+    except ValidationError as exc:
+        raise SettingsError(
+            f"{str(data_dir)!r}: this cannot be the data folder ({_problems(exc)}). "
+            "Give the path of a folder"
+        ) from exc
+
+
 def _problems(error: ValidationError) -> str:
     """The first problems with their place, and the count of the others; bounded in size."""
     found = error.errors(include_input=False, include_url=False)
@@ -165,20 +174,15 @@ def _problems(error: ValidationError) -> str:
 def _read_text(path: Path) -> str | None:
     """The text of the file, or None when there is no file."""
     try:
-        # Non-blocking, so a pipe put in place of the file cannot hang the app.
-        descriptor = os.open(path, os.O_RDONLY | getattr(os, "O_NONBLOCK", 0))
-        with os.fdopen(descriptor, "rb") as handle:
-            if not stat.S_ISREG(os.fstat(descriptor).st_mode):
-                raise IsADirectoryError("not a regular file")
-            raw = handle.read(MAX_SETTINGS_BYTES + 1)
-    except FileNotFoundError:
-        return None
+        raw = read_settings_bytes(path)
     except OSError as exc:
         reason = (
             "it is not a regular file" if isinstance(exc, IsADirectoryError) else type(exc).__name__
         )
         problem = f"the settings file could not be read ({reason})"
         raise SettingsError(message(path, problem, "Check that it is a file you may read")) from exc
+    if raw is None:
+        return None
     if len(raw) > MAX_SETTINGS_BYTES:
         problem = (
             f"the settings file is too big (over {MAX_SETTINGS_BYTES} bytes), so it was not read"

@@ -11,6 +11,7 @@ from anima_merger.bootstrap.plan import (
     APP_SOURCE_MESSAGE,
     APP_SOURCE_RELATIVE_MESSAGE,
     EXTRA_PACKAGES,
+    GIT_SAFE_OPTIONS,
     GPU_CHECK,
     MIN_PYTHON,
     NO_GIT_MESSAGE,
@@ -68,7 +69,7 @@ def request_for(source: Path, **changes: object) -> InstallRequest:
 
 def pip_install(paths: RuntimePaths) -> tuple[str, ...]:
     python = str(paths.venv_python)
-    return (python, "-m", "pip", "install", "--disable-pip-version-check", "--no-input")
+    return (python, "-I", "-m", "pip", "install", "--disable-pip-version-check", "--no-input")
 
 
 def keys(plan: InstallPlan) -> tuple[str, ...]:
@@ -151,7 +152,7 @@ def test_an_interrupted_install_resumes_where_it_stopped(
 def test_the_venv_step_runs_the_chosen_python(paths: RuntimePaths, source: Path) -> None:
     plan = plan_install(paths, request_for(source, python="/opt/py/bin/python3.13"))
     venv = step(plan, "venv")
-    assert venv.command == ("/opt/py/bin/python3.13", "-m", "venv", str(paths.venv_dir))
+    assert venv.command == ("/opt/py/bin/python3.13", "-I", "-m", "venv", str(paths.venv_dir))
     assert venv.marker is None
     pip = step(plan, "pip")
     assert pip.command == (*pip_install(paths), "--upgrade", "pip")
@@ -162,10 +163,12 @@ def test_the_venv_step_runs_the_chosen_python(paths: RuntimePaths, source: Path)
 def test_sd_scripts_is_fetched_at_the_pinned_commit(paths: RuntimePaths, source: Path) -> None:
     plan = plan_install(paths, request_for(source, git="/usr/local/bin/git"))
     folder = str(paths.sd_scripts_dir)
-    assert step(plan, "sd_scripts_init").command == ("/usr/local/bin/git", "init", folder)
+    init = step(plan, "sd_scripts_init").command
+    assert init == ("/usr/local/bin/git", "init", "--template=", folder)
     fetch = step(plan, "sd_scripts_fetch").command
     assert fetch == (
         "/usr/local/bin/git",
+        *GIT_SAFE_OPTIONS,
         "-C",
         folder,
         "fetch",
@@ -176,6 +179,8 @@ def test_sd_scripts_is_fetched_at_the_pinned_commit(paths: RuntimePaths, source:
     )
     checkout = step(plan, "sd_scripts_checkout")
     assert checkout.command[-4:] == ("checkout", "--detach", "--force", "FETCH_HEAD")
+    assert checkout.command[1:5] == GIT_SAFE_OPTIONS
+    assert GIT_SAFE_OPTIONS == ("-c", "core.hooksPath=/dev/null", "-c", "core.fsmonitor=false")
     assert checkout.marker == paths.markers_dir / "sd-scripts.stamp"
     assert checkout.stamp == SD_SCRIPTS_COMMIT
     assert SD_SCRIPTS_URL == "https://github.com/kohya-ss/sd-scripts.git"
@@ -215,6 +220,16 @@ def test_a_new_app_version_redoes_only_the_app_and_the_check(
     plan = plan_install(paths, request_for(source, app_version="0.2.0"))
     assert keys(plan) == ("app", "verify")
     assert install_pending(paths, source, "0.2.0")
+
+
+def test_the_app_step_can_be_asked_for_at_the_same_version(
+    paths: RuntimePaths, source: Path
+) -> None:
+    # In development the version does not change when the code does.
+    installed(paths, source)
+    plan = plan_install(paths, request_for(source, reinstall_app=True))
+    assert keys(plan) == ("app", "verify")
+    assert not install_pending(paths, source, VERSION)
 
 
 def test_a_new_pinned_commit_keeps_the_venv(paths: RuntimePaths, source: Path) -> None:
@@ -357,7 +372,7 @@ def test_the_gpu_check_runs_and_reports(tmp_path: Path, has_gpu: bool, code: int
     )
     (stubs / "torchvision.py").write_text("")
 
-    done = subprocess.run(  # noqa: S603 - fixed argument list, our own interpreter
+    done = subprocess.run(
         [sys.executable, "-c", GPU_CHECK],
         capture_output=True,
         text=True,
@@ -384,7 +399,7 @@ def test_a_failed_gpu_check_is_planned_again_alone(paths: RuntimePaths, source: 
     plan = plan_install(paths, request_for(source))
     assert keys(plan) == ("verify",)
     verify = plan.steps[0]
-    assert verify.command == (str(paths.venv_python), "-c", GPU_CHECK)
+    assert verify.command == (str(paths.venv_python), "-I", "-c", GPU_CHECK)
     assert verify.marker == paths.markers_dir / "verified.stamp"
 
 
@@ -442,6 +457,14 @@ def test_steps_and_plans_cannot_be_changed(paths: RuntimePaths, source: Path) ->
         plan.steps[0].key = "x"  # type: ignore[misc]
 
 
+def test_every_python_command_is_isolated_from_the_folder_it_runs_in(
+    paths: RuntimePaths, source: Path
+) -> None:
+    for planned in plan_install(paths, request_for(source)).steps:
+        if not planned.key.startswith("sd_scripts"):
+            assert planned.command[1] == "-I", planned.key
+
+
 def test_every_step_has_a_title_and_runs_inside_the_data_folder(
     paths: RuntimePaths, source: Path
 ) -> None:
@@ -457,7 +480,7 @@ def test_the_planner_needs_only_the_standard_library() -> None:
         "tops = {name.partition('.')[0] for name in sys.modules}; "
         "print(sorted(tops - set(sys.stdlib_module_names) - {'anima_merger', '__main__'}))"
     )
-    done = subprocess.run(  # noqa: S603 - fixed argument list, our own interpreter
+    done = subprocess.run(
         [sys.executable, "-S", "-c", f"import sys; sys.path.insert(0, {SRC!r}); {code}"],
         capture_output=True,
         text=True,

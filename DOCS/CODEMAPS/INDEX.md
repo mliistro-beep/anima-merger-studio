@@ -7,7 +7,7 @@ under `src/anima_merger/`.
 
 ## What the app is today
 
-A command line tool with fourteen commands: `inspect`, `blockmap`, `merge`, `bake`, `lora-merge`, `compat`, `compat-fix`, `lora-resize`, `extract`, `convert`, `remap`, `recipe`, `analyze`, `compare`. There is no GUI yet: `ui/` does
+A command line tool with fifteen commands: `inspect`, `blockmap`, `merge`, `bake`, `lora-merge`, `compat`, `compat-fix`, `lora-resize`, `extract`, `convert`, `remap`, `recipe`, `analyze`, `compare`, `setup`. There is no GUI yet: `ui/` does
 not exist, and `anima-merger` with no command prints the help and exits with 2. The GUI is
 planned for M4. The core operations are pure Python callables under `core/`, which the CLI calls
 the same way a future GUI would.
@@ -55,8 +55,24 @@ working folder, marker, stamp) and the problems that prevent running them (`Inst
 `gpu_check_pending`; constants `SD_SCRIPTS_COMMIT`, `EXTRA_PACKAGES`, `GPU_CHECK`, `PYTHON_CANDIDATES`.
 Nothing runs the steps yet (M3.3). Tests: `tests/unit/test_bootstrap_plan.py`.
 
+Since M3.3a the steps can be run: `bootstrap/runner.py` (`run_plan`, `clean_environment`, `clean_line`,
+events `StepStarted` and `OutputLine`, errors `InstallError`, `PlanNotReady`, `StepFailed`),
+`bootstrap/tools.py` (`find_python`, `find_git`), `bootstrap/lock.py` (`install_lock`,
+`SetupAlreadyRunning`), `runtime/data_dir_access.py` (`prepare_data_dir`: owner and write access of the
+data folder) and the command `setup [--check] [--reinstall-app] [--data-dir DIR]` (`cli_setup.py`,
+`cli_setup_format.py`; torch is never loaded). Tests: `tests/unit/test_bootstrap_*.py`,
+`test_cli_setup.py`, `test_runtime_data_dir_access.py`, `tests/integration/test_bootstrap_real_venv.py`.
+
+Since M3.3b: `launcher.py` at the repository root (system Python, standard library only) and
+`bootstrap/launch.py` (`launch`: find the data folder, install what is missing, start the app from the venv);
+`bootstrap/session.py` (`prepare`, `install`, shared by `setup` and the launcher); `bootstrap/hardware.py`
+(`detect_hardware`, problems, warnings and lines); `runtime/data_dir.py` gained `saved_data_dir` (the data
+folder read from the settings file without pydantic) and `runtime/data_dir_access.py` gained
+`check_data_dir_access` (read-only check run at every start). Tests: `tests/unit/test_bootstrap_hardware.py`,
+`test_bootstrap_launch.py`.
+
 Not present:
-previews, library, history, the step runner of the installer.
+previews, library, history.
 
 ## Codemaps
 
@@ -121,8 +137,8 @@ The `QT_QPA_PLATFORM` variable is set in `CLAUDE.md` for the future GUI tests; n
 
 Compared with the planned tree in `CLAUDE.md`:
 
-- Missing top-level files: `launcher.py`, `src/anima_merger/main.py` (the GUI entry point).
-- Missing packages: `bootstrap/`, `guide/`, `library/`, `history/`, `preview/`, `runtime_scripts/`,
+- Missing top-level files: `src/anima_merger/main.py` (the GUI entry point).
+- Missing packages: `guide/`, `library/`, `history/`, `preview/`, `runtime_scripts/`,
   `ui/`.
 - Missing core modules: none (`compat_fix*.py` since M2.9a, its command `compat-fix` since M2.9b). Present under
   `core/`: `arch/`, `io.py`, `io_tensor.py`, `io_tensor_data.py`, `io_write.py`, `precision.py`, `weights*.py`, `safety*.py`, `methods*.py`, `remap_*.py`, `merge_*.py`, `recipe.py`, `recipe_bake.py`, `recipe_lora_merge.py`, `output_destination.py`, `hashing.py`, `analyze*.py`, `lora_delta*.py`, `lora_apply*.py`, `lora_merge*.py`, `lora_rank_rules.py`, `lora_resize*.py`, `lora_extract*.py`, `recipe_lora_extract.py`, `recipe_lora_fix.py`, `lora_output_precision.py`, `lora_analysis*.py`, `lora_training*.py`, `lora_setting.py`, `lora_tag*.py`, `compat*.py`, `lora_findings.py`, `lora_te_plan.py`, `lora_te_split.py`, `source_limits.py`, `lora_format/`, `inspect/`,

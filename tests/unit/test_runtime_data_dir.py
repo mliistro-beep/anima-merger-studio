@@ -9,12 +9,14 @@ import pytest
 from anima_merger.runtime.data_dir import (
     APP_DIR_NAME,
     DATA_DIR_ENV,
+    MAX_SETTINGS_BYTES,
     SETTINGS_FILE_NAME,
     DataDirError,
     check_data_dir,
     chosen_data_dir,
     default_config_dir,
     default_data_dir,
+    saved_data_dir,
     settings_file,
 )
 
@@ -136,13 +138,62 @@ def test_a_folder_that_cannot_be_looked_at_is_a_typed_error(
         check_data_dir(Path("/locked/data"))
 
 
+def write_settings(tmp_path: Path, text: str) -> Path:
+    path = tmp_path / "settings.json"
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+def test_the_saved_folder_is_read_without_the_settings_model(tmp_path: Path) -> None:
+    path = write_settings(tmp_path, '{"version": 1, "data_dir": "/big/./disk/data/", "x": [1]}')
+    assert saved_data_dir(path) == Path("/big/disk/data")
+
+
+def test_no_file_or_no_saved_folder_gives_none(tmp_path: Path) -> None:
+    assert saved_data_dir(tmp_path / "settings.json") is None
+    assert saved_data_dir(write_settings(tmp_path, '{"version": 1}')) is None
+    assert saved_data_dir(write_settings(tmp_path, '{"data_dir": null}')) is None
+    assert saved_data_dir(write_settings(tmp_path, "[1, 2]")) is None
+
+
+@pytest.mark.parametrize(
+    ("text", "said"),
+    [
+        ("{broken", "not valid JSON"),
+        ('{"data_dir": 7}', "must be text"),
+        ('{"data_dir": "relative/data"}', "is not a full path"),
+        ('{"data_dir": "/' + "x" * 5000 + '"}', "is longer than 4096 characters"),
+        ('{"data_dir": "/data/\\u001b[31m"}', "control or invisible characters"),
+        (" " * (MAX_SETTINGS_BYTES + 1), "too big"),
+    ],
+)
+def test_a_saved_folder_that_cannot_be_used_is_an_error(
+    tmp_path: Path, text: str, said: str
+) -> None:
+    path = write_settings(tmp_path, text)
+    with pytest.raises(DataDirError) as caught:
+        saved_data_dir(path)
+    assert said in str(caught.value)
+    assert repr(str(path)) in str(caught.value)
+    assert "\x1b" not in str(caught.value)
+
+
+def test_settings_that_are_not_utf8_or_not_a_file_are_an_error(tmp_path: Path) -> None:
+    path = tmp_path / "settings.json"
+    path.write_bytes(b'{"data_dir": "\xff"}')
+    with pytest.raises(DataDirError, match="not valid JSON"):
+        saved_data_dir(path)
+    path.unlink()
+    path.mkdir()
+    with pytest.raises(DataDirError, match="could not be read"):
+        saved_data_dir(path)
+
+
 def test_the_location_modules_need_only_the_standard_library() -> None:
     # launcher.py runs with the system Python, before the venv exists.
     code = (
         "import sys; import anima_merger.runtime.data_dir, anima_merger.runtime.paths; "
         "print(sorted(m for m in ('pydantic', 'torch', 'numpy', 'PySide6') if m in sys.modules))"
     )
-    done = subprocess.run(  # noqa: S603 - fixed argument list, our own interpreter
-        [sys.executable, "-c", code], capture_output=True, text=True, check=True
-    )
+    done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)
     assert done.stdout.strip() == "[]"

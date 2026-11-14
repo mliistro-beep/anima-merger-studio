@@ -8,7 +8,9 @@ folder saved in the settings file, then the default of the system. The settings 
 inside a data folder the user chose: it is what says where that folder is.
 """
 
+import json
 import os
+import stat
 import unicodedata
 from collections.abc import Mapping
 from pathlib import Path
@@ -20,6 +22,10 @@ from anima_merger.core.messages import message
 APP_DIR_NAME = "anima-merger-studio"
 DATA_DIR_ENV = "ANIMA_MERGER_DATA_DIR"
 SETTINGS_FILE_NAME = "settings.json"
+MAX_SETTINGS_BYTES = 1_048_576
+MAX_PATH_CHARS = 4096
+_SAVED_FIELD = "data_dir"
+_FIX_SETTINGS = "Fix the file by hand, or rename it to start again from the default settings"
 
 WINDOWS = "win32"  # as in `sys.platform`
 _MACOS = "darwin"
@@ -68,19 +74,73 @@ def settings_file(platform: str, env: Mapping[str, str], home: Path) -> Path:
     return default_config_dir(platform, env, home) / SETTINGS_FILE_NAME
 
 
-def _from_variable(value: str) -> Path:
+def _full_path(value: str, what: str, otherwise: str) -> Path:
+    """`value` as a normalized folder path; `what` names where it came from in the error."""
+    if len(value) > MAX_PATH_CHARS:
+        raise DataDirError(
+            f"{what} is longer than {MAX_PATH_CHARS} characters. "
+            f"Set it to the full path of a folder, or {otherwise}"
+        )
     if any(unicodedata.category(char) in FORBIDDEN_CATEGORIES for char in value):
         raise DataDirError(
-            f"The variable {DATA_DIR_ENV} has control or invisible characters ({value!r}). "
-            "Set it to the full path of a folder, or unset it to use the default data folder"
+            f"{what} has control or invisible characters ({value!r}). "
+            f"Set it to the full path of a folder, or {otherwise}"
         )
     if not Path(value).is_absolute():
         raise DataDirError(
-            f"The variable {DATA_DIR_ENV} is not a full path ({value!r}). Set it to the full "
-            "path of a folder, for example /big/disk/anima-merger-studio, or unset it to use "
-            "the default data folder"
+            f"{what} is not a full path ({value!r}). Set it to the full path of a folder, for "
+            f"example /big/disk/anima-merger-studio, or {otherwise}"
         )
     return Path(os.path.normpath(value))
+
+
+def _from_variable(value: str) -> Path:
+    return _full_path(
+        value, f"The variable {DATA_DIR_ENV}", "unset it to use the default data folder"
+    )
+
+
+def read_settings_bytes(path: Path) -> bytes | None:
+    """The first bytes of the settings file (one more than the limit, to tell a file that is
+    too big), or None when there is no file. OSError when it cannot be read or is not a
+    regular file; opened without blocking, so a pipe put in its place cannot hang the app."""
+    try:
+        descriptor = os.open(path, os.O_RDONLY | getattr(os, "O_NONBLOCK", 0))
+    except FileNotFoundError:
+        return None
+    with os.fdopen(descriptor, "rb") as handle:
+        if not stat.S_ISREG(os.fstat(descriptor).st_mode):
+            raise IsADirectoryError("not a regular file")
+        return handle.read(MAX_SETTINGS_BYTES + 1)
+
+
+def saved_data_dir(path: Path) -> Path | None:
+    """The data folder saved in the settings file `path`, or None when there is no file or it
+    names none. Read without pydantic, for the launcher: only this field is looked at, and the
+    app checks the whole file once it runs from its venv."""
+    try:
+        raw = read_settings_bytes(path)
+    except OSError as exc:
+        problem = f"the settings file could not be read ({type(exc).__name__})"
+        raise DataDirError(message(path, problem, "Check that it is a file you may read")) from exc
+    if raw is None:
+        return None
+    if len(raw) > MAX_SETTINGS_BYTES:
+        raise DataDirError(message(path, "the settings file is too big to be read", _FIX_SETTINGS))
+    try:
+        data = json.loads(raw.decode("utf-8"))
+    except (ValueError, RecursionError) as exc:
+        problem = f"the settings file is not valid JSON ({type(exc).__name__})"
+        raise DataDirError(message(path, problem, _FIX_SETTINGS)) from exc
+    value = data.get(_SAVED_FIELD) if isinstance(data, dict) else None
+    if value is None:
+        return None
+    if not isinstance(value, str):
+        problem = f"{_SAVED_FIELD} in the settings file must be text, the full path of a folder"
+        raise DataDirError(message(path, problem, _FIX_SETTINGS))
+    return _full_path(
+        value, f"{_SAVED_FIELD} in the settings file {str(path)!r}", "remove it from the file"
+    )
 
 
 def chosen_data_dir(env: Mapping[str, str], saved: Path | None, default: Path) -> Path:
