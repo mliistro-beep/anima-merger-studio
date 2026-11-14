@@ -831,6 +831,27 @@ testo esiste in italiano e in inglese.
   disco pieno o errore di scrittura; file scritto ma cartella non sincronizzata: il file c'è, ma
   dopo un blocco del sistema potrebbe non essere integro, quindi va controllato. Etichetta: certo.
 
+- [ ] **M3.1, dove stanno i dati e le impostazioni**: l'app tiene tutto ciò che installa e produce in
+  una sola cartella dati: `~/.local/share/anima-merger-studio` su Linux (o sotto `XDG_DATA_HOME`),
+  `AppData/Local/anima-merger-studio` su Windows, `Library/Application Support/anima-merger-studio` su
+  macOS. Dentro: `venv/` e `sd-scripts/` (il runtime per le anteprime, diversi GB; cancellarli costringe a
+  reinstallare), `models/` (solo i modelli scaricati dall'app; quelli collegati restano dove li tiene
+  l'utente e non vengono mai toccati), `markers/` (a che punto è l'installazione; cancellarli fa rifare i
+  passi), `generated/` (le immagini di anteprima: sono dell'utente, l'app non le cancella), `work/` (file
+  temporanei: si possono cancellare quando nessun lavoro è in corso), `logs/` (si possono cancellare). Per
+  spostare la cartella su un disco più grande: chiudere l'app, spostare la cartella, poi indicare il nuovo
+  percorso completo in `data_dir` nel file delle impostazioni oppure nella variabile
+  `ANIMA_MERGER_DATA_DIR`, che vince sul file (utile per provare senza toccare la propria installazione).
+  Le impostazioni stanno in `~/.config/anima-merger-studio/settings.json` (o sotto `XDG_CONFIG_HOME`;
+  `AppData/Roaming` su Windows): è testo leggibile e si può correggere a mano. Limiti ed errori: i percorsi
+  devono essere completi, non relativi; la radice di un disco non può essere la cartella dati; un modello
+  collegato deve essere un file `.safetensors`; se il file delle impostazioni è rovinato l'app lo dice (con
+  riga e colonna se è un errore di scrittura del JSON) e non lo sostituisce mai da sola: va corretto, oppure
+  rinominato per ripartire dalle impostazioni predefinite; se è stato scritto da una versione più nuova
+  dell'app va aggiornata l'app; se è un link (per esempio gestito da un programma per i dotfile) l'app lo
+  legge ma non ci scrive: sostituirlo con un file vero. Su macOS le impostazioni stanno nella cartella dati
+  predefinita: cancellarla per reinstallare cancella anche le impostazioni. Etichetta: certo.
+
 ## M1. Core e CLI (Fase 1, circa 4-6 giorni)
 
 Stima rivista il 2026-11-03 (era 2-3 giorni): M0 ne aveva stimati 1,5-2 e git mostra commit su 3
@@ -1474,7 +1495,32 @@ di riscaricarli, lo scaricamento è l'ultima scelta; M3.3 e M3.4 hanno anche la 
     generazione (il pacchetto `anima_merger` va nel venv del runtime), file temporaneo solo come ripiego se la
     RAM non basta. Da misurare in M3.7: un processo che resta aperto per tutta la griglia, perché a 75-100 s per
     immagine una griglia 3x3 dura 12-15 minuti e una parte è il ricaricamento del modello.
-- Stato: M3.0 fatto; M3.1 da iniziare.
+- M3.1 fatto il 2026-11-14: pacchetto `src/anima_merger/runtime/` senza Qt. `data_dir.py` (cartella dati e
+  file delle impostazioni per Linux, Windows e macOS; scelta della cartella: variabile
+  `ANIMA_MERGER_DATA_DIR`, poi impostazioni, poi predefinita; controllo che la cartella si possa usare),
+  `paths.py` (struttura: `venv/`, `sd-scripts/`, `models/`, `markers/`, `generated/`, `work/`, `logs/`;
+  creazione delle cartelle dell'app, non di `venv/` e `sd-scripts/` che spettano all'installatore),
+  `settings.py` (`settings.json` con versione 1, pydantic strict: cartella dati, modelli collegati con
+  chiave, percorso `.safetensors`, dimensione, SHA-256 e data di modifica, indice della GPU, cartella delle
+  immagini; letto come dato non fidato, scritto su file parziale e rinominato).
+  - `data_dir.py` e `paths.py` usano solo la libreria standard (un test lo verifica in un processo a parte),
+    perché `launcher.py` gira prima che il venv esista. Rimandato a M3.2: la lettura della cartella salvata
+    senza pydantic, da scrivere quando si vede cosa serve al launcher.
+  - Un file delle impostazioni rovinato, non valido o di una versione più nuova non viene mai sostituito:
+    `save_settings` lo rilegge prima di scrivere e si ferma con lo stesso errore.
+  - Review `ecc:python-reviewer` e `ecc:security-reviewer`: niente di CRITICAL o HIGH. Corretti: percorsi
+    salvati normalizzati come quello della variabile; errore tipizzato se `settings.json` è un link; riga e
+    colonna dell'errore JSON; link che non porta a niente e radice del disco rifiutati come cartella dati;
+    un file speciale (pipe) al posto delle impostazioni non blocca l'app. Lasciati (LOW): spazi iniziali
+    nella variabile non tolti, due chiavi con lo stesso percorso, percorsi Windows provati solo come funzioni
+    pure su Linux.
+  - Deciso per M3.3 (rilievo MEDIUM della review di sicurezza: in una cartella condivisa un altro utente
+    potrebbe preparare un `venv/bin/python`): l'app crea la cartella dati con permessi del solo utente,
+    rifiuta una cartella di un altro utente e dà solo un avviso se è scrivibile da altri, perché sui dischi
+    NTFS ed exFAT montati in Linux tutto risulta scrivibile da tutti e un rifiuto bloccherebbe un uso
+    legittimo.
+  - Nessun comando nuovo: le posizioni le mostrerà `setup --check` (M3.3).
+- Stato: M3.0 e M3.1 fatti; M3.2 da iniziare.
 
 ## M4. GUI e guida (Fase 4, circa 4-5 giorni)
 
