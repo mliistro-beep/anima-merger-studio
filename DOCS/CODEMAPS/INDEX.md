@@ -49,8 +49,14 @@ and config folders per operating system, `ANIMA_MERGER_DATA_DIR`, `check_data_di
 `data_dir.py` and `paths.py` import only the standard library and stdlib-only core modules, because the
 launcher will run them before the venv exists. Tests: `tests/unit/test_runtime_*.py`.
 
+Since M3.2 there is `src/anima_merger/bootstrap/plan.py` (standard library only): `plan_install(paths,
+request)` returns the install steps still missing (`InstallStep`: key, title, command as an argument tuple,
+working folder, marker, stamp) and the problems that prevent running them (`InstallPlan`); `install_pending`,
+`gpu_check_pending`; constants `SD_SCRIPTS_COMMIT`, `EXTRA_PACKAGES`, `GPU_CHECK`, `PYTHON_CANDIDATES`.
+Nothing runs the steps yet (M3.3). Tests: `tests/unit/test_bootstrap_plan.py`.
+
 Not present:
-previews, library, history, bootstrap/installer.
+previews, library, history, the step runner of the installer.
 
 ## Codemaps
 

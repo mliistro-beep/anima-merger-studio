@@ -852,6 +852,22 @@ testo esiste in italiano e in inglese.
   legge ma non ci scrive: sostituirlo con un file vero. Su macOS le impostazioni stanno nella cartella dati
   predefinita: cancellarla per reinstallare cancella anche le impostazioni. Etichetta: certo.
 
+- [ ] **M3.2, cosa installa l'app e quando lo rifà**: per le anteprime l'app prepara da sola, nella cartella
+  dati, un ambiente Python separato (`venv/`), il codice di generazione sd-scripts a una versione fissata,
+  torch con le librerie che servono (diversi GB, il passo più lungo) e una copia di sé stessa; alla fine
+  controlla che torch veda la scheda video. Servono già sul sistema Python 3.12 o più recente con il
+  supporto ai venv (su Debian e Ubuntu: `sudo apt install python3-venv`) e git (`sudo apt install git`): se
+  mancano l'app lo dice prima di iniziare, con il comando da dare. Se l'installazione si interrompe
+  (chiusura, rete caduta, disco pieno) basta rilanciarla: riparte dal passo rimasto a metà e non rifà quelli
+  finiti. L'app rifà da sola solo ciò che serve: dopo un aggiornamento dell'app reinstalla la propria copia;
+  se cambia la versione fissata di sd-scripts lo riscarica e reinstalla le librerie, tenendo l'ambiente
+  Python; se l'ambiente Python viene cancellato lo ricrea e reinstalla tutto. Cancellare un file in
+  `markers/` fa rifare quel passo e i successivi, senza altri danni. Senza una scheda video NVIDIA
+  utilizzabile il controllo finale fallisce con un messaggio che dice perché (driver mancante o troppo
+  vecchio, oppure torch senza CUDA): merge, analisi e tutte le altre operazioni funzionano comunque, solo le
+  anteprime no, e l'installazione risulta completa. Etichetta: certo per i passi e la ripresa (provati sul
+  planner); da verificare su Anima per i tempi e lo spazio reali, che si misurano in M3.3.
+
 ## M1. Core e CLI (Fase 1, circa 4-6 giorni)
 
 Stima rivista il 2026-11-03 (era 2-3 giorni): M0 ne aveva stimati 1,5-2 e git mostra commit su 3
@@ -1520,7 +1536,33 @@ di riscaricarli, lo scaricamento è l'ultima scelta; M3.3 e M3.4 hanno anche la 
     NTFS ed exFAT montati in Linux tutto risulta scrivibile da tutti e un rifiuto bloccherebbe un uso
     legittimo.
   - Nessun comando nuovo: le posizioni le mostrerà `setup --check` (M3.3).
-- Stato: M3.0 e M3.1 fatti; M3.2 da iniziare.
+- M3.2 fatto il 2026-11-14: `src/anima_merger/bootstrap/plan.py`, planner puro portato da `install_plan.py` di
+  Lora Studio, solo libreria standard (verificato in un processo a parte). `plan_install(paths, request)`
+  restituisce i passi che mancano e i problemi che impediscono di eseguirli; non scrive niente.
+  - Passi: `venv`, `pip`, `sd_scripts_init`, `sd_scripts_fetch`, `sd_scripts_checkout` (commit `690ea7f`),
+    `requirements` (requisiti di sd-scripts più `torchvision` e `pydantic>=2.14`), `app` (il nostro pacchetto
+    nel venv), `verify` (torch vede la GPU). Tolto il passo di `accelerate`, che serve solo all'addestramento.
+  - Marker in `markers/*.stamp` con ciò per cui il passo è stato fatto: `ready` per il venv, il commit per
+    sd-scripts, commit ed elenco dei pacchetti per i requisiti, la versione dell'app per `app`. Un commit nuovo
+    tiene il venv e rifà sd-scripts, requisiti e app; un venv nuovo rifà requisiti e app; una versione nuova
+    dell'app rifà solo `app`. Un marker mancante o illeggibile fa rifare il suo passo e quelli che seguono.
+  - Il nostro pacchetto entra nel venv con `--force-reinstall --no-deps`: pip non può mai sostituire il torch
+    scelto da sd-scripts. Quello che ci serve oltre a torch e numpy sta nel passo dei requisiti; un test
+    confronta l'elenco con `pyproject.toml`.
+  - La verifica della GPU non fa parte dell'installazione (`install_steps`, `install_pending`,
+    `gpu_check_pending`): su una macchina senza GPU utilizzabile fallisce ogni volta, e merge e analisi
+    funzionano lo stesso. Rilievo HIGH della review, corretto.
+  - Strumenti mancanti (Python 3.12 o più con venv, git) e cartella dell'app senza `pyproject.toml` o non
+    indicata con il percorso completo: sono problemi del piano, con cosa fare, non eccezioni. I comandi di
+    pip hanno `--disable-pip-version-check --no-input`, per un runner senza terminale.
+  - Review `ecc:python-reviewer`: niente di CRITICAL; corretti i due HIGH (verifica della GPU, passo `app`) e
+    i MEDIUM (messaggio della verifica che non dà la colpa solo al driver, test dei marker con i passi
+    attesi, test della sola libreria standard su tutti i moduli caricati, casi mancanti). I test sono stati
+    scritti prima del codice ma non eseguiti per vederli fallire.
+  - Aperto: in sviluppo la versione dell'app non cambia, quindi una modifica al codice non viene reinstallata
+    nel venv da sola; da decidere in M3.3 (opzione di `setup` che rifà il passo `app`). Per Windows resta da
+    decidere da dove prendere un torch con CUDA: l'indice predefinito di pip dà quello per sola CPU.
+- Stato: M3.0, M3.1 e M3.2 fatti; M3.3 da iniziare.
 
 ## M4. GUI e guida (Fase 4, circa 4-5 giorni)
 
