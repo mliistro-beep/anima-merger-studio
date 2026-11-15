@@ -63,7 +63,10 @@ split names, stamps), `test_weights_options`. Unit total at M3.6: 7081, coverage
 M3.7a adds `test_cli_grid*` (usage, output, report, the fixes), `test_preview_grid_*` (axes, cells,
 estimate, folder, job, memory, protocol, script) and `test_runtime_scripts_generate_grid` (the script with
 fake torch and sd-scripts parts), with the helper `grid_helpers.py` (a fake child that speaks the
-CELL/PARTIAL/IMAGE protocol from the job file). Unit total at M3.7a: 7319, coverage 100%.
+CELL/PARTIAL/IMAGE protocol from the job file). Unit total at M3.7a: 7319, coverage 100%. M3.7b adds `test_cli_grid_{help,queue,sheet}`,
+`test_preview_grid_{queue,sheet*,lock}` , `test_runtime_scripts_sheet_draw` and `test_runtime_scripts_make_sheet`, with `fake_pillow.py` (the dev
+venv has no Pillow). Unit total at M3.7b: 7540, coverage 100%. `tmp_path_retention_policy = "failed"`
+keeps only the temporary folders of failed tests.
 
 ## Integration tests
 

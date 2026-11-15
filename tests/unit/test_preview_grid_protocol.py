@@ -2,7 +2,13 @@
 
 import pytest
 
-from anima_merger.preview.run_process import CellStart, PartialCreated, Saved, parse_line
+from anima_merger.preview.run_process import (
+    CellStart,
+    PartialCreated,
+    Saved,
+    SheetSaved,
+    parse_line,
+)
 
 
 def test_a_cell_line_says_which_cell_of_how_many_starts() -> None:
@@ -24,3 +30,7 @@ def test_a_partial_line_may_name_the_file_it_created() -> None:
 
 def test_an_image_line_names_the_cell_image() -> None:
     assert parse_line("IMAGE: /g/cell_01.png") == Saved("/g/cell_01.png")
+
+
+def test_a_sheet_line_names_the_sheet_written() -> None:
+    assert parse_line("SHEET: /g/sheet.jpg") == SheetSaved("/g/sheet.jpg")

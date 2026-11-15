@@ -8,6 +8,7 @@ import pytest
 
 from anima_merger.cli import main
 from anima_merger.preview.grid_folder import GRID_FILE
+from anima_merger.preview.grid_lock import GRID_LOCK
 from anima_merger.preview.run_process import KILL_GRACE_S
 from tests.unit.generate_helpers import checkpoint, data_dir, link_models, lora, make_home
 from tests.unit.grid_helpers import GridChild, job_path, use_grid
@@ -45,12 +46,16 @@ def test_a_grid_is_made_in_the_folder_with_one_image_per_value(
 
     assert (code, err) == (0, "")
     assert sorted(path.name for path in folder.iterdir()) == [
-        "cell_01.png", "cell_02.png", "cell_03.png", GRID_FILE,
+        "cell_01.png", "cell_02.png", "cell_03.png", GRID_FILE, "sheet.jpg",
     ]  # fmt: skip
     assert "Grid: 3 cells" in out and "x: seed = 1, 2, 3" in out
     assert "Model loads: 1" in out and "Estimated time: about" in out and "probabile" in out
-    assert "Memory profile in use: standard" in out and "Cell 2/3" in out
-    assert out.rstrip().endswith(f"Grid written: {folder} (3 cells)")
+    assert "Memory profile in use: standard" in out and "Cell 2/3 written: cell_02.png" in out
+    assert "Cell 2/3\n" not in out and "Image written" not in out
+    assert out.splitlines()[-2:] == [
+        f"Grid written: {folder} (3 cells)",
+        f"Sheet written: {folder / 'sheet.jpg'}",
+    ]
     assert len(spawner.launches) == 1
 
 
@@ -210,10 +215,14 @@ def test_a_second_run_resumes_and_makes_only_the_missing_cells(
     assert [c["number"] for c in spawner.children[0].job["cells"]] == [2, 3]  # type: ignore[attr-defined]
     assert spawner.children[0].job["total"] == 3  # type: ignore[attr-defined]
     assert "(resumes: 1 of 3 cells already written)" in out
-    assert out.rstrip().endswith(f"Grid written: {folder} (3 cells)")
+    assert "Cell 2/3\n" not in out and "Image written" not in out
+    assert out.splitlines()[-2:] == [
+        f"Grid written: {folder} (3 cells)",
+        f"Sheet written: {folder / 'sheet.jpg'}",
+    ]
 
 
-def test_a_grid_that_is_complete_starts_nothing(
+def test_a_grid_that_is_complete_loads_no_model_and_builds_its_sheet_again(
     home: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     folder = home / "grid"
@@ -224,7 +233,7 @@ def test_a_grid_that_is_complete_starts_nothing(
 
     code, out, _ = run(capsys, *command)
 
-    assert code == 0 and spawner.launches == []
+    assert code == 0 and "--grid_job" not in spawner.launches[0].arguments
     assert "already written" in out and f"Grid written: {folder} (2 cells)" in out
 
 
@@ -518,3 +527,141 @@ def test_a_value_that_gets_past_the_axis_checks_is_still_a_usage_error(
 
     assert code == 2 and "whole number" in err and "Traceback" not in err
     assert spawner.launches == [] and not (home / "g").exists()
+
+
+def lock_file(folder: Path, pid: object, host: str | None = None) -> Path:
+    import socket
+
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / GRID_LOCK
+    path.write_text(json.dumps({"pid": pid, "host": host or socket.gethostname()}))
+    return path
+
+
+def test_the_lock_is_taken_before_the_job_and_grid_json_and_removed_at_the_end(
+    home: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    seen: list[list[str]] = []
+
+    def child(launch):  # type: ignore[no-untyped-def]
+        seen.append(sorted(p.name for p in folder.iterdir()))
+        return GridChild(launch)
+
+    use_grid(monkeypatch, child)
+    folder = home / "grid"
+
+    code, _, _ = run(capsys, *base(home, "--out", str(folder), "--x", "seed=1,2"))
+
+    assert code == 0 and seen[0] == [GRID_FILE, GRID_LOCK]
+    assert GRID_LOCK not in [p.name for p in folder.iterdir()]
+
+
+def test_a_live_lock_refuses_the_run_before_hashing_or_loading(
+    home: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    spawner = use_grid(monkeypatch)
+    monkeypatch.setattr("anima_merger.cli_grid.hash_paths", lambda paths: pytest.fail("hashed"))
+    folder = home / "grid"
+    lock_file(folder, os.getpid())
+
+    code, _, err = run(capsys, *base(home, "--out", str(folder), "--x", "seed=1,2"))
+
+    assert code == 1 and f"another run is working on this folder (PID {os.getpid()})" in err
+    assert "Wait for it" in err and spawner.launches == []
+    assert sorted(p.name for p in folder.iterdir()) == [GRID_LOCK]
+
+
+def test_a_stale_lock_is_replaced_and_the_grid_is_made(
+    home: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    use_grid(monkeypatch)
+
+    def gone(pid: int, sig: int) -> None:
+        raise ProcessLookupError
+
+    monkeypatch.setattr("anima_merger.preview.grid_lock.os.kill", gone)
+    folder = home / "grid"
+    lock_file(folder, 99)
+
+    code, _, _ = run(capsys, *base(home, "--out", str(folder), "--x", "seed=1,2"))
+
+    assert code == 0 and (folder / "cell_01.png").exists()
+    assert not (folder / GRID_LOCK).exists()
+
+
+def test_an_unusable_lock_is_refused_naming_the_file(
+    home: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    spawner = use_grid(monkeypatch)
+    folder = home / "grid"
+    lock_file(folder, 99, host="another-host")
+
+    code, _, err = run(capsys, *base(home, "--out", str(folder), "--x", "seed=1,2"))
+
+    assert code == 1 and GRID_LOCK in err and "Remove it if no other run is active" in err
+    assert spawner.launches == []
+
+
+def test_the_lock_is_removed_after_a_failure_and_after_ctrl_c(
+    home: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    use_grid(monkeypatch, lambda launch: GridChild(launch, fail_after=1))
+    folder = home / "grid"
+    assert run(capsys, *base(home, "--out", str(folder), "--x", "seed=1,2"))[0] == 1
+    assert not (folder / GRID_LOCK).exists()
+
+    other = home / "grid2"
+    use_grid(monkeypatch, lambda launch: GridChild(launch, interrupt_after=1))
+    assert run(capsys, *base(home, "--out", str(other), "--x", "seed=1,2"))[0] == 130
+    assert not (other / GRID_LOCK).exists()
+
+
+def test_a_sheet_only_run_takes_the_lock_too(
+    home: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    use_grid(monkeypatch)
+    folder = home / "grid"
+    args = base(home, "--out", str(folder), "--x", "seed=1,2")
+    assert run(capsys, *args)[0] == 0
+    (folder / "sheet.jpg").unlink()
+    lock_file(folder, os.getpid())
+
+    code, _, err = run(capsys, *args)
+
+    assert code == 1 and "another run is working on this folder" in err
+    assert not (folder / "sheet.jpg").exists()
+
+
+def test_check_takes_no_lock_and_notes_a_live_run_without_counting_it_as_a_problem(
+    home: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    use_grid(monkeypatch)
+    folder = home / "grid"
+    path = lock_file(folder, os.getpid())
+
+    code, out, _ = run(capsys, *base(home, "--out", str(folder), "--x", "seed=1,2", "--check"))
+
+    assert code == 0 and f"in use by another run (PID {os.getpid()})" in out
+    assert sorted(p.name for p in folder.iterdir()) == [GRID_LOCK] and path.exists()
+
+
+def test_check_without_a_lock_writes_nothing_and_says_nothing_of_it(
+    home: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    use_grid(monkeypatch)
+
+    code, out, _ = run(capsys, *base(home, "--out", str(home / "g"), "--x", "seed=1", "--check"))
+
+    assert code == 0 and "in use" not in out and not (home / "g").exists()
+
+
+def test_check_reports_an_unusable_lock_as_a_problem(
+    home: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    use_grid(monkeypatch)
+    folder = home / "grid"
+    lock_file(folder, 99, host="another-host")
+
+    code, out, err = run(capsys, *base(home, "--out", str(folder), "--x", "seed=1", "--check"))
+
+    assert code == 1 and GRID_LOCK in err and "1 problem" in out

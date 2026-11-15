@@ -59,6 +59,12 @@ class GridPlan:
     problems: tuple[str, ...]
 
     @property
+    def written(self) -> int:
+        """How many cells have their image in the folder now."""
+        folder = self.folder_path
+        return sum(os.path.lexists(folder / cell.file_name) for cell in self.cells)
+
+    @property
     def folder_path(self) -> Path:
         output = self.plan.output
         if output is None:

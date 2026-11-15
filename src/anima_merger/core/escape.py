@@ -31,6 +31,12 @@ def escape_surrogates(text: str) -> str:
     return _SURROGATES.sub(_escape, text)
 
 
+def is_plain(text: str) -> bool:
+    """True when `text` holds no character of `FORBIDDEN_CATEGORIES`: it can be shown and stored
+    as it is."""
+    return all(unicodedata.category(char) not in FORBIDDEN_CATEGORIES for char in text)
+
+
 _FORMULA_STARTS = ("=", "+", "-", "@", "\t", "\r")
 
 

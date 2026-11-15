@@ -10,8 +10,8 @@ and holds in its own metadata everything needed to make it again with 'anima-mer
 (certo). The base options are those of 'anima-merger generate' (--model or --merge, --prompt,
 --negative, --lora and --strength, --width, --height, --steps, --cfg, --seed, --sampler,
 --flow-shift, --no-hash, --check); read 'anima-merger generate --help' for what each one means.
-The sheet image with the axis labels and the queue of several grids are not here yet (they come
-later); for now the result is the folder of the cells and its grid.json.
+At the end it also makes a summary sheet, and several grids can be run from a file (--queue, at
+the end of this text).
 
 The axes. --x, --y and --z each give one axis as NAME=VALUE1,VALUE2,... The cells are all the
 combinations: two axes of 3 and 4 values make 12 images. Give --x first, then --y, then --z.
@@ -65,7 +65,11 @@ folder. Cells are named cell_X-Y[-Z].png with the position on each axis from 01,
 cell_01-03.png, and the same definition always gives the same names. grid.json holds the
 definition (file names, never folders), the model files (resolved path, size and time of each) and
 the list of the cells with their values. An image is
-never written over a file that exists (certo).
+never written over a file that exists (certo). While a run works in the folder it holds a file
+grid.lock (its PID and host name), so a second run on the same folder is refused at once instead
+of making the same cells again: wait for the first or stop it (certo); a lock left by a run that
+died is replaced, and a lock that cannot be read is refused with the file named, so remove it if no
+other run is active.
 
 Resume. Run the same command with --out on the folder of a grid that stopped, and the cells whose
 PNG is already there are skipped and the rest are made. Without --out the default folder is new
@@ -80,9 +84,56 @@ one) and exits with 130; the message says how many cells are done and how to res
 stays as NAME.png.partial because its name was taken
 meanwhile is kept, never deleted, and the message says where.
 
+The sheet. When every cell is written the command makes one picture that shows them all, in the
+folder of the grid, so you can compare the results at a glance. It is a JPEG, sheet.jpg (quality
+90, certo), with each cell shrunk to 512 pixels on its longer side. The x values go across the
+columns and the y values down the rows, each labelled 'name = value' (a model shows its file name);
+a line above them gives the base values that are not on an axis: the model, the seed, the steps,
+the cfg, the sampler and the size. A text too long for its place ends with '...'. With a z axis
+there is one sheet for each z value, sheet_z01.jpg, sheet_z02.jpg and so on (the numbers are
+padded like those of the cells), and each says its z value in its header. A cell that is not in
+the folder, or cannot be read, is a grey box that says 'missing' (or 'unreadable'). The sheet is
+drawn by the runtime (Pillow, which is part of it): the font is Pillow's built-in one, so the
+letters are small and plain (probabile that you will want a larger picture for a presentation: the
+cells themselves are full size). It is written as sheet.jpg.partial and given its name when it is
+complete, and the command replaces only a sheet this app made before: a file of yours called
+sheet.jpg (or a folder, or a link) is never replaced, and the message says to move it.
+
+To build the sheet again, run the same command on the folder of a grid whose cells are all written
+(the same --out and values). The command then builds the sheet again without loading any model:
+it only draws it, in a few seconds (certo, it does not need the GPU), and prints the path of each
+sheet after the 'Grid written' line. If the cells are written but the sheet failed (for example
+the disk was full), the message says so and the same command builds it.
+
 --check shows the axes, the number of cells, the loads, the estimate, the folder (new or
 resumed, with how many cells are done) and the memory profile for the heaviest cell, then stops:
 nothing is hashed, written or started. The exit code says whether the grid could be made.
+
+The queue. 'grid --queue FILE [FILE ...]' runs one grid after the other from files, for work you
+leave running (for example overnight). Each line of a file is one grid, written as the options of
+this command without the words 'anima-merger grid', split as a shell splits it (quotes group
+words). Blank lines and # comments are ignored (a # outside quotes starts a comment). Every line
+needs its own --out folder. Example:
+
+  # my two grids
+  --model /models/anima.safetensors --prompt "a red cat" --x seed=1,2,3 --out /grids/seeds
+  --merge /m/a.safetensors /m/b.safetensors --prompt "a cat" --x weight=0.3,0.5 --out /grids/mix
+
+Limits: at most 50 grids in all the files given, and a file of at most 1 MiB, a plain text file
+in UTF-8 (a link or a folder is refused; a line with a control or invisible character is refused).
+Only --check and --no-hash can be given with --queue (the rest is in the lines; --no-hash applies
+to all of them).
+
+Before anything starts every line is read and planned with the checks of --check: any problem is
+listed with the name of the file and the number of the line, and nothing is run. The command prints
+a short line for each grid, and the estimated time of the whole queue (probabile, the sum of the
+estimates of the grids). With --check it stops there. Then the grids run one at a time, in order,
+each as a grid of its own (the same cells, the same sheet). A grid that fails does not stop the
+next one. At the end a list says for each grid: done, incomplete (some cells are written) or failed
+(none is). Ctrl+C stops the whole queue: the written cells stay, and the same command resumes it,
+because a grid that is already complete is skipped at once (its sheet is built again only if it is
+missing). Two lines cannot share a folder.
+
 """
 
 GRID_EXIT_CODES = """\
@@ -92,12 +143,17 @@ exit codes:
   1    an input, a model, the folder or the runtime is not valid, the memory is not enough, or
        the generation failed; the cells already written stay, the message says how many and
        how to resume (the same command with --out FOLDER; the folder is named when it was the
-       default one, which is new each time)
+       default one, which is new each time). With --queue: a line has a problem the checks
+       found (nothing was started), or at least one grid is not complete (the list at the end
+       says which, and the others were still run)
   2    wrong command line (an axis that is not written as NAME=VALUES, a name that is unknown or
        given twice, more than 100 cells, an axis that needs --merge or --model, a prompt that
-       does not hold the first value of a prompt axis), or a value outside its limits
+       does not hold the first value of a prompt axis), or a value outside its limits; with
+       --queue also a queue file or a line of it that cannot be used (it names the file and the
+       line)
   130  cancelled (Ctrl+C, a closed terminal or a 'kill'); the written cells stay and the same
-       command with --out resumes
+       command with --out resumes (with --queue, the whole queue is stopped and the same
+       command resumes it)
   141  the program reading the output (for example 'head') closed it early
 """
 

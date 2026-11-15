@@ -33,7 +33,7 @@ from anima_merger.runtime.paths import RuntimePaths
 SD_SCRIPTS_URL = "https://github.com/kohya-ss/sd-scripts.git"
 # The commit the generation was verified with (real runs of M3.0, 2026-11-14).
 SD_SCRIPTS_COMMIT = "690ea7f96c23182352ec63def76d431c6120bd2f"
-EXTRA_PACKAGES = ("torchvision", "pydantic>=2.14")
+EXTRA_PACKAGES = ("torchvision", "pydantic>=2.14", "pillow==13.0.0")
 # The requirements marker names the extra packages too, so adding one reinstalls them.
 REQUIREMENTS_STAMP = " ".join((SD_SCRIPTS_COMMIT, *(f"+{name}" for name in EXTRA_PACKAGES)))
 # The venv marker does not name the commit: a new pinned commit keeps the venv.
@@ -55,7 +55,7 @@ REQUIREMENTS_KEY = "requirements"  # the big download: torch and its libraries
 
 # Fails the step when torch cannot see a GPU, so a broken driver shows up at install time.
 GPU_CHECK = (
-    "import torch, torchvision; "
+    "import torch, torchvision, PIL; "
     "print('torch', torch.__version__, 'CUDA', torch.version.cuda); "
     "ok = torch.cuda.is_available(); "
     "print('GPU:', torch.cuda.get_device_name(0) if ok else 'none'); "

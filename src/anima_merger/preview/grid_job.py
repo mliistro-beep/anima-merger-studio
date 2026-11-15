@@ -13,13 +13,13 @@ them with the files before it loads them.
 from collections.abc import Iterable, Sequence
 from pathlib import Path
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field
 
-from anima_merger.core.io import short_text
 from anima_merger.core.io_tensor import FileChanged
 from anima_merger.core.merge_snapshot import FileStamp, verify_stamps
 from anima_merger.core.messages import message
 from anima_merger.preview.grid_axes import MAX_CELLS
+from anima_merger.preview.grid_sheet_job import SheetJob, parse_job
 from anima_merger.preview.merge_job import (
     GRID_JOB_PREFIX,
     MergeJobError,
@@ -36,7 +36,7 @@ MAX_GRID_JOB_BYTES = 16 * 1024 * 1024
 # file name, in the parameters and in the settings), so the size is checked before they are made
 HASH_ALLOWANCE_BYTES = 512
 _WHAT = "the grid request"
-_MAX_SHOWN_PROBLEMS = 3
+_NOUN = "grid request"
 
 
 class PathStamp(SourceStamp):
@@ -64,14 +64,21 @@ class GridJob(BaseModel):
     total: int = Field(ge=1, le=MAX_CELLS)  # the cells of the whole grid
     cells: tuple[GridJobCell, ...] = Field(min_length=1, max_length=MAX_CELLS)
     stamps: tuple[PathStamp, ...]
+    sheets: SheetJob | None = None  # the sheets to build when every cell is there
 
 
 def grid_job_of(
-    cells: Sequence[GridJobCell], *, total: int, stamps: Iterable[FileStamp]
+    cells: Sequence[GridJobCell],
+    *,
+    total: int,
+    stamps: Iterable[FileStamp],
+    sheets: SheetJob | None = None,
 ) -> GridJob:
-    """The job of `cells` (those still to make) of a grid of `total` cells."""
+    """The job of `cells` (those still to make) of a grid of `total` cells, and the `sheets` to
+    build at the end."""
     return GridJob(
         total=total,
+        sheets=sheets,
         cells=tuple(cells),
         stamps=tuple(
             PathStamp(path=s.path, device=s.device, inode=s.inode, size=s.size, mtime_ns=s.mtime_ns)
@@ -124,20 +131,4 @@ def read_grid_job_file(path: str | Path) -> GridJob:
     """The job in the file at `path`; MergeJobError when it cannot be read or is not a valid
     grid request (the message names the first wrong values)."""
     source = Path(path)
-    data = read_job_bytes(source, MAX_GRID_JOB_BYTES, _WHAT)
-    try:
-        return GridJob.model_validate_json(data)
-    except ValidationError as exc:
-        found = exc.errors(include_input=False, include_url=False)
-        shown = [
-            ".".join(short_text(p) if isinstance(p, str) else str(p) for p in item["loc"])
-            + f": {item['msg']}"
-            for item in found[:_MAX_SHOWN_PROBLEMS]
-        ]
-        raise MergeJobError(
-            message(
-                source,
-                f"it is not a valid grid request ({'; '.join(shown)})",
-                "Run the command again: the app makes this file for each run",
-            )
-        ) from exc
+    return parse_job(GridJob, read_job_bytes(source, MAX_GRID_JOB_BYTES, _WHAT), source, _NOUN)

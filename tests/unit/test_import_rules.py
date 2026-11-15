@@ -376,3 +376,52 @@ def test_the_modules_that_run_a_grid_are_imported_only_when_the_command_runs() -
     assert "anima_merger.cli_grid" not in loaded
     assert "anima_merger.preview.grid_cells" not in loaded
     assert "anima_merger.preview.grid_job" not in loaded
+
+
+def test_only_the_scripts_of_the_runtime_import_pillow() -> None:
+    importers = {
+        str(path.relative_to(SRC)) for path in SRC.rglob("*.py") if "PIL" in imported_roots(path)
+    }
+    # generate.py is the single-image script; the others are lazy imports of the sheets, which
+    # live in runtime_scripts too (the app side draws nothing)
+    assert importers == {"runtime_scripts/generate.py", "runtime_scripts/sheet_draw.py"}
+
+
+@pytest.mark.parametrize(
+    "module",
+    [
+        "anima_merger.preview.grid_sheet",
+        "anima_merger.preview.grid_sheet_job",
+        "anima_merger.preview.grid_sheet_layout",
+        "anima_merger.preview.grid_sheet_files",
+        "anima_merger.preview.grid_queue",
+        "anima_merger.runtime_scripts.make_sheet",
+        "anima_merger.runtime_scripts.sheet_draw",
+    ],
+)
+def test_the_sheet_and_queue_modules_load_neither_torch_nor_pillow(module: str) -> None:
+    loaded = loaded_after(f"import {module}")
+
+    assert "torch" not in loaded and "PIL" not in loaded and "PySide6" not in loaded
+
+
+@pytest.mark.parametrize(
+    "module",
+    ["anima_merger.cli_grid_sheet", "anima_merger.cli_grid_queue", "anima_merger.cli_grid"],
+)
+def test_the_commands_of_the_grid_never_load_pillow(module: str) -> None:
+    # they may load torch (the checks of a merge read the weights' format), never Pillow: the
+    # sheets are drawn by the script of the runtime
+    loaded = loaded_after(f"import {module}")
+
+    assert "PIL" not in loaded and "PySide6" not in loaded
+
+
+def test_parsing_a_grid_queue_command_line_does_not_load_torch_or_pydantic() -> None:
+    run = (
+        "from anima_merger import cli; cli._parse(['grid', '--queue', 'a.txt', 'b.txt', '--check'])"
+    )
+    loaded = loaded_after(run)
+
+    assert "torch" not in loaded and "pydantic" not in loaded
+    assert "anima_merger.cli_grid_queue" not in loaded

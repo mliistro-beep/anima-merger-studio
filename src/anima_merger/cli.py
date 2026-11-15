@@ -48,6 +48,7 @@
                           [--flow-shift X] [--no-hash] [--check]
     anima-merger grid --model CKPT --prompt TEXT --x NAME=V1,V2,... [--y ...] [--z ...]
                       [--out DIR] [the other options of generate]
+    anima-merger grid --queue FILE [FILE ...] [--check] [--no-hash]
 
 Exit codes (the same for every command; the meaning of 0 and 1 is in each command's `--help`):
     0    the run completed (files that are not usable are results, not errors)

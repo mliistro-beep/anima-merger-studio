@@ -13,6 +13,7 @@ from anima_merger.preview.grid_script import (
     lora_files,
     merge_job_for,
     parse_grid_options,
+    parse_sheet_options,
     profile_for,
 )
 from anima_merger.preview.merge_job import MergeJobError
@@ -148,3 +149,9 @@ def test_a_model_with_fewer_blocks_swaps_fewer_and_a_profile_without_swap_stays(
     standard = Profile("standard", False, 0, False, 1024, 1024, 1, 1)
     assert profile_for(standard, 40) is standard
     assert json.dumps(profile_for(PROFILE, 3).blocks_to_swap) == "1"
+
+
+def test_the_light_script_takes_only_the_sheet_job() -> None:
+    options = parse_sheet_options(["--sheet_job", "/w/grid-3.json"])
+
+    assert options.sheet_job == "/w/grid-3.json"

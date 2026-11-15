@@ -39,7 +39,17 @@ KEPT_CELL = (
     "image is kept as {partial} (it was not deleted): rename that file to keep it, or move the "
     "other file away and delete this one before you run again. "
 ) + PROGRESS
-NOTHING_TO_MAKE = "Every cell of the grid is already written; nothing was started"
+IN_USE = (
+    "Note: this folder is in use by another run (PID {pid}). A real run would be refused until "
+    "it ends; this is not counted as a problem"
+)
+NOTHING_TO_MAKE = (
+    "Every cell of the grid is already written; no model is loaded, only the sheet is built again"
+)
+SHEET_FAILED = (
+    "{reason}. All {total} cells are written (they stay). Run the same command again to build "
+    "the sheet (no model is loaded)"
+)
 FAILED = "{reason}. " + PROGRESS
 RESUME_WITH_OUT = "Run the same command again to resume the rest"
 RESUME_WITHOUT_OUT = "To resume the rest, run the same command with --out {folder}"

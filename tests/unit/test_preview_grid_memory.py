@@ -4,7 +4,12 @@ starts the script for the heaviest cell."""
 import json
 from pathlib import Path
 
-from anima_merger.preview.grid_command import GRID_SCRIPT_MODULE, grid_launch
+from anima_merger.preview.grid_command import (
+    GRID_SCRIPT_MODULE,
+    SHEET_SCRIPT_MODULE,
+    grid_launch,
+    sheet_launch,
+)
 from anima_merger.preview.grid_estimate import latents_mib
 from anima_merger.preview.memory_plan import memory_plan
 from anima_merger.preview.request import GenerationRequest, generation_request
@@ -63,3 +68,17 @@ def test_the_grid_command_gives_the_job_the_models_and_the_profiles_of_the_heavi
     assert launch.env["CUDA_VISIBLE_DEVICES"] == "1"
     assert launch.program == paths.venv_python
     assert "--prompt" not in " ".join(args)
+
+
+def test_the_sheet_command_runs_the_light_script_with_the_sheet_job_and_nothing_else(
+    tmp_path: Path,
+) -> None:
+    paths = RuntimePaths(tmp_path / "data", "linux")
+
+    launch = sheet_launch(paths, tmp_path / "work" / "grid-2.json")
+
+    job = str(tmp_path / "work" / "grid-2.json")
+    assert launch.arguments == ("-I", "-u", "-B", "-m", SHEET_SCRIPT_MODULE, "--sheet_job", job)
+    assert launch.program == paths.venv_python and launch.working_dir == paths.root
+    assert dict(launch.env) == {}
+    assert "torch" not in SHEET_SCRIPT_MODULE and SHEET_SCRIPT_MODULE.endswith("make_sheet")

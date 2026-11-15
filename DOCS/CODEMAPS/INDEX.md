@@ -141,6 +141,19 @@ built on the public helpers of `runtime_scripts/generate.py`. Protocol line `CEL
 `test_cli_grid*.py`, `test_preview_grid_*.py`, `test_runtime_scripts_generate_grid.py`, helper
 `grid_helpers.py`.
 
+Since M3.7b the end of a grid builds its summary sheet(s): `preview/grid_sheet.py`, `grid_sheet_layout.py`
+(pure layout: positions, labels, shortening, one sheet per z value), `grid_sheet_job.py` (the sheet part of
+the job, validated names), `grid_sheet_files.py` (our sheets carry a JPEG COM mark; only those are replaced;
+`.partial` handling) on the app side; `runtime_scripts/sheet_draw.py` (Pillow, lazily imported, PNG only,
+pixel cap) and `runtime_scripts/make_sheet.py` (sheet-only run, no torch) on the script side. A complete
+folder rebuilds only the sheet. `grid --queue FILE...` (`cli_grid_queue.py`, `preview/grid_queue.py`: one
+grid per line, shlex with comments only at a line start or after whitespace, `--out` required, 50 grids,
+1 MiB per file read through `read_job_bytes`) plans every line first, then runs the grids in order with a
+summary. `preview/grid_lock.py`: `grid.lock` (O_EXCL, PID and host) keeps one run per grid folder, with
+stale locks replaced. Protocol line `SHEET:`. Pillow is pinned in `bootstrap/plan.py::EXTRA_PACKAGES` and
+checked by the venv verify step. Tests: `test_cli_grid_{help,queue,sheet}.py`,
+`test_preview_grid_{queue,sheet*,lock}.py`, `test_runtime_scripts_{sheet_draw,make_sheet}.py`, with `fake_pillow.py`.
+
 Not present:
 previews, library, history.
 

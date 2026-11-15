@@ -58,10 +58,13 @@ class _MergeWeights(argparse.Action):
         setattr(namespace, self.dest, values)
 
 
-def add_generate_options(parser: argparse.ArgumentParser, *, with_out: bool = True) -> None:
+def add_generate_options(
+    parser: argparse.ArgumentParser, *, with_out: bool = True, required: bool = True
+) -> None:
     """The options of the command, `--lora` and `--strength` included. `grid` shares them and
-    gives its own `--out`, so it asks for none here."""
-    source = parser.add_mutually_exclusive_group(required=True)
+    gives its own `--out`, so it asks for none here. With `required` False the model and the
+    prompt may be left out (`grid --queue` takes them from the lines of its file)."""
+    source = parser.add_mutually_exclusive_group(required=required)
     source.add_argument(
         "--model",
         type=Path,
@@ -81,7 +84,7 @@ def add_generate_options(parser: argparse.ArgumentParser, *, with_out: bool = Tr
     )
     parser.add_argument(
         "--prompt",
-        required=True,
+        required=required,
         metavar="TEXT",
         help="what to draw, up to 4000 characters; write --prompt=TEXT if it starts with a dash",
     )

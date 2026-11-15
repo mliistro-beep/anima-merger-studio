@@ -47,6 +47,8 @@ where = ["src"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra --strict-markers"
+# /tmp is a RAM disk here: keep only the temporary folders of failed tests
+tmp_path_retention_policy = "failed"
 markers = [
     "integration: tests that read real model files (ANIMA_MERGER_TEST_MODELS) or touch the filesystem",
 ]

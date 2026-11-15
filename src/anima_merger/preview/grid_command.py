@@ -6,6 +6,7 @@ memory profiles of the heaviest cell, which it uses for the whole grid.
 """
 
 from pathlib import Path
+from types import MappingProxyType
 
 from anima_merger.preview.command import (
     PYTHON_OPTIONS,
@@ -23,6 +24,7 @@ from anima_merger.preview.vram_profile import (
 from anima_merger.runtime.paths import RuntimePaths
 
 GRID_SCRIPT_MODULE = "anima_merger.runtime_scripts.generate_grid"
+SHEET_SCRIPT_MODULE = "anima_merger.runtime_scripts.make_sheet"  # no torch, no model
 
 
 def grid_launch(  # noqa: PLR0913 - what the script needs: the models, the job and the memory
@@ -50,3 +52,10 @@ def grid_launch(  # noqa: PLR0913 - what the script needs: the models, the job a
         "--grid_job", str(job),
     )  # fmt: skip
     return Launch(paths.venv_python, arguments, script_environment(gpu_index), paths.root)
+
+
+def sheet_launch(paths: RuntimePaths, job: Path) -> Launch:
+    """The process that builds the sheets of the job file `job` and nothing else: it runs in the
+    venv of the runtime (Pillow is there) but loads neither torch nor a model."""
+    arguments = (*PYTHON_OPTIONS, "-m", SHEET_SCRIPT_MODULE, "--sheet_job", str(job))
+    return Launch(paths.venv_python, arguments, MappingProxyType({}), paths.root)

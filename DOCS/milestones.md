@@ -1105,8 +1105,32 @@ testo esiste in italiano e in inglese.
   - Interruzione: Ctrl+C lascia le celle già scritte (uscita 130) e toglie i file incompleti di questa
     corsa. Uscita 1 se qualche cella non è stata fatta: il messaggio dice quante e come riprendere.
     Etichetta: certo.
-  - Non ancora: il foglio riassuntivo con le etichette degli assi e la coda di più griglie arrivano in
-    M3.7b.
+- [ ] **M3.7b, foglio riassuntivo e coda di griglie**.
+  - Foglio: alla fine di una griglia si crea `sheet.jpg` nella sua cartella, con le celle ridotte a
+    512 px, x sulle colonne e y sulle righe, le etichette `nome = valore` e in testa i valori comuni
+    (modello, passi, sampler, dimensione). Con `--z` c'è un foglio per ogni valore di z
+    (`sheet_z01.jpg`, ...). Una cella mancante o illeggibile è un riquadro grigio con la scritta. I
+    valori lunghi sono accorciati con "…". I PNG originali restano come sono. Etichetta: certo.
+  - Rifare il foglio: lo stesso comando `grid` su una cartella completa rifà il foglio in un paio di
+    secondi senza caricare modelli. Il foglio vecchio si sostituisce solo se l'ha fatto l'app (lo
+    riconosce da un segno nel JPEG); un altro file con quel nome non viene mai toccato, e il messaggio
+    dice di spostarlo. Etichetta: certo.
+  - Coda: `anima-merger grid --queue FILE [FILE ...]` fa più griglie una dopo l'altra. Nel file c'è
+    una griglia per riga, scritta come le opzioni di `grid` senza `anima-merger grid` davanti; le
+    righe vuote e quelle che iniziano con `#` sono ignorate, e un `#` dopo uno spazio inizia un
+    commento (un `#` dentro una parola, come `knight#2`, resta). Ogni riga deve avere `--out`, così
+    rilanciare la coda riprende tutto. Con `--queue` si possono dare solo `--check` e `--no-hash`.
+    Al massimo 50 griglie e 1 MiB per file. Etichetta: certo.
+  - Prima di partire si controllano tutte le righe; un errore ferma tutto e dice file e riga. Poi si
+    stampano le stime di ogni griglia e del totale (probabile). Una griglia completa si salta subito;
+    una griglia che fallisce non ferma le altre. Alla fine un riepilogo dice per ogni riga fatta,
+    incompleta o fallita; uscita 1 se qualcuna non è completa. Ctrl+C ferma la coda (uscita 130),
+    stampa il riepilogo, e le celle scritte restano. Etichetta: certo.
+  - Una corsa per cartella: mentre una griglia lavora, la sua cartella ha un file `grid.lock`. Una
+    seconda corsa sulla stessa cartella è rifiutata subito, invece di rifare le stesse celle; un blocco
+    lasciato da un processo che non esiste più viene sostituito da solo. Etichetta: certo.
+  - Uscita più compatta: una riga per cella (`Cell 3/9 written: cell_03-01.png`), poi la cartella e
+    i fogli scritti.
 
 ## M1. Core e CLI (Fase 1, circa 4-6 giorni)
 
@@ -2116,7 +2140,52 @@ di riscaricarli, lo scaricamento è l'ultima scelta; M3.3 e M3.4 hanno anche la 
     - l'aiuto dell'asse `weight`, che vuole numeri semplici (`weight=0.3,0.5,0.7`) e non
       `global=VALORE`;
     - i costi della stima, ora di 10 s a caricamento e 40 s in più per un merge (erano 35 e 16).
-- Stato: M3.0-M3.6 e M3.7a fatti; M3.7b da iniziare.
+- M3.7b fatto il 2026-11-15: foglio riassuntivo, coda di griglie, blocco della cartella.
+  - Il disegno del foglio (posizioni, etichette, testi accorciati, un foglio per valore di z) è un modulo
+    puro dell'app, provato senza Pillow; lo script nel runtime fa solo il disegno con Pillow
+    (`runtime_scripts/sheet_draw.py`), e `make_sheet.py` rifà i fogli senza torch. I nostri JPEG hanno un
+    segno (segmento COM) e solo quelli si sostituiscono. Pillow (13.0.0) è ora fissato tra i pacchetti
+    del runtime e controllato dalla verifica di `setup`.
+  - Moduli nuovi: `cli_grid_sheet.py`, `cli_grid_queue.py`, `preview/grid_sheet*.py` (4),
+    `preview/grid_queue.py`, `preview/grid_lock.py`, `runtime_scripts/sheet_draw.py`, `make_sheet.py`.
+    Nuova riga del protocollo `SHEET:`.
+  - Review di sicurezza e Python: niente di CRITICAL o HIGH. La review Python ha provato le chiamate a
+    Pillow con un Pillow vero (font, misura del testo, JPEG con il commento).
+  - Corretti:
+    - i PNG delle celle aperti solo come PNG e con un limite di pixel (4096 per lato), così un file
+      costruito apposta non esaurisce la RAM;
+    - il `#` dentro una parola nei file di coda, che `shlex` prendeva per un commento;
+    - il riepilogo della coda stampato anche con Ctrl+C;
+    - `--check` dentro una riga di coda rifiutato (prima era ignorato e la griglia partiva);
+    - un `sheet.jpg` non nostro non conta più come foglio presente nella coda;
+    - Pillow fissato nel runtime;
+    - un `.partial` del foglio troncato riconosciuto come nostro;
+    - le etichette con immagini molto allungate;
+    - il Namespace della coda non più modificato;
+    - il messaggio per una `\` a fine riga.
+  - Dopo le prove reali: `grid.lock` per una sola corsa per cartella (vedi sotto).
+  - Controlli: 7540 test unit, coverage 100%; ruff, format, mypy e bandit puliti.
+  - Test e `/tmp`: durante il lavoro `/tmp` (in RAM, 7,8 GB) si è riempito con 6,8 GB di cartelle
+    temporanee di pytest (circa 1,4 GB a suite, tenute per 3 giri). Ora `pyproject.toml` ha
+    `tmp_path_retention_policy = "failed"`: restano solo quelle dei test falliti.
+  - Prove reali il 2026-11-15, runtime reinstallato (il passo dei pacchetti ha aggiunto Pillow, già
+    presente), limite di 13 GB di RAM, Krita chiuso. Uscite in `~/.cache/anima-merger-dev/m37b/img/`.
+    - Foglio rifatto sulla griglia 3x3 di M3.7a: 1,9 s, nessun modello caricato; 1641x1636 px, 690 KB,
+      etichette e intestazione giuste.
+    - Griglia 2x2x2 (seed x cfg x sampler, 20 passi): 356 s, 8 celle e due fogli `sheet_z01.jpg` e
+      `sheet_z02.jpg`; picco di RAM 5,07 GB.
+    - Coda di due griglie: `--check` con le stime per riga e il totale; poi le due griglie con i loro
+      fogli. Il prompt `knight#2` è rimasto intero e il commento `# note` a fine riga è stato tolto.
+      Rilanciata a griglie complete: 1 s, entrambe saltate.
+    - Ctrl+C durante il campionamento della seconda griglia di una coda: fermata in pochi secondi, con
+      riepilogo "1 done, 1 incomplete", nessun processo, file job o `.partial` rimasto, GPU libera. La
+      ripresa ha finito la griglia e il suo foglio.
+    - Per un errore dello script di prova (lo stesso `pgrep` di M3.6) due riprese sono partite insieme
+      sulla stessa cartella. L'app non ha sovrascritto nulla: la seconda ha tenuto la sua `cell_01`
+      come `.partial` ed è uscita con 1 spiegando cosa fare. Da qui il blocco `grid.lock`, aggiunto
+      dopo: una seconda corsa sulla stessa cartella è rifiutata subito, un blocco di un processo che non
+      esiste più viene sostituito.
+- Stato: M3.0-M3.7 fatti; M3.8 da iniziare.
 
 ## M4. GUI e guida (Fase 4, circa 4-5 giorni)
 

@@ -29,6 +29,13 @@ def parse_grid_options(argv: Sequence[str]) -> argparse.Namespace:
     return parser.parse_args(list(argv))
 
 
+def parse_sheet_options(argv: Sequence[str]) -> argparse.Namespace:
+    """The options of the script that only builds sheets."""
+    parser = argparse.ArgumentParser(prog="make_sheet", description="Build the sheets of a grid.")
+    parser.add_argument("--sheet_job", required=True)
+    return parser.parse_args(list(argv))
+
+
 def merge_job_for(job: GridJob, request: GenerationRequest) -> MergeJob | None:
     """The merge of `request` as the loading code reads it, with the stamps of its sources taken
     from the job; MergeJobError when a source was not stamped."""

@@ -25,6 +25,7 @@ from anima_merger.core.errors import AnimaMergerError
 from anima_merger.core.messages import message
 from anima_merger.preview.grid_axes import Axis
 from anima_merger.preview.grid_cells import Cell
+from anima_merger.preview.grid_lock import GRID_LOCK
 from anima_merger.preview.merge_job import MergeJobError, read_job_bytes
 from anima_merger.preview.request import GenerationRequest
 from anima_merger.preview.script_run import partial_path
@@ -211,7 +212,7 @@ def inspect_folder(
     has_definition = os.path.lexists(folder / GRID_FILE)
     if has_definition:
         _check_same_grid(folder, description)
-    elif any(folder.iterdir()):
+    elif any(entry.name != GRID_LOCK for entry in folder.iterdir()):  # the lock is ours
         raise GridFolderError(
             message(
                 folder,

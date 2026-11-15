@@ -14,6 +14,7 @@ import pytest
 from anima_merger import cli_grid
 from anima_merger.cli_generate_plan import Hooks
 from anima_merger.preview.command import Launch
+from anima_merger.preview.grid_sheet_files import with_mark
 from anima_merger.preview.run_process import Child
 from tests.unit.generate_helpers import FREE_GPU_MIB, FREE_RAM_MIB, NOW, Spawner
 
@@ -21,6 +22,52 @@ from tests.unit.generate_helpers import FREE_GPU_MIB, FREE_RAM_MIB, NOW, Spawner
 def job_path(launch: Launch) -> Path:
     arguments = launch.arguments
     return Path(arguments[arguments.index("--grid_job") + 1])
+
+
+JPEG = b"\xff\xd8\xff\xe0\x00\x10JFIF\x00" + b"\x00" * 9 + b"\xff\xd9"
+
+
+def sheet_job_path(launch: Launch) -> Path:
+    arguments = launch.arguments
+    return Path(arguments[arguments.index("--sheet_job") + 1])
+
+
+def write_sheets(sheets: dict[str, Any]) -> Generator[str]:
+    """What the sheet script does: one marked JPEG for each sheet of the job, and its line."""
+    for sheet in sheets["sheets"]:
+        path = Path(sheets["folder"]) / sheet["file_name"]
+        path.write_bytes(with_mark(JPEG))
+        yield f"SHEET: {path}"
+
+
+@dataclass
+class SheetChild:
+    """The script that only builds sheets: it reads its job file like the real one."""
+
+    launch: Launch
+    code: int = 0
+    interrupt: bool = False
+    silent: bool = False
+    job: dict[str, Any] = field(init=False)
+    stopped_with: list[float] = field(default_factory=list)
+
+    def __post_init__(self) -> None:
+        self.job = json.loads(sheet_job_path(self.launch).read_text())
+
+    def lines(self) -> Generator[str]:
+        if self.interrupt:
+            raise KeyboardInterrupt
+        if self.code:
+            yield "ERROR: Pillow, which draws the sheet, is not installed in the runtime"
+            return
+        if not self.silent:
+            yield from write_sheets(self.job)
+
+    def wait(self) -> int:
+        return self.code
+
+    def stop(self, grace_s: float) -> None:
+        self.stopped_with.append(grace_s)
 
 
 @dataclass
@@ -35,6 +82,7 @@ class GridChild:
     fail_after: int | None = None
     interrupt_after: int | None = None
     keep: int | None = None
+    sheet_fails: bool = False
     code: int = 0
     job: dict[str, Any] = field(init=False)
     job_mode: str = field(init=False)
@@ -70,6 +118,11 @@ class GridChild:
             os.link(partial, output)
             partial.unlink()
             yield f"IMAGE: {output}"
+        if self.sheet_fails:
+            yield "ERROR: The sheet could not be written (OSError): No space left on device"
+            self.code = 1
+        elif self.job.get("sheets"):
+            yield from write_sheets(self.job["sheets"])
 
     def wait(self) -> int:
         return self.code
@@ -78,9 +131,14 @@ class GridChild:
         self.stopped_with.append(grace_s)
 
 
+def child_of(launch: Launch) -> Child:
+    """The fake of the script that was started: the sheet script or the grid script."""
+    return SheetChild(launch) if "--sheet_job" in launch.arguments else GridChild(launch)
+
+
 def use_grid(
     monkeypatch: pytest.MonkeyPatch,
-    make_child: Callable[[Launch], Child] = GridChild,
+    make_child: Callable[[Launch], Child] = child_of,
 ) -> Spawner:
     """Replace the process starter and the clock and memory of `grid`."""
     spawner = Spawner(make_child)

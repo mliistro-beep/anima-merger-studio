@@ -113,7 +113,7 @@ def _apply(
     return _with_model(values, text, blocks_of)  # model
 
 
-def _index_digits(axes: Sequence[Axis]) -> int:
+def index_digits(axes: Sequence[Axis]) -> int:
     return max(MIN_INDEX_DIGITS, *(len(str(len(axis.values))) for axis in axes))
 
 
@@ -127,7 +127,7 @@ def expand_cells(
 ) -> tuple[Cell, ...]:
     """Every cell of the grid, in reading order; GenerationRequestError names the first value
     that the request cannot take."""
-    digits = _index_digits(axes)
+    digits = index_digits(axes)
     start = request_values(base)
     # product() changes its last item fastest: the axes are reversed so that x does
     steps = itertools.product(*(list(enumerate(axis.values, 1)) for axis in reversed(axes)))
@@ -172,6 +172,7 @@ __all__ = [
     "cell_file_name",
     "expand_cells",
     "group_cells",
+    "index_digits",
     "load_key",
     "request_values",
 ]

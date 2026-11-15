@@ -14,10 +14,11 @@ are those of `generate.py`; this module orders them so that the work is shared:
    and saved as its own PNG with its own texts, as `generate` saves one.
 
 The lines for the app are those of `script_run.py` plus `CELL: <number>/<total>` before the
-sampling of a cell, `IMAGE: <path>` after each PNG is named, and `PARTIAL: created <path>` for the
-file of the cell being written. An interrupt during the sampling of a group loses the latents of
-that group's cells (the written images stay). On a GPU out-of-memory the next, lighter profile
-makes the cells that are not written yet.
+sampling of a cell, `IMAGE: <path>` after each PNG is named, `PARTIAL: created <path>` for the
+file of the cell being written, and `SHEET: <path>` for each summary sheet built at the end, when
+every cell was made (`sheet_draw.py`). An interrupt during the sampling of a group loses the
+latents of that group's cells (the written images stay). On a GPU out-of-memory the next,
+lighter profile makes the cells that are not written yet.
 """
 
 import os
@@ -47,7 +48,9 @@ from anima_merger.preview.merge_job import MergeJobError
 from anima_merger.preview.profile_choice import MemoryBudget
 from anima_merger.preview.script_run import (
     EXIT_FAILED,
+    EXIT_OK,
     Profile,
+    Say,
     parse_profiles,
     report_loras,
     try_profiles,
@@ -68,6 +71,7 @@ from anima_merger.runtime_scripts.generate import (
     set_strategies,
     system_ram_mib,
 )
+from anima_merger.runtime_scripts.sheet_draw import build_sheets
 
 
 class GridState:
@@ -189,6 +193,14 @@ def _checked_job(options: Any) -> GridJob | None:
     return job
 
 
+def finish(job: GridJob, code: int, say_line: Say) -> int:
+    """The exit code of the run: `code`, unless every cell was made and the job holds sheets,
+    which are then built (their error, if any, makes the code 1; the cells stay)."""
+    if code != EXIT_OK or job.sheets is None:
+        return code
+    return build_sheets(job.sheets, say_line)
+
+
 def main() -> int:
     options = parse_grid_options(sys.argv[1:])
     try:
@@ -206,11 +218,12 @@ def main() -> int:
     import anima_minimal_inference as ami  # type: ignore[import-not-found]
 
     state = GridState(set())
-    return guarded_run(
+    code = guarded_run(
         lambda: run(ami, options, job, profiles, state),
         output=lambda: state.current,
         merging=any(cell.request.merge is not None for cell in job.cells),
     )
+    return finish(job, code, say)
 
 
 if __name__ == "__main__":

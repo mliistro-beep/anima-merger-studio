@@ -18,6 +18,13 @@ from anima_merger.preview.grid_job import (
     read_grid_job_file,
     verify_grid_stamps,
 )
+from anima_merger.preview.grid_sheet_job import (
+    SheetJob,
+    SheetSpec,
+    SheetTile,
+    create_sheet_job_file,
+    read_sheet_job_file,
+)
 from anima_merger.preview.merge_job import (
     JOB_SUFFIX,
     MergeJobError,
@@ -147,3 +154,48 @@ def test_old_grid_job_files_are_swept_with_the_merge_ones(tmp_path: Path) -> Non
     failed = remove_stale_job_files(tmp_path)
 
     assert failed == [] and not old.exists() and new.exists() and other.exists()
+
+
+def sheet_job(tmp_path: Path) -> SheetJob:
+    sheet = SheetSpec(
+        file_name="sheet.jpg",
+        header=("h",),
+        columns=("a",),
+        rows=("",),
+        tiles=(SheetTile(file="cell_01.png", column=0, row=0),),
+    )
+    return SheetJob(folder=tmp_path, tile_width=512, tile_height=512, sheets=(sheet,))
+
+
+def test_the_job_may_carry_the_sheets_to_build_when_the_cells_are_made(
+    tmp_path: Path, model: Path
+) -> None:
+    sheets = sheet_job(tmp_path)
+    cells = (make_cell(tmp_path),)
+
+    job = grid_job_of(cells, total=1, stamps=take_stamps([model]), sheets=sheets)
+    path = create_grid_job_file(tmp_path / "work", job)
+
+    assert read_grid_job_file(path).sheets == sheets
+    assert grid_job_of(cells, total=1, stamps=take_stamps([model])).sheets is None
+
+
+def test_the_sheet_job_has_a_file_of_its_own_that_is_private_and_read_back_equal(
+    tmp_path: Path,
+) -> None:
+    job = sheet_job(tmp_path)
+
+    path = create_sheet_job_file(tmp_path / "work", job)
+
+    assert path.name.startswith("grid-") and oct(path.stat().st_mode & 0o777) == "0o600"
+    assert read_sheet_job_file(path) == job
+
+
+def test_a_sheet_job_file_that_is_not_one_is_refused(tmp_path: Path) -> None:
+    wrong = tmp_path / "x.json"
+    wrong.write_text(json.dumps({"folder": "rel"}))
+
+    with pytest.raises(MergeJobError, match="not a valid sheet request"):
+        read_sheet_job_file(wrong)
+    with pytest.raises(MergeJobError, match="the sheet request cannot be read"):
+        read_sheet_job_file(tmp_path / "missing.json")

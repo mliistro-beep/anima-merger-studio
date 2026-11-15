@@ -19,7 +19,7 @@ Last updated: 2026-11-15
 `cli_generate_hashes.py`, `cli_generate_report.py`, `cli_generate_errors.py` (M3.5b),
 `cli_generate_merge.py`, `cli_generate_merge_text.py`, `cli_merge_options.py` (M3.6),
 `cli_grid.py`, `cli_grid_parser.py`, `cli_grid_help.py`, `cli_grid_plan.py`, `cli_grid_format.py`,
-`cli_grid_report.py` (M3.7a).
+`cli_grid_report.py` (M3.7a), `cli_grid_sheet.py`, `cli_grid_queue.py` (M3.7b).
 
 `generate` (M3.5b): the parser and the help import only argparse and `cli_lora_groups` (`GENERATE_TEXTS`,
 `strength_only=True`, at most 16 LoRAs), so `--help` never loads pydantic or torch. The run builds a plan
@@ -39,6 +39,11 @@ axes, the cells, the loads and the time estimate; `--check` stops there. The run
 `grid.json`, then starts `runtime_scripts/generate_grid.py`; the same definition with `--out` resumes,
 skipping written cells. Exit codes: 0, 1 (some cells not made, with how to resume), 2, 130 (written cells
 stay), 141.
+M3.7b: a complete folder rebuilds only the sheet (sheet-only runtime run, no model). `--queue FILE...`
+(only with `--check` and `--no-hash`) parses and plans every line before starting (an error names file and
+line, exit 2 for a bad file or line, 1 for a plan problem), runs the grids one at a time, skips complete
+ones, prints a done/incomplete/failed summary (also on Ctrl+C, exit 130) and exits 1 if a grid is not
+complete. `grid.lock` refuses a second run on the same folder. One output line per cell.
 
 The command line is the only frontend today. It parses arguments, calls the operations in
 `core/`, prints the text built by the `*_format` modules, and returns an exit code. Only `cli.py`

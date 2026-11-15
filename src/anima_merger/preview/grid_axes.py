@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from anima_merger.core.errors import AnimaMergerError
 
 MAX_CELLS = 100
+MAX_QUEUE_LINES = 50  # the grids of one `grid --queue` (read by `grid_queue.py`)
 MAX_INT_DIGITS = 20
 AXIS_FLAGS = ("x", "y", "z")
 INT_NAMES = ("seed", "steps")

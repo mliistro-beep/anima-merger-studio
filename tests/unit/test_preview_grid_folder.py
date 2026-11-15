@@ -482,3 +482,12 @@ def test_a_grid_file_that_grows_while_it_is_read_is_refused(
 
     with pytest.raises(GridFolderError, match="cannot be read"):
         inspect_folder(tmp_path, data, cells)
+
+
+def test_a_folder_with_only_the_lock_is_still_our_grid(tmp_path: Path) -> None:
+    (tmp_path / "grid.lock").write_text("{}")
+    data, cells = description()
+
+    state = inspect_folder(tmp_path, data, cells)
+
+    assert state.exists is True and state.has_definition is False

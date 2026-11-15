@@ -200,6 +200,7 @@ def test_the_requirements_come_from_sd_scripts_with_the_extra_packages(
     assert requirements.working_dir == paths.sd_scripts_dir
     assert requirements.stamp == REQUIREMENTS_STAMP
     assert "torchvision" in EXTRA_PACKAGES
+    assert "pillow==13.0.0" in EXTRA_PACKAGES  # draws the sheets of a grid
     assert SD_SCRIPTS_COMMIT in REQUIREMENTS_STAMP
     assert all(name in REQUIREMENTS_STAMP for name in EXTRA_PACKAGES)
 
@@ -371,6 +372,7 @@ def test_the_gpu_check_runs_and_reports(tmp_path: Path, has_gpu: bool, code: int
         "    get_device_name = staticmethod(lambda index: 'Test GPU')\n"
     )
     (stubs / "torchvision.py").write_text("")
+    (stubs / "PIL.py").write_text("")
 
     done = subprocess.run(
         [sys.executable, "-c", GPU_CHECK],
@@ -386,6 +388,34 @@ def test_the_gpu_check_runs_and_reports(tmp_path: Path, has_gpu: bool, code: int
         assert "GPU: Test GPU" in done.stdout
     else:
         assert "only the previews need the GPU" in done.stderr
+
+
+def test_the_check_fails_when_pillow_is_missing(tmp_path: Path) -> None:
+    stubs = tmp_path / "stubs"
+    (stubs / "torch").mkdir(parents=True)
+    (stubs / "torch" / "__init__.py").write_text("__version__ = '9.9'\n")
+    (stubs / "torchvision.py").write_text("")
+
+    done = subprocess.run(
+        [sys.executable, "-c", GPU_CHECK],
+        capture_output=True,
+        text=True,
+        check=False,
+        env={"PYTHONPATH": str(stubs)},
+    )
+
+    assert done.returncode != 0 and "PIL" in done.stderr
+
+
+def test_an_install_made_before_pillow_was_added_redoes_the_requirements_only(
+    paths: RuntimePaths, source: Path
+) -> None:
+    installed(paths, source)
+    before = REQUIREMENTS_STAMP.replace(" +pillow==13.0.0", "")
+    assert before != REQUIREMENTS_STAMP
+    (paths.markers_dir / "requirements.stamp").write_text(before)
+
+    assert keys(plan_install(paths, request_for(source))) == REDONE["requirements"]
 
 
 def test_a_marker_with_other_bytes_is_not_current(paths: RuntimePaths, source: Path) -> None:

@@ -196,37 +196,40 @@ def remove_job_file(path: Path) -> bool:
     return True
 
 
-def _unreadable(path: Path, why: str, what: str = "the merge request") -> MergeJobError:
-    return MergeJobError(
-        message(
-            path,
-            f"{what} cannot be read ({why})",
-            "Run the command again: the app makes this file for each run",
-        )
-    )
+_APP_FILE_ADVICE = "Run the command again: the app makes this file for each run"
+
+
+def _unreadable(
+    path: Path, why: str, what: str = "the merge request", advice: str = _APP_FILE_ADVICE
+) -> MergeJobError:
+    return MergeJobError(message(path, f"{what} cannot be read ({why})", advice))
 
 
 def read_job_bytes(
-    path: Path, limit: int = MAX_JOB_BYTES, what: str = "the merge request"
+    path: Path,
+    limit: int = MAX_JOB_BYTES,
+    what: str = "the merge request",
+    advice: str = _APP_FILE_ADVICE,
 ) -> bytes:
-    """The bytes of the job file at `path`: a regular file of at most `limit` bytes, opened
-    without following a link; MergeJobError otherwise."""
+    """The bytes of the file at `path`: a regular file of at most `limit` bytes, opened without
+    following a link; MergeJobError otherwise, ending with `advice` (by default the advice for
+    the job files the app makes; give your own for a file the user wrote)."""
     # O_NONBLOCK: opening a FIFO put in its place must not wait for a writer (it is refused below)
     flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
     try:
         descriptor = os.open(path, flags)
     except OSError as error:
-        raise _unreadable(path, error.strerror or "it cannot be opened", what) from error
+        raise _unreadable(path, error.strerror or "it cannot be opened", what, advice) from error
     try:
         info = os.fstat(descriptor)
         if not stat.S_ISREG(info.st_mode):
-            raise _unreadable(path, "it is not a file", what)
+            raise _unreadable(path, "it is not a file", what, advice)
         if info.st_size > limit:
-            raise _unreadable(path, "it is too large", what)
+            raise _unreadable(path, "it is too large", what, advice)
         with os.fdopen(descriptor, "rb", closefd=False) as handle:
             return handle.read(limit + 1)
     except OSError as error:
-        raise _unreadable(path, error.strerror or "it cannot be read", what) from error
+        raise _unreadable(path, error.strerror or "it cannot be read", what, advice) from error
     finally:
         os.close(descriptor)
 

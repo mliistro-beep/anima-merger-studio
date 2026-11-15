@@ -18,7 +18,7 @@ the same command with `--out` and the folder of this run (the default folder is 
 
 import argparse
 import os
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 import anima_merger
@@ -41,15 +41,25 @@ from anima_merger.cli_grid_format import (
     CANCELLED,
     FAILED,
     GRID_CANCELLED,
+    IN_USE,
     KEPT_CELL,
     NOT_STARTED,
     NOTHING_TO_MAKE,
+    SHEET_FAILED,
     check_summary,
     grid_lines,
     resume_text,
 )
 from anima_merger.cli_grid_plan import GridPlan, make_grid_plan
+from anima_merger.cli_grid_queue import ALREADY_COMPLETE, run_queue
 from anima_merger.cli_grid_report import GridReporter
+from anima_merger.cli_grid_sheet import (
+    SHEET_CANCELLED,
+    build_sheets_only,
+    sheet_lines,
+    sheets_missing,
+    sheets_of,
+)
 from anima_merger.cli_run import guarded
 from anima_merger.core.merge_snapshot import FileStamp, take_stamps
 from anima_merger.preview.grid_axes import AxisError
@@ -60,6 +70,12 @@ from anima_merger.preview.grid_job import (
     check_grid_job_size,
     create_grid_job_file,
     grid_job_of,
+)
+from anima_merger.preview.grid_lock import (
+    GridLockError,
+    acquire,
+    live_owner,
+    release,
 )
 from anima_merger.preview.image_metadata import image_metadata
 from anima_merger.preview.merge_job import MergeJobError
@@ -109,13 +125,14 @@ def _job_cells(plan: GridPlan, digests: dict[Path, str] | None) -> list[GridJobC
     return cells
 
 
-def _written(plan: GridPlan) -> int:
-    folder = plan.folder_path
-    return sum(os.path.lexists(folder / cell.file_name) for cell in plan.cells)
-
-
 def _expected_partials(plan: GridPlan) -> frozenset[str]:
     return frozenset(str(partial_path(plan.folder_path / cell.file_name)) for cell in plan.to_make)
+
+
+def _numbers(plan: GridPlan) -> dict[str, int]:
+    """The number of each cell, by the normal form of the path of its image."""
+    folder = plan.folder_path
+    return {os.path.normpath(folder / cell.file_name): cell.number for cell in plan.cells}
 
 
 def _remove_unfinished(plan: GridPlan, reporter: GridReporter) -> None:
@@ -129,14 +146,14 @@ def _kept_text(plan: GridPlan, reporter: GridReporter, resume: str) -> str:
     return KEPT_CELL.format(
         file=safe_text(partial.name.removesuffix(PARTIAL_SUFFIX)),
         partial=safe_text(str(partial)),
-        done=_written(plan),
+        done=plan.written,
         total=len(plan.cells),
         resume=resume,
     )
 
 
 def _cancelled(plan: GridPlan, reporter: GridReporter, resume: str) -> int:
-    text = GRID_CANCELLED.format(done=_written(plan), total=len(plan.cells), resume=resume)
+    text = GRID_CANCELLED.format(done=plan.written, total=len(plan.cells), resume=resume)
     kept = [] if not reporter.kept else [_kept_text(plan, reporter, resume)]
     print_lines([text, *kept], stderr=True)
     return EXIT_CANCELLED
@@ -144,12 +161,14 @@ def _cancelled(plan: GridPlan, reporter: GridReporter, resume: str) -> int:
 
 def _finished(plan: GridPlan, reporter: GridReporter, result: tuple[int, str], resume: str) -> int:
     exit_code, reason = result
-    done = _written(plan)
+    done = plan.written
     if reporter.kept:
         raise GenerationFailed(_kept_text(plan, reporter, resume))
     if exit_code == 0 and done == len(plan.cells):
-        print_lines([_written_line(plan)])
+        print_lines([_written_line(plan), *sheet_lines(reporter.sheets)])
         return EXIT_OK
+    if done == len(plan.cells):  # every cell is there: what failed is the sheet
+        raise GenerationFailed(SHEET_FAILED.format(reason=reason, total=done))
     raise GenerationFailed(
         FAILED.format(reason=reason, done=done, total=len(plan.cells), resume=resume)
     )
@@ -173,7 +192,9 @@ def _run_script(plan: GridPlan, job: Path, args: argparse.Namespace) -> int:
         gpu_index=context.settings.gpu_index,
     )
     texts = frozenset(text for lora in plan.plan.loras for _kind, text in lora.notes)
-    reporter = GridReporter(_expected_partials(plan), texts)
+    reporter = GridReporter(
+        _expected_partials(plan), texts, numbers=_numbers(plan), total=len(plan.cells)
+    )
     try:
         result = run_child(_SPAWN, launch, reporter)
     except KeyboardInterrupt:
@@ -189,12 +210,35 @@ def _run_script(plan: GridPlan, job: Path, args: argparse.Namespace) -> int:
 
 def _check_size(plan: GridPlan, args: argparse.Namespace, stamps: Sequence[FileStamp]) -> None:
     """Refuse a job that the script would refuse, before the (slow) hashes are made."""
-    job = grid_job_of(_job_cells(plan, None), total=len(plan.cells), stamps=stamps)
+    job = grid_job_of(
+        _job_cells(plan, None), total=len(plan.cells), stamps=stamps, sheets=sheets_of(plan)
+    )
     files = 0 if args.no_hash else sum(len(request_paths(c.request)) for c in plan.to_make)
     try:
         check_grid_job_size(job, hashed_files=files)
     except MergeJobError as exc:
         raise GenerationFailed(str(exc)) from exc
+
+
+def _locked(plan: GridPlan, args: argparse.Namespace, work: Callable[[], int]) -> int:
+    """Run `work` with the lock of the folder of the grid, taken before anything is hashed,
+    written or started there and removed at every end; a folder in use is a failure."""
+    try:
+        lock = acquire(plan.folder_path, parents=args.out is None)
+    except GridLockError as exc:
+        raise GenerationFailed(str(exc)) from exc
+    try:
+        return work()
+    finally:
+        release(lock)
+
+
+def _make(plan: GridPlan, args: argparse.Namespace) -> int:
+    return _locked(plan, args, lambda: _start(plan, args))
+
+
+def _sheets(plan: GridPlan, args: argparse.Namespace) -> int:
+    return _locked(plan, args, lambda: _only_sheets(plan))
 
 
 def _start(plan: GridPlan, args: argparse.Namespace) -> int:
@@ -206,7 +250,9 @@ def _start(plan: GridPlan, args: argparse.Namespace) -> int:
     cells = _job_cells(plan, _digests(plan, args))
     work_dir = plan.plan.context.paths.work_dir
     clean_work_folder(work_dir)
-    job = create_grid_job_file(work_dir, grid_job_of(cells, total=len(plan.cells), stamps=stamps))
+    job = create_grid_job_file(
+        work_dir, grid_job_of(cells, total=len(plan.cells), stamps=stamps, sheets=sheets_of(plan))
+    )
     try:
         try:
             write_grid_file(plan.folder_path, plan.description, parents=args.out is None)
@@ -215,6 +261,34 @@ def _start(plan: GridPlan, args: argparse.Namespace) -> int:
         return _run_script(plan, job, args)
     finally:
         remove_run_file(job)
+
+
+def _only_sheets(plan: GridPlan) -> int:
+    """Every cell is there: no model is loaded, only the sheets are built (again)."""
+    print_lines([NOTHING_TO_MAKE])
+    try:
+        sheets = build_sheets_only(plan, _SPAWN)
+    except KeyboardInterrupt:
+        print_lines([SHEET_CANCELLED], stderr=True)
+        return EXIT_CANCELLED
+    print_lines([_written_line(plan), *sheet_lines(sheets)])
+    return EXIT_OK
+
+
+def _check(plan: GridPlan) -> int:
+    """`--check`: the lock is only looked at. A folder in use is a note (the run can be made
+    later); a lock that cannot be used is a problem, as the run would be refused."""
+    problems = len(plan.problems)
+    try:
+        pid = live_owner(plan.folder_path)
+    except GridLockError as exc:
+        print_error(str(exc))
+        problems += 1
+    else:
+        if pid is not None:
+            print_lines([IN_USE.format(pid=pid)])
+    print_lines([check_summary(problems)])
+    return EXIT_BAD_INPUT if problems else EXIT_OK
 
 
 def _grid(args: argparse.Namespace) -> int:
@@ -228,17 +302,28 @@ def _grid(args: argparse.Namespace) -> int:
     for problem in plan.problems:
         print_error(problem)
     if args.check:
-        print_lines([check_summary(len(plan.problems))])
-        return EXIT_BAD_INPUT if plan.problems else EXIT_OK
+        return _check(plan)
     if plan.problems:
         print_lines([NOT_STARTED], stderr=True)
         return EXIT_BAD_INPUT
     if not plan.to_make:
-        print_lines([NOTHING_TO_MAKE, _written_line(plan)])
-        return EXIT_OK
-    return _start(plan, args)
+        return _sheets(plan, args)
+    return _make(plan, args)
+
+
+def _queued(plan: GridPlan, args: argparse.Namespace) -> int:
+    """One grid of a queue (it was planned and checked first): made, or only its sheet built
+    when every cell is there but the sheet, or skipped when nothing is missing."""
+    if plan.to_make:
+        return _make(plan, args)
+    if sheets_missing(plan):
+        return _sheets(plan, args)
+    print_lines([ALREADY_COMPLETE])
+    return EXIT_OK
 
 
 def run_grid(args: argparse.Namespace) -> int:
     """Run the command for the parsed `args` and return the exit code."""
+    if args.queue is not None:
+        return guarded(lambda: run_queue(args, _HOOKS, _queued), cancelled=CANCELLED)
     return guarded(lambda: _grid(args), cancelled=CANCELLED)

@@ -2,7 +2,8 @@
 
 The protocol is the one of `script_run.py` (one line each, `KIND: text`): `INFO`, `PROFILE`,
 `STEP d/t`, `MERGE d/t`, `WARN`, `PARTIAL created`, `KEPT path`, `IMAGE path`, `ERROR` and, for a
-grid, `CELL n/t` (the cell that is sampled) and `PARTIAL created PATH`. A line of any other kind
+grid, `CELL n/t` (the cell that is sampled), `PARTIAL created PATH` and `SHEET path` (a summary
+sheet that was written). A line of any other kind
 (sd-scripts and torch print their own, and a traceback is one) is not an event: the last few are
 kept, so that a child that died without a word can be reported with what it printed.
 Both output streams of the child are read as one, in the order they arrive.
@@ -87,6 +88,13 @@ class CellStart:
 
 
 @dataclass(frozen=True)
+class SheetSaved:
+    """A sheet of the grid was written (the summary image), at `path`."""
+
+    path: str
+
+
+@dataclass(frozen=True)
 class PartialCreated:
     """The script created `<image>.partial` itself: this run owns the file. A grid says which
     file (`path`), as it makes many."""
@@ -111,6 +119,7 @@ Event = (
     | Warn
     | Problem
     | Saved
+    | SheetSaved
     | PartialCreated
     | Kept
 )
@@ -174,6 +183,7 @@ _TEXT_EVENTS: dict[str, Callable[[str], Event]] = {
     "WARN": Warn,
     "ERROR": Problem,
     "IMAGE": Saved,
+    "SHEET": SheetSaved,
     "KEPT": Kept,
 }
 _PARTIAL_CREATED = "created"
