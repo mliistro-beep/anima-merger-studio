@@ -7,10 +7,13 @@ from pathlib import Path
 
 import pytest
 
+from anima_merger import cli
 from anima_merger.cli import main
 from anima_merger.runtime import model_catalog
 from anima_merger.runtime.model_catalog import CatalogModel
 from anima_merger.runtime.model_check import verify_model_file
+from anima_merger.runtime.model_download import ModelDownloadError
+from anima_merger.runtime.settings import LinkedModel, SettingsError
 
 ENCODER_BYTES = b"text encoder bytes"
 VAE_BYTES = b"vae bytes"
@@ -303,7 +306,7 @@ def test_the_help_explains_the_actions(capsys: pytest.CaptureFixture[str]) -> No
 def test_the_command_is_listed_with_the_others(capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["--help"]) == 0
     out = " ".join(capsys.readouterr().out.split())
-    assert "show and link the model files" in out
+    assert "show, link or download the model files" in out
     assert "compare, setup, models." in out
 
 
@@ -421,3 +424,165 @@ def test_a_found_file_with_unusual_characters_gets_no_command_to_paste(
     assert "found:" in out
     assert "unusual characters" in out
     assert "to link it:" not in out
+
+
+# --- download --------------------------------------------------------------------------------
+
+
+class FakeDownload:
+    """Stands for the network: writes the file the catalog expects, or fails as told."""
+
+    def __init__(self, content: bytes = VAE_BYTES, error: BaseException | None = None) -> None:
+        self.content = content
+        self.error = error
+        self.calls: list[tuple[str, str, Path]] = []
+
+    def __call__(
+        self, model: CatalogModel, url: str, folder: Path, **_options: object
+    ) -> LinkedModel:
+        self.calls.append((model.key, url, folder))
+        if self.error is not None:
+            raise self.error
+        return verify_model_file(model, put(folder, model.filename, self.content))
+
+
+@pytest.fixture
+def download(home: Path, monkeypatch: pytest.MonkeyPatch) -> FakeDownload:
+    monkeypatch.setenv("ANIMA_MERGER_DATA_DIR", str(home / "data"))
+    fake = FakeDownload()
+    monkeypatch.setattr("anima_merger.cli_models.download_model", fake)
+    monkeypatch.setattr(
+        "anima_merger.cli_models.source_url", lambda model: f"https://huggingface.co/{model.key}"
+    )
+    return fake
+
+
+def test_download_fetches_the_file_into_the_models_folder_and_links_it(
+    home: Path, download: FakeDownload, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert main(["models", "download", "vae"]) == 0
+
+    dest = home / "data" / "models" / "vae.safetensors"
+    assert download.calls == [("vae", "https://huggingface.co/vae", home / "data" / "models")]
+    out = capsys.readouterr().out
+    assert "Downloading VAE (9 B) from https://huggingface.co" in out
+    assert f"Downloaded and linked VAE: {dest}" in out
+    assert saved_links(home)["vae"]["path"] == str(dest)
+
+
+def test_download_of_a_model_that_is_ready_does_nothing(
+    home: Path, download: FakeDownload, capsys: pytest.CaptureFixture[str]
+) -> None:
+    path = put(home / "mine", "vae.safetensors", VAE_BYTES)
+    assert main(["models", "link", "vae", str(path)]) == 0
+    capsys.readouterr()
+
+    assert main(["models", "download", "vae"]) == 0
+
+    assert f"VAE is already linked ({path}): nothing to download." in capsys.readouterr().out
+    assert download.calls == []
+    assert not (home / "data").exists()
+
+
+def test_a_failed_download_is_exit_1_and_saves_nothing(
+    home: Path, download: FakeDownload, capsys: pytest.CaptureFixture[str]
+) -> None:
+    download.error = ModelDownloadError("the download failed. Run the command again")
+
+    assert main(["models", "download", "vae"]) == 1
+
+    assert "the download failed" in capsys.readouterr().err
+    assert not settings_path(home).exists()
+
+
+def test_ctrl_c_during_the_download_is_exit_130_and_says_it_can_go_on(
+    home: Path, download: FakeDownload, capsys: pytest.CaptureFixture[str]
+) -> None:
+    download.error = KeyboardInterrupt()
+
+    assert main(["models", "download", "vae"]) == 130
+
+    assert "run the same command to go on from where it stopped" in capsys.readouterr().err
+    assert not settings_path(home).exists()
+
+
+def test_download_of_an_unknown_name_is_an_error(
+    home: Path, download: FakeDownload, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert main(["models", "download", "checkpoint"]) == 1
+
+    assert "Use one of: text_encoder, vae" in capsys.readouterr().err
+    assert download.calls == []
+
+
+def test_a_model_without_an_address_is_an_error_before_anything_is_made(
+    home: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("ANIMA_MERGER_DATA_DIR", str(home / "data"))
+    monkeypatch.setattr(
+        model_catalog, "CATALOG", (CatalogModel("other", "Other", "o.safetensors", 1, "ab" * 32),)
+    )
+
+    assert main(["models", "download", "other"]) == 1
+
+    assert "cannot be downloaded by the app" in capsys.readouterr().err
+    assert not (home / "data").exists()
+
+
+def test_settings_changed_during_the_download_are_not_lost(
+    home: Path, download: FakeDownload, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    encoder = put(home / "mine", "encoder.safetensors", ENCODER_BYTES)
+
+    def slow(model: CatalogModel, url: str, folder: Path, **options: object) -> LinkedModel:
+        assert main(["models", "link", "text_encoder", str(encoder)]) == 0
+        return download(model, url, folder, **options)
+
+    monkeypatch.setattr("anima_merger.cli_models.download_model", slow)
+
+    assert main(["models", "download", "vae"]) == 0
+
+    assert set(saved_links(home)) == {"text_encoder", "vae"}
+
+
+def test_a_download_that_cannot_be_remembered_says_how_to_link_the_file(
+    home: Path,
+    download: FakeDownload,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def broken(_path: Path, _settings: object) -> Path:
+        raise SettingsError("the settings file could not be written")
+
+    monkeypatch.setattr("anima_merger.cli_models.save_settings", broken)
+
+    assert main(["models", "download", "vae"]) == 1
+
+    dest = home / "data" / "models" / "vae.safetensors"
+    err = " ".join(capsys.readouterr().err.split())
+    assert "the settings file could not be written." in err
+    assert "The file was downloaded and is in its place: link it with" in err
+    assert f"'anima-merger models link vae {dest}'" in err
+    assert dest.read_bytes() == VAE_BYTES
+
+
+def test_a_model_that_is_not_ready_is_shown_with_the_download_command(
+    home: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert main(["models"]) == 0
+
+    out = capsys.readouterr().out
+    assert "or download it: anima-merger models download vae" in out
+
+
+def test_the_help_explains_the_download(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["models", "--help"]) == 0
+
+    out = " ".join(capsys.readouterr().out.split())
+    assert "anima-merger models download NAME" in out
+    assert "huggingface.co" in out
+    assert "never downloads anything by itself" in out
+
+
+def test_the_usage_names_the_download() -> None:
+    assert "models [link NAME FILE | unlink NAME | verify | download NAME]" in (cli.__doc__ or "")

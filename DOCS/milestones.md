@@ -923,8 +923,27 @@ testo esiste in italiano e in inglese.
   sparito lo stato lo dice. `models unlink NOME` toglie il collegamento, non il file. Limite: un file
   sostituito con un altro della stessa dimensione e con la stessa data di modifica non viene notato fino al
   `verify` successivo. I modelli a 40 e 52 blocchi che vogliono un altro text encoder (Qwen3.5 4B) non sono
-  ancora previsti: si decide in M3.5. Lo scaricamento dei due file per chi non li ha arriva con M3.4b.
+  ancora previsti: si decide in M3.5. Lo scaricamento dei due file per chi non li ha è in M3.4b.
   Etichetta: certo.
+- [ ] **M3.4b, scaricare i modelli per le anteprime**: l'app non scarica mai niente da sola, né durante
+  l'installazione né per un'anteprima. Chi non ha il text encoder o il VAE può chiederli con
+  `anima-merger models download NOME` (`text_encoder`, 1,2 GB, o `vae`, 254 MB): il file arriva da
+  huggingface.co (repository `circlestone-labs/Anima`, connessione https verificata) nella cartella
+  `models/` della cartella dati e viene collegato. È l'ultima scelta: collegare una copia che si ha già non
+  occupa altro spazio. Il file prende il suo nome solo se dimensione e impronta SHA-256 sono quelle attese;
+  uno diverso viene cancellato e il messaggio lo dice. Un file già presente con quel nome non viene mai
+  sostituito: il messaggio dice di collegarlo o di spostarlo. Se lo scaricamento si interrompe (rete,
+  Ctrl+C) quello che è arrivato resta in `<nome>.partial` e lo stesso comando riprende da lì. Serve lo
+  spazio libero del file più un margine di 64 MB, controllato prima di cominciare. Se il modello è già
+  collegato e pronto il comando non fa niente e lo dice. Gli errori distinguono: rete (con la causa, e
+  si può riprovare), identità del sito non verificabile (controllare data e ora del computer e i
+  certificati; un proxy o un antivirus possono sostituirli), disco pieno o non scrivibile, sito che manda
+  altrove o un file diverso. Se il file è arrivato ma le impostazioni non si possono salvare, il messaggio
+  dà il comando `models link` da usare. Limiti: su Windows manca il blocco che impedisce due scaricamenti
+  insieme dello stesso modello (il risultato sarebbe un file rifiutato, non un file sbagliato), e Windows
+  non è provato. Etichetta: certo per la verifica del file; lo scaricamento reale da Hugging Face non è
+  ancora stato provato (provato solo con un server locale; indirizzo, dimensione e impronta confermati
+  dalle intestazioni del sito).
 
 ## M1. Core e CLI (Fase 1, circa 4-6 giorni)
 
@@ -1734,7 +1753,40 @@ di riscaricarli, lo scaricamento è l'ultima scelta; M3.3 e M3.4 hanno anche la 
   - Prova reale con impostazioni di prova (`~/.cache/anima-merger-dev/m33/config`): i due file di Krita sono
     trovati dalla ricerca; collegati in 2,4 s (text encoder) e 0,7 s (VAE), impronte uguali al catalogo; il
     text encoder dato come VAE è rifiutato subito per la dimensione; `models verify` conferma entrambi.
-- Stato: M3.0, M3.1, M3.2, M3.3 (a e b) e M3.4a fatti; M3.4b da iniziare.
+- M3.4b fatto il 2026-11-15:
+  - `runtime/model_download.py`: `download_model` (solo `urllib`), `source_url` (indirizzi fissi su
+    `huggingface.co/circlestone-labs/Anima`), `is_hugging_face_url` (https, `huggingface.co` e `hf.co` con i
+    sottodomini, porta predefinita, niente nome utente, nome host solo ASCII semplice). L'apertura delle
+    connessioni non ha gestori per file locali, FTP o `data:`; ogni reindirizzamento deve restare su Hugging
+    Face in https (quello reale va su `us.aws.cdn.hf.co`). Scrive in `<nome>.partial` (aperto senza seguire
+    collegamenti, con blocco `flock`), riprende con `Range`, non legge mai più byte di quelli del modello,
+    controlla lo spazio libero prima, tempo massimo di 30 s per connessione e per lettura.
+  - Il nome definitivo è dato con un hard link (che fallisce se il nome esiste, mentre una rinomina
+    sostituirebbe) e solo dopo l'impronta; verifica e nome avvengono con il file ancora aperto e bloccato,
+    controllando che il percorso indichi ancora lo stesso file (inode). Dove gli hard link non esistono si
+    ripiega sulla rinomina.
+  - `runtime/model_check.py`: `model_link` reso pubblico. Comando `models download NOME` e riga "or
+    download it" nello stato dei modelli non pronti.
+  - Test con un server HTTP locale (HTTP/1.1, anche corpo a pezzi), mai la rete; scritti e visti fallire
+    prima del codice.
+  - Review Python: un rilievo HIGH, corretto (il blocco sul file parziale era rilasciato prima di verifica
+    e rinomina, e la rinomina poteva sostituire un file comparso nel frattempo). Corretti anche: errori di
+    scrittura su disco non più chiamati errori di rete; la causa dell'errore di rete è mostrata, e il
+    certificato non verificabile ha il suo consiglio; tolto il controllo "byte in più" che poteva far
+    fallire uno scaricamento completo; una FIFO al posto del file parziale non blocca più; un file system
+    senza blocchi non impedisce lo scaricamento; se le impostazioni non si salvano dopo lo scaricamento si
+    dice come collegare il file.
+  - Review di sicurezza: niente di CRITICAL o HIGH. Corretti: annullamento pronto anche con un server
+    lento (`read1`); nome host con `%`, spazi o caratteri non ASCII rifiutato; `Accept-Encoding: identity`
+    e risposta codificata rifiutata.
+  - Lasciato: su Windows non c'è il blocco tra due scaricamenti; nessun limite di tempo totale (un server
+    lentissimo ma vivo non viene interrotto: si annulla a mano); un file parziale rovinato da fuori si
+    scopre solo alla fine, con l'impronta, e si riparte da zero.
+  - Prova locale senza rete (file casuale da 300 MB servito da `http.server`): annullato dopo 83 MB, poi
+    scaricato intero in 1,0 s, contenuto identico, nessun `.partial` rimasto. Lo scaricamento reale da
+    Hugging Face non è stato fatto (deciso dall'utente il 2026-11-15: per ora no); con una sola richiesta
+    delle intestazioni del VAE sono confermati indirizzo, dimensione e impronta.
+- Stato: M3.0, M3.1, M3.2, M3.3 (a e b) e M3.4 (a e b) fatti; M3.5 da iniziare.
 
 ## M4. GUI e guida (Fase 4, circa 4-5 giorni)
 

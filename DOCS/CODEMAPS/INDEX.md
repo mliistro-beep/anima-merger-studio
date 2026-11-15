@@ -79,6 +79,13 @@ size first, then SHA-256; `file_facts`; the pure `model_state`), `runtime/model_
 verify]` (`cli_models.py`, `cli_models_format.py`, `cli_models_help.py`; torch is never loaded, model files are only read).
 Tests: `tests/unit/test_runtime_model_*.py`, `test_cli_models.py`.
 
+Since M3.4b a missing model can be downloaded, only when the user asks: `runtime/model_download.py`
+(`download_model`: urllib only, fixed Hugging Face addresses from `source_url`, `is_hugging_face_url` for
+the first address and every redirect, `<name>.partial` with a lock and resume by `Range`, size and SHA-256
+checked before the file gets its name through a hard link, an existing file never replaced) and the action
+`models download NAME`. Tests: `tests/unit/test_runtime_model_download.py` (a local HTTP server, never the
+network).
+
 Not present:
 previews, library, history.
 

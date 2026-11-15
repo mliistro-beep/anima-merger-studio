@@ -481,6 +481,8 @@ def _add_models_parser(commands: _Commands) -> argparse.ArgumentParser:
     unlink = actions.add_parser("unlink", help="forget the link of a model (the file stays)")
     unlink.add_argument("name", metavar="NAME", help="the model: text_encoder or vae")
     actions.add_parser("verify", help="read the linked files again and check their content")
+    download = actions.add_parser("download", help="download a model you do not have")
+    download.add_argument("name", metavar="NAME", help="the model: text_encoder or vae")
     return parser
 
 

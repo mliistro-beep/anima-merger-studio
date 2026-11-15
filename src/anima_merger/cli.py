@@ -41,7 +41,7 @@
     anima-merger analyze FILE [--header-only] [--source-blocks N] [--json FILE] [--csv FILE]
     anima-merger compare A B [--json FILE] [--csv FILE]
     anima-merger setup [--check] [--reinstall-app] [--data-dir DIR]
-    anima-merger models [link NAME FILE | unlink NAME | verify]
+    anima-merger models [link NAME FILE | unlink NAME | verify | download NAME]
 
 Exit codes (the same for every command; the meaning of 0 and 1 is in each command's `--help`):
     0    the run completed (files that are not usable are results, not errors)

@@ -4,6 +4,7 @@ The help texts are in `cli_models_help`, which the parser can import without pyd
 """
 
 import shlex
+import urllib.parse
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -14,6 +15,9 @@ from anima_merger.runtime.model_check import ModelState
 from anima_merger.runtime.settings import LinkedModel
 
 CANCELLED = "Cancelled. Nothing was saved."
+DOWNLOAD_CANCELLED = (
+    "Cancelled. What was downloaded is kept: run the same command to go on from where it stopped."
+)
 NO_LINKS = "No model is linked: nothing to verify."
 ALL_READY = "All the models for the previews are ready."
 
@@ -60,8 +64,9 @@ def _state_lines(line: ModelLine) -> list[str]:
 def _candidate_lines(line: ModelLine) -> list[str]:
     if line.state is ModelState.READY:
         return []
+    download = f"      or download it: anima-merger models download {line.model.key}"
     if not line.candidates:
-        return [f"      to link your copy: {link_command(line.model, None)}"]
+        return [f"      to link your copy: {link_command(line.model, None)}", download]
     lines: list[str] = []
     for path in line.candidates:
         lines.append(f"      found: {_shown(path)}")
@@ -105,6 +110,33 @@ def unknown_link_lines(links: Sequence[LinkedModel]) -> list[str]:
 def linked_line(model: CatalogModel, link: LinkedModel) -> str:
     """What `link` says when the file was accepted."""
     return f"Linked {model.label}: {_shown(link.path)}"
+
+
+def already_linked_line(model: CatalogModel, link: LinkedModel) -> str:
+    """What `download` says of a model that is linked and ready."""
+    return f"{model.label} is already linked ({_shown(link.path)}): nothing to download."
+
+
+def download_start_line(model: CatalogModel, url: str, folder: Path) -> str:
+    """What `download` says before it starts: what, from which site, into which folder."""
+    parts = urllib.parse.urlsplit(url)
+    site = safe_text(f"{parts.scheme}://{parts.hostname or ''}")
+    return (
+        f"Downloading {model.label} ({format_size(model.size)}) from {site} into {_shown(folder)}"
+    )
+
+
+def downloaded_line(model: CatalogModel, link: LinkedModel) -> str:
+    """What `download` says when the file arrived and its content was checked."""
+    return f"Downloaded and linked {model.label}: {_shown(link.path)}"
+
+
+def downloaded_not_linked_advice(model: CatalogModel, link: LinkedModel) -> str:
+    """What to do when the file arrived but the settings could not be saved."""
+    return (
+        "The file was downloaded and is in its place: link it with "
+        f"'{link_command(model, link.path)}'"
+    )
 
 
 def unlinked_line(label: str, link: LinkedModel) -> str:

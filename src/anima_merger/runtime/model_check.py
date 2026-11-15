@@ -75,7 +75,9 @@ def model_state(
     return ModelState.READY if same_file and same_model else ModelState.RECHECK
 
 
-def _link(model: CatalogModel, path: Path, facts: FileFacts) -> LinkedModel:
+def model_link(model: CatalogModel, path: Path, facts: FileFacts) -> LinkedModel:
+    """The link to save for the file at `path`, whose content was checked when it had `facts`;
+    ModelFileError when the path cannot be kept in the settings."""
     try:
         return LinkedModel(
             key=model.key,
@@ -116,7 +118,7 @@ def verify_model_file(
             f"{model.size} bytes"
         )
         raise ModelFileError(message(path, problem, _OTHER_FILE))
-    link = _link(model, path, before)
+    link = model_link(model, path, before)
     digest = sha256_of_file(path, expected_size=model.size, progress=progress, cancel=cancel)
     if digest != model.sha256:
         problem = (
