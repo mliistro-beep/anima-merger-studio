@@ -1,0 +1,333 @@
+"""Generate one image with Anima (and optionally LoRAs), fitted to the free GPU memory.
+
+Run as `python -m anima_merger.runtime_scripts.generate` by the Python of the runtime venv.
+Models are loaded one at a time (text encoder, DiT, VAE) with the helpers of sd-scripts'
+anima_minimal_inference; the sampler is ER-SDE or Euler (preview/samplers.py). LoRAs are fused
+into the DiT weights by sd-scripts while it loads; PEFT LoRAs are renamed to kohya keys in
+memory first (preview/lora_keys.py). The options, the choice of the memory profile and the
+lines printed for the app are in preview/script_run.py.
+
+sd-scripts builds the DiT with a fixed count of 28 blocks and refuses a file that has more:
+here the count comes from the app, which read it from the file (`--blocks`), so the later
+generations of Anima load too.
+
+Ported from Anima LoRA Studio (runtime_scripts/generate.py).
+"""
+
+import argparse
+import contextlib
+import gc
+import os
+import sys
+from collections.abc import Iterator
+from pathlib import Path
+from typing import Any
+
+import torch
+
+from anima_merger.preview.image_metadata import png_texts
+from anima_merger.preview.lora_keys import kohya_names
+from anima_merger.preview.profile_choice import MIB, MemoryBudget, available_ram_mib
+from anima_merger.preview.samplers import denoiser_from_velocity, er_sde, euler, flow_sigmas
+from anima_merger.preview.script_run import (
+    EXIT_FAILED,
+    ImageExists,
+    Profile,
+    give_name,
+    parse_options,
+    parse_profiles,
+    partial_path,
+    report_loras,
+    try_profiles,
+)
+
+LATENT_SCALE = 8
+MAX_TOKENS = 512
+MEMINFO = "/proc/meminfo"
+MAX_ERROR_CHARS = 600
+
+
+def say(kind: str, text: str) -> None:
+    print(f"{kind}: {text}", flush=True)  # noqa: T201 - the script reports through stdout
+
+
+def _inference_args(ami: Any, options: argparse.Namespace, profile: Profile) -> Any:
+    """anima_minimal_inference's own argument namespace for this profile."""
+    argv = [
+        "--dit", options.dit, "--vae", options.vae, "--text_encoder", options.qwen3,
+        # One item each: as two, argparse takes a prompt starting with "-" for an option.
+        f"--prompt={options.prompt}", f"--negative_prompt={options.negative_prompt}",
+        "--image_size", str(profile.height), str(profile.width),
+        "--infer_steps", str(options.steps), "--guidance_scale", str(options.cfg),
+        "--flow_shift", str(options.flow_shift), "--seed", str(options.seed),
+        "--save_path", str(Path(options.output).parent),
+    ]  # fmt: skip
+    if options.loras:
+        argv += ["--lora_weight", *(path for path, _ in options.loras)]
+        argv += ["--lora_multiplier", *(str(strength) for _, strength in options.loras)]
+    if profile.text_encoder_cpu:
+        argv.append("--text_encoder_cpu")
+    saved, sys.argv = sys.argv, ["anima_minimal_inference.py", *argv]
+    try:
+        return ami.parse_args()
+    finally:
+        sys.argv = saved
+
+
+def _set_strategies(options: argparse.Namespace) -> None:
+    from library import strategy_anima, strategy_base  # type: ignore[import-not-found]
+
+    tokenize = strategy_anima.AnimaTokenizeStrategy(
+        qwen3_path=options.qwen3, t5_tokenizer_path=None, qwen3_max_length=MAX_TOKENS,
+        t5_max_length=MAX_TOKENS,
+    )  # fmt: skip
+    strategy_base.TokenizeStrategy.set_strategy(tokenize)
+    strategy_base.TextEncodingStrategy.set_strategy(strategy_anima.AnimaTextEncodingStrategy())
+
+
+def _encode_prompts(ami: Any, args: Any, device: torch.device) -> list[list[torch.Tensor]]:
+    """Raw text encoder outputs for the prompt and the negative prompt, kept on the CPU."""
+    from library import strategy_base
+
+    te_device = torch.device("cpu") if args.text_encoder_cpu else device
+    no_lora = argparse.Namespace(**{**vars(args), "lora_weight": None})
+    text_encoder = ami.load_text_encoder(no_lora, dtype=torch.bfloat16, device=te_device)
+    tokenize = strategy_base.TokenizeStrategy.get_strategy()
+    encode = strategy_base.TextEncodingStrategy.get_strategy()
+    embeds = []
+    with torch.no_grad():
+        for text in (args.prompt, args.negative_prompt):
+            tokens = tokenize.tokenize(ami.process_escape(text))
+            embed = encode.encode_tokens(tokenize, [text_encoder], tokens)
+            embeds.append([part.cpu() for part in embed])
+    del text_encoder
+    _free(device)
+    return embeds
+
+
+@contextlib.contextmanager
+def _peft_loras_renamed(ami: Any) -> Iterator[None]:
+    """sd-scripts reads each LoRA with its module's load_file and keeps only kohya keys: while
+    the DiT loads, that function also renames PEFT keys. Other files are as read."""
+    original = ami.load_file
+
+    def load(path: Any, *args: Any, **kwargs: Any) -> Any:
+        tensors = original(path, *args, **kwargs)
+        names = kohya_names(tensors)
+        return {names.get(key, key): value for key, value in tensors.items()} if names else tensors
+
+    ami.load_file = load
+    try:
+        yield
+    finally:
+        ami.load_file = original
+
+
+@contextlib.contextmanager
+def _block_count(blocks: int) -> Iterator[None]:
+    """While the DiT loads, sd-scripts builds it with `blocks` blocks instead of its fixed 28."""
+    from library import anima_models
+
+    original = anima_models.Anima
+
+    def build(**config: Any) -> Any:
+        return original(**{**config, "num_blocks": blocks})
+
+    anima_models.Anima = build
+    try:
+        yield
+    finally:
+        anima_models.Anima = original
+
+
+def _load_dit(
+    ami: Any, args: Any, options: argparse.Namespace, profile: Profile, device: torch.device
+) -> Any:
+    with _peft_loras_renamed(ami), _block_count(options.blocks):
+        if not profile.blocks_to_swap:
+            return ami.load_dit_model(args, device, torch.bfloat16)
+        dit = ami.load_dit_model(args, torch.device("cpu"), torch.bfloat16)
+    dit.enable_block_swap(profile.blocks_to_swap, device)
+    dit.move_to_device_except_swap_blocks(device)
+    dit.switch_block_swap_for_inference()
+    return dit
+
+
+def _cross_attention(dit: Any, embed: list[torch.Tensor], device: torch.device) -> torch.Tensor:
+    with torch.no_grad():
+        crossattn = dit._preprocess_text_embeds(
+            source_hidden_states=embed[0].to(device),
+            target_input_ids=embed[2].to(device),
+            target_attention_mask=embed[3].to(device),
+            source_attention_mask=embed[1].to(device),
+        )
+    crossattn[~embed[3].to(device).bool()] = 0
+    result: torch.Tensor = crossattn.to(torch.bfloat16)
+    return result
+
+
+def _sample(
+    ami: Any,
+    dit: Any,
+    options: argparse.Namespace,
+    profile: Profile,
+    conds: tuple[torch.Tensor, torch.Tensor],
+    device: torch.device,
+) -> torch.Tensor:
+    positive, negative = conds
+    shape = (
+        1,
+        dit.LATENT_CHANNELS,
+        1,
+        profile.height // LATENT_SCALE,
+        profile.width // LATENT_SCALE,
+    )
+    seed_generator = torch.Generator(device="cpu").manual_seed(options.seed)
+    latents = ami.randn_tensor(shape, generator=seed_generator, device=device, dtype=torch.bfloat16)
+    padding_mask = torch.zeros(1, 1, shape[-2], shape[-1], dtype=torch.bfloat16, device=device)
+    use_cfg = options.cfg != 1.0
+    done = [0]
+
+    def velocity(x: torch.Tensor, sigma: torch.Tensor) -> torch.Tensor:
+        model_input = x.to(torch.bfloat16)
+        t = sigma.to(device, torch.bfloat16).reshape(1)
+        with torch.no_grad():
+            prediction: torch.Tensor = dit(model_input, t, positive, padding_mask=padding_mask)
+            prediction = prediction.float()
+            if use_cfg:
+                unconditional = dit(model_input, t, negative, padding_mask=padding_mask).float()
+                prediction = unconditional + options.cfg * (prediction - unconditional)
+        done[0] += 1
+        say("STEP", f"{done[0]}/{options.steps}")
+        return prediction
+
+    sigmas = flow_sigmas(options.steps, options.flow_shift, device)
+    if options.sampler == "euler":
+        return euler(velocity, latents, sigmas).to(torch.bfloat16)
+    noise_generator = torch.Generator().manual_seed(options.seed + 1)
+    denoise = denoiser_from_velocity(velocity)
+    return er_sde(denoise, latents, sigmas, noise_generator).to(torch.bfloat16)
+
+
+def _save(pixels: torch.Tensor, output: Path, texts: dict[str, str]) -> None:
+    """Write the PNG next to its place, then give it its name; an image that is already there
+    is never replaced (ImageExists, the new one stays as `<name>.partial`)."""
+    from PIL import Image  # type: ignore[import-not-found]
+    from PIL.PngImagePlugin import PngInfo  # type: ignore[import-not-found]
+
+    image = ((torch.clamp(pixels, -1.0, 1.0) + 1.0) * 127.5).to(torch.uint8).cpu().numpy()
+    output.parent.mkdir(parents=True, exist_ok=True)
+    info = PngInfo()
+    for key, text in texts.items():
+        info.add_itxt(key, text)  # iTXt: UTF-8, prompts may hold any character
+    partial = partial_path(output)
+    Image.fromarray(image.transpose(1, 2, 0)).save(partial, format="PNG", pnginfo=info)
+    give_name(partial, output)
+
+
+def _free(device: torch.device) -> None:
+    gc.collect()
+    if device.type == "cuda":
+        torch.cuda.empty_cache()
+
+
+def _load_vae(args: Any, profile: Profile) -> Any:
+    """The VAE on the CPU; decode_latent moves it to the GPU. Tiles (256 px, sd-scripts'
+    default) keep the decode memory small whatever the image size."""
+    from library import anima_train_utils
+
+    vae = anima_train_utils.load_qwen_image_vae(args, device="cpu", disable_mmap=True)
+    vae.to(torch.bfloat16).eval()
+    if profile.vae_tiling:
+        vae.enable_tiling()
+    return vae
+
+
+def generate(ami: Any, options: argparse.Namespace, profile: Profile, device: torch.device) -> None:
+    args = _inference_args(ami, options, profile)
+    embeds = _encode_prompts(ami, args, device)
+    dit = _load_dit(ami, args, options, profile, device)
+    conds = (_cross_attention(dit, embeds[0], device), _cross_attention(dit, embeds[1], device))
+    latents = _sample(ami, dit, options, profile, conds, device)
+    del dit, conds
+    _free(device)
+    vae = _load_vae(args, profile)
+    texts = png_texts(options.png_parameters, options.png_settings)
+    _save(ami.decode_latent(vae, latents, device), Path(options.output), texts)
+    del vae
+    _free(device)
+
+
+def _free_mib(device: torch.device) -> int | None:
+    if device.type != "cuda":
+        return None
+    free, _total = torch.cuda.mem_get_info(device)
+    return free // MIB
+
+
+def _available_ram_mib() -> int | None:
+    try:
+        return available_ram_mib(Path(MEMINFO).read_text(encoding="ascii"))
+    except (OSError, UnicodeDecodeError):  # not Linux, or no /proc
+        return None
+
+
+def run(ami: Any, options: argparse.Namespace, profiles: tuple[Profile, ...]) -> int:
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    budget = MemoryBudget(
+        free_vram_mib=_free_mib(device),
+        vram_margin_mib=options.margin_mib,
+        available_ram_mib=_available_ram_mib(),
+        ram_margin_mib=options.ram_margin_mib,
+    )
+    _set_strategies(options)
+
+    def attempt(profile: Profile) -> bool:
+        failed = False
+        try:
+            generate(ami, options, profile, device)
+        except torch.OutOfMemoryError:
+            failed = True
+        if failed:
+            _free(device)  # outside the except block, so the error's tensors can be released
+            return False
+        say("IMAGE", options.output)
+        return True
+
+    return try_profiles(profiles, budget, attempt, say, sys.platform)
+
+
+def _exists(output: str) -> str:
+    return f"There is already a file named {output}: it was not replaced."
+
+
+def main() -> int:
+    options = parse_options(sys.argv[1:])
+    try:
+        profiles = parse_profiles(options.profiles)
+    except ValueError as error:
+        say("ERROR", str(error))
+        return EXIT_FAILED
+    if not profiles:
+        say("ERROR", "No memory profile given.")
+        return EXIT_FAILED
+    if os.path.lexists(options.output):  # said now, not after the whole generation
+        say("ERROR", _exists(options.output))
+        return EXIT_FAILED
+    if not report_loras(options.loras, say):
+        return EXIT_FAILED
+    sys.path.insert(0, options.sd_scripts)
+    import anima_minimal_inference as ami  # type: ignore[import-not-found]
+
+    try:
+        return run(ami, options, profiles)
+    except ImageExists:  # the name was taken while the image was being made
+        say("ERROR", _exists(options.output))
+    except (RuntimeError, OSError) as error:  # a file sd-scripts cannot load, a full disk
+        text = " ".join(str(error).split())[:MAX_ERROR_CHARS]
+        say("ERROR", f"The generation failed ({type(error).__name__}): {text}")
+    return EXIT_FAILED
+
+
+if __name__ == "__main__":
+    sys.exit(main())

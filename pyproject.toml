@@ -54,6 +54,9 @@ markers = [
 [tool.coverage.run]
 source = ["anima_merger"]
 branch = true
+# runtime_scripts run in the runtime venv and hold only the calls into torch, sd-scripts and
+# Pillow; what they do without those is in preview/, which is measured.
+omit = ["*/runtime_scripts/*"]
 
 [tool.coverage.report]
 fail_under = 80

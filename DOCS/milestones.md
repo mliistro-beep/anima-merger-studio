@@ -944,6 +944,33 @@ testo esiste in italiano e in inglese.
   non è provato. Etichetta: certo per la verifica del file; lo scaricamento reale da Hugging Face non è
   ancora stato provato (provato solo con un server locale; indirizzo, dimensione e impronta confermati
   dalle intestazioni del sito).
+- [ ] **M3.5a, come viene generata un'immagine** (le parti senza GPU; il comando arriva con M3.5b):
+  - Valori predefiniti: 1024x1024, 30 step, CFG 6,5, sampler ER-SDE, seed 42, flow shift 3. I lati devono
+    essere multipli di 32, tra 256 e 4096. Lo stesso seed con gli stessi valori e gli stessi file dà la
+    stessa immagine. Etichetta: certo.
+  - Sampler: ER-SDE (predefinito) aggiunge un po' di rumore a ogni passo e di solito dà più dettaglio;
+    Euler è il più semplice e il più ripetibile tra programmi diversi, con immagini un po' più morbide.
+    Etichetta: probabile (la differenza è misurata su dati di prova, non valutata a occhio su Anima qui).
+  - CFG: quanto l'immagine segue il prompt rispetto al negativo. Valori alti danno più aderenza e più
+    contrasto, fino a bruciare i colori; a 1 il negativo non conta e la generazione dura metà. Etichetta:
+    probabile.
+  - Il prompt e il negativo possono avere al massimo 4000 caratteri ciascuno. Etichetta: certo.
+  - Profili di memoria: l'app sceglie da sola come caricare i modelli secondo la memoria libera della GPU
+    e la RAM, dal più veloce (`standard`) ai più leggeri (`block_swap`: blocchi del modello tenuti in RAM
+    e VAE a riquadri; `low_vram`: anche il text encoder sulla CPU). Se la memoria della GPU finisce
+    durante la generazione si riprova con il profilo più leggero, senza rimpicciolire l'immagine. I
+    profili leggeri usano più RAM: se la RAM non basta non vengono provati, perché restare senza RAM
+    blocca il computer invece di dare un errore, e il messaggio dice se liberare GPU o RAM. Le stime
+    sono misurate a 28 blocchi (certo); per 40 blocchi sono in proporzione, con una sola misura a
+    sostegno (probabile); per 52 blocchi non sono mai state misurate (da verificare su Anima).
+  - Più LoRA per immagine, ognuna con la sua forza (anche negativa, da -10 a 10, al massimo 16). Una LoRA
+    in formato PEFT viene rinominata in memoria e l'app lo dice; la parte per il text encoder di una
+    LoRA non viene applicata e l'app avvisa; le chiavi che non corrispondono a niente sono contate
+    nell'avviso. Etichetta: certo.
+  - Metadati dell'immagine: nel PNG finiscono i valori usati, nel formato che leggono Civitai e i
+    visualizzatori di immagini, più un JSON dell'app per rifare l'immagine. Sono salvati solo i nomi dei
+    file, mai le cartelle: un'immagine condivisa non mostra dove tieni i tuoi file. Etichetta: certo.
+  - Un'immagine già presente con lo stesso nome non viene mai sostituita. Etichetta: certo.
 
 ## M1. Core e CLI (Fase 1, circa 4-6 giorni)
 
@@ -1786,7 +1813,39 @@ di riscaricarli, lo scaricamento è l'ultima scelta; M3.3 e M3.4 hanno anche la 
     scaricato intero in 1,0 s, contenuto identico, nessun `.partial` rimasto. Lo scaricamento reale da
     Hugging Face non è stato fatto (deciso dall'utente il 2026-11-15: per ora no); con una sola richiesta
     delle intestazioni del VAE sono confermati indirizzo, dimensione e impronta.
-- Stato: M3.0, M3.1, M3.2, M3.3 (a e b) e M3.4 (a e b) fatti; M3.5 da iniziare.
+- M3.5 è diviso in due consegne (approvato il 2026-11-15): M3.5a le parti senza GPU, M3.5b il comando
+  `generate` e le prove reali.
+- M3.5a fatto il 2026-11-15, portando il codice di Anima LoRA Studio:
+  - Pacchetto `preview/`: `vram_profile.py` (profili e stime, con i pesi del DiT in proporzione al numero
+    di blocchi: 5300 MiB stimati a 28 blocchi e 6366 a 40, contro 5,7 e 6,6 GB misurati in M3.0),
+    `profile_choice.py` (quali profili provare con la memoria libera), `samplers.py` (Euler ed ER-SDE,
+    l'unico modulo con torch), `lora_keys.py` (nomi PEFT in nomi kohya, avvisi), `request.py`
+    (`GenerationRequest` e `LoraUse`, pydantic strict e immutabili), `image_metadata.py` (testi del PNG),
+    `command.py` (`generation_launch`: lista di argomenti, Python del venv con `-I -u -B -m`),
+    `script_run.py` (opzioni dello script, giro dei profili, rapporto sulle LoRA, nome dell'immagine).
+  - `runtime_scripts/generate.py`: solo le chiamate a torch, sd-scripts e Pillow. Novità rispetto a Lora
+    Studio: il numero di blocchi arriva dall'app (`--blocks`) e durante il caricamento sd-scripts
+    costruisce il modello con quel numero invece dei 28 fissi; l'immagine è scritta in `<nome>.partial`
+    e prende il nome con un hard link, senza mai sostituire un file; la cartella di sd-scripts è
+    un'opzione; lo script importa il pacchetto dell'app installato nel venv.
+  - Lo script è fuori dalla misura della coverage (`omit` in `pyproject.toml`), perché nel venv di
+    sviluppo mancano sd-scripts e Pillow; quello che fa senza di loro è in `preview/`, al 100%, e alcuni
+    test lo eseguono con finti moduli. `CLAUDE.md` dice ancora che sono esclusi solo `ui/` e `main.py`:
+    da aggiornare se l'utente è d'accordo.
+  - Controllato sul commit fissato di sd-scripts: le funzioni chiamate esistono e il tokenizer è caricato
+    solo da file locali (`local_files_only=True`), quindi la generazione non usa la rete.
+  - Review Python: niente di CRITICAL o HIGH; il porting è fedele. Corretti: un'immagine già presente
+    è segnalata prima di caricare i modelli, non dopo tutta la generazione; un errore di sd-scripts
+    diventa una riga `ERROR:` invece di una traccia; il prompt è limitato a 4000 caratteri (passa tre
+    volte sulla riga di comando) e rifiuta caratteri che non si possono passare a un processo; i profili
+    ricevuti dallo script sono controllati anche nei tipi; le LoRA di una richiesta riletta da JSON
+    (lista) sono accettate.
+  - Lasciato: i limiti di step, CFG e seed non sono ricontrollati dallo script (li controlla la
+    richiesta, e solo l'app lo avvia); su Windows la riga di comando ha un limite totale più basso, non
+    provato; `_save` e `_load_dit` non hanno test senza GPU e Pillow.
+  - Non provato in M3.5a: la generazione vera. Il caricamento a 40 blocchi è rifatto da capo (lo script
+    di prova di M3.0 non c'è più) e va confermato con le prove di M3.5b.
+- Stato: M3.0-M3.4 e M3.5a fatti; M3.5b da iniziare.
 
 ## M4. GUI e guida (Fase 4, circa 4-5 giorni)
 

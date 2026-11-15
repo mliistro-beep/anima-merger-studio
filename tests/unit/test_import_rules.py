@@ -224,6 +224,8 @@ def test_only_the_expected_modules_import_torch_directly() -> None:
         str(path.relative_to(SRC)) for path in SRC.rglob("*.py") if "torch" in imported_roots(path)
     }
     assert importers == {
+        "preview/samplers.py",
+        "runtime_scripts/generate.py",
         "core/io_tensor_data.py",
         "core/precision.py",
         "core/methods.py",

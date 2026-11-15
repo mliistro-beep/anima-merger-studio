@@ -86,6 +86,18 @@ checked before the file gets its name through a hard link, an existing file neve
 `models download NAME`. Tests: `tests/unit/test_runtime_model_download.py` (a local HTTP server, never the
 network).
 
+Since M3.5a the parts of image generation that need no GPU exist, ported from Anima LoRA Studio:
+`preview/vram_profile.py` (`PROFILES`, `estimate_mib` and `ram_mib` scaled by the block count,
+`fallback_chain`), `preview/profile_choice.py` (`usable_profiles` from free GPU memory and RAM),
+`preview/samplers.py` (Euler and ER-SDE; with `runtime_scripts/generate.py` the only torch importers
+outside `core/`), `preview/lora_keys.py` (PEFT to kohya names), `preview/request.py`
+(`GenerationRequest`, `LoraUse`, `generation_request`), `preview/image_metadata.py` (PNG texts, file
+names only), `preview/command.py` (`generation_launch`: the argument list for the Python of the runtime
+venv), `preview/script_run.py` (the script's options, `try_profiles`, `report_loras`, `give_name`) and
+`runtime_scripts/generate.py` (the calls into torch, sd-scripts and Pillow; not in the coverage measure,
+it takes the block count from the app). No command uses them yet: `generate` comes with M3.5b. Tests:
+`tests/unit/test_preview_*.py`, `test_runtime_scripts_generate.py`.
+
 Not present:
 previews, library, history.
 
