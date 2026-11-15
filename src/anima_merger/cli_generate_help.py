@@ -1,11 +1,15 @@
 """The help of `generate`: plain words, with the reliability label of each claim (certo /
-probabile / da verificare su Anima). Only strings: building the help never loads torch."""
+probabile / da verificare su Anima). Only strings and the method table of `merge`: building the
+help never loads torch."""
+
+from anima_merger.cli_help import methods_block
 
 GENERATE_SUMMARY = "make one image with a checkpoint (and LoRAs), fitted to the free GPU memory"
 
 _TEXT = """\
 Make one image with an Anima checkpoint and, if you want, LoRAs, and save it as a PNG. The
-checkpoint is the one you give with --model; the text encoder and the VAE are the two files
+checkpoint is the one you give with --model, or a temporary merge of checkpoints (see below) given
+with --merge instead of --model; the text encoder and the VAE are the two files
 linked or downloaded with 'anima-merger models'. Your files are only read, and the image is
 never written over a file that exists (certo).
 
@@ -13,6 +17,35 @@ Before the first image the runtime must be installed ('anima-merger setup') and 
 ready ('anima-merger models'): if not, the command stops at once and says which command to run.
 The runtime keeps its own copy of the app; at the same version a change made to the source of the
 app is not noticed, so after changing it run 'anima-merger setup --reinstall-app'.
+
+Temporary merge (--merge A B [C ...], used instead of --model; exactly one of the two is
+required). The checkpoints are merged in memory while the model loads, one tensor at a time, and
+the image is made with the result. Use it to try a merge, a method or the weights of a block
+without writing a file of 4 GB or more first. The merged model is not saved (certo): if you like
+the image, the command prints the ready 'anima-merger merge ... --out MERGED.safetensors' line
+that makes the same model as a file (before the image and again after it); change MERGED to a
+name of your choice. The merge is the one of 'anima-merger merge', with the same options and
+meanings (--method, --weights or --preset or --random-seed, --low, --high, --new-blocks; they
+need --merge and are a usage error without it). There is no --precision, --prefix or merge --out:
+the model is loaded in bf16 anyway, and --out is the image. The same checks as 'merge' run before
+anything starts: an error stops the run (exit 1) and a warning is printed with its label; model A,
+the first, must be the one with the most blocks, and the LoRAs are checked against the block
+count of A. Your checkpoints are only read, and the command stops with a message if one of them
+changes while it loads. The image of a merge made this way was the same, pixel for pixel, as the
+image made from the saved file, in the one test made on two checkpoints of 28 blocks (probabile).
+  Cost. It takes about 16 seconds more with two checkpoints of 28 blocks, and about 6 GB of
+  peak RAM instead of 5 GB, measured once at 28 blocks (probabile); for 40 blocks the figures
+  are taken in proportion (probabile) and for 52 blocks they were never measured (da verificare
+  su Anima). The cosine methods read the sources once more, which takes longer. --check shows
+  the RAM with the merge. If the free RAM is enough for the image but not for the merge, the
+  command stops before starting and prints the ready 'anima-merger merge' line: save the model,
+  then run generate with --model on the new file.
+  Methods, as in 'merge' (the label says how far each is known):
+{methods}
+  The metadata of the image says 'temporary merge of A + B' as its model (file names only, never
+  folders), and its JSON holds the sources with their SHA-256 (unless --no-hash), the method, the
+  weights, --low and --high, --new-blocks and the seed of the weights: enough to make the merge
+  again (certo). While the model loads the progress shows 'merge N/M' on a terminal.
 
 The values. Defaults are 1024x1024, 30 steps, CFG 6.5, sampler er_sde, seed 42, flow shift 3.
 The same seed with the same values and files gives the same image on the same machine with the
@@ -79,20 +112,23 @@ holds the SHA-256 of the checkpoint and of every LoRA, which reads those files o
 the start: --no-hash skips it (faster, and the image says no hash). The SHA-256 in the PNG are
 those of the files when they were hashed, just before the generation.
 
---check shows what would be used and stops: the checkpoint and its blocks, each LoRA and whether
-it fits, the text encoder and the VAE, and the memory profile that would be chosen with the memory
-free now, with its estimate. It writes nothing, hashes nothing and starts nothing; the exit code
-says whether the image could be made (the estimate is not a promise: another program may take
-memory before you start).
+--check shows what would be used and stops: the checkpoint (or the merge) and its blocks, each
+LoRA and whether it fits, the text encoder and the VAE, and the memory profile that would be
+chosen with the memory free now, with its estimate. It writes nothing, hashes nothing and starts
+nothing; the exit code says whether the image could be made (the estimate is not a promise:
+another program may take memory before you start).
 """
 
 GENERATE_EXIT_CODES = """\
 exit codes:
   0    the image was written; with --check, an image could be made
   1    an input, a model or the destination is not valid, the runtime is not installed, the
-       memory is not enough, or the generation failed; a finished image that could not take its
-       name stays as NAME.png.partial and the message says where
-  2    wrong command line, or a value outside its limits (the message says which and what to use)
+       memory is not enough (for a merge, the ready 'merge' line is shown), a check of the merge
+       found an error, a source changed during the merge, or the generation failed; a finished
+       image that could not take its name stays as NAME.png.partial and the message says where
+  2    wrong command line (both or neither of --model and --merge, an option of the merge
+       without --merge, the wrong number of models for the method), or a value outside its
+       limits (the message says which and what to use)
   130  cancelled (Ctrl+C, a closed terminal or a 'kill'); an image already complete stays and
        the message says so
   141  the program reading the output (for example 'head') closed it early
@@ -100,4 +136,4 @@ exit codes:
 
 
 def generate_description() -> str:
-    return _TEXT
+    return _TEXT.format(methods=methods_block())

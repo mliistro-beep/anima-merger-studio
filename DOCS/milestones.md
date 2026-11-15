@@ -1027,6 +1027,46 @@ testo esiste in italiano e in inglese.
     destinazione non vanno, runtime mancante, memoria insufficiente o generazione fallita; 2 riga di
     comando sbagliata o valore fuori dai limiti; 130 annullato; 141 il programma che legge l'uscita
     (per esempio `head`) l'ha chiusa prima. Etichetta: certo.
+- [ ] **M3.6, merge temporaneo e genera subito**: `anima-merger generate --merge A B [C] --prompt ...`
+  al posto di `--model` unisce i checkpoint in memoria, un tensore alla volta mentre il modello si
+  carica, e fa l'immagine con il risultato.
+  - Quando usarlo: per provare un merge, un metodo o i pesi di un blocco senza scrivere prima un file
+    da 4 GB o più. Il modello unito non viene salvato. Se l'immagine piace, il comando stampa (prima e
+    dopo l'immagine) la riga `anima-merger merge ... --precision bf16 --out MERGED.safetensors` pronta,
+    che fa lo stesso modello come file: basta cambiare `MERGED` con il nome voluto. Etichetta: certo.
+  - Opzioni: le stesse di `merge`, con lo stesso significato: `--method`, `--weights` o `--preset` o
+    `--random-seed`, `--low`, `--high` e `--new-blocks`. Senza `--merge` sono un errore d'uso. Non ci
+    sono `--precision`, `--prefix` e l'`--out` del merge: il modello si carica comunque in bf16, e
+    `--out` resta l'immagine. I pesi si scrivono come in `merge` (`--weights global=0.5`, non
+    `--weights 0.5`). In `generate` le LoRA hanno solo `--strength`, quindi un `--weights` scritto
+    dopo un `--lora` è rifiutato con un messaggio che lo spiega. Etichetta: certo.
+  - Controlli: prima di partire si fanno gli stessi controlli di `merge`. Un errore ferma tutto
+    (uscita 1), un avviso viene stampato con la sua etichetta. Il modello A, il primo, deve essere
+    quello con più blocchi; le LoRA sono controllate contro i blocchi di A. I file sono solo letti. Se
+    un checkpoint cambia dopo l'avvio, anche mentre si calcolano le impronte, la corsa si ferma e dice
+    quale file. Etichetta: certo.
+  - Nomi di file: un checkpoint con un nome come `x-00001-of-00002.safetensors` è rifiutato, sia con
+    `--merge` sia con `--model`, perché sd-scripts lo prenderebbe per una parte di un modello diviso e
+    caricherebbe anche gli altri file. Rimedio: rinominare il file. Etichetta: certo.
+  - Uguale al file salvato: nella prova reale l'immagine del merge temporaneo è uguale pixel per pixel
+    a quella fatta dal file salvato con `merge`. Etichetta: probabile (una prova, due checkpoint da 28
+    blocchi). Se per un cambiamento di sd-scripts il merge non venisse applicato, la corsa si ferma con
+    un errore invece di fare un'immagine del solo A. Etichetta: certo.
+  - Costo: con due checkpoint da 28 blocchi la corsa dura circa 20-25 secondi in più rispetto a un
+    checkpoint solo, impronte comprese. I metodi a coseno rileggono le sorgenti una volta in più (circa
+    40 secondi in più). La RAM stimata cresce di circa 1,1 GB (`--check` lo mostra). Etichetta:
+    probabile a 28 blocchi; in proporzione per 40 blocchi (probabile); mai misurato per 52 blocchi (da
+    verificare su Anima). Se la memoria della GPU finisce e si riprova con un profilo più leggero, il
+    merge si rifà da capo.
+  - RAM che non basta: se la RAM libera basta per l'immagine ma non per il merge, il comando si ferma
+    prima di partire e stampa la riga `merge` pronta. Rimedio: salvare il modello e poi usare
+    `generate --model` sul file nuovo. Etichetta: certo.
+  - Metadati: nel PNG il modello è "temporary merge of A + B". Il JSON dell'app contiene i nomi dei
+    file delle sorgenti con la loro impronta (salvo `--no-hash`), il metodo e i pesi, cioè quanto serve
+    per rifare il merge. Le cartelle non sono mai salvate. Il nome predefinito dell'immagine è
+    `merge_A_sSEED_DATA-ORA.png`. Etichetta: certo.
+  - Interruzione: Ctrl+C anche durante il merge funziona come in M3.5b (uscita 130, niente lasciato).
+    Etichetta: certo.
 
 ## M1. Core e CLI (Fase 1, circa 4-6 giorni)
 
@@ -1941,7 +1981,58 @@ di riscaricarli, lo scaricamento è l'ultima scelta; M3.3 e M3.4 hanno anche la 
     - `--check` sul modello reale: riepilogo e profilo corretti.
   - Nota: ogni LoRA che non dichiara la sua generazione è segnalata come supposizione (probabile); è la
     logica già esistente, non un difetto.
-- Stato: M3.0-M3.5 fatti; M3.6 da iniziare.
+- M3.6 fatto il 2026-11-15: merge temporaneo dentro `generate` (`--merge`), in memoria come deciso in
+  M3.0.
+  - Lo script di generazione sostituisce, mentre carica il DiT, il lettore di file di sd-scripts
+    (`library.lora_utils.MemoryEfficientSafeOpen`). Per il file di A restituisce `MergedTensorFile`
+    (`preview/merge_source.py`), che serve i tensori di `merged_tensors` del nostro `core`, uno alla
+    volta, in bf16; le LoRA e la rinomina `net.` di sd-scripts si applicano sopra, come su un file.
+  - La richiesta arriva allo script in un file JSON in `work/` (`preview/merge_job.py`), creato in modo
+    esclusivo con permessi 0600, con le foto dei file (dimensione, data, inode) prese prima delle
+    impronte. Lo script lo rilegge come dato non fidato e lo confronta con `--dit` e `--blocks`. L'app
+    lo toglie in ogni caso; i file di job più vecchi di un giorno lasciati da un'app uccisa vengono
+    tolti all'avvio successivo.
+  - Moduli nuovi: `cli_generate_merge.py`, `cli_generate_merge_text.py`, `cli_merge_options.py`
+    (opzioni condivise con `merge`), `core/weights_options.py`, `preview/merge_build.py`,
+    `merge_job.py`, `merge_source.py`. Nuova riga del protocollo `MERGE: n/totale`. `MERGE_RAM_MIB`
+    1130 in `preview/vram_profile.py`.
+  - Review Python: un rilievo alto, corretto: se sd-scripts non fosse passato dal lettore sostituito
+    avrebbe caricato A da solo, con i metadati che dicevano "merge". Ora lo script conta quante volte
+    ha servito il modello unito e si ferma se non è esattamente una.
+  - Review di sicurezza: niente di CRITICAL o HIGH.
+  - Corretti anche:
+    - i nomi da modello diviso (`-NNNNN-of-NNNNN`): sd-scripts non li espande più, e l'app li rifiuta,
+      anche con `--model`;
+    - `--precision bf16` e la forma `--weights=valore` nella riga `merge` pronta;
+    - le foto dei file prese prima delle impronte e confrontate dallo script;
+    - prefisso giusto degli errori e `MemoryError` con un consiglio;
+    - `--weights` dopo `--lora` rifiutato;
+    - file del job più robusto: testo preparato prima dell'apertura, pulizia dei vecchi file, errore
+      troncato, lettura che non si blocca su una FIFO;
+    - limite di `--random-seed` (2^63-1) uguale in `merge` e `generate`.
+  - Lasciati: il merge rifatto a ogni ripresa con un profilo più leggero; una copia in più di ogni
+    tensore; `MERGE_RAM_MIB` in proporzione ai blocchi (stima con la sua etichetta).
+  - Controlli: 7081 test unit, coverage 100%; ruff, format, mypy (714 file) e bandit puliti.
+  - Prove reali il 2026-11-15, stesso runtime di prova di M3.5b reinstallato con `setup --reinstall-app`,
+    limite di 13 GB di RAM, Krita chiuso, RTX 3060 da 12 GB, valori di M3.0, impronte calcolate. Uscite
+    in `~/.cache/anima-merger-dev/m36/img/` (foglio `sheet.jpg`).
+    - `anima_baseV10` + `westernMixAnimaV30_v30`, somma pesata 0,5: 159 s. Immagine identica pixel per
+      pixel a quelle di M3.0, sia a quella fatta in memoria sia a quella fatta da file temporaneo.
+    - Lo stesso merge con `LobosStyleAnima` a 0,5: 158 s.
+    - Pesi per blocco (`global=0.5, blocks.0-13=0.9`): 146 s.
+    - `cosine_a`: 198 s (prima lettura in più).
+    - `add_difference` con 3 sorgenti (`anima_aestheticV11` come C): 182 s.
+    - Picco di RAM del processo più grande: 5,0-5,1 GB in tutte le corse, contro 5,0 GB senza merge in
+      M3.5b. La stima di 1,1 GB in più resta prudente; il 6,1 GB di M3.0 era misurato in un altro modo.
+    - `--check`: riepilogo del merge, RAM con la quota del merge, nessun file.
+    - `anima_baseV10` (28 blocchi) come A e `Anima-2.9B` (40) come B: rifiutato prima di partire, uscita
+      1, con il consiglio di mettere per primo il modello più grande.
+    - Ctrl+C durante la prima lettura di `cosine_a` (dopo 7,5 GB letti) e più avanti nel caricamento:
+      "Generation cancelled; nothing was written.", nessun processo rimasto, GPU libera, file del job
+      tolto, nessuna immagine né `.partial`.
+  - Corretto dopo le prove reali: quando i controlli del merge trovano un errore, il riepilogo non mostra
+    più la riga `merge` pronta per salvarlo, che fallirebbe allo stesso modo.
+- Stato: M3.0-M3.6 fatti; M3.7 da iniziare.
 
 ## M4. GUI e guida (Fase 4, circa 4-5 giorni)
 

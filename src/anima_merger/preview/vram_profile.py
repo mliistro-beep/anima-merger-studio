@@ -37,6 +37,12 @@ VAE_TILED_DECODE_MIB_PER_MP = 150
 
 KEPT_BLOCKS = 2  # sd-scripts allows swapping at most num_blocks - 2
 
+# System RAM the merge of the checkpoints adds while the DiT loads, with BASE_BLOCKS blocks: the
+# peak of the process was 6.1 GB with the merge against 5.0 GB without, two checkpoints of 28
+# blocks (M3.0, 2026-11-14), so about 1.1 GB. One measure, 28 blocks only: in proportion to the
+# block count like the DiT itself (40 blocks: a guess from that, 52 blocks: never measured).
+MERGE_RAM_MIB = 1130
+
 MARGIN_MIB = 512  # free GPU memory left aside
 RAM_MARGIN_MIB = 1024  # system RAM left aside, above the threshold of earlyoom on 16 GB
 
@@ -96,9 +102,18 @@ def estimate_mib(
     return round(CUDA_CONTEXT_MIB + max(text_encoder, denoise, decode))
 
 
-def ram_mib(profile: GenerationProfile, blocks: int) -> int:
-    """The system RAM the profile needs with a model of `blocks` blocks."""
-    return profile.ram_mib + _dit_mib(blocks) - DIT_BF16_MIB
+def merge_ram_mib(blocks: int) -> int:
+    """The system RAM that merging checkpoints of `blocks` blocks while loading adds."""
+    if blocks < MIN_BLOCKS:
+        raise ValueError(f"a model has at least {MIN_BLOCKS} blocks, not {blocks}")
+    return round(MERGE_RAM_MIB * blocks / BASE_BLOCKS)
+
+
+def ram_mib(profile: GenerationProfile, blocks: int, *, merging: bool = False) -> int:
+    """The system RAM the profile needs with a model of `blocks` blocks, `merging` when the
+    model is merged from checkpoints while it loads."""
+    merge = merge_ram_mib(blocks) if merging else 0
+    return profile.ram_mib + _dit_mib(blocks) - DIT_BF16_MIB + merge
 
 
 def fallback_chain(

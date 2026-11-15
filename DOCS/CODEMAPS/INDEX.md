@@ -112,6 +112,19 @@ removed). Tests: `tests/unit/test_cli_generate*.py` (with `fake_generate_script.
 `generate_helpers.py`), `test_preview_run_process*.py`, `test_preview_gpu_memory.py`,
 `test_preview_output_name.py`.
 
+Since M3.6 `generate --merge A B [C ...]` (instead of `--model`, with the `merge` options shared through
+`cli_merge_options.py` and `core/weights_options.py::build_weights`) merges the checkpoints in memory while
+the DiT loads. App side: `cli_generate_merge.py` (`check_merge`, RAM advice with the ready `merge` line),
+`cli_generate_merge_text.py` (summary, ready line with `--precision bf16`), `preview/merge_job.py` (the JSON
+job in `work/`, O_EXCL|O_NOFOLLOW 0600, source stamps, stale-file sweep), `preview/request.py::MergeUse`,
+`SPLIT_NAME` (split-model names refused). Script side: `runtime_scripts/generate.py::_merged_weights`
+replaces `library.lora_utils.MemoryEfficientSafeOpen` (and `get_split_weight_filenames`) while the DiT loads
+and fails unless the merged file was served exactly once; `preview/merge_source.py::MergedTensorFile` serves
+`core.merge_tensors.merged_tensors` one tensor at a time in bf16; `preview/merge_build.py` rebuilds the
+`MergeRequest`. Protocol line `MERGE: n/total`; `MERGE_RAM_MIB` in `preview/vram_profile.py`. Tests:
+`test_cli_generate_merge*.py`, `test_preview_merge_*.py`, `test_runtime_scripts_generate_merge.py`,
+`test_weights_options.py`.
+
 Not present:
 previews, library, history.
 

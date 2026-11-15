@@ -6,7 +6,7 @@ the inputs and the result of one tensor. It opens every source once and closes t
 exhausted or closed. Math is float32; encoding goes through `core.precision`.
 """
 
-from collections.abc import Iterator, Sequence
+from collections.abc import Generator, Sequence
 from contextlib import ExitStack
 from dataclasses import dataclass
 from pathlib import Path
@@ -81,7 +81,7 @@ def merged_tensors(
     counts: MergeCounts,
     tally: LossTally,
     stamps: Sequence[FileStamp] = (),
-) -> Iterator[tuple[str, "ReadableBuffer"]]:
+) -> Generator[tuple[str, "ReadableBuffer"]]:
     """The tensors of the output in plan order, made one at a time; see the module text.
 
     When the last tensor has been handed over, the sources are checked against `stamps`

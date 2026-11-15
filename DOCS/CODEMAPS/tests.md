@@ -56,7 +56,10 @@ Since M3 (not yet counted above): `test_bootstrap_*`, `test_runtime_*`, `test_cl
 `test_preview_*`, `test_runtime_scripts_generate` and, from M3.5b, `test_cli_generate*` (a fake generation
 script, `fake_generate_script.py`, speaks the line protocol: images, `PARTIAL:`/`KEPT:`, errors, signals;
 helpers in `generate_helpers.py`), `test_preview_run_process*` (process group stop, second Ctrl+C, non-POSIX
-path), `test_preview_gpu_memory`, `test_preview_output_name`. Unit total at M3.5b: 6871, coverage 100%.
+path), `test_preview_gpu_memory`, `test_preview_output_name`. Unit total at M3.5b: 6871, coverage 100%. M3.6 adds
+`test_cli_generate_merge*`, `test_preview_merge_*` (job file, source against `merge_checkpoints`, memory,
+metadata, events), `test_runtime_scripts_generate_merge` (the hook with fake sd-scripts modules: served once,
+split names, stamps), `test_weights_options`. Unit total at M3.6: 7081, coverage 100%.
 
 ## Integration tests
 

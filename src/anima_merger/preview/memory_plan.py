@@ -58,7 +58,10 @@ def memory_plan(
     size = (request.width, request.height)
     chain = fallback_chain(PROFILES, *size, request.blocks)
     needs = [
-        ProfileNeed(estimate_mib(profile, *size, request.blocks), ram_mib(profile, request.blocks))
+        ProfileNeed(
+            estimate_mib(profile, *size, request.blocks),
+            ram_mib(profile, request.blocks, merging=request.merge is not None),
+        )
         for profile in chain
     ]
     budget = MemoryBudget(free_vram_mib, MARGIN_MIB, available_ram, RAM_MARGIN_MIB)

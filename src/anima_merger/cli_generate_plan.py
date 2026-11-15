@@ -9,6 +9,10 @@ limits, stop at once with their own typed error.
 
 The runtime check compares the version of the app installed in the venv with this one. At the
 same version a changed source folder is not noticed: `setup --reinstall-app` installs it again.
+
+With `--merge` the checkpoint is the merge of the given files, made in memory by the script: the
+sources are read and checked like `merge` does (`cli_generate_merge`), model A gives the block
+count the LoRAs are checked against, and the memory plan counts the RAM the merge adds.
 """
 
 import argparse
@@ -22,6 +26,11 @@ import anima_merger
 from anima_merger.bootstrap.plan import install_pending
 from anima_merger.cli_generate_context import Context, load_context
 from anima_merger.cli_generate_loras import LoraPlan, inspect_loras
+from anima_merger.cli_generate_merge import (
+    MergeSetup,
+    memory_with_merge_advice,
+    prepare_merge,
+)
 from anima_merger.cli_generate_models import ModelStatus, model_problem, model_statuses
 from anima_merger.cli_generate_output import Clock, resolve_output
 from anima_merger.cli_lora_groups import GROUPS_DEST, LoraGroup
@@ -70,6 +79,7 @@ class Plan:
     output: Path | None  # None when no destination can be used
     memory: MemoryPlan
     problems: tuple[str, ...]
+    merge: MergeSetup | None = None  # the temporary merge, when --merge was given
 
     @property
     def files(self) -> tuple[Path, Path, Path]:
@@ -95,17 +105,27 @@ def _lora_values(groups: tuple[LoraGroup, ...]) -> list[dict[str, object]]:
     ]
 
 
-def _values(args: argparse.Namespace, model: AnimaModel) -> dict[str, object]:
+def _values(
+    args: argparse.Namespace, model: AnimaModel, merge: MergeSetup | None
+) -> dict[str, object]:
     """The values for `generation_request`: those given on the command line (a value that was
     not given is left to the defaults of the request), the paths made absolute, and the block
-    count read from the checkpoint."""
+    count read from the checkpoint (with a merge, that of model A, which is the checkpoint)."""
     given = {key: getattr(args, option) for option, key in _VALUE_OPTIONS.items()}
     return {
         **{key: value for key, value in given.items() if value is not None},
-        "checkpoint": Path(os.path.abspath(args.model)),
+        "checkpoint": Path(os.path.abspath(args.merge[0] if merge is not None else args.model)),
         "blocks": model.block_count,
         "loras": _lora_values(getattr(args, GROUPS_DEST)),
+        **({"merge": merge.use} if merge is not None else {}),
     }
+
+
+def _stem(request: GenerationRequest) -> str:
+    """The model part of the name of the image: that of the checkpoint, `merge_` and that of
+    model A for a merge."""
+    stem = request.checkpoint.stem
+    return stem if request.merge is None else f"merge_{stem}"
 
 
 def _output(
@@ -116,7 +136,7 @@ def _output(
             args.out,
             context.settings,
             context.paths,
-            request.checkpoint.stem,
+            _stem(request),
             request.seed,
             hooks.clock,
         )
@@ -131,28 +151,40 @@ def _problems(
     runtime_pending: bool,
     output_problem: str | None,
     memory: MemoryPlan,
+    merge: MergeSetup | None,
 ) -> tuple[str, ...]:
-    found = [lora.problem for lora in loras]
+    found: list[str | None] = list(() if merge is None else merge.problems)
+    found += [lora.problem for lora in loras]
     found += [model_problem(status) for status in models]
     found.append(SETUP_ADVICE if runtime_pending else None)
     found += [output_problem, memory.problem]
     return tuple(text for text in found if text is not None)
 
 
+def _checkpoint(args: argparse.Namespace) -> tuple[AnimaModel, MergeSetup | None]:
+    """The checkpoint of the image and, with --merge, the merge (model A is the checkpoint)."""
+    if args.merge is not None:
+        merge = prepare_merge(args)
+        return merge.model, merge
+    header = read_header(args.model)
+    refuse_scaled_fp8(header)
+    return detect_anima(header), None
+
+
 def make_plan(args: argparse.Namespace, hooks: Hooks) -> Plan:
     """Everything the run needs, and what is wrong; the typed errors of the checkpoint and of
     the values go on."""
     context = load_context()
-    header = read_header(args.model)
-    refuse_scaled_fp8(header)
-    model = detect_anima(header)
-    request = generation_request(_values(args, model))
+    model, merge = _checkpoint(args)
+    request = generation_request(_values(args, model, merge))
     loras = inspect_loras(getattr(args, GROUPS_DEST), model.block_count)
     text_encoder, vae = model_statuses(context.settings)
     pending = install_pending(context.paths, _app_source(), anima_merger.__version__)
     output, output_problem = _output(args, context, request, hooks)
-    memory = memory_plan(
-        request, hooks.free_gpu_mib(context.settings.gpu_index), hooks.available_ram_mib()
+    free_gpu = hooks.free_gpu_mib(context.settings.gpu_index)
+    available_ram = hooks.available_ram_mib()
+    memory = memory_with_merge_advice(
+        request, memory_plan(request, free_gpu, available_ram), free_gpu, available_ram
     )
-    problems = _problems(loras, (text_encoder, vae), pending, output_problem, memory)
-    return Plan(context, model, request, loras, text_encoder, vae, output, memory, problems)
+    problems = _problems(loras, (text_encoder, vae), pending, output_problem, memory, merge)
+    return Plan(context, model, request, loras, text_encoder, vae, output, memory, problems, merge)

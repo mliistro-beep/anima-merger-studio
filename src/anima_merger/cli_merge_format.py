@@ -13,7 +13,7 @@ from anima_merger.core.methods_registry import method_info
 from anima_merger.core.weights_text import format_weights
 
 
-def _role_label(method: str, index: int) -> str:
+def role_label(method: str, index: int) -> str:
     letter = chr(ord("A") + index)
     roles = method_info(method).roles
     role = roles[min(index, len(roles) - 1)]
@@ -40,7 +40,7 @@ def understood_lines(request: MergeRequest, dest: Path, prefix_a: str) -> list[s
         prefix = f"kept from A ({prefix_a})"
     lines = [f"Merge: {request.method}"]
     lines += [
-        f"  {_role_label(request.method, index)}: {safe_text(str(header.path.name))}"
+        f"  {role_label(request.method, index)}: {safe_text(str(header.path.name))}"
         for index, header in enumerate(request.inputs)
     ]
     lines += [

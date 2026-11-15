@@ -16,7 +16,8 @@ Last updated: 2026-11-15
 `cli_compare.py`, `cli_compare_format.py`, `cli_help_analysis.py`,
 `cli_generate.py`, `cli_generate_parser.py`, `cli_generate_help.py`, `cli_generate_plan.py`, `cli_generate_loras.py`,
 `cli_generate_models.py`, `cli_generate_output.py`, `cli_generate_context.py`, `cli_generate_format.py`,
-`cli_generate_hashes.py`, `cli_generate_report.py`, `cli_generate_errors.py` (M3.5b).
+`cli_generate_hashes.py`, `cli_generate_report.py`, `cli_generate_errors.py` (M3.5b),
+`cli_generate_merge.py`, `cli_generate_merge_text.py`, `cli_merge_options.py` (M3.6).
 
 `generate` (M3.5b): the parser and the help import only argparse and `cli_lora_groups` (`GENERATE_TEXTS`,
 `strength_only=True`, at most 16 LoRAs), so `--help` never loads pydantic or torch. The run builds a plan
@@ -24,7 +25,9 @@ Last updated: 2026-11-15
 fewer blocks, text encoder and VAE from the linked models, destination, memory profile from
 `preview/memory_plan.py`), then hashes the files unless `--no-hash`, then starts
 `runtime_scripts/generate.py` in the runtime venv through `preview/run_process.py`. `--check` stops after the
-plan. `cli_generate_output.py` removes only a `.partial` this run created (`PARTIAL: created`) and never one
+plan. With `--merge` (M3.6, exclusive with `--model`) the merge options are those of `merge`
+(`cli_merge_options.py`, shared; a `--weights` after a `--lora` is a usage error), `check_merge` runs
+before the start and the merge job file is written for the script. `cli_generate_output.py` removes only a `.partial` this run created (`PARTIAL: created`) and never one
 the script reported as `KEPT:`. Exit codes: 0, 1, 2, 130, 141.
 
 The command line is the only frontend today. It parses arguments, calls the operations in

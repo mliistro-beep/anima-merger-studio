@@ -14,10 +14,10 @@ from typing import get_args
 import pytest
 
 from anima_merger import cli
+from anima_merger.cli_merge_options import NEW_BLOCKS_MODES
 from anima_merger.cli_parsers import (
     KEEP_PRECISION,
     LORA_FORMATS,
-    NEW_BLOCKS_MODES,
     PRECISIONS,
 )
 from anima_merger.core.arch import PREFIXES

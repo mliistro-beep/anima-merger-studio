@@ -55,7 +55,7 @@ def _profiles_json(request: GenerationRequest, profiles: tuple[GenerationProfile
             "width": request.width,
             "height": request.height,
             "estimate_mib": estimate_mib(profile, *size, request.blocks),
-            "ram_mib": ram_mib(profile, request.blocks),
+            "ram_mib": ram_mib(profile, request.blocks, merging=request.merge is not None),
         }
         for profile in fallback_chain(profiles, *size, request.blocks)
     ]
@@ -78,9 +78,12 @@ def generation_launch(
     output: Path,
     metadata: ImageMetadata | None = None,
     gpu_index: int | None = None,
+    merge_job: Path | None = None,
     profiles: tuple[GenerationProfile, ...] = PROFILES,
 ) -> Launch:
-    """The process that generates the image of `request` into `output` (a PNG file)."""
+    """The process that generates the image of `request` into `output` (a PNG file). With
+    `merge_job` (the file that holds the merge, `preview/merge_job.py`) the DiT is merged from
+    the sources while it loads."""
     loras = tuple(
         part
         for lora in request.loras
@@ -108,6 +111,7 @@ def generation_launch(
         "--ram_margin_mib", str(RAM_MARGIN_MIB),
         "--output", str(output),
         *_png_text_arguments(metadata),
+        *(() if merge_job is None else ("--merge_job", str(merge_job))),
     )  # fmt: skip
     # less memory held between the text encoder, DiT and VAE phases
     env = {"PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:True"}

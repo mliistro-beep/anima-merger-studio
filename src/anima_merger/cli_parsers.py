@@ -52,6 +52,7 @@ from anima_merger.cli_lora_merge_help import LORA_MERGE_EXIT_CODES, lora_merge_d
 from anima_merger.cli_lora_merge_parser import add_merge_options, check_mode_and_rank
 from anima_merger.cli_lora_resize_help import LORA_RESIZE_EXIT_CODES, lora_resize_description
 from anima_merger.cli_lora_resize_parser import add_resize_options, check_resize_args
+from anima_merger.cli_merge_options import add_method_and_weights, add_new_blocks
 from anima_merger.cli_merge_usage import check_merge_args
 from anima_merger.cli_models_help import (
     MODELS_DESCRIPTION,
@@ -60,13 +61,10 @@ from anima_merger.cli_models_help import (
 )
 from anima_merger.cli_setup_format import SETUP_DESCRIPTION, SETUP_EXIT_CODES, SETUP_SUMMARY
 from anima_merger.core.arch import PREFIXES
-from anima_merger.core.methods_registry import METHODS
-from anima_merger.core.weights_presets import PRESETS
 
 PRECISIONS = ("fp32", "bf16", "fp16", "fp8")
 KEEP_PRECISION = "keep"
 LORA_FORMATS = ("kohya", "peft")
-NEW_BLOCKS_MODES = ("keep_a", "from_source")
 
 
 class SafeArgumentParser(argparse.ArgumentParser):
@@ -123,44 +121,7 @@ def _add_merge_parser(commands: _Commands) -> argparse.ArgumentParser:
         "then C or the others, as the method says",
     )
     parser.add_argument("--out", type=Path, required=True, metavar="FILE", help=_OUT_HELP)
-    parser.add_argument(
-        "--method",
-        default="weighted_sum",
-        choices=list(METHODS),
-        help="how the models are combined (default weighted_sum); the list with the "
-        "description and reliability of each is above",
-    )
-    source = parser.add_mutually_exclusive_group()
-    source.add_argument(
-        "--weights",
-        metavar="TEXT",
-        help="the weights as text, in the named form (global=0.5, blocks.0-13=0.2) or as a plain "
-        "list; numbers use a point as the decimal separator",
-    )
-    source.add_argument(
-        "--preset",
-        choices=list(PRESETS),
-        help="a shape of weights over the position of the blocks (listed above); --low and "
-        "--high set its values",
-    )
-    source.add_argument(
-        "--random-seed",
-        type=int,
-        metavar="N",
-        help="reproducible random weights from this whole number of 0 or more; saved in the recipe",
-    )
-    parser.add_argument(
-        "--low",
-        type=float,
-        metavar="X",
-        help="with --preset or --random-seed: the lower value (default 0)",
-    )
-    parser.add_argument(
-        "--high",
-        type=float,
-        metavar="X",
-        help="with --preset or --random-seed: the upper value (default 1)",
-    )
+    add_method_and_weights(parser)
     parser.add_argument(
         "--precision",
         default=KEEP_PRECISION,
@@ -173,13 +134,7 @@ def _add_merge_parser(commands: _Commands) -> argparse.ArgumentParser:
         action="store_true",
         help="keep the key prefix of A instead of writing net.",
     )
-    parser.add_argument(
-        "--new-blocks",
-        default="keep_a",
-        choices=NEW_BLOCKS_MODES,
-        help="what the blocks that only A has get: keep_a (default) keeps A's values; "
-        "from_source blends them with the block they were copied from (unverified on Anima)",
-    )
+    add_new_blocks(parser)
     parser.add_argument(
         "--no-hash",
         action="store_true",

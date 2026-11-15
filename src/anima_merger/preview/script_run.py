@@ -8,6 +8,9 @@ The script talks to the app through stdout, one line each (`Say`):
   INFO: <text>            free GPU memory and available RAM; a PEFT LoRA renamed
   PROFILE: <name>         a profile is being tried
   STEP: <done>/<total>    a sampling step finished
+  MERGE: <done>/<total>   with a temporary merge (`--merge_job`), while the DiT loads: the bytes of
+                          the merge made so far (the first pass of a cosine method counts too),
+                          before the first STEP
   WARN: <text>            a profile ran out of memory, the next one follows; a LoRA part
                           that is not applied (text encoder, unknown keys)
   PARTIAL: created        this run created `<image>.partial` (and no other process did: it is
@@ -16,7 +19,9 @@ The script talks to the app through stdout, one line each (`Say`):
   KEPT: <path>            the image was made but its name was taken meanwhile: it stays in the
                           partial file at <path>, which the app must NOT delete (exit code 1)
   IMAGE: <path>           the image was saved
-  ERROR: <text>           nothing was generated (exit code 1, or 3 when out of memory)
+  ERROR: <text>           nothing was generated (exit code 1, or 3 when out of memory); a
+                          temporary merge that fails (a source changed, a check of `merge`) ends
+                          here too
 
 Ported from Anima LoRA Studio (runtime_scripts/generate.py, lora_inputs.py).
 """
@@ -148,7 +153,10 @@ def parse_options(argv: Sequence[str]) -> argparse.Namespace:
     # Saved as text chunks of the PNG (preview/image_metadata.py).
     parser.add_argument("--png_parameters", default="")
     parser.add_argument("--png_settings", default="")
+    # The merge of checkpoints made while the DiT loads: a JSON file of the app (merge_job.py).
+    parser.add_argument("--merge_job", default=None, help="file with the merge to make")
     options = parser.parse_args(list(argv))
+    options.merge = None  # the job read from --merge_job, set by the script once it is checked
     try:
         options.loras = pair_loras(options.lora, options.lora_multiplier)
     except ValueError as error:

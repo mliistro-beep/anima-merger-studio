@@ -25,8 +25,16 @@ from typing import Any
 
 import torch
 
+from anima_merger.core.errors import AnimaMergerError
 from anima_merger.preview.image_metadata import png_texts
 from anima_merger.preview.lora_keys import kohya_names
+from anima_merger.preview.merge_job import (
+    MergeJob,
+    MergeJobError,
+    read_job_file,
+    verify_job_stamps,
+)
+from anima_merger.preview.merge_source import MergeSourceError, open_merged
 from anima_merger.preview.profile_choice import MIB, MemoryBudget, available_ram_mib
 from anima_merger.preview.samplers import denoiser_from_velocity, er_sde, euler, flow_sigmas
 from anima_merger.preview.script_run import (
@@ -143,10 +151,69 @@ def _block_count(blocks: int) -> Iterator[None]:
         anima_models.Anima = original
 
 
+_NOT_APPLIED = (
+    "the temporary merge was not applied: sd-scripts opened the model file {count} times instead "
+    "of once, so it did not read the model the expected way and the image would not be of the "
+    "merge. No image was made. Run 'anima-merger setup --check' and report it; meanwhile save the "
+    "merge with 'anima-merger merge ... --out FILE' and use --model FILE"
+)
+
+
+def _say_merge(done: int, total: int) -> None:
+    say("MERGE", f"{done}/{total}")
+
+
+@contextlib.contextmanager
+def _merged_weights(job: MergeJob | None, dit: str) -> Iterator[None]:
+    """With a temporary merge, the file of the DiT that sd-scripts opens is the merge of the
+    sources of `job`: its reader (`library.lora_utils.MemoryEfficientSafeOpen`) is replaced by one
+    that serves the merged tensors one at a time (`preview/merge_source.py`); any other file is
+    read as before. The design depends on sd-scripts opening the DiT through that module name
+    (`load_safetensors_with_fp8_optimization_and_hook`, at the pinned commit), as the hooks above
+    depend on the others; the real runs of M3.6 are what proves it. The sources are compared with
+    their stamps of the start right before the merge, the model file is never expanded as a part of
+    a split model, and a load that ends without having read the merge exactly once is an error,
+    never an image of plain model A."""
+    if job is None:
+        yield
+        return
+    from library import lora_utils
+
+    original = lora_utils.MemoryEfficientSafeOpen
+    original_split = lora_utils.get_split_weight_filenames
+    served = [0]
+
+    def open_file(filename: Any, *args: Any, **kwargs: Any) -> Any:
+        if str(filename) == dit:
+            verify_job_stamps(job)  # still the files of the start, right before the merge
+            served[0] += 1
+            return open_merged(job, _say_merge)
+        return original(filename, *args, **kwargs)
+
+    def split_names(model_file: Any) -> Any:
+        # a name like `x-00001-of-00002.safetensors` would be expanded into other files, which
+        # are not the merge: the file of model A is always one file
+        return None if str(model_file) == dit else original_split(model_file)
+
+    lora_utils.MemoryEfficientSafeOpen = open_file
+    lora_utils.get_split_weight_filenames = split_names
+    try:
+        yield
+    finally:
+        lora_utils.MemoryEfficientSafeOpen = original
+        lora_utils.get_split_weight_filenames = original_split
+    if served[0] != 1:  # a clean load that did not read the merge once would be plain model A
+        raise MergeSourceError(_NOT_APPLIED.format(count=served[0]))
+
+
 def _load_dit(
     ami: Any, args: Any, options: argparse.Namespace, profile: Profile, device: torch.device
 ) -> Any:
-    with _peft_loras_renamed(ami), _block_count(options.blocks):
+    with (
+        _peft_loras_renamed(ami),
+        _block_count(options.blocks),
+        _merged_weights(options.merge, options.dit),
+    ):
         if not profile.blocks_to_swap:
             return ami.load_dit_model(args, device, torch.bfloat16)
         dit = ami.load_dit_model(args, torch.device("cpu"), torch.bfloat16)
@@ -324,6 +391,48 @@ def _partial_exists(output: str) -> str:
     )
 
 
+def _job_does_not_match(job: MergeJob, options: argparse.Namespace) -> str:
+    return (
+        f"The merge request does not match the command: it is for the checkpoint {job.sources[0]} "
+        f"with {job.blocks} blocks, and the script was given {options.dit} with {options.blocks} "
+        "blocks. Run the command again"
+    )
+
+
+_OUT_OF_RAM = "Not enough RAM for the generation. Close other programs and run the command again"
+_OUT_OF_RAM_MERGE = (
+    "Not enough RAM for the temporary merge. Close other programs, or save the merged model "
+    "with 'anima-merger merge ... --out FILE' (the line printed above shows it ready) and use "
+    "--model FILE in place of --merge"
+)
+
+
+def _failure_prefix(options: argparse.Namespace) -> str:
+    return "The temporary merge failed" if options.merge is not None else "The generation failed"
+
+
+def _read_merge(options: argparse.Namespace) -> bool:
+    """Read the file of the merge, when there is one; False (the error said) when it cannot be
+    used. Done before anything is loaded."""
+    if options.merge_job is None:
+        return True
+    try:
+        job = read_job_file(options.merge_job)
+    except MergeJobError as error:
+        say("ERROR", " ".join(str(error).split())[:MAX_ERROR_CHARS])
+        return False
+    if str(job.sources[0]) != options.dit or job.blocks != options.blocks:
+        say("ERROR", _job_does_not_match(job, options))
+        return False
+    try:
+        verify_job_stamps(job)
+    except MergeJobError as error:
+        say("ERROR", " ".join(str(error).split())[:MAX_ERROR_CHARS])
+        return False
+    options.merge = job
+    return True
+
+
 def main() -> int:
     options = parse_options(sys.argv[1:])
     try:
@@ -337,7 +446,7 @@ def main() -> int:
     if os.path.lexists(options.output):  # said now, not after the whole generation
         say("ERROR", _exists(options.output))
         return EXIT_FAILED
-    if not report_loras(options.loras, say):
+    if not _read_merge(options) or not report_loras(options.loras, say):
         return EXIT_FAILED
     sys.path.insert(0, options.sd_scripts)
     import anima_minimal_inference as ami  # type: ignore[import-not-found]
@@ -348,6 +457,11 @@ def main() -> int:
         say("ERROR", _taken_meanwhile(options.output))
     except PartialExists:
         say("ERROR", _partial_exists(options.output))
+    except AnimaMergerError as error:  # the temporary merge: a source changed, a check of merge
+        text = " ".join(str(error).split())[:MAX_ERROR_CHARS]
+        say("ERROR", f"{_failure_prefix(options)}: {text}")
+    except MemoryError:  # the RAM ran out while a model was being made or loaded
+        say("ERROR", _OUT_OF_RAM_MERGE if options.merge is not None else _OUT_OF_RAM)
     except (RuntimeError, OSError) as error:  # a file sd-scripts cannot load, a full disk
         text = " ".join(str(error).split())[:MAX_ERROR_CHARS]
         say("ERROR", f"The generation failed ({type(error).__name__}): {text}")

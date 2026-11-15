@@ -1,4 +1,5 @@
-"""The SHA-256 of the checkpoint and the LoRAs of an image, for its metadata.
+"""The SHA-256 of the checkpoint (the sources of a temporary merge) and the LoRAs of an image, for
+its metadata.
 
 The metadata names files, not folders, so the hashes are by file name. Two files with the same
 name and different content (LoRAs from two folders) would share a key: the second one gets
@@ -16,7 +17,7 @@ from anima_merger.preview.request import GenerationRequest
 
 def _unique_paths(request: GenerationRequest) -> list[Path]:
     seen: dict[Path, None] = {}
-    for path in (request.checkpoint, *(lora.path for lora in request.loras)):
+    for path in (*request.model_files, *(lora.path for lora in request.loras)):
         seen.setdefault(path)
     return list(seen)
 

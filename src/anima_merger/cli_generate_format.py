@@ -8,12 +8,14 @@ from pathlib import Path
 
 from anima_merger.cli_format import format_size, safe_text
 from anima_merger.cli_generate_loras import describe_lora
+from anima_merger.cli_generate_merge_text import merge_lines
 from anima_merger.cli_generate_models import status_line
 from anima_merger.cli_generate_plan import Plan
 from anima_merger.preview.memory_plan import GPU_ADVICE, MemoryPlan
 from anima_merger.preview.profile_choice import FREE_RAM_ADVICE
 from anima_merger.preview.run_process import RunResult
 from anima_merger.preview.script_run import EXIT_OUT_OF_MEMORY
+from anima_merger.preview.vram_profile import merge_ram_mib
 
 CANCELLED = "Generation cancelled; nothing was written."
 KEPT_IMAGE = (
@@ -58,26 +60,37 @@ def _mib(value: int | None) -> str:
     return "not known" if value is None else f"{value} MiB"
 
 
-def memory_line(memory: MemoryPlan, blocks: int) -> str:
-    """The memory profile that would be chosen and what it needs against what is free now."""
+def memory_line(memory: MemoryPlan, blocks: int, *, merging: bool = False) -> str:
+    """The memory profile that would be chosen and what it needs against what is free now;
+    with a merge the RAM includes what the merge adds, and the line says how much."""
     if memory.profile is None or memory.need is None:
         return "Memory profile: none fits the memory that is free now"
+    merge = f", of which about {merge_ram_mib(blocks)} MiB for the merge" if merging else ""
     return (
         f"Memory profile: {memory.profile.name} ({memory.profile.label}); it needs about "
         f"{memory.need.vram_mib} MiB of GPU memory and {memory.need.ram_mib} MiB of RAM "
-        f"({_estimate_label(blocks)}); free now: GPU {_mib(memory.budget.free_vram_mib)}, "
+        f"({_estimate_label(blocks)}){merge}; free now: GPU {_mib(memory.budget.free_vram_mib)}, "
         f"RAM {_mib(memory.budget.available_ram_mib)}"
     )
+
+
+def _checkpoint_lines(plan: Plan) -> list[str]:
+    request = plan.request
+    if plan.merge is not None and request.merge is not None:
+        return merge_lines(
+            plan.merge.request, plan.model, request.merge, valid=not plan.merge.problems
+        )
+    return [
+        f"Checkpoint: {safe_text(request.checkpoint.name)} "
+        f"({plan.model.generation}, {request.blocks} blocks)"
+    ]
 
 
 def summary_lines(plan: Plan) -> list[str]:
     """What was understood: the checkpoint, the LoRAs, the models, the values, the destination
     and the memory profile."""
     request = plan.request
-    lines = [
-        f"Checkpoint: {safe_text(request.checkpoint.name)} "
-        f"({plan.model.generation}, {request.blocks} blocks)"
-    ]
+    lines = _checkpoint_lines(plan)
     lines += [
         describe_lora(lora) if lora.problem is None else f"LoRA {lora.number}: not usable"
         for lora in plan.loras
@@ -89,7 +102,7 @@ def summary_lines(plan: Plan) -> list[str]:
     )
     if plan.output is not None:
         lines.append(f"Output: {safe_text(str(plan.output))}")
-    lines.append(memory_line(plan.memory, request.blocks))
+    lines.append(memory_line(plan.memory, request.blocks, merging=request.merge is not None))
     return lines
 
 
@@ -102,6 +115,8 @@ def note_lines(plan: Plan) -> list[str]:
         for kind, text in lora.notes
         if lora.problem is None and kind == _WARNING
     ]
+    merge = [f"warning: {text}" for text in (() if plan.merge is None else plan.merge.warnings)]
+    lines = [*merge, *lines]
     return [*lines, NO_GPU] if plan.memory.budget.free_vram_mib is None else lines
 
 

@@ -25,39 +25,29 @@ from anima_merger.cli_merge_format import (
     result_lines,
     understood_lines,
 )
-from anima_merger.cli_merge_usage import DEFAULT_GLOBAL_WEIGHT
 from anima_merger.cli_op_format import finding_text, warning_lines
 from anima_merger.cli_parsers import KEEP_PRECISION
 from anima_merger.cli_run import byte_progress, guarded, size_of
-from anima_merger.core.arch import ArchProfile, detect_anima
+from anima_merger.core.arch import detect_anima
 from anima_merger.core.io import read_header
 from anima_merger.core.merge_ckpt import check_merge, merge_checkpoints
 from anima_merger.core.merge_request import DEFAULT_OUTPUT_PREFIX, MergeRequest
 from anima_merger.core.precision import Precision
 from anima_merger.core.safety_types import SafetyReport
-from anima_merger.core.weights import BlockWeights
-from anima_merger.core.weights_presets import preset_weights, random_weights
-from anima_merger.core.weights_text import parse_weights
-
-
-def _bounds(args: argparse.Namespace) -> dict[str, float]:
-    """`low` and `high` as given; what is missing is left to the defaults of the core (0 and 1)."""
-    given = {"low": args.low, "high": args.high}
-    return {name: value for name, value in given.items() if value is not None}
-
-
-def _weights(args: argparse.Namespace, profile: ArchProfile) -> BlockWeights:
-    if args.preset is not None:
-        return preset_weights(profile, args.preset, **_bounds(args))
-    if args.random_seed is not None:
-        return random_weights(profile, args.random_seed, **_bounds(args))
-    return parse_weights(profile, DEFAULT_GLOBAL_WEIGHT if args.weights is None else args.weights)
+from anima_merger.core.weights_options import build_weights
 
 
 def _request(args: argparse.Namespace) -> tuple[MergeRequest, str]:
     headers = tuple(read_header(path) for path in args.models)
     model_a = detect_anima(headers[0])
-    weights = _weights(args, model_a.profile)
+    weights = build_weights(
+        model_a.profile,
+        weights=args.weights,
+        preset=args.preset,
+        random_seed=args.random_seed,
+        low=args.low,
+        high=args.high,
+    )
     request = MergeRequest(
         method=args.method,
         inputs=headers,

@@ -62,7 +62,7 @@ def test_loras_take_a_strength_each() -> None:
     ]
 
 
-@pytest.mark.parametrize("option", ["--weights", "--source-blocks"])
+@pytest.mark.parametrize("option", ["--source-blocks"])
 def test_the_other_options_of_a_lora_do_not_exist_here(
     capsys: pytest.CaptureFixture[str], option: str
 ) -> None:

@@ -225,6 +225,7 @@ def test_only_the_expected_modules_import_torch_directly() -> None:
     }
     assert importers == {
         "preview/samplers.py",
+        "preview/merge_source.py",
         "runtime_scripts/generate.py",
         "core/io_tensor_data.py",
         "core/precision.py",
@@ -328,3 +329,26 @@ def test_parsing_an_extract_command_line_does_not_load_torch() -> None:
 def test_the_extract_command_module_is_imported_only_when_the_command_runs() -> None:
     assert "anima_merger.cli_extract" not in loaded_after("import anima_merger.cli")
     assert "torch" in loaded_after("import anima_merger.cli_extract")
+
+
+def test_parsing_a_generate_command_line_with_a_merge_does_not_load_torch() -> None:
+    run = (
+        "from anima_merger import cli; "
+        "cli._parse(['generate', '--merge', 'a.safetensors', 'b.safetensors', "
+        "'--prompt', 'a cat', '--method', 'slerp', '--preset', 'ramp_up', '--low', '0.2', "
+        "'--high', '0.9', '--new-blocks', 'from_source'])"
+    )
+    loaded = loaded_after(run)
+    assert "torch" not in loaded and "pydantic" not in loaded
+
+
+def test_building_the_help_of_generate_does_not_load_torch() -> None:
+    run = "from anima_merger.cli_generate_help import generate_description; generate_description()"
+    loaded = loaded_after(run)
+    assert "torch" not in loaded and "pydantic" not in loaded
+
+
+def test_the_merge_modules_of_generate_are_imported_only_when_the_command_runs() -> None:
+    loaded = loaded_after("import anima_merger.cli")
+    assert "anima_merger.preview.merge_source" not in loaded
+    assert "anima_merger.cli_generate_merge" not in loaded

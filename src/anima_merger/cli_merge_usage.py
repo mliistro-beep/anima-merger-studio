@@ -7,11 +7,10 @@ read, and never loads torch. A usage error ends with exit code 2.
 import argparse
 
 from anima_merger.core.methods_registry import METHODS
+from anima_merger.core.weights_options import DEFAULT_GLOBAL_WEIGHT
 from anima_merger.core.weights_presets import PRESETS, Preset
 
-# The automatic methods (`needs_weights` False in the method table) work out their own ratio per
-# tensor, so the full automatic result, a global weight of 1, is their natural default.
-DEFAULT_GLOBAL_WEIGHT = "global=1"
+__all__ = ["DEFAULT_GLOBAL_WEIGHT", "check_merge_args", "count_problem", "preset_ignores_low"]
 
 _WEIGHTS_HINT = (
     "the method {method} needs weights, and none were given: a silent default would be a "

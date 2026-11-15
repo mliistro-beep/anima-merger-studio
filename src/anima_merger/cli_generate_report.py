@@ -10,6 +10,7 @@ from anima_merger.preview.run_process import (
     Event,
     Info,
     Kept,
+    MergeStep,
     PartialCreated,
     ProfileTried,
     Saved,
@@ -18,6 +19,7 @@ from anima_merger.preview.run_process import (
 )
 
 PHASE = "step"
+MERGE_PHASE = "merge"
 
 
 class Reporter:
@@ -30,7 +32,9 @@ class Reporter:
     def __init__(self, already_said: frozenset[str] = frozenset()) -> None:
         self._said = set(already_said)
         self._progress: ProgressFn | None = progress_for(sys.stderr, PHASE)
+        self._merge_progress: ProgressFn | None = progress_for(sys.stderr, MERGE_PHASE)
         self._line_open = False
+        self._shown: type | None = None  # the kind of event of the open progress line
         # what the script said about its files: only this run's own files may be touched
         self.partial_created = False
         self.kept = False
@@ -38,8 +42,8 @@ class Reporter:
 
     def __call__(self, event: Event) -> None:
         self._remember(event)
-        if isinstance(event, Step):
-            self._step(event)
+        if isinstance(event, Step | MergeStep):
+            self._count(event)
             return
         lines = self._lines(event)
         if lines:
@@ -51,10 +55,17 @@ class Reporter:
         self.kept = self.kept or isinstance(event, Kept)
         self.saved = self.saved or isinstance(event, Saved)
 
-    def _step(self, event: Step) -> None:
-        if self._progress is not None:
-            self._progress(event.done, event.total)
-            self._line_open = True
+    def _count(self, event: Step | MergeStep) -> None:
+        """Show the count in place; a count of the other kind (merge, then steps) starts on a
+        clean line, as its text is shorter or longer than the one before."""
+        show = self._progress if isinstance(event, Step) else self._merge_progress
+        if show is None:
+            return
+        if self._shown is not None and self._shown is not type(event):
+            self.finish()
+        show(event.done, event.total)
+        self._line_open = True
+        self._shown = type(event)
 
     def _lines(self, event: Event) -> list[str]:
         if isinstance(event, ProfileTried):
@@ -70,3 +81,4 @@ class Reporter:
         if self._line_open:
             clear_progress(sys.stderr)
             self._line_open = False
+        self._shown = None

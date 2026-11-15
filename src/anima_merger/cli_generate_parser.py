@@ -10,20 +10,73 @@ here with the request.
 import argparse
 from pathlib import Path
 
-from anima_merger.cli_lora_groups import GENERATE_TEXTS, add_lora_options, lora_groups
+from anima_merger.cli_lora_groups import (
+    GENERATE_TEXTS,
+    GROUPS_DEST,
+    add_lora_options,
+    lora_groups,
+)
+from anima_merger.cli_merge_options import (
+    DEFAULT_METHOD,
+    DEFAULT_NEW_BLOCKS,
+    MERGE_ONLY_OPTIONS,
+    WEIGHTS_HELP,
+    add_method_and_weights,
+    add_new_blocks,
+)
+from anima_merger.cli_merge_usage import check_merge_args
 
 SAMPLER_NAMES = ("er_sde", "euler")
 IMAGE_SUFFIX = ".png"
 
 
+_WEIGHTS_AFTER_LORA = (
+    "--weights comes after a --lora, but in generate a LoRA only takes --strength: --weights is "
+    "the weights of --merge. Write --weights before the first --lora (for example: --merge A B "
+    "--weights global=0.5 --lora x.safetensors --strength 0.8)"
+)
+_WEIGHTS_HELP = (
+    f"{WEIGHTS_HELP}. Here these are the weights of --merge, not of a LoRA: write it before the "
+    "first --lora"
+)
+
+
+class _MergeWeights(argparse.Action):
+    """`--weights` of `generate`: the weights of the merge. Since a LoRA of `bake` takes a
+    `--weights` of its own, one written after a `--lora` is refused, so it is never read as the
+    weights of that LoRA by mistake."""
+
+    def __call__(
+        self,
+        parser: argparse.ArgumentParser,
+        namespace: argparse.Namespace,
+        values: object,
+        option_string: str | None = None,
+    ) -> None:
+        if getattr(namespace, GROUPS_DEST, ()):
+            parser.error(_WEIGHTS_AFTER_LORA)
+        setattr(namespace, self.dest, values)
+
+
 def add_generate_options(parser: argparse.ArgumentParser) -> None:
     """The options of the command, `--lora` and `--strength` included."""
-    parser.add_argument(
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument(
         "--model",
         type=Path,
-        required=True,
         metavar="CKPT",
         help="the Anima checkpoint (.safetensors, only read); its block count is read from it",
+    )
+    source.add_argument(
+        "--merge",
+        type=Path,
+        nargs="+",
+        metavar="MODEL",
+        help="instead of --model: merge these checkpoints in memory, in the order of their roles "
+        "(A first, then B, then C or the others, as the method says), and make the image with "
+        "the result; the merged model is not saved (see the text above). The options below "
+        "(--method, --weights, --preset, --random-seed, --low, --high, --new-blocks) are those "
+        "of 'anima-merger merge' and need --merge",
     )
     parser.add_argument(
         "--prompt",
@@ -45,6 +98,10 @@ def add_generate_options(parser: argparse.ArgumentParser) -> None:
         "folder of the images of the settings, else in the 'generated' folder of the data folder",
     )
     add_lora_options(parser, GENERATE_TEXTS, strength_only=True)
+    add_method_and_weights(
+        parser, method_default=None, weights_action=_MergeWeights, weights_help=_WEIGHTS_HELP
+    )
+    add_new_blocks(parser, default=None)
     parser.add_argument(
         "--width", type=int, metavar="PX", help="width, multiple of 32 (default 1024)"
     )
@@ -83,8 +140,26 @@ def add_generate_options(parser: argparse.ArgumentParser) -> None:
     )
 
 
+def _check_merge_options(args: argparse.Namespace, parser: argparse.ArgumentParser) -> None:
+    """The options of the merge need --merge; with it, the usage rules of `merge` apply and the
+    defaults of `merge` are filled in."""
+    if args.merge is None:
+        for destination, flag in MERGE_ONLY_OPTIONS:
+            if getattr(args, destination) is not None:
+                parser.error(
+                    f"{flag} only makes sense with --merge. Add --merge A B (the checkpoints to "
+                    f"merge) instead of --model, or drop {flag}"
+                )
+        return
+    args.method = DEFAULT_METHOD if args.method is None else args.method
+    args.new_blocks = DEFAULT_NEW_BLOCKS if args.new_blocks is None else args.new_blocks
+    check_merge_args(argparse.Namespace(**{**vars(args), "models": args.merge}), parser)
+
+
 def check_generate_args(args: argparse.Namespace, parser: argparse.ArgumentParser) -> None:
-    """Exit with a usage error when the LoRAs are too many or --out is not a .png."""
+    """Exit with a usage error when the LoRAs are too many, --out is not a .png, or the options
+    of the merge do not fit."""
+    _check_merge_options(args, parser)
     if args.lora_groups:
         lora_groups(args, parser, GENERATE_TEXTS)
     if args.out is not None and args.out.suffix.lower() != IMAGE_SUFFIX:

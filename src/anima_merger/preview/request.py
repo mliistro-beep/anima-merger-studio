@@ -5,15 +5,28 @@ of an image): strict, frozen, with limits. The checkpoint and the LoRAs are full
 `.safetensors` files; whether they exist and what they hold is checked by who runs the request.
 """
 
+import re
 import unicodedata
 from collections.abc import Mapping
 from pathlib import Path
-from typing import Final, Literal
+from typing import Final, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    ValidationError,
+    field_validator,
+    model_validator,
+)
 
 from anima_merger.core.errors import AnimaMergerError
 from anima_merger.core.io import short_text
+from anima_merger.core.methods_registry import METHODS
+from anima_merger.core.source_limits import MAX_RANDOM_SEED, MAX_SOURCES
+from anima_merger.core.weights_names import MAX_WEIGHT
+from anima_merger.core.weights_presets import PRESETS
+from anima_merger.core.weights_text import MAX_TEXT_CHARS
 from anima_merger.preview.vram_profile import MIN_BLOCKS, SIDE_STEP
 from anima_merger.runtime.settings import MODEL_SUFFIX, AbsolutePath
 
@@ -31,8 +44,20 @@ MAX_FLOW_SHIFT = 20.0
 MAX_STRENGTH = 10.0
 MAX_SEED = 2**32 - 1
 MAX_BLOCKS = 256
+MAX_MERGE_SEED = MAX_RANDOM_SEED
 _MAX_SHOWN_PROBLEMS = 3
 
+
+# The file names that sd-scripts takes for one part of a split model and expands into the other
+# parts: `get_split_weight_filenames` in sd-scripts' library/safetensors_utils.py, which applies
+# this expression to the base name (the generation script switches the expansion off for the
+# merge, but a plain --model would be expanded).
+SPLIT_NAME = re.compile(r"^(.*?)(\d+)-of-(\d+)\.safetensors$")
+SPLIT_ADVICE = (
+    "the file name looks like one part of a split model (...-NNNNN-of-NNNNN.safetensors), which "
+    "the generation script would expand into other files: rename the file, for example without "
+    "the '-of-' part"
+)
 
 RENAME_ADVICE = (
     "it must be a file whose name ends in {suffix}, in lowercase: rename it to end in {suffix}"
@@ -62,6 +87,49 @@ class LoraUse(BaseModel):
     _suffix = field_validator("path")(_safetensors)
 
 
+class MergeUse(BaseModel):
+    """A temporary merge of checkpoints, made while the model loads (`generate --merge`): the
+    sources in the order of their roles and the options of `merge` (see
+    `core.weights_options`; the weights are given in exactly one of three ways, or none)."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
+
+    sources: tuple[AbsolutePath, ...] = Field(min_length=2, max_length=MAX_SOURCES)
+    method: str
+    weights: str | None = Field(default=None, max_length=MAX_TEXT_CHARS)
+    preset: str | None = None
+    random_seed: int | None = Field(default=None, ge=0, le=MAX_MERGE_SEED)
+    low: float | None = Field(default=None, ge=-MAX_WEIGHT, le=MAX_WEIGHT, allow_inf_nan=False)
+    high: float | None = Field(default=None, ge=-MAX_WEIGHT, le=MAX_WEIGHT, allow_inf_nan=False)
+    new_blocks: Literal["keep_a", "from_source"] = "keep_a"
+
+    @field_validator("sources")
+    @classmethod
+    def _suffixes(cls, value: tuple[Path, ...]) -> tuple[Path, ...]:
+        return tuple(_safetensors(path) for path in value)
+
+    @field_validator("method")
+    @classmethod
+    def _known_method(cls, value: str) -> str:
+        if value not in METHODS:
+            raise ValueError(f"it must be one of {', '.join(METHODS)}")
+        return value
+
+    @field_validator("preset")
+    @classmethod
+    def _known_preset(cls, value: str | None) -> str | None:
+        if value is not None and value not in PRESETS:
+            raise ValueError(f"it must be one of {', '.join(PRESETS)}")
+        return value
+
+    @model_validator(mode="after")
+    def _one_way_of_giving_weights(self) -> Self:
+        given = [v for v in (self.weights, self.preset, self.random_seed) if v is not None]
+        if len(given) > 1:
+            raise ValueError("give the weights as a text, a preset or a random seed, not several")
+        return self
+
+
 class GenerationRequest(BaseModel):
     """One image. `blocks` is the block count of the checkpoint, read from its header."""
 
@@ -79,8 +147,21 @@ class GenerationRequest(BaseModel):
     flow_shift: float = Field(default=3.0, gt=0.0, le=MAX_FLOW_SHIFT, allow_inf_nan=False)
     seed: int = Field(default=42, ge=0, le=MAX_SEED)
     sampler: Sampler = "er_sde"
+    merge: MergeUse | None = None  # the model is made by merging, and `checkpoint` is model A
 
     _suffix = field_validator("checkpoint")(_safetensors)
+
+    @field_validator("checkpoint")
+    @classmethod
+    def _not_split(cls, value: Path) -> Path:
+        if SPLIT_NAME.match(value.name):
+            raise ValueError(SPLIT_ADVICE)
+        return value
+
+    @property
+    def model_files(self) -> tuple[Path, ...]:
+        """The files the model is made of: the checkpoint, or the sources of the merge."""
+        return (self.checkpoint,) if self.merge is None else self.merge.sources
 
     @field_validator("prompt", "negative_prompt")
     @classmethod
@@ -97,6 +178,29 @@ class GenerationRequest(BaseModel):
         return value
 
 
+def _request_error(exc: ValidationError, subject: str) -> GenerationRequestError:
+    """The error that names the first wrong values; `subject` says what cannot be done."""
+    found = exc.errors(include_input=False, include_url=False)
+    shown = [
+        ".".join(short_text(p) if isinstance(p, str) else str(p) for p in item["loc"])
+        + f": {item['msg']}"
+        for item in found[:_MAX_SHOWN_PROBLEMS]
+    ]
+    more = len(found) - _MAX_SHOWN_PROBLEMS
+    text = "; ".join(shown) + (f"; and {more} more" if more > 0 else "")
+    return GenerationRequestError(
+        f"{subject} with these values ({text}). Correct them and try again"
+    )
+
+
+def merge_use(values: Mapping[str, object]) -> MergeUse:
+    """The merge made of `values`; GenerationRequestError, naming the first wrong ones."""
+    try:
+        return MergeUse.model_validate(dict(values))
+    except ValidationError as exc:
+        raise _request_error(exc, "The merge cannot be made") from exc
+
+
 def generation_request(values: Mapping[str, object]) -> GenerationRequest:
     """The request made of `values`; GenerationRequestError, naming the first wrong ones."""
     given = dict(values)
@@ -106,14 +210,4 @@ def generation_request(values: Mapping[str, object]) -> GenerationRequest:
     try:
         return GenerationRequest.model_validate(given)
     except ValidationError as exc:
-        found = exc.errors(include_input=False, include_url=False)
-        shown = [
-            ".".join(short_text(p) if isinstance(p, str) else str(p) for p in item["loc"])
-            + f": {item['msg']}"
-            for item in found[:_MAX_SHOWN_PROBLEMS]
-        ]
-        more = len(found) - _MAX_SHOWN_PROBLEMS
-        text = "; ".join(shown) + (f"; and {more} more" if more > 0 else "")
-        raise GenerationRequestError(
-            f"The image cannot be generated with these values ({text}). Correct them and try again"
-        ) from exc
+        raise _request_error(exc, "The image cannot be generated") from exc

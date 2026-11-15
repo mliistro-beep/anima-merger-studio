@@ -1,9 +1,9 @@
 """Run the generation script as a child process and read what it says, line by line.
 
-The protocol is the one of `script_run.py` (one line each, `KIND: text`): `INFO`, `PROFILE`,
-`STEP d/t`, `WARN`, `PARTIAL created`, `KEPT path`, `IMAGE path`, `ERROR`. A line of any other
-kind (sd-scripts and torch print their own, and a traceback is one) is not an event: the last
-few are kept, so that a child that died without a word can be reported with what it printed.
+The protocol is the one of `script_run.py` (one line each, `KIND: text`): `INFO`, `PROFILE`, `STEP
+d/t`, `MERGE d/t`, `WARN`, `PARTIAL created`, `KEPT path`, `IMAGE path`, `ERROR`. A line of any
+other kind (sd-scripts and torch print their own, and a traceback is one) is not an event: the
+last few are kept, so that a child that died without a word can be reported with what it printed.
 Both output streams of the child are read as one, in the order they arrive.
 
 Standard library only, and no Qt. The child is started through a `Spawn` function, so the tests
@@ -40,6 +40,14 @@ class ChildStartError(AnimaMergerError):
 
 @dataclass(frozen=True)
 class Step:
+    done: int
+    total: int
+
+
+@dataclass(frozen=True)
+class MergeStep:
+    """The tensors of the temporary merge made so far, while the DiT loads."""
+
     done: int
     total: int
 
@@ -82,7 +90,7 @@ class Kept:
     path: str
 
 
-Event = Step | ProfileTried | Info | Warn | Problem | Saved | PartialCreated | Kept
+Event = Step | MergeStep | ProfileTried | Info | Warn | Problem | Saved | PartialCreated | Kept
 OnEvent = Callable[[Event], None]
 
 
@@ -114,11 +122,22 @@ class Child(Protocol):
 Spawn = Callable[[Launch], Child]
 
 
-def _step(text: str) -> Step | None:
+def _count(text: str) -> tuple[int, int] | None:
+    """`done/total` as two whole numbers, or None."""
     done, _, total = text.partition("/")
     if not (done.isascii() and done.isdigit() and total.isascii() and total.isdigit()):
         return None
-    return Step(int(done), int(total))
+    return int(done), int(total)
+
+
+def _step(text: str) -> Step | None:
+    count = _count(text)
+    return None if count is None else Step(*count)
+
+
+def _merge_step(text: str) -> MergeStep | None:
+    count = _count(text)
+    return None if count is None else MergeStep(*count)
 
 
 _TEXT_EVENTS: dict[str, Callable[[str], Event]] = {
@@ -139,6 +158,8 @@ def parse_line(line: str) -> Event | None:
         return None
     if kind == "STEP":
         return _step(text)
+    if kind == "MERGE":
+        return _merge_step(text)
     if kind == "PARTIAL":
         return PartialCreated() if text == _PARTIAL_CREATED else None
     make = _TEXT_EVENTS.get(kind)
