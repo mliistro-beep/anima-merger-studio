@@ -1067,6 +1067,46 @@ testo esiste in italiano e in inglese.
     `merge_A_sSEED_DATA-ORA.png`. Etichetta: certo.
   - Interruzione: Ctrl+C anche durante il merge funziona come in M3.5b (uscita 130, niente lasciato).
     Etichetta: certo.
+- [ ] **M3.7a, griglie di immagini**: `anima-merger grid` fa la stessa immagine più volte cambiando
+  una, due o tre cose (gli assi `--x`, `--y`, `--z`, scritti `NOME=valore1,valore2,...`), per
+  confrontare i risultati fianco a fianco. Ogni cella è un PNG con i propri metadati completi, che
+  bastano per rifarla con `generate`. Etichetta: certo.
+  - Opzioni di base: le stesse di `generate` (`--model` o `--merge`, `--prompt`, `--lora`, `--steps`,
+    `--cfg`, `--seed`, `--check` e le altre). `--out` è la cartella della griglia; senza, se ne crea
+    una nuova `grid_MODELLO_DATA-ORA` nella cartella delle immagini. Etichetta: certo.
+  - Assi: `seed`, `steps`, `cfg`, `sampler`, `flow_shift`; `prompt` come cerca e sostituisci (il
+    primo valore deve essere nel prompt, ogni cella lo sostituisce col suo); `strengthN`, la forza
+    della N-esima LoRA (il modo solito per capire quanto è troppo); con `--merge` anche `weight`
+    (numeri semplici come `weight=0.3,0.5,0.7`, ognuno diventa `--weights global=VALORE`), `method`
+    e `preset`; con `--model` anche `model`, una lista di checkpoint. Si dà prima `--x`, poi `--y`,
+    poi `--z`. Al massimo 100 celle; un valore non si ripete (nemmeno scritto diverso, come `4` e
+    `4.0`); una virgola non può stare dentro un valore. I valori fuori dai limiti di `generate` sono
+    rifiutati prima di partire, col nome del valore. Etichetta: certo.
+  - Tempo: tutta la griglia gira in un solo processo. Il text encoder legge i prompt una volta, e le
+    celle che usano lo stesso modello (stesso checkpoint o merge, stesse LoRA e forze) si fanno una
+    dopo l'altra con il modello caricato una volta. Cambiare seed, passi, cfg, sampler, flow shift o
+    prompt non ricarica nulla; cambiare una forza, un peso, un metodo o un modello costa un
+    caricamento per valore. Prima di partire il comando stampa celle, caricamenti e una stima del
+    tempo (circa 10 s a caricamento, 40 s in più per un merge, 2 s a passo a 1024x1024 su RTX 3060).
+    Nelle prove una griglia 3x3 di seed e cfg ha preso il 31% di tempo in meno di 9 `generate`
+    separati. Etichetta: probabile (un'altra scheda o un profilo più leggero cambiano i tempi).
+  - Memoria: il profilo si sceglie una volta per la cella più pesante e vale per tutta la griglia; i
+    latenti delle celle aspettano sulla CPU e sono contati nella RAM. Se la memoria della GPU finisce
+    si passa al profilo più leggero e si rifanno solo le celle non ancora scritte. Etichetta: certo.
+  - Cartella e ripresa: le celle si chiamano `cell_X-Y[-Z].png` (dalla posizione su ogni asse, da
+    01). `grid.json` contiene la definizione, i file dei modelli (percorso, dimensione, data) e
+    l'elenco delle celle. Dopo un'interruzione, lo stesso comando con `--out` sulla stessa cartella
+    salta le celle già fatte e fa le altre; senza `--out` il messaggio di fine dice la cartella da
+    passare. Una cartella con un'altra definizione, o con un modello cambiato (altro percorso,
+    dimensione o data), è rifiutata con il nome del file e il consiglio di usare un'altra cartella o
+    di rimettere il file. Un'immagine non viene mai scritta sopra un file che esiste. Su un disco
+    senza hard link (chiavetta exFAT) `grid.json` non si può scrivere: il messaggio dice di scegliere
+    un'altra cartella. Etichetta: certo.
+  - Interruzione: Ctrl+C lascia le celle già scritte (uscita 130) e toglie i file incompleti di questa
+    corsa. Uscita 1 se qualche cella non è stata fatta: il messaggio dice quante e come riprendere.
+    Etichetta: certo.
+  - Non ancora: il foglio riassuntivo con le etichette degli assi e la coda di più griglie arrivano in
+    M3.7b.
 
 ## M1. Core e CLI (Fase 1, circa 4-6 giorni)
 
@@ -2032,7 +2072,51 @@ di riscaricarli, lo scaricamento è l'ultima scelta; M3.3 e M3.4 hanno anche la 
       tolto, nessuna immagine né `.partial`.
   - Corretto dopo le prove reali: quando i controlli del merge trovano un errore, il riepilogo non mostra
     più la riga `merge` pronta per salvarlo, che fallirebbe allo stesso modo.
-- Stato: M3.0-M3.6 fatti; M3.7 da iniziare.
+- M3.7a fatto il 2026-11-15: comando `grid` (M3.7 diviso in due il 2026-11-15: M3.7a la griglia, M3.7b il
+  foglio riassuntivo e la coda).
+  - Un solo processo per la griglia: `runtime_scripts/generate_grid.py`, costruito sulle funzioni di
+    `generate.py` rese pubbliche. I testi si codificano una volta. Le celle sono raggruppate per modello
+    (checkpoint o merge, LoRA e forze), con il DiT caricato una volta per gruppo, i latenti sulla CPU e
+    il VAE una volta. Con un OOM si passa al profilo dopo e si rifanno solo le celle non scritte. Nuova
+    riga del protocollo `CELL: n/totale`.
+  - La richiesta arriva allo script in un file job privato `grid-*.json` in `work/` (come M3.6). La
+    cartella della griglia ha `grid.json`, pubblicato con un hard link, così non sostituisce mai nulla.
+  - Moduli nuovi: `cli_grid*.py` (6), `preview/grid_*.py` (7), `runtime_scripts/generate_grid.py`.
+  - Review Python: un rilievo alto, corretto: un valore come `seed=--5` o un numero di oltre 4300
+    cifre finiva in un traceback. Ora i numeri sono un `-` facoltativo e al massimo 20 cifre, e
+    l'errore è d'uso (uscita 2).
+  - Review di sicurezza: niente di CRITICAL o HIGH.
+  - Corretti anche:
+    - il messaggio di ripresa senza `--out`, che ora dice la cartella da passare;
+    - l'identità della ripresa: `grid.json` salva percorso, dimensione e data di ogni modello, e un
+      file cambiato è rifiutato col suo nome;
+    - i valori doppi confrontati come numeri (`4` e `4.0`);
+    - `grid.json` letto senza seguire link, senza bloccarsi su una FIFO e con un limite di 1 MiB;
+    - un messaggio chiaro sui dischi senza hard link;
+    - il limite del file job controllato prima delle impronte;
+    - il file job creato prima di `grid.json`.
+  - Lasciati: `--y` senza `--x` resta un errore; due righe stampate per cella (una modalità più
+    silenziosa si valuta in M3.7b).
+  - Controlli: 7319 test unit, coverage 100%; ruff, format, mypy (743 file) e bandit puliti.
+  - Prove reali il 2026-11-15, runtime di prova reinstallato, limite di 13 GB di RAM, Krita chiuso, RTX
+    3060, 1024x1024, 30 passi, impronte calcolate. Uscite in `~/.cache/anima-merger-dev/m37/img/`.
+    - `--check` della griglia 3x3: 1,4 s, stima di 9 min 35 s, niente scritto.
+    - Griglia 3x3 seed x cfg su `anima_baseV10`, 1 caricamento: 561 s, cioè 62 s a cella, contro 91 s
+      di un `generate` singolo (819 s per 9): il 31% in meno. Stima giusta al 2%.
+    - La cella 02-02 è identica pixel per pixel al `generate` con gli stessi valori (seed 2, cfg 4).
+    - Due LoRA (`LobosStyleAnima` e `@manara`) a forze 0,4 e 0,8, cioè 4 celle e 4 caricamenti: 269 s.
+      La stima di allora (380 s) era alta: un ricaricamento con le LoRA costa circa 8 s.
+    - Peso del merge temporaneo `anima_baseV10` + `westernMixAnimaV30_v30` a 0,3, 0,5 e 0,7, cioè 3
+      merge: 322 s, circa 47 s in più a caricamento. I metadati delle celle hanno `global=0.3`, `0.5` e
+      `0.7` con le impronte delle sorgenti.
+    - Ctrl+C dopo 2 celle scritte su 4: uscita pulita, le 2 celle restano, nessun `.partial` né file job
+      rimasto. Lo stesso comando ha ripreso e fatto solo le 2 celle mancanti, in 151 s.
+    - Picco di RAM: 5,07 GB in tutte le corse.
+  - Corretti dopo le prove reali:
+    - l'aiuto dell'asse `weight`, che vuole numeri semplici (`weight=0.3,0.5,0.7`) e non
+      `global=VALORE`;
+    - i costi della stima, ora di 10 s a caricamento e 40 s in più per un merge (erano 35 e 16).
+- Stato: M3.0-M3.6 e M3.7a fatti; M3.7b da iniziare.
 
 ## M4. GUI e guida (Fase 4, circa 4-5 giorni)
 

@@ -60,6 +60,10 @@ path), `test_preview_gpu_memory`, `test_preview_output_name`. Unit total at M3.5
 `test_cli_generate_merge*`, `test_preview_merge_*` (job file, source against `merge_checkpoints`, memory,
 metadata, events), `test_runtime_scripts_generate_merge` (the hook with fake sd-scripts modules: served once,
 split names, stamps), `test_weights_options`. Unit total at M3.6: 7081, coverage 100%.
+M3.7a adds `test_cli_grid*` (usage, output, report, the fixes), `test_preview_grid_*` (axes, cells,
+estimate, folder, job, memory, protocol, script) and `test_runtime_scripts_generate_grid` (the script with
+fake torch and sd-scripts parts), with the helper `grid_helpers.py` (a fake child that speaks the
+CELL/PARTIAL/IMAGE protocol from the job file). Unit total at M3.7a: 7319, coverage 100%.
 
 ## Integration tests
 

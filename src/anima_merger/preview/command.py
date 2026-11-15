@@ -31,7 +31,7 @@ from anima_merger.runtime.paths import RuntimePaths
 SCRIPT_MODULE = "anima_merger.runtime_scripts.generate"
 # -I: no PYTHON* variables, no user site, no current folder on the path; -u: lines arrive as
 # they are printed; -B: no __pycache__ written in sd-scripts
-_PYTHON_OPTIONS = ("-I", "-u", "-B")
+PYTHON_OPTIONS = ("-I", "-u", "-B")
 
 
 @dataclass(frozen=True)
@@ -44,7 +44,11 @@ class Launch:
     working_dir: Path
 
 
-def _profiles_json(request: GenerationRequest, profiles: tuple[GenerationProfile, ...]) -> str:
+def profiles_json(
+    request: GenerationRequest, profiles: tuple[GenerationProfile, ...], extra_ram_mib: int = 0
+) -> str:
+    """The `--profiles` argument for `request`; `extra_ram_mib` is RAM the run needs besides the
+    models (the latents a grid keeps)."""
     size = (request.width, request.height)
     entries = [
         {
@@ -55,11 +59,23 @@ def _profiles_json(request: GenerationRequest, profiles: tuple[GenerationProfile
             "width": request.width,
             "height": request.height,
             "estimate_mib": estimate_mib(profile, *size, request.blocks),
-            "ram_mib": ram_mib(profile, request.blocks, merging=request.merge is not None),
+            "ram_mib": ram_mib(profile, request.blocks, merging=request.merge is not None)
+            + extra_ram_mib,
         }
         for profile in fallback_chain(profiles, *size, request.blocks)
     ]
     return json.dumps(entries)
+
+
+def script_environment(gpu_index: int | None) -> Mapping[str, str]:
+    """The variables to add for the script: less memory held between the phases, and the card."""
+    env = {"PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:True"}
+    if gpu_index is not None:
+        env["CUDA_VISIBLE_DEVICES"] = str(gpu_index)
+        # CUDA numbers the cards fastest-first by default; nvidia-smi (where gpu_index comes
+        # from) numbers them by bus position
+        env["CUDA_DEVICE_ORDER"] = "PCI_BUS_ID"
+    return MappingProxyType(env)
 
 
 def _png_text_arguments(metadata: ImageMetadata | None) -> tuple[str, ...]:
@@ -90,7 +106,7 @@ def generation_launch(
         for part in ("--lora", str(lora.path), "--lora_multiplier", str(lora.strength))
     )
     arguments = (
-        *_PYTHON_OPTIONS,
+        *PYTHON_OPTIONS,
         "-m", SCRIPT_MODULE,
         "--sd_scripts", str(paths.sd_scripts_dir),
         "--dit", str(request.checkpoint),
@@ -106,18 +122,11 @@ def generation_launch(
         "--flow_shift", str(request.flow_shift),
         "--seed", str(request.seed),
         "--sampler", request.sampler,
-        "--profiles", _profiles_json(request, profiles),
+        "--profiles", profiles_json(request, profiles),
         "--margin_mib", str(MARGIN_MIB),
         "--ram_margin_mib", str(RAM_MARGIN_MIB),
         "--output", str(output),
         *_png_text_arguments(metadata),
         *(() if merge_job is None else ("--merge_job", str(merge_job))),
     )  # fmt: skip
-    # less memory held between the text encoder, DiT and VAE phases
-    env = {"PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:True"}
-    if gpu_index is not None:
-        env["CUDA_VISIBLE_DEVICES"] = str(gpu_index)
-        # CUDA numbers the cards fastest-first by default; nvidia-smi (where gpu_index comes
-        # from) numbers them by bus position
-        env["CUDA_DEVICE_ORDER"] = "PCI_BUS_ID"
-    return Launch(paths.venv_python, arguments, MappingProxyType(env), paths.root)
+    return Launch(paths.venv_python, arguments, script_environment(gpu_index), paths.root)

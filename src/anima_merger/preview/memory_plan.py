@@ -51,16 +51,20 @@ def system_ram_mib(meminfo: Path = MEMINFO) -> int | None:
 
 
 def memory_plan(
-    request: GenerationRequest, free_vram_mib: int | None, available_ram: int | None
+    request: GenerationRequest,
+    free_vram_mib: int | None,
+    available_ram: int | None,
+    extra_ram_mib: int = 0,
 ) -> MemoryPlan:
     """The first profile of the chain for `request` that fits the free memory, as the script
-    chooses it."""
+    chooses it; `extra_ram_mib` is RAM the run needs besides the models (the latents of a
+    grid)."""
     size = (request.width, request.height)
     chain = fallback_chain(PROFILES, *size, request.blocks)
     needs = [
         ProfileNeed(
             estimate_mib(profile, *size, request.blocks),
-            ram_mib(profile, request.blocks, merging=request.merge is not None),
+            ram_mib(profile, request.blocks, merging=request.merge is not None) + extra_ram_mib,
         )
         for profile in chain
     ]

@@ -7,7 +7,7 @@ under `src/anima_merger/`.
 
 ## What the app is today
 
-A command line tool with seventeen commands: `inspect`, `blockmap`, `merge`, `bake`, `lora-merge`, `compat`, `compat-fix`, `lora-resize`, `extract`, `convert`, `remap`, `recipe`, `analyze`, `compare`, `setup`, `models`, `generate`. There is no GUI yet: `ui/` does
+A command line tool with eighteen commands: `inspect`, `blockmap`, `merge`, `bake`, `lora-merge`, `compat`, `compat-fix`, `lora-resize`, `extract`, `convert`, `remap`, `recipe`, `analyze`, `compare`, `setup`, `models`, `generate`, `grid`. There is no GUI yet: `ui/` does
 not exist, and `anima-merger` with no command prints the help and exits with 2. The GUI is
 planned for M4. The core operations are pure Python callables under `core/`, which the CLI calls
 the same way a future GUI would.
@@ -124,6 +124,22 @@ and fails unless the merged file was served exactly once; `preview/merge_source.
 `MergeRequest`. Protocol line `MERGE: n/total`; `MERGE_RAM_MIB` in `preview/vram_profile.py`. Tests:
 `test_cli_generate_merge*.py`, `test_preview_merge_*.py`, `test_runtime_scripts_generate_merge.py`,
 `test_weights_options.py`.
+
+Since M3.7a `grid` (the `generate` base options plus axes `--x/--y/--z NAME=v1,v2,...` and `--out DIR`)
+makes up to 100 cells in one runtime process. App side: `cli_grid.py` (run, resume, exit codes),
+`cli_grid_parser.py`, `cli_grid_help.py`, `cli_grid_plan.py` (one request per cell through
+`generation_request`, model-axis and merge checks, heaviest cell for the memory plan),
+`cli_grid_format.py`, `cli_grid_report.py`; `preview/grid_axes.py` (names, parsing, duplicates by value),
+`grid_cells.py` (expansion, x fastest, `cell_XX-YY[-ZZ]` names, `group_cells` by load key),
+`grid_estimate.py` (`LOAD_SECONDS` 10, `MERGE_LOAD_SECONDS` 40, `STEP_SECONDS` 2 at 1 MP, latent RAM),
+`grid_folder.py` (`grid.json` with the definition and the model files' path, size and mtime; published by
+hard link, read through `merge_job.read_job_bytes` with a 1 MiB limit), `grid_job.py` (private job file
+`grid-*.json` in `work/`, `MAX_GRID_JOB_BYTES` checked before hashing), `grid_command.py`,
+`grid_script.py`. Script side: `runtime_scripts/generate_grid.py` (texts encoded once, one DiT load per
+group, latents on the CPU, VAE once, OOM moves to the next profile and redoes only unwritten cells),
+built on the public helpers of `runtime_scripts/generate.py`. Protocol line `CELL: n/total`. Tests:
+`test_cli_grid*.py`, `test_preview_grid_*.py`, `test_runtime_scripts_generate_grid.py`, helper
+`grid_helpers.py`.
 
 Not present:
 previews, library, history.

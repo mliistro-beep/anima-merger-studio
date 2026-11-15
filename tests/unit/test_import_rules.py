@@ -227,6 +227,7 @@ def test_only_the_expected_modules_import_torch_directly() -> None:
         "preview/samplers.py",
         "preview/merge_source.py",
         "runtime_scripts/generate.py",
+        "runtime_scripts/generate_grid.py",
         "core/io_tensor_data.py",
         "core/precision.py",
         "core/methods.py",
@@ -352,3 +353,26 @@ def test_the_merge_modules_of_generate_are_imported_only_when_the_command_runs()
     loaded = loaded_after("import anima_merger.cli")
     assert "anima_merger.preview.merge_source" not in loaded
     assert "anima_merger.cli_generate_merge" not in loaded
+
+
+def test_parsing_a_grid_command_line_does_not_load_torch_or_pydantic() -> None:
+    run = (
+        "from anima_merger import cli; "
+        "cli._parse(['grid', '--merge', 'a.safetensors', 'b.safetensors', '--prompt', 'a cat', "
+        "'--x', 'weight=0.2,0.8', '--y', 'seed=1,2', '--z', 'method=weighted_sum,slerp'])"
+    )
+    loaded = loaded_after(run)
+    assert "torch" not in loaded and "pydantic" not in loaded
+
+
+def test_building_the_help_of_grid_does_not_load_torch() -> None:
+    run = "from anima_merger.cli_grid_help import grid_description; grid_description()"
+    loaded = loaded_after(run)
+    assert "torch" not in loaded and "pydantic" not in loaded
+
+
+def test_the_modules_that_run_a_grid_are_imported_only_when_the_command_runs() -> None:
+    loaded = loaded_after("import anima_merger.cli")
+    assert "anima_merger.cli_grid" not in loaded
+    assert "anima_merger.preview.grid_cells" not in loaded
+    assert "anima_merger.preview.grid_job" not in loaded

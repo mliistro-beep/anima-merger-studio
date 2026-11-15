@@ -58,8 +58,9 @@ class _MergeWeights(argparse.Action):
         setattr(namespace, self.dest, values)
 
 
-def add_generate_options(parser: argparse.ArgumentParser) -> None:
-    """The options of the command, `--lora` and `--strength` included."""
+def add_generate_options(parser: argparse.ArgumentParser, *, with_out: bool = True) -> None:
+    """The options of the command, `--lora` and `--strength` included. `grid` shares them and
+    gives its own `--out`, so it asks for none here."""
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument(
         "--model",
@@ -89,14 +90,16 @@ def add_generate_options(parser: argparse.ArgumentParser) -> None:
         metavar="TEXT",
         help="what to keep out of the image, up to 4000 characters (default none)",
     )
-    parser.add_argument(
-        "--out",
-        type=Path,
-        metavar="FILE",
-        help="the PNG to write; it must end in .png, must not exist (nothing is ever "
-        "overwritten) and its folder must exist. Default: MODEL_sSEED_DATE-TIME.png in the "
-        "folder of the images of the settings, else in the 'generated' folder of the data folder",
-    )
+    if with_out:
+        parser.add_argument(
+            "--out",
+            type=Path,
+            metavar="FILE",
+            help="the PNG to write; it must end in .png, must not exist (nothing is ever "
+            "overwritten) and its folder must exist. Default: MODEL_sSEED_DATE-TIME.png in the "
+            "folder of the images of the settings, else in the 'generated' folder of the data "
+            "folder",
+        )
     add_lora_options(parser, GENERATE_TEXTS, strength_only=True)
     add_method_and_weights(
         parser, method_default=None, weights_action=_MergeWeights, weights_help=_WEIGHTS_HELP
@@ -156,12 +159,18 @@ def _check_merge_options(args: argparse.Namespace, parser: argparse.ArgumentPars
     check_merge_args(argparse.Namespace(**{**vars(args), "models": args.merge}), parser)
 
 
-def check_generate_args(args: argparse.Namespace, parser: argparse.ArgumentParser) -> None:
-    """Exit with a usage error when the LoRAs are too many, --out is not a .png, or the options
-    of the merge do not fit."""
+def check_base_args(args: argparse.Namespace, parser: argparse.ArgumentParser) -> None:
+    """Exit with a usage error when the LoRAs are too many or the options of the merge do not
+    fit (what `generate` and `grid` share)."""
     _check_merge_options(args, parser)
     if args.lora_groups:
         lora_groups(args, parser, GENERATE_TEXTS)
+
+
+def check_generate_args(args: argparse.Namespace, parser: argparse.ArgumentParser) -> None:
+    """Exit with a usage error when the LoRAs are too many, --out is not a .png, or the options
+    of the merge do not fit."""
+    check_base_args(args, parser)
     if args.out is not None and args.out.suffix.lower() != IMAGE_SUFFIX:
         parser.error(
             f"--out must name a file ending in {IMAGE_SUFFIX}, not {args.out.name!r}. Choose a "

@@ -136,9 +136,9 @@ def fake_run(monkeypatch: pytest.MonkeyPatch, outcomes: dict[str, BaseException 
             raise error
 
     monkeypatch.setattr(generate, "generate", fake_generate)
-    monkeypatch.setattr(generate, "_set_strategies", lambda _options: None)
-    monkeypatch.setattr(generate, "_free_mib", lambda _device: 20000)
-    monkeypatch.setattr(generate, "_available_ram_mib", lambda: 20000)
+    monkeypatch.setattr(generate, "set_strategies", lambda _options: None)
+    monkeypatch.setattr(generate, "free_mib", lambda _device: 20000)
+    monkeypatch.setattr(generate, "system_ram_mib", lambda: 20000)
     return generate.run(object(), options, profiles)
 
 
@@ -236,7 +236,7 @@ def test_the_image_is_made_as_a_new_partial_that_is_announced_then_named(
     fake_pillow(monkeypatch)
     output = tmp_path / "out.png"
 
-    generate._save(PIXELS, output, {})
+    generate.save(PIXELS, output, {})
 
     assert output.read_bytes() == b"png"
     assert not (tmp_path / "out.png.partial").exists()
@@ -251,7 +251,7 @@ def test_a_partial_of_someone_else_stops_the_script_and_is_not_touched(
     (tmp_path / "out.png.partial").write_bytes(b"theirs")
 
     with pytest.raises(PartialExists):
-        generate._save(PIXELS, output, {})
+        generate.save(PIXELS, output, {})
 
     assert (tmp_path / "out.png.partial").read_bytes() == b"theirs"
     assert capsys.readouterr().out == ""  # it did not create the file: the app must not delete it
@@ -265,7 +265,7 @@ def test_a_name_taken_after_the_image_was_made_keeps_it_and_says_so(
     output.write_bytes(b"mine")
 
     with pytest.raises(ImageExists):
-        generate._save(PIXELS, output, {})
+        generate.save(PIXELS, output, {})
 
     assert output.read_bytes() == b"mine"
     assert (tmp_path / "out.png.partial").read_bytes() == b"png"

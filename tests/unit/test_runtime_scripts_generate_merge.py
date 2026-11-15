@@ -143,7 +143,7 @@ def test_the_dit_that_loads_is_the_merge_that_merge_checkpoints_writes(
     options.blocks = 28
     profile = PROFILE_OBJECT
 
-    loaded = generate._load_dit(
+    loaded = generate.load_dit(
         fake_ami(), types.SimpleNamespace(dit=str(pair[0])), options, profile, DEVICE
     )
 
@@ -179,7 +179,7 @@ def test_a_source_that_changed_during_the_load_ends_the_load_with_file_changed(
     ami = types.SimpleNamespace(load_dit_model=load_then_touch, load_file=lambda path: {})
 
     with pytest.raises(FileChanged):
-        generate._load_dit(
+        generate.load_dit(
             ami,
             types.SimpleNamespace(dit=str(pair[0])),
             options,
@@ -311,7 +311,7 @@ def test_a_load_that_does_not_read_the_merge_exactly_once_is_an_error_not_plain_
     options.merge = job_of(pair)
 
     with pytest.raises(MergeSourceError) as caught:
-        generate._load_dit(
+        generate.load_dit(
             opening_ami(times),
             types.SimpleNamespace(dit=str(pair[0])),
             options,

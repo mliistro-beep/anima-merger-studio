@@ -60,7 +60,11 @@ def merge_values(args: argparse.Namespace) -> dict[str, object]:
 def prepare_merge(args: argparse.Namespace) -> MergeSetup:
     """Read the sources, build the weights and run the checks of `merge`; the typed errors of
     the files and of the weights go on (the message says what to do)."""
-    use = merge_use(merge_values(args))
+    return prepare_merge_use(merge_use(merge_values(args)))
+
+
+def prepare_merge_use(use: MergeUse) -> MergeSetup:
+    """The same for a merge that is already made of its values (a cell of a grid)."""
     model, request = build_merge_request(use)
     return MergeSetup(use, model, request, check_merge(request))
 

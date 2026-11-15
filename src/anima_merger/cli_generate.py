@@ -122,7 +122,7 @@ def _cancelled(output: Path, reporter: Reporter) -> int:
     return EXIT_CANCELLED
 
 
-def _leftover_warning(partial: Path | None) -> None:
+def leftover_warning(partial: Path | None) -> None:
     if partial is not None:
         print_lines(
             [f"warning: the unfinished file {partial} could not be removed; delete it by hand"],
@@ -143,13 +143,13 @@ def _run_script(plan: Plan, launch: Launch) -> int:
         return _cancelled(output, reporter)
     finally:
         reporter.finish()
-        _leftover_warning(
+        leftover_warning(
             remove_unfinished(output, created=reporter.partial_created, kept=reporter.kept)
         )
     return _finished(result, plan, reporter)
 
 
-def _remove_job(path: Path | None) -> None:
+def remove_run_file(path: Path | None) -> None:
     """The file that carried the merge is this run's own: it is removed whatever the end."""
     if path is not None and not remove_job_file(path):
         print_lines(
@@ -157,7 +157,7 @@ def _remove_job(path: Path | None) -> None:
         )
 
 
-def _clean_work_folder(work_dir: Path) -> None:
+def clean_work_folder(work_dir: Path) -> None:
     """The job files that earlier runs left behind (older than a day) are removed."""
     for path in remove_stale_job_files(work_dir):
         print_lines(
@@ -176,13 +176,13 @@ def _start(plan: Plan, args: argparse.Namespace) -> int:
     try:
         if use is not None:
             blocks = plan.request.blocks
-            _clean_work_folder(plan.context.paths.work_dir)
+            clean_work_folder(plan.context.paths.work_dir)
             job = create_job_file(
                 plan.context.paths.work_dir, merge_job_of(use, blocks=blocks, stamps=stamps)
             )
         return _run_script(plan, _launch(plan, metadata, job))
     finally:
-        _remove_job(job)
+        remove_run_file(job)
 
 
 def _generate(args: argparse.Namespace) -> int:

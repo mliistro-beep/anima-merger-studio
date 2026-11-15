@@ -16,12 +16,22 @@ from pathlib import Path
 from anima_merger.core.atomic_file import check_destination, check_folder_writable
 from anima_merger.core.errors import AnimaMergerError
 from anima_merger.core.messages import message
-from anima_merger.preview.output_name import IMAGE_SUFFIX, free_image_path, image_file_name
+from anima_merger.preview.output_name import (
+    IMAGE_SUFFIX,
+    MAX_SAME_NAME,
+    ImageNameError,
+    free_image_path,
+    image_file_name,
+    is_taken,
+    safe_stem,
+)
 from anima_merger.preview.script_run import partial_path
 from anima_merger.runtime.paths import RuntimePaths
 from anima_merger.runtime.settings import Settings
 
 Clock = Callable[[], datetime]
+GRID_FILE_NAME = "grid.json"
+_GRID_TIME_FORMAT = "%Y%m%d-%H%M%S"
 
 
 def _given_output(out: Path) -> Path:
@@ -67,6 +77,43 @@ def resolve_output(  # noqa: PLR0913 - what names the image: the choices and the
         return _given_output(Path(os.path.abspath(out)))
     name = image_file_name(model_stem, seed, clock())
     return free_image_path(_folder_of_images(settings, paths), name)
+
+
+def _given_grid_folder(out: Path) -> Path:
+    folder = Path(os.path.abspath(out))
+    if folder.is_dir():
+        check_folder_writable(folder / GRID_FILE_NAME)
+    elif not folder.parent.is_dir():
+        raise AnimaMergerError(
+            message(
+                folder,
+                "the folder that should hold the grid folder does not exist",
+                "Make it, or choose another --out",
+            )
+        )
+    else:
+        check_folder_writable(folder)
+    return folder
+
+
+def resolve_grid_folder(
+    out: Path | None, settings: Settings, paths: RuntimePaths, model_stem: str, clock: Clock
+) -> Path:
+    """The folder of a grid: `out`, or a new `grid_<model>_<time>` in the folder of the images
+    (`-2`, `-3`, ... when that name is taken). Nothing is made here; AnimaMergerError when no
+    grid can be written there."""
+    if out is not None:
+        return _given_grid_folder(out)
+    folder = _folder_of_images(settings, paths)
+    name = f"grid_{safe_stem(model_stem)}_{clock().strftime(_GRID_TIME_FORMAT)}"
+    candidates = [name, *(f"{name}-{number}" for number in range(2, MAX_SAME_NAME + 1))]
+    for candidate in candidates:
+        if not is_taken(folder / candidate):
+            return folder / candidate
+    raise ImageNameError(
+        f"{str(folder)!r}: {MAX_SAME_NAME} grid folders already have the name {name!r} and its "
+        "numbered forms. Move the old ones away, or choose the folder yourself with --out"
+    )
 
 
 def remove_unfinished(output: Path, *, created: bool, kept: bool) -> Path | None:

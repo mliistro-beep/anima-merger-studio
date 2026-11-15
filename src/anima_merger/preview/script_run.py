@@ -15,7 +15,11 @@ The script talks to the app through stdout, one line each (`Say`):
                           that is not applied (text encoder, unknown keys)
   PARTIAL: created        this run created `<image>.partial` (and no other process did: it is
                           opened as a new file); the app may delete it if the run does not end
-                          with the image named
+                          with the image named. A grid (`runtime_scripts/generate_grid.py`) makes
+                          many and says which file: `PARTIAL: created <path of the .partial>`
+  CELL: <number>/<total>  a grid: the cell with this number (from 1, of the whole grid) is about
+                          to be sampled; `STEP` lines follow, then, when its group is done, its
+                          `PARTIAL`, `KEPT` or `IMAGE` lines, one set for each cell
   KEPT: <path>            the image was made but its name was taken meanwhile: it stays in the
                           partial file at <path>, which the app must NOT delete (exit code 1)
   IMAGE: <path>           the image was saved

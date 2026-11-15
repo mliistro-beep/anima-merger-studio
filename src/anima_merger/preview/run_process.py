@@ -1,9 +1,10 @@
 """Run the generation script as a child process and read what it says, line by line.
 
-The protocol is the one of `script_run.py` (one line each, `KIND: text`): `INFO`, `PROFILE`, `STEP
-d/t`, `MERGE d/t`, `WARN`, `PARTIAL created`, `KEPT path`, `IMAGE path`, `ERROR`. A line of any
-other kind (sd-scripts and torch print their own, and a traceback is one) is not an event: the
-last few are kept, so that a child that died without a word can be reported with what it printed.
+The protocol is the one of `script_run.py` (one line each, `KIND: text`): `INFO`, `PROFILE`,
+`STEP d/t`, `MERGE d/t`, `WARN`, `PARTIAL created`, `KEPT path`, `IMAGE path`, `ERROR` and, for a
+grid, `CELL n/t` (the cell that is sampled) and `PARTIAL created PATH`. A line of any other kind
+(sd-scripts and torch print their own, and a traceback is one) is not an event: the last few are
+kept, so that a child that died without a word can be reported with what it printed.
 Both output streams of the child are read as one, in the order they arrive.
 
 Standard library only, and no Qt. The child is started through a `Spawn` function, so the tests
@@ -78,8 +79,19 @@ class Saved:
 
 
 @dataclass(frozen=True)
+class CellStart:
+    """A grid: the cell `number` of `total` is being sampled."""
+
+    number: int
+    total: int
+
+
+@dataclass(frozen=True)
 class PartialCreated:
-    """The script created `<image>.partial` itself: this run owns the file."""
+    """The script created `<image>.partial` itself: this run owns the file. A grid says which
+    file (`path`), as it makes many."""
+
+    path: str | None = None
 
 
 @dataclass(frozen=True)
@@ -90,7 +102,18 @@ class Kept:
     path: str
 
 
-Event = Step | MergeStep | ProfileTried | Info | Warn | Problem | Saved | PartialCreated | Kept
+Event = (
+    Step
+    | MergeStep
+    | CellStart
+    | ProfileTried
+    | Info
+    | Warn
+    | Problem
+    | Saved
+    | PartialCreated
+    | Kept
+)
 OnEvent = Callable[[Event], None]
 
 
@@ -135,6 +158,11 @@ def _step(text: str) -> Step | None:
     return None if count is None else Step(*count)
 
 
+def _cell(text: str) -> CellStart | None:
+    count = _count(text)
+    return None if count is None else CellStart(*count)
+
+
 def _merge_step(text: str) -> MergeStep | None:
     count = _count(text)
     return None if count is None else MergeStep(*count)
@@ -151,6 +179,13 @@ _TEXT_EVENTS: dict[str, Callable[[str], Event]] = {
 _PARTIAL_CREATED = "created"
 
 
+def _partial(text: str) -> PartialCreated | None:
+    if text == _PARTIAL_CREATED:
+        return PartialCreated()
+    named = text.removeprefix(_PARTIAL_CREATED + " ")
+    return PartialCreated(named) if named != text and named else None
+
+
 def parse_line(line: str) -> Event | None:
     """The event a line of the script means, or None when it is not one of the protocol."""
     kind, separator, text = line.partition(": ")
@@ -160,8 +195,10 @@ def parse_line(line: str) -> Event | None:
         return _step(text)
     if kind == "MERGE":
         return _merge_step(text)
+    if kind == "CELL":
+        return _cell(text)
     if kind == "PARTIAL":
-        return PartialCreated() if text == _PARTIAL_CREATED else None
+        return _partial(text)
     make = _TEXT_EVENTS.get(kind)
     return None if make is None else make(text)
 

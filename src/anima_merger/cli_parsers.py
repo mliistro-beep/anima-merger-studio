@@ -25,6 +25,8 @@ from anima_merger.cli_generate_help import (
     generate_description,
 )
 from anima_merger.cli_generate_parser import add_generate_options, check_generate_args
+from anima_merger.cli_grid_help import GRID_EXIT_CODES, GRID_SUMMARY, grid_description
+from anima_merger.cli_grid_parser import add_grid_options, check_grid_args
 from anima_merger.cli_help import (
     CONVERT_EXIT_CODES,
     MERGE_EXIT_CODES,
@@ -455,6 +457,12 @@ def _add_generate_parser(commands: _Commands) -> argparse.ArgumentParser:
     return parser
 
 
+def _add_grid_parser(commands: _Commands) -> argparse.ArgumentParser:
+    parser = _command(commands, "grid", GRID_SUMMARY, grid_description(), GRID_EXIT_CODES)
+    add_grid_options(parser)
+    return parser
+
+
 def add_operation_parsers(commands: _Commands) -> dict[str, argparse.ArgumentParser]:
     """Add the commands; the parsers are returned by name for the usage checks."""
     return {
@@ -473,6 +481,7 @@ def add_operation_parsers(commands: _Commands) -> dict[str, argparse.ArgumentPar
         "setup": _add_setup_parser(commands),
         "models": _add_models_parser(commands),
         "generate": _add_generate_parser(commands),
+        "grid": _add_grid_parser(commands),
     }
 
 
@@ -498,3 +507,5 @@ def check_operation_args(
         check_extract_args(args, parsers["extract"])
     if args.command == "generate":
         check_generate_args(args, parsers["generate"])
+    if args.command == "grid":
+        check_grid_args(args, parsers["grid"])

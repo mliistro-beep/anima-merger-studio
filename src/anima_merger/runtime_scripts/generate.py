@@ -19,7 +19,7 @@ import contextlib
 import gc
 import os
 import sys
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -62,7 +62,7 @@ def say(kind: str, text: str) -> None:
     print(f"{kind}: {text}", flush=True)  # noqa: T201 - the script reports through stdout
 
 
-def _inference_args(ami: Any, options: argparse.Namespace, profile: Profile) -> Any:
+def inference_args(ami: Any, options: argparse.Namespace, profile: Profile) -> Any:
     """anima_minimal_inference's own argument namespace for this profile."""
     argv = [
         "--dit", options.dit, "--vae", options.vae, "--text_encoder", options.qwen3,
@@ -85,7 +85,7 @@ def _inference_args(ami: Any, options: argparse.Namespace, profile: Profile) -> 
         sys.argv = saved
 
 
-def _set_strategies(options: argparse.Namespace) -> None:
+def set_strategies(options: argparse.Namespace) -> None:
     from library import strategy_anima, strategy_base  # type: ignore[import-not-found]
 
     tokenize = strategy_anima.AnimaTokenizeStrategy(
@@ -96,8 +96,10 @@ def _set_strategies(options: argparse.Namespace) -> None:
     strategy_base.TextEncodingStrategy.set_strategy(strategy_anima.AnimaTextEncodingStrategy())
 
 
-def _encode_prompts(ami: Any, args: Any, device: torch.device) -> list[list[torch.Tensor]]:
-    """Raw text encoder outputs for the prompt and the negative prompt, kept on the CPU."""
+def encode_texts(
+    ami: Any, args: Any, device: torch.device, texts: Sequence[str]
+) -> dict[str, list[torch.Tensor]]:
+    """Raw text encoder outputs for each of `texts`, kept on the CPU; the encoder is loaded once."""
     from library import strategy_base
 
     te_device = torch.device("cpu") if args.text_encoder_cpu else device
@@ -105,15 +107,21 @@ def _encode_prompts(ami: Any, args: Any, device: torch.device) -> list[list[torc
     text_encoder = ami.load_text_encoder(no_lora, dtype=torch.bfloat16, device=te_device)
     tokenize = strategy_base.TokenizeStrategy.get_strategy()
     encode = strategy_base.TextEncodingStrategy.get_strategy()
-    embeds = []
+    embeds = {}
     with torch.no_grad():
-        for text in (args.prompt, args.negative_prompt):
+        for text in texts:
             tokens = tokenize.tokenize(ami.process_escape(text))
             embed = encode.encode_tokens(tokenize, [text_encoder], tokens)
-            embeds.append([part.cpu() for part in embed])
+            embeds[text] = [part.cpu() for part in embed]
     del text_encoder
-    _free(device)
+    free(device)
     return embeds
+
+
+def _encode_prompts(ami: Any, args: Any, device: torch.device) -> list[list[torch.Tensor]]:
+    """Raw text encoder outputs for the prompt and the negative prompt, kept on the CPU."""
+    embeds = encode_texts(ami, args, device, (args.prompt, args.negative_prompt))
+    return [embeds[args.prompt], embeds[args.negative_prompt]]
 
 
 @contextlib.contextmanager
@@ -206,7 +214,7 @@ def _merged_weights(job: MergeJob | None, dit: str) -> Iterator[None]:
         raise MergeSourceError(_NOT_APPLIED.format(count=served[0]))
 
 
-def _load_dit(
+def load_dit(
     ami: Any, args: Any, options: argparse.Namespace, profile: Profile, device: torch.device
 ) -> Any:
     with (
@@ -223,7 +231,7 @@ def _load_dit(
     return dit
 
 
-def _cross_attention(dit: Any, embed: list[torch.Tensor], device: torch.device) -> torch.Tensor:
+def cross_attention(dit: Any, embed: list[torch.Tensor], device: torch.device) -> torch.Tensor:
     with torch.no_grad():
         crossattn = dit._preprocess_text_embeds(
             source_hidden_states=embed[0].to(device),
@@ -236,7 +244,7 @@ def _cross_attention(dit: Any, embed: list[torch.Tensor], device: torch.device) 
     return result
 
 
-def _sample(
+def sample(
     ami: Any,
     dit: Any,
     options: argparse.Namespace,
@@ -279,9 +287,12 @@ def _sample(
     return er_sde(denoise, latents, sigmas, noise_generator).to(torch.bfloat16)
 
 
-def _save(pixels: torch.Tensor, output: Path, texts: dict[str, str]) -> None:
+def save(
+    pixels: torch.Tensor, output: Path, texts: dict[str, str], *, name_partial: bool = False
+) -> None:
     """Write the PNG next to its place, then give it its name; an image that is already there
-    is never replaced (ImageExists, the new one stays as `<name>.partial`)."""
+    is never replaced (ImageExists, the new one stays as `<name>.partial`). A grid makes many
+    images, so with `name_partial` the PARTIAL line says which file it created."""
     from PIL import Image  # type: ignore[import-not-found]
     from PIL.PngImagePlugin import PngInfo  # type: ignore[import-not-found]
 
@@ -292,7 +303,8 @@ def _save(pixels: torch.Tensor, output: Path, texts: dict[str, str]) -> None:
         info.add_itxt(key, text)  # iTXt: UTF-8, prompts may hold any character
     partial = partial_path(output)
     with create_partial(partial) as handle:  # new file or PartialExists; never followed
-        say("PARTIAL", "created")  # from now on the app may delete it
+        # from now on the app may delete it
+        say("PARTIAL", f"created {partial}" if name_partial else "created")
         Image.fromarray(image.transpose(1, 2, 0)).save(handle, format="PNG", pnginfo=info)
     try:
         give_name(partial, output)
@@ -301,13 +313,13 @@ def _save(pixels: torch.Tensor, output: Path, texts: dict[str, str]) -> None:
         raise
 
 
-def _free(device: torch.device) -> None:
+def free(device: torch.device) -> None:
     gc.collect()
     if device.type == "cuda":
         torch.cuda.empty_cache()
 
 
-def _load_vae(args: Any, profile: Profile) -> Any:
+def load_vae(args: Any, profile: Profile) -> Any:
     """The VAE on the CPU; decode_latent moves it to the GPU. Tiles (256 px, sd-scripts'
     default) keep the decode memory small whatever the image size."""
     from library import anima_train_utils
@@ -320,28 +332,28 @@ def _load_vae(args: Any, profile: Profile) -> Any:
 
 
 def generate(ami: Any, options: argparse.Namespace, profile: Profile, device: torch.device) -> None:
-    args = _inference_args(ami, options, profile)
+    args = inference_args(ami, options, profile)
     embeds = _encode_prompts(ami, args, device)
-    dit = _load_dit(ami, args, options, profile, device)
-    conds = (_cross_attention(dit, embeds[0], device), _cross_attention(dit, embeds[1], device))
-    latents = _sample(ami, dit, options, profile, conds, device)
+    dit = load_dit(ami, args, options, profile, device)
+    conds = (cross_attention(dit, embeds[0], device), cross_attention(dit, embeds[1], device))
+    latents = sample(ami, dit, options, profile, conds, device)
     del dit, conds
-    _free(device)
-    vae = _load_vae(args, profile)
+    free(device)
+    vae = load_vae(args, profile)
     texts = png_texts(options.png_parameters, options.png_settings)
-    _save(ami.decode_latent(vae, latents, device), Path(options.output), texts)
+    save(ami.decode_latent(vae, latents, device), Path(options.output), texts)
     del vae
-    _free(device)
+    free(device)
 
 
-def _free_mib(device: torch.device) -> int | None:
+def free_mib(device: torch.device) -> int | None:
     if device.type != "cuda":
         return None
     free, _total = torch.cuda.mem_get_info(device)
     return free // MIB
 
 
-def _available_ram_mib() -> int | None:
+def system_ram_mib() -> int | None:
     try:
         return available_ram_mib(Path(MEMINFO).read_text(encoding="ascii"))
     except (OSError, UnicodeDecodeError):  # not Linux, or no /proc
@@ -351,12 +363,12 @@ def _available_ram_mib() -> int | None:
 def run(ami: Any, options: argparse.Namespace, profiles: tuple[Profile, ...]) -> int:
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     budget = MemoryBudget(
-        free_vram_mib=_free_mib(device),
+        free_vram_mib=free_mib(device),
         vram_margin_mib=options.margin_mib,
-        available_ram_mib=_available_ram_mib(),
+        available_ram_mib=system_ram_mib(),
         ram_margin_mib=options.ram_margin_mib,
     )
-    _set_strategies(options)
+    set_strategies(options)
 
     def attempt(profile: Profile) -> bool:
         failed = False
@@ -365,7 +377,7 @@ def run(ami: Any, options: argparse.Namespace, profiles: tuple[Profile, ...]) ->
         except torch.OutOfMemoryError:
             failed = True
         if failed:
-            _free(device)  # outside the except block, so the error's tensors can be released
+            free(device)  # outside the except block, so the error's tensors can be released
             return False
         say("IMAGE", options.output)
         return True
@@ -407,8 +419,8 @@ _OUT_OF_RAM_MERGE = (
 )
 
 
-def _failure_prefix(options: argparse.Namespace) -> str:
-    return "The temporary merge failed" if options.merge is not None else "The generation failed"
+def _failure_prefix(merging: bool) -> str:
+    return "The temporary merge failed" if merging else "The generation failed"
 
 
 def _read_merge(options: argparse.Namespace) -> bool:
@@ -451,17 +463,27 @@ def main() -> int:
     sys.path.insert(0, options.sd_scripts)
     import anima_minimal_inference as ami  # type: ignore[import-not-found]
 
+    return guarded_run(
+        lambda: run(ami, options, profiles),
+        output=lambda: options.output,
+        merging=options.merge is not None,
+    )
+
+
+def guarded_run(call: Callable[[], int], *, output: Callable[[], str], merging: bool) -> int:
+    """`call()`, with the expected failures of the generation as an ERROR line and exit code 1;
+    `output()` is the image being made when it failed (a grid makes many)."""
     try:
-        return run(ami, options, profiles)
+        return call()
     except ImageExists:  # the name was taken while the image was being made
-        say("ERROR", _taken_meanwhile(options.output))
+        say("ERROR", _taken_meanwhile(output()))
     except PartialExists:
-        say("ERROR", _partial_exists(options.output))
+        say("ERROR", _partial_exists(output()))
     except AnimaMergerError as error:  # the temporary merge: a source changed, a check of merge
         text = " ".join(str(error).split())[:MAX_ERROR_CHARS]
-        say("ERROR", f"{_failure_prefix(options)}: {text}")
+        say("ERROR", f"{_failure_prefix(merging)}: {text}")
     except MemoryError:  # the RAM ran out while a model was being made or loaded
-        say("ERROR", _OUT_OF_RAM_MERGE if options.merge is not None else _OUT_OF_RAM)
+        say("ERROR", _OUT_OF_RAM_MERGE if merging else _OUT_OF_RAM)
     except (RuntimeError, OSError) as error:  # a file sd-scripts cannot load, a full disk
         text = " ".join(str(error).split())[:MAX_ERROR_CHARS]
         say("ERROR", f"The generation failed ({type(error).__name__}): {text}")

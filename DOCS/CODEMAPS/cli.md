@@ -17,7 +17,9 @@ Last updated: 2026-11-15
 `cli_generate.py`, `cli_generate_parser.py`, `cli_generate_help.py`, `cli_generate_plan.py`, `cli_generate_loras.py`,
 `cli_generate_models.py`, `cli_generate_output.py`, `cli_generate_context.py`, `cli_generate_format.py`,
 `cli_generate_hashes.py`, `cli_generate_report.py`, `cli_generate_errors.py` (M3.5b),
-`cli_generate_merge.py`, `cli_generate_merge_text.py`, `cli_merge_options.py` (M3.6).
+`cli_generate_merge.py`, `cli_generate_merge_text.py`, `cli_merge_options.py` (M3.6),
+`cli_grid.py`, `cli_grid_parser.py`, `cli_grid_help.py`, `cli_grid_plan.py`, `cli_grid_format.py`,
+`cli_grid_report.py` (M3.7a).
 
 `generate` (M3.5b): the parser and the help import only argparse and `cli_lora_groups` (`GENERATE_TEXTS`,
 `strength_only=True`, at most 16 LoRAs), so `--help` never loads pydantic or torch. The run builds a plan
@@ -29,6 +31,14 @@ plan. With `--merge` (M3.6, exclusive with `--model`) the merge options are thos
 (`cli_merge_options.py`, shared; a `--weights` after a `--lora` is a usage error), `check_merge` runs
 before the start and the merge job file is written for the script. `cli_generate_output.py` removes only a `.partial` this run created (`PARTIAL: created`) and never one
 the script reported as `KEPT:`. Exit codes: 0, 1, 2, 130, 141.
+
+`grid` (M3.7a): the `generate` base options (shared through `cli_generate_parser.with_out` and
+`check_base_args`) plus `--x/--y/--z NAME=v1,v2,...` and `--out DIR`; the parser and the help never load
+torch or pydantic. Values are checked per cell through `generation_request` (exit 2). The plan prints the
+axes, the cells, the loads and the time estimate; `--check` stops there. The run writes the job file, then
+`grid.json`, then starts `runtime_scripts/generate_grid.py`; the same definition with `--out` resumes,
+skipping written cells. Exit codes: 0, 1 (some cells not made, with how to resume), 2, 130 (written cells
+stay), 141.
 
 The command line is the only frontend today. It parses arguments, calls the operations in
 `core/`, prints the text built by the `*_format` modules, and returns an exit code. Only `cli.py`

@@ -121,11 +121,16 @@ def _values(
     }
 
 
-def _stem(request: GenerationRequest) -> str:
+def output_stem(request: GenerationRequest) -> str:
     """The model part of the name of the image: that of the checkpoint, `merge_` and that of
     model A for a merge."""
     stem = request.checkpoint.stem
     return stem if request.merge is None else f"merge_{stem}"
+
+
+Destination = Callable[
+    [argparse.Namespace, Context, GenerationRequest, Hooks], tuple[Path | None, str | None]
+]
 
 
 def _output(
@@ -136,7 +141,7 @@ def _output(
             args.out,
             context.settings,
             context.paths,
-            _stem(request),
+            output_stem(request),
             request.seed,
             hooks.clock,
         )
@@ -171,16 +176,17 @@ def _checkpoint(args: argparse.Namespace) -> tuple[AnimaModel, MergeSetup | None
     return detect_anima(header), None
 
 
-def make_plan(args: argparse.Namespace, hooks: Hooks) -> Plan:
+def make_plan(args: argparse.Namespace, hooks: Hooks, destination: Destination = _output) -> Plan:
     """Everything the run needs, and what is wrong; the typed errors of the checkpoint and of
-    the values go on."""
+    the values go on. `destination` says where the result goes (the image, for `grid` its
+    folder): the path, or why none can be used."""
     context = load_context()
     model, merge = _checkpoint(args)
     request = generation_request(_values(args, model, merge))
     loras = inspect_loras(getattr(args, GROUPS_DEST), model.block_count)
     text_encoder, vae = model_statuses(context.settings)
     pending = install_pending(context.paths, _app_source(), anima_merger.__version__)
-    output, output_problem = _output(args, context, request, hooks)
+    output, output_problem = destination(args, context, request, hooks)
     free_gpu = hooks.free_gpu_mib(context.settings.gpu_index)
     available_ram = hooks.available_ram_mib()
     memory = memory_with_merge_advice(

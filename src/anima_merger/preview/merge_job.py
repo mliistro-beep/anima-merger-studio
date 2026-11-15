@@ -33,6 +33,7 @@ from anima_merger.preview.vram_profile import MIN_BLOCKS
 
 MAX_JOB_BYTES = 256 * 1024  # a weights text of 20000 characters and 26 paths fit many times over
 JOB_PREFIX = "merge-"
+GRID_JOB_PREFIX = "grid-"  # the job file of `grid` (`grid_job.py`) is swept with these
 JOB_SUFFIX = ".json"
 _TOKEN_BYTES = 8
 STALE_AFTER_SECONDS = 24 * 60 * 60  # an earlier run that ended without removing its file
@@ -102,8 +103,9 @@ def verify_job_stamps(job: MergeJob) -> None:
             ) from None
 
 
-def create_job_file(work_dir: Path, job: MergeJob) -> Path:
-    """Write `job` to a new file of `work_dir` (made when it is not there) and return its path.
+def create_job_file(work_dir: Path, job: BaseModel, prefix: str = JOB_PREFIX) -> Path:
+    """Write `job` to a new file of `work_dir` (made when it is not there) and return its path;
+    its name starts with `prefix`.
 
     The file is new and private (mode 0600); MergeJobError when the folder or the file cannot
     be made. Nothing is left behind on failure."""
@@ -119,7 +121,7 @@ def create_job_file(work_dir: Path, job: MergeJob) -> Path:
             )
         ) from error
     text = job.model_dump_json()  # before the file exists: a failure here leaves nothing behind
-    path = work_dir / f"{JOB_PREFIX}{secrets.token_hex(_TOKEN_BYTES)}{JOB_SUFFIX}"
+    path = work_dir / f"{prefix}{secrets.token_hex(_TOKEN_BYTES)}{JOB_SUFFIX}"
     flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0)
     try:
         descriptor = os.open(path, flags, _FILE_MODE)
@@ -140,7 +142,8 @@ def create_job_file(work_dir: Path, job: MergeJob) -> Path:
 
 def _is_stale(entry: os.DirEntry[str], limit: float) -> bool:
     """A regular file (a link is never followed) named like a job file, older than `limit`."""
-    if not (entry.name.startswith(JOB_PREFIX) and entry.name.endswith(JOB_SUFFIX)):
+    named = entry.name.startswith((JOB_PREFIX, GRID_JOB_PREFIX))
+    if not (named and entry.name.endswith(JOB_SUFFIX)):
         return False
     try:
         info = entry.stat(follow_symlinks=False)
@@ -151,8 +154,9 @@ def _is_stale(entry: os.DirEntry[str], limit: float) -> bool:
 
 def remove_stale_job_files(work_dir: Path, *, now: float | None = None) -> list[Path]:
     """Remove the job files that an earlier run left behind (older than a day) and return those
-    that could not be removed. Only regular files named `merge-*.json` are touched; anything
-    else in the folder, and every link, is left alone. A folder that is not there or cannot be
+    that could not be removed. Only regular files named `merge-*.json` or
+    `grid-*.json` are touched; anything else in the folder, and every link, is left
+    alone. A folder that is not there or cannot be
     listed has nothing to remove here (`create_job_file` says if it cannot be used)."""
     limit = (time.time() if now is None else now) - STALE_AFTER_SECONDS
     try:
@@ -192,33 +196,37 @@ def remove_job_file(path: Path) -> bool:
     return True
 
 
-def _unreadable(path: Path, why: str) -> MergeJobError:
+def _unreadable(path: Path, why: str, what: str = "the merge request") -> MergeJobError:
     return MergeJobError(
         message(
             path,
-            f"the merge request cannot be read ({why})",
+            f"{what} cannot be read ({why})",
             "Run the command again: the app makes this file for each run",
         )
     )
 
 
-def _read_bytes(path: Path) -> bytes:
+def read_job_bytes(
+    path: Path, limit: int = MAX_JOB_BYTES, what: str = "the merge request"
+) -> bytes:
+    """The bytes of the job file at `path`: a regular file of at most `limit` bytes, opened
+    without following a link; MergeJobError otherwise."""
     # O_NONBLOCK: opening a FIFO put in its place must not wait for a writer (it is refused below)
     flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
     try:
         descriptor = os.open(path, flags)
     except OSError as error:
-        raise _unreadable(path, error.strerror or "it cannot be opened") from error
+        raise _unreadable(path, error.strerror or "it cannot be opened", what) from error
     try:
         info = os.fstat(descriptor)
         if not stat.S_ISREG(info.st_mode):
-            raise _unreadable(path, "it is not a file")
-        if info.st_size > MAX_JOB_BYTES:
-            raise _unreadable(path, "it is too large")
+            raise _unreadable(path, "it is not a file", what)
+        if info.st_size > limit:
+            raise _unreadable(path, "it is too large", what)
         with os.fdopen(descriptor, "rb", closefd=False) as handle:
-            return handle.read(MAX_JOB_BYTES + 1)
+            return handle.read(limit + 1)
     except OSError as error:
-        raise _unreadable(path, error.strerror or "it cannot be read") from error
+        raise _unreadable(path, error.strerror or "it cannot be read", what) from error
     finally:
         os.close(descriptor)
 
@@ -227,7 +235,7 @@ def read_job_file(path: str | Path) -> MergeJob:
     """The job in the file at `path`; MergeJobError when it cannot be read or is not a valid
     merge request (the message names the first wrong values)."""
     source = Path(path)
-    data = _read_bytes(source)
+    data = read_job_bytes(source)
     try:
         return MergeJob.model_validate_json(data)
     except ValidationError as exc:
