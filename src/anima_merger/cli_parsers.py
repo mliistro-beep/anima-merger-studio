@@ -47,6 +47,11 @@ from anima_merger.cli_lora_merge_parser import add_merge_options, check_mode_and
 from anima_merger.cli_lora_resize_help import LORA_RESIZE_EXIT_CODES, lora_resize_description
 from anima_merger.cli_lora_resize_parser import add_resize_options, check_resize_args
 from anima_merger.cli_merge_usage import check_merge_args
+from anima_merger.cli_models_help import (
+    MODELS_DESCRIPTION,
+    MODELS_EXIT_CODES,
+    MODELS_SUMMARY,
+)
 from anima_merger.cli_setup_format import SETUP_DESCRIPTION, SETUP_EXIT_CODES, SETUP_SUMMARY
 from anima_merger.core.arch import PREFIXES
 from anima_merger.core.methods_registry import METHODS
@@ -467,6 +472,18 @@ def _add_setup_parser(commands: _Commands) -> argparse.ArgumentParser:
     return parser
 
 
+def _add_models_parser(commands: _Commands) -> argparse.ArgumentParser:
+    parser = _command(commands, "models", MODELS_SUMMARY, MODELS_DESCRIPTION, MODELS_EXIT_CODES)
+    actions = parser.add_subparsers(dest="action", metavar="ACTION")
+    link = actions.add_parser("link", help="check a file you have and remember it as a model")
+    link.add_argument("name", metavar="NAME", help="the model: text_encoder or vae")
+    link.add_argument("file", metavar="FILE", help="the .safetensors file of that model")
+    unlink = actions.add_parser("unlink", help="forget the link of a model (the file stays)")
+    unlink.add_argument("name", metavar="NAME", help="the model: text_encoder or vae")
+    actions.add_parser("verify", help="read the linked files again and check their content")
+    return parser
+
+
 def add_operation_parsers(commands: _Commands) -> dict[str, argparse.ArgumentParser]:
     """Add the commands; the parsers are returned by name for the usage checks."""
     return {
@@ -483,6 +500,7 @@ def add_operation_parsers(commands: _Commands) -> dict[str, argparse.ArgumentPar
         "analyze": _add_analyze_parser(commands),
         "compare": _add_compare_parser(commands),
         "setup": _add_setup_parser(commands),
+        "models": _add_models_parser(commands),
     }
 
 

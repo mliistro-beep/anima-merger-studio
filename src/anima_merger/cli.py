@@ -41,6 +41,7 @@
     anima-merger analyze FILE [--header-only] [--source-blocks N] [--json FILE] [--csv FILE]
     anima-merger compare A B [--json FILE] [--csv FILE]
     anima-merger setup [--check] [--reinstall-app] [--data-dir DIR]
+    anima-merger models [link NAME FILE | unlink NAME | verify]
 
 Exit codes (the same for every command; the meaning of 0 and 1 is in each command's `--help`):
     0    the run completed (files that are not usable are results, not errors)
@@ -107,6 +108,7 @@ _LAZY_COMMANDS = {
     "analyze": ("anima_merger.cli_analyze", "run_analyze"),
     "compare": ("anima_merger.cli_compare", "run_compare"),
     "setup": ("anima_merger.cli_setup", "run_setup"),
+    "models": ("anima_merger.cli_models", "run_models"),
 }
 _CLEAR_LINE = "\r\x1b[K"
 
@@ -251,9 +253,8 @@ def _build_parsers() -> tuple[
         prog=PROG,
         description="Anima Merger Studio on the command line.",
         epilog="Commands: inspect, blockmap, merge, bake, lora-merge, lora-resize, extract, "
-        "convert, remap, recipe, compat, compat-fix, analyze, compare, setup. Run 'anima-merger "
-        "COMMAND "
-        "--help' for the details of a command.",
+        "convert, remap, recipe, compat, compat-fix, analyze, compare, setup, models. Run "
+        "'anima-merger COMMAND --help' for the details of a command.",
     )
     parser.add_argument("--version", action="version", version=f"{PROG} {__version__}")
     commands = parser.add_subparsers(dest="command", metavar="COMMAND")

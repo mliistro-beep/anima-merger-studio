@@ -20,6 +20,8 @@ from anima_merger.runtime.settings import (
     load_settings,
     save_settings,
     with_data_dir,
+    with_linked_model,
+    without_linked_model,
 )
 
 SHA = "ab" * 32
@@ -331,3 +333,40 @@ def test_a_file_in_place_of_the_config_folder_is_an_error(tmp_path: Path) -> Non
     blocker.write_text("x")
     with pytest.raises(SettingsError, match="could not be read"):
         save_settings(blocker / "settings.json", Settings())
+
+
+def test_a_new_link_is_added_after_the_others() -> None:
+    settings = Settings(linked_models=(linked(),))
+    new = linked("text_encoder", "/models/qwen.safetensors")
+
+    changed = with_linked_model(settings, new)
+
+    assert changed.linked_models == (linked(), new)
+    assert settings.linked_models == (linked(),)
+
+
+def test_a_link_for_the_same_model_replaces_the_old_one_in_place() -> None:
+    settings = full_settings()
+    new = linked("vae", "/elsewhere/vae.safetensors")
+
+    changed = with_linked_model(settings, new)
+
+    assert changed.linked_models == (new, settings.linked_models[1])
+    assert changed.data_dir == settings.data_dir
+    assert changed.gpu_index == 1
+
+
+def test_one_link_too_many_is_an_error_that_says_what_to_do() -> None:
+    links = tuple(linked(f"m{index}") for index in range(MAX_LINKED_MODELS))
+    with pytest.raises(SettingsError, match="unlink"):
+        with_linked_model(Settings(linked_models=links), linked("one-more"))
+
+
+def test_a_link_is_removed_by_its_key_and_the_rest_is_kept() -> None:
+    settings = full_settings()
+
+    changed = without_linked_model(settings, "vae")
+
+    assert [model.key for model in changed.linked_models] == ["text_encoder"]
+    assert changed.images_dir == settings.images_dir
+    assert without_linked_model(settings, "unknown") == settings

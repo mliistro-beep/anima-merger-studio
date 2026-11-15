@@ -7,7 +7,7 @@ under `src/anima_merger/`.
 
 ## What the app is today
 
-A command line tool with fifteen commands: `inspect`, `blockmap`, `merge`, `bake`, `lora-merge`, `compat`, `compat-fix`, `lora-resize`, `extract`, `convert`, `remap`, `recipe`, `analyze`, `compare`, `setup`. There is no GUI yet: `ui/` does
+A command line tool with sixteen commands: `inspect`, `blockmap`, `merge`, `bake`, `lora-merge`, `compat`, `compat-fix`, `lora-resize`, `extract`, `convert`, `remap`, `recipe`, `analyze`, `compare`, `setup`, `models`. There is no GUI yet: `ui/` does
 not exist, and `anima-merger` with no command prints the help and exits with 2. The GUI is
 planned for M4. The core operations are pure Python callables under `core/`, which the CLI calls
 the same way a future GUI would.
@@ -70,6 +70,14 @@ Since M3.3b: `launcher.py` at the repository root (system Python, standard libra
 folder read from the settings file without pydantic) and `runtime/data_dir_access.py` gained
 `check_data_dir_access` (read-only check run at every start). Tests: `tests/unit/test_bootstrap_hardware.py`,
 `test_bootstrap_launch.py`.
+
+Since M3.4a the model files the previews need can be linked: `runtime/model_catalog.py` (`CATALOG`: text
+encoder and VAE with size and SHA-256; `catalog_model`), `runtime/model_check.py` (`verify_model_file`:
+size first, then SHA-256; `file_facts`; the pure `model_state`), `runtime/model_search.py` (`search_roots`,
+`find_candidates`: by name and size in a few known folders, proposals only), `runtime/settings.py` gained
+`with_linked_model` and `without_linked_model`, and the command `models [link NAME FILE | unlink NAME |
+verify]` (`cli_models.py`, `cli_models_format.py`, `cli_models_help.py`; torch is never loaded, model files are only read).
+Tests: `tests/unit/test_runtime_model_*.py`, `test_cli_models.py`.
 
 Not present:
 previews, library, history.

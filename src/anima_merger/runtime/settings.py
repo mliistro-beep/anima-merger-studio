@@ -158,6 +158,26 @@ def with_data_dir(settings: Settings, data_dir: Path) -> Settings:
         ) from exc
 
 
+def with_linked_model(settings: Settings, link: LinkedModel) -> Settings:
+    """`settings` with `link` in place of the link of the same model, or added after the others."""
+    if settings.linked_model(link.key) is not None:
+        links = tuple(link if old.key == link.key else old for old in settings.linked_models)
+    else:
+        links = (*settings.linked_models, link)
+    if len(links) > MAX_LINKED_MODELS:
+        raise SettingsError(
+            f"the settings already have {MAX_LINKED_MODELS} linked models, the most the app "
+            "keeps. Remove one you do not use (anima-merger models unlink NAME)"
+        )
+    return Settings.model_validate({**dict(settings), "linked_models": links})
+
+
+def without_linked_model(settings: Settings, key: str) -> Settings:
+    """`settings` without the link of the model `key` (unchanged when there is none)."""
+    links = tuple(model for model in settings.linked_models if model.key != key)
+    return Settings.model_validate({**dict(settings), "linked_models": links})
+
+
 def _problems(error: ValidationError) -> str:
     """The first problems with their place, and the count of the others; bounded in size."""
     found = error.errors(include_input=False, include_url=False)

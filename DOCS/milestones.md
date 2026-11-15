@@ -907,6 +907,24 @@ testo esiste in italiano e in inglese.
   di rete la cartella aperta è rifiutata, perché lì altri possono scrivere davvero. Su Windows e macOS
   l'installazione automatica non è provata e l'app lo dice. Etichetta: certo su Linux con NVIDIA (provato
   con un'installazione reale); da verificare su Anima per gli altri sistemi.
+- [ ] **M3.4a, i modelli per le anteprime**: oltre al checkpoint su cui si lavora, un'anteprima ha bisogno
+  di due file sempre uguali, il text encoder Qwen3 0.6B (1,2 GB) e il VAE (254 MB). Chi usa già ComfyUI,
+  Krita AI Diffusion o Anima LoRA Studio li ha: `anima-merger models` mostra lo stato dei due modelli e i
+  file trovati nelle cartelle solite, con il comando pronto da copiare per collegarli. `models link NOME
+  FILE` controlla il file e lo ricorda nelle impostazioni: il file resta dov'è, non viene copiato né
+  modificato. Viene accettato solo il file identico a quello pubblicato: prima si confronta la dimensione,
+  poi l'impronta SHA-256 di tutto il contenuto (2 secondi per il text encoder su un SSD). Un file diverso è
+  rifiutato qualunque nome abbia, senza opzione per forzare, perché anteprime fatte con text encoder o VAE
+  diversi non sono confrontabili; il messaggio dice se è sbagliata la dimensione o il contenuto (altra
+  versione o file danneggiato). Sono accettati solo file `.safetensors`. Dopo, il collegamento vale finché
+  il file conserva dimensione e data di modifica; se cambiano il modello risulta "da ricontrollare" e
+  `models verify` rilegge i file collegati (se il contenuto è ancora quello giusto aggiorna solo la data; se
+  non lo è, lo dice, tiene il collegamento e spiega come collegare un'altra copia o toglierlo). Se il file è
+  sparito lo stato lo dice. `models unlink NOME` toglie il collegamento, non il file. Limite: un file
+  sostituito con un altro della stessa dimensione e con la stessa data di modifica non viene notato fino al
+  `verify` successivo. I modelli a 40 e 52 blocchi che vogliono un altro text encoder (Qwen3.5 4B) non sono
+  ancora previsti: si decide in M3.5. Lo scaricamento dei due file per chi non li ha arriva con M3.4b.
+  Etichetta: certo.
 
 ## M1. Core e CLI (Fase 1, circa 4-6 giorni)
 
@@ -1685,7 +1703,38 @@ di riscaricarli, lo scaricamento è l'ultima scelta; M3.3 e M3.4 hanno anche la 
     `launcher.py --version` con il Python 3.14 di sistema avvia l'app dal venv. Confermato quindi che i
     requisiti di sd-scripts si installano con Python in modalità isolata e senza `pip.conf`.
   - La cartella di prova resta sul disco (6,1 GB): serve per le prove di generazione di M3.5.
-- Stato: M3.0, M3.1, M3.2 e M3.3 (a e b) fatti; M3.4 da iniziare.
+- M3.4 è diviso in due consegne: M3.4a (catalogo, verifica, collegamento, comando `models`) e M3.4b (lo
+  scaricamento, ultima scelta).
+- M3.4a fatto il 2026-11-15:
+  - `runtime/model_catalog.py`: text encoder e VAE con nome, dimensione e SHA-256 (gli stessi valori del
+    catalogo di Lora Studio, dai metadati LFS di Hugging Face). Il checkpoint non è nel catalogo.
+  - `runtime/model_check.py`: `verify_model_file` (solo `.safetensors`, dimensione prima dell'impronta,
+    impronta con `core/hashing.py`, dimensione e data ricontrollate dopo), `file_facts`, e la funzione pura
+    `model_state` (pronto, da ricontrollare, file sparito, mancante).
+  - `runtime/model_search.py`: cerca per nome e dimensione in `models/` della cartella dati e nelle cartelle
+    dei modelli di Lora Studio, Krita AI Diffusion e ComfyUI, con le sottocartelle dirette (al massimo 256
+    per cartella); propone soltanto.
+  - `runtime/settings.py`: `with_linked_model`, `without_linked_model`.
+  - Comando `models [link NOME FILE | unlink NOME | verify]` (`cli_models.py`, `cli_models_format.py`, `cli_models_help.py`); torch
+    non viene caricato.
+  - Diverso dalla proposta (punto 5): non c'è uno stato a parte "presente in `models/`". Un file in
+    `models/` è proposto dalla ricerca come gli altri e vale solo con un collegamento verificato; anche lo
+    scaricamento di M3.4b registrerà il file così. Un solo meccanismo, e nessun file accettato per la sola
+    dimensione.
+  - Review Python e di sicurezza: niente di CRITICAL o HIGH. Corretti: le impostazioni sono rilette dopo la
+    verifica, che dura secondi, così una modifica fatta nel frattempo non va persa; un collegamento con un
+    nome che questa versione non conosce è mostrato e si può togliere; `verify` che rifiuta un file dice
+    come uscirne; il testo di "da ricontrollare" copre anche il catalogo cambiato; per un file trovato con
+    caratteri insoliti nel percorso non viene proposto un comando che non funzionerebbe; una cartella con
+    milioni di voci non viene letta tutta.
+  - Lasciato: dimensione e data di modifica si possono falsificare da chi può scrivere il file (la review
+    propone di salvare anche ctime e inode, cambiando il formato delle impostazioni: deciso il 2026-11-15
+    di lasciare com'è, perché chi può scrivere quel file può già alterarlo e `models verify` lo scopre); la
+    verifica legge i dati del file dal percorso e non dallo stesso file aperto per l'impronta.
+  - Prova reale con impostazioni di prova (`~/.cache/anima-merger-dev/m33/config`): i due file di Krita sono
+    trovati dalla ricerca; collegati in 2,4 s (text encoder) e 0,7 s (VAE), impronte uguali al catalogo; il
+    text encoder dato come VAE è rifiutato subito per la dimensione; `models verify` conferma entrambi.
+- Stato: M3.0, M3.1, M3.2, M3.3 (a e b) e M3.4a fatti; M3.4b da iniziare.
 
 ## M4. GUI e guida (Fase 4, circa 4-5 giorni)
 
