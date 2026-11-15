@@ -1,4 +1,4 @@
-Last updated: 2026-11-14
+Last updated: 2026-11-15
 
 # Codemap index - Anima Merger Studio
 
@@ -7,7 +7,7 @@ under `src/anima_merger/`.
 
 ## What the app is today
 
-A command line tool with sixteen commands: `inspect`, `blockmap`, `merge`, `bake`, `lora-merge`, `compat`, `compat-fix`, `lora-resize`, `extract`, `convert`, `remap`, `recipe`, `analyze`, `compare`, `setup`, `models`. There is no GUI yet: `ui/` does
+A command line tool with seventeen commands: `inspect`, `blockmap`, `merge`, `bake`, `lora-merge`, `compat`, `compat-fix`, `lora-resize`, `extract`, `convert`, `remap`, `recipe`, `analyze`, `compare`, `setup`, `models`, `generate`. There is no GUI yet: `ui/` does
 not exist, and `anima-merger` with no command prints the help and exits with 2. The GUI is
 planned for M4. The core operations are pure Python callables under `core/`, which the CLI calls
 the same way a future GUI would.
@@ -95,8 +95,22 @@ outside `core/`), `preview/lora_keys.py` (PEFT to kohya names), `preview/request
 names only), `preview/command.py` (`generation_launch`: the argument list for the Python of the runtime
 venv), `preview/script_run.py` (the script's options, `try_profiles`, `report_loras`, `give_name`) and
 `runtime_scripts/generate.py` (the calls into torch, sd-scripts and Pillow; not in the coverage measure,
-it takes the block count from the app). No command uses them yet: `generate` comes with M3.5b. Tests:
-`tests/unit/test_preview_*.py`, `test_runtime_scripts_generate.py`.
+it takes the block count from the app). Tests: `tests/unit/test_preview_*.py`,
+`test_runtime_scripts_generate.py`.
+
+Since M3.5b the command `generate --model CKPT --prompt TEXT [--negative TEXT] [--out FILE] [--lora FILE
+[--strength S]]... [--width/--height/--steps/--cfg/--seed/--sampler/--flow-shift] [--no-hash] [--check]` makes
+one image (`cli_generate.py`, `cli_generate_parser.py`, `_help`, `_plan`, `_loras`, `_models`, `_output`,
+`_context`, `_format`, `_hashes`, `_report`, `_errors`). New in `preview/`: `run_process.py` (`run_child`,
+`spawn_process`: the script runs in its own process group; SIGINT, SIGTERM and SIGHUP stop the whole group,
+SIGTERM then SIGKILL after `KILL_GRACE_S`; lines read with `bootstrap/runner.py::LineSplitter`),
+`gpu_memory.py` (free memory from `nvidia-smi`), `memory_plan.py` (the profile chosen for the free memory)
+and `output_name.py` (`MODEL_sSEED_DATE-TIME.png`, `-2`, `-3` when taken). Protocol lines of the script:
+`INFO:`, `PROFILE:`, `STEP:`, `WARN:`, `ERROR:`, `IMAGE:`, `PARTIAL: created` (the `.partial` was created
+with `O_EXCL|O_NOFOLLOW`) and `KEPT:` (finished image kept as `.partial` because the name was taken; never
+removed). Tests: `tests/unit/test_cli_generate*.py` (with `fake_generate_script.py` and
+`generate_helpers.py`), `test_preview_run_process*.py`, `test_preview_gpu_memory.py`,
+`test_preview_output_name.py`.
 
 Not present:
 previews, library, history.
@@ -165,8 +179,8 @@ The `QT_QPA_PLATFORM` variable is set in `CLAUDE.md` for the future GUI tests; n
 Compared with the planned tree in `CLAUDE.md`:
 
 - Missing top-level files: `src/anima_merger/main.py` (the GUI entry point).
-- Missing packages: `guide/`, `library/`, `history/`, `preview/`, `runtime_scripts/`,
-  `ui/`.
+- Missing packages: `guide/`, `library/`, `history/`, `ui/` (`preview/` and `runtime_scripts/` exist since
+  M3.5a).
 - Missing core modules: none (`compat_fix*.py` since M2.9a, its command `compat-fix` since M2.9b). Present under
   `core/`: `arch/`, `io.py`, `io_tensor.py`, `io_tensor_data.py`, `io_write.py`, `precision.py`, `weights*.py`, `safety*.py`, `methods*.py`, `remap_*.py`, `merge_*.py`, `recipe.py`, `recipe_bake.py`, `recipe_lora_merge.py`, `output_destination.py`, `hashing.py`, `analyze*.py`, `lora_delta*.py`, `lora_apply*.py`, `lora_merge*.py`, `lora_rank_rules.py`, `lora_resize*.py`, `lora_extract*.py`, `recipe_lora_extract.py`, `recipe_lora_fix.py`, `lora_output_precision.py`, `lora_analysis*.py`, `lora_training*.py`, `lora_setting.py`, `lora_tag*.py`, `compat*.py`, `lora_findings.py`, `lora_te_plan.py`, `lora_te_split.py`, `source_limits.py`, `lora_format/`, `inspect/`,
   `blockmap/`, `atomic_file.py`, `safe_write.py`, `errors.py`, `jobs.py`, `messages.py`, `escape.py`.

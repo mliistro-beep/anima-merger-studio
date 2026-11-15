@@ -10,6 +10,11 @@ The script talks to the app through stdout, one line each (`Say`):
   STEP: <done>/<total>    a sampling step finished
   WARN: <text>            a profile ran out of memory, the next one follows; a LoRA part
                           that is not applied (text encoder, unknown keys)
+  PARTIAL: created        this run created `<image>.partial` (and no other process did: it is
+                          opened as a new file); the app may delete it if the run does not end
+                          with the image named
+  KEPT: <path>            the image was made but its name was taken meanwhile: it stays in the
+                          partial file at <path>, which the app must NOT delete (exit code 1)
   IMAGE: <path>           the image was saved
   ERROR: <text>           nothing was generated (exit code 1, or 3 when out of memory)
 
@@ -23,6 +28,7 @@ import os
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, fields
 from pathlib import Path
+from typing import BinaryIO
 
 from anima_merger.core.io import SafetensorsHeaderError, read_header
 from anima_merger.preview.lora_keys import lora_notes
@@ -65,6 +71,22 @@ class Profile:
 
 class ImageExists(Exception):
     """A file with the name of the image is already there; it was not replaced."""
+
+
+class PartialExists(Exception):
+    """Something already has the name of the partial file (a file, or a link planted there):
+    it is left as it is and nothing is written."""
+
+
+def create_partial(partial: Path) -> BinaryIO:
+    """The partial file, opened for writing as a new private file that this call creates:
+    PartialExists when the name is taken, by anything (a link is not followed)."""
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0)
+    try:
+        descriptor = os.open(partial, flags, 0o600)
+    except FileExistsError:
+        raise PartialExists(str(partial)) from None
+    return os.fdopen(descriptor, "wb")
 
 
 def _is_profile(entry: object) -> bool:

@@ -307,7 +307,7 @@ def test_the_command_is_listed_with_the_others(capsys: pytest.CaptureFixture[str
     assert main(["--help"]) == 0
     out = " ".join(capsys.readouterr().out.split())
     assert "show, link or download the model files" in out
-    assert "compare, setup, models." in out
+    assert "compare, setup, models, generate." in out
 
 
 def stale_link(home: Path) -> Path:

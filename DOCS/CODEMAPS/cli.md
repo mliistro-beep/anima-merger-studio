@@ -1,4 +1,4 @@
-Last updated: 2026-11-14
+Last updated: 2026-11-15
 
 # CLI codemap - `anima-merger`
 
@@ -13,7 +13,19 @@ Last updated: 2026-11-14
 `cli_compat_fix.py`, `cli_compat_fix_parser.py`, `cli_compat_fix_format.py`, `cli_compat_fix_table.py`, `cli_compat_fix_help.py`, `cli_ready_command.py`,
 `cli_compat_epochs.py`, `cli_compat_epochs_args.py`, `cli_compat_epochs_format.py`, `cli_compat_epochs_table.py`, `cli_compat_epochs_blocks.py`, `cli_compat_epochs_advice.py`, `cli_compat_epochs_csv.py`, `cli_compat_epochs_help.py`,
 `cli_convert.py`, `cli_remap.py`, `cli_recipe.py`, `cli_recipe_format.py`, `cli_recipe_lora_fix.py`, `cli_analyze.py`, `cli_analyze_format.py`, `cli_analyze_lora.py`, `cli_analyze_lora_format.py`, `cli_analyze_lora_weights.py`, `cli_analyze_lora_declared.py`,
-`cli_compare.py`, `cli_compare_format.py`, `cli_help_analysis.py`.
+`cli_compare.py`, `cli_compare_format.py`, `cli_help_analysis.py`,
+`cli_generate.py`, `cli_generate_parser.py`, `cli_generate_help.py`, `cli_generate_plan.py`, `cli_generate_loras.py`,
+`cli_generate_models.py`, `cli_generate_output.py`, `cli_generate_context.py`, `cli_generate_format.py`,
+`cli_generate_hashes.py`, `cli_generate_report.py`, `cli_generate_errors.py` (M3.5b).
+
+`generate` (M3.5b): the parser and the help import only argparse and `cli_lora_groups` (`GENERATE_TEXTS`,
+`strength_only=True`, at most 16 LoRAs), so `--help` never loads pydantic or torch. The run builds a plan
+(checkpoint blocks from the header, each LoRA checked against them with a ready `remap` line when it has
+fewer blocks, text encoder and VAE from the linked models, destination, memory profile from
+`preview/memory_plan.py`), then hashes the files unless `--no-hash`, then starts
+`runtime_scripts/generate.py` in the runtime venv through `preview/run_process.py`. `--check` stops after the
+plan. `cli_generate_output.py` removes only a `.partial` this run created (`PARTIAL: created`) and never one
+the script reported as `KEPT:`. Exit codes: 0, 1, 2, 130, 141.
 
 The command line is the only frontend today. It parses arguments, calls the operations in
 `core/`, prints the text built by the `*_format` modules, and returns an exit code. Only `cli.py`

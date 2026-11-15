@@ -9,7 +9,13 @@ from typing import Any
 import pytest
 import torch
 
-from anima_merger.preview.script_run import ImageExists, Profile, parse_options, parse_profiles
+from anima_merger.preview.script_run import (
+    ImageExists,
+    PartialExists,
+    Profile,
+    parse_options,
+    parse_profiles,
+)
 from anima_merger.runtime_scripts import generate
 
 PROFILE = {
@@ -101,7 +107,8 @@ def test_a_name_taken_while_the_image_was_made_is_an_error_line(
 ) -> None:
     assert run_with(monkeypatch, tmp_path, ImageExists("x")) == 1
 
-    assert "it was not replaced" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "was not replaced" in out and "new.png.partial" in out
 
 
 def test_a_failure_of_sd_scripts_is_an_error_line_not_a_traceback(
@@ -201,3 +208,77 @@ def test_while_the_dit_loads_peft_keys_are_renamed_and_other_files_are_left_as_r
     assert peft == {"lora_unet_blocks_0_x.lora_down.weight": 1, "odd": 2}
     assert kohya is files["kohya"]
     assert ami.load_file is original
+
+
+class FakeImage:
+    def save(self, target: Any, format: str, pnginfo: Any) -> None:
+        target.write(b"png")
+
+
+def fake_pillow(monkeypatch: pytest.MonkeyPatch) -> None:
+    image = types.ModuleType("PIL.Image")
+    image.fromarray = lambda _array: FakeImage()  # type: ignore[attr-defined]
+    plugin = types.ModuleType("PIL.PngImagePlugin")
+    plugin.PngInfo = lambda: types.SimpleNamespace(add_itxt=lambda key, text: None)  # type: ignore[attr-defined]
+    package = types.ModuleType("PIL")
+    package.Image = image  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "PIL", package)
+    monkeypatch.setitem(sys.modules, "PIL.Image", image)
+    monkeypatch.setitem(sys.modules, "PIL.PngImagePlugin", plugin)
+
+
+PIXELS = torch.zeros(3, 2, 2)
+
+
+def test_the_image_is_made_as_a_new_partial_that_is_announced_then_named(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    fake_pillow(monkeypatch)
+    output = tmp_path / "out.png"
+
+    generate._save(PIXELS, output, {})
+
+    assert output.read_bytes() == b"png"
+    assert not (tmp_path / "out.png.partial").exists()
+    assert capsys.readouterr().out == "PARTIAL: created\n"
+
+
+def test_a_partial_of_someone_else_stops_the_script_and_is_not_touched(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    fake_pillow(monkeypatch)
+    output = tmp_path / "out.png"
+    (tmp_path / "out.png.partial").write_bytes(b"theirs")
+
+    with pytest.raises(PartialExists):
+        generate._save(PIXELS, output, {})
+
+    assert (tmp_path / "out.png.partial").read_bytes() == b"theirs"
+    assert capsys.readouterr().out == ""  # it did not create the file: the app must not delete it
+
+
+def test_a_name_taken_after_the_image_was_made_keeps_it_and_says_so(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    fake_pillow(monkeypatch)
+    output = tmp_path / "out.png"
+    output.write_bytes(b"mine")
+
+    with pytest.raises(ImageExists):
+        generate._save(PIXELS, output, {})
+
+    assert output.read_bytes() == b"mine"
+    assert (tmp_path / "out.png.partial").read_bytes() == b"png"
+    assert capsys.readouterr().out.splitlines() == [
+        "PARTIAL: created",
+        f"KEPT: {tmp_path / 'out.png.partial'}",
+    ]
+
+
+def test_a_partial_that_was_there_is_an_error_line_that_says_nothing_was_changed(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    assert run_with(monkeypatch, tmp_path, PartialExists("x")) == 1
+
+    out = capsys.readouterr().out
+    assert out.startswith("ERROR: ") and ".partial" in out and "left as it is" in out

@@ -11,6 +11,7 @@ import json
 from collections.abc import Mapping
 from dataclasses import dataclass
 
+from anima_merger.core.escape import escape_surrogates
 from anima_merger.preview.request import GenerationRequest
 
 APP_NAME = "Anima Merger Studio"
@@ -25,14 +26,16 @@ class ImageMetadata:
 
 
 def _parameters(request: GenerationRequest, version: str) -> str:
-    tags = "".join(f" <lora:{lora.path.stem}:{lora.strength}>" for lora in request.loras)
+    tags = "".join(
+        f" <lora:{escape_surrogates(lora.path.stem)}:{lora.strength}>" for lora in request.loras
+    )
     lines = [f"{request.prompt}{tags}"]
     if request.negative_prompt:
         lines.append(f"Negative prompt: {request.negative_prompt}")
     lines.append(
         f"Steps: {request.steps}, Sampler: {request.sampler}, CFG scale: {request.cfg}, "
         f"Seed: {request.seed}, Size: {request.width}x{request.height}, "
-        f"Model: {request.checkpoint.stem}, Flow shift: {request.flow_shift}, "
+        f"Model: {escape_surrogates(request.checkpoint.stem)}, Flow shift: {request.flow_shift}, "
         f"Version: {APP_NAME} {version}"
     )
     return "\n".join(lines)
@@ -41,14 +44,17 @@ def _parameters(request: GenerationRequest, version: str) -> str:
 def _settings(request: GenerationRequest, version: str, hashes: Mapping[str, str] | None) -> str:
     values = request.model_dump(mode="json", exclude={"checkpoint", "loras"})
     entry = {
-        "checkpoint": request.checkpoint.name,
+        "checkpoint": escape_surrogates(request.checkpoint.name),
         "blocks": values.pop("blocks"),
-        "loras": [{"file": lora.path.name, "strength": lora.strength} for lora in request.loras],
+        "loras": [
+            {"file": escape_surrogates(lora.path.name), "strength": lora.strength}
+            for lora in request.loras
+        ],
         **values,
     }
     settings: dict[str, object] = {"generator": APP_NAME, "version": version, "request": entry}
     if hashes:
-        settings["sha256"] = dict(hashes)
+        settings["sha256"] = {escape_surrogates(name): digest for name, digest in hashes.items()}
     return json.dumps(settings)
 
 

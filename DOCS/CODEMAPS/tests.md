@@ -52,6 +52,12 @@ they are not collected as tests.
 | `test_synthetic_*`, `test_text_encoder_match` | the synthetic generator itself and text encoder matching |
 | `test_package` | `__version__` and installed metadata |
 
+Since M3 (not yet counted above): `test_bootstrap_*`, `test_runtime_*`, `test_cli_setup*`, `test_cli_models*`,
+`test_preview_*`, `test_runtime_scripts_generate` and, from M3.5b, `test_cli_generate*` (a fake generation
+script, `fake_generate_script.py`, speaks the line protocol: images, `PARTIAL:`/`KEPT:`, errors, signals;
+helpers in `generate_helpers.py`), `test_preview_run_process*` (process group stop, second Ctrl+C, non-POSIX
+path), `test_preview_gpu_memory`, `test_preview_output_name`. Unit total at M3.5b: 6871, coverage 100%.
+
 ## Integration tests
 
 Marker `integration` (set with `pytestmark` in each file). Eight files read real files through the

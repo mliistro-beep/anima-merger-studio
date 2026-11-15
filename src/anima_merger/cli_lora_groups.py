@@ -71,6 +71,17 @@ COMPAT_TEXTS = LoraCommandTexts(
 )
 
 
+GENERATE_LORA_LIMIT = 16  # MAX_LORAS of the preview request, which needs pydantic (a test compares)
+GENERATE_TEXTS = LoraCommandTexts(
+    GENERATE_LORA_LIMIT,
+    f"a LoRA to apply to the image (only read). Repeat --lora for more (up to "
+    f"{GENERATE_LORA_LIMIT}); --strength belongs to the --lora before it",
+    "an image",
+    "Use fewer LoRAs, or bake some of them into a checkpoint first (anima-merger bake)",
+    verb="takes",
+)
+
+
 @dataclass(frozen=True)
 class LoraGroup:
     """One `--lora` and the options given after it; None means the option was not given."""
@@ -178,8 +189,10 @@ class _GroupOption(argparse.Action):
         setattr(namespace, EPOCH_OPTIONS_DEST, replace(kept, **changes))
 
 
-def _add_group_options(parser: argparse.ArgumentParser, *, with_epochs: bool) -> None:
-    """The three options that belong to the `--lora` before them."""
+def _add_group_options(
+    parser: argparse.ArgumentParser, *, with_epochs: bool, strength_only: bool = False
+) -> None:
+    """The options that belong to the `--lora` before them: three, or only `--strength`."""
     parser.add_argument(
         "--strength",
         action=_GroupOption,
@@ -191,6 +204,8 @@ def _add_group_options(parser: argparse.ArgumentParser, *, with_epochs: bool) ->
         help="how strongly the --lora before it is applied (default 1); 0.5 is half, a negative "
         "number subtracts the LoRA",
     )
+    if strength_only:
+        return
     parser.add_argument(
         "--weights",
         action=_GroupOption,
@@ -220,8 +235,11 @@ def add_lora_options(
     texts: LoraCommandTexts = BAKE_TEXTS,
     *,
     with_epochs: bool = False,
+    strength_only: bool = False,
 ) -> None:
     """Add `--lora` and the per-LoRA options to the parser of `bake` (or of `lora-merge`).
+
+    With `strength_only` (`generate`) the only per-LoRA option is `--strength`.
 
     With `with_epochs` (`compat`) an option given before any `--lora` is kept in `EpochOptions`
     (for `--epochs`, where one value applies to every epoch) instead of being refused here;
@@ -235,7 +253,7 @@ def add_lora_options(
         metavar="FILE",
         help=texts.lora_help,
     )
-    _add_group_options(parser, with_epochs=with_epochs)
+    _add_group_options(parser, with_epochs=with_epochs, strength_only=strength_only)
 
 
 def lora_groups(

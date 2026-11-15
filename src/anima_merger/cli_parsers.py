@@ -19,6 +19,12 @@ from anima_merger.cli_compat_help import compat_description, compat_exit_codes
 from anima_merger.cli_extract_help import EXTRACT_EXIT_CODES, extract_description
 from anima_merger.cli_extract_parser import add_extract_options, check_extract_args
 from anima_merger.cli_format import safe_text
+from anima_merger.cli_generate_help import (
+    GENERATE_EXIT_CODES,
+    GENERATE_SUMMARY,
+    generate_description,
+)
+from anima_merger.cli_generate_parser import add_generate_options, check_generate_args
 from anima_merger.cli_help import (
     CONVERT_EXIT_CODES,
     MERGE_EXIT_CODES,
@@ -486,6 +492,14 @@ def _add_models_parser(commands: _Commands) -> argparse.ArgumentParser:
     return parser
 
 
+def _add_generate_parser(commands: _Commands) -> argparse.ArgumentParser:
+    parser = _command(
+        commands, "generate", GENERATE_SUMMARY, generate_description(), GENERATE_EXIT_CODES
+    )
+    add_generate_options(parser)
+    return parser
+
+
 def add_operation_parsers(commands: _Commands) -> dict[str, argparse.ArgumentParser]:
     """Add the commands; the parsers are returned by name for the usage checks."""
     return {
@@ -503,6 +517,7 @@ def add_operation_parsers(commands: _Commands) -> dict[str, argparse.ArgumentPar
         "compare": _add_compare_parser(commands),
         "setup": _add_setup_parser(commands),
         "models": _add_models_parser(commands),
+        "generate": _add_generate_parser(commands),
     }
 
 
@@ -526,3 +541,5 @@ def check_operation_args(
         check_resize_args(args, parsers["lora-resize"])
     if args.command == "extract":
         check_extract_args(args, parsers["extract"])
+    if args.command == "generate":
+        check_generate_args(args, parsers["generate"])

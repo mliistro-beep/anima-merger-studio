@@ -1,6 +1,7 @@
 """The texts saved in a generated PNG: the A1111 line and the app's JSON."""
 
 import json
+import os
 from pathlib import Path
 
 from anima_merger.preview.image_metadata import (
@@ -86,3 +87,21 @@ def test_the_png_gets_one_text_chunk_for_each_and_empty_ones_are_left_out() -> N
     assert png_texts("", "") == {}
     assert (PARAMETERS_KEY, SETTINGS_KEY) == ("parameters", "anima_merger_studio")
     assert ImageMetadata("a", "b").settings == "b"
+
+
+def test_file_names_with_invalid_bytes_are_escaped_so_the_texts_can_be_saved() -> None:
+    bad = Path(os.fsdecode(b"/m/ba\xffd.safetensors"))
+    lora = Path(os.fsdecode(b"/l/st\x80yle.safetensors"))
+    # the request itself refuses such paths today; built without validation, the texts must
+    # still be savable (defence in depth: a later change of the validation must not break it)
+    request = REQUEST.model_copy(
+        update={"checkpoint": bad, "loras": (LoraUse.model_construct(path=lora, strength=1.0),)}
+    )
+
+    metadata = image_metadata(request, "1.2", {bad.name: "ab"})
+
+    for text in (metadata.parameters, metadata.settings):
+        text.encode("utf-8")  # no lone surrogate is left
+    assert "Model: ba\\xffd," in metadata.parameters
+    assert "<lora:st\\x80yle:1.0>" in metadata.parameters
+    assert json.loads(metadata.settings)["request"]["checkpoint"] == "ba\\xffd.safetensors"

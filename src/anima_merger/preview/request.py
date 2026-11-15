@@ -34,13 +34,20 @@ MAX_BLOCKS = 256
 _MAX_SHOWN_PROBLEMS = 3
 
 
+RENAME_ADVICE = (
+    "it must be a file whose name ends in {suffix}, in lowercase: rename it to end in {suffix}"
+)
+
+
 class GenerationRequestError(AnimaMergerError):
     """The values of the request cannot be used; the message names them."""
 
 
 def _safetensors(value: Path) -> Path:
-    if value.suffix.lower() != MODEL_SUFFIX:
-        raise ValueError(f"it must be a {MODEL_SUFFIX} file")
+    """Exactly `.safetensors`: sd-scripts tells the format with a case-sensitive check and
+    loads anything else with torch.load (pickle), so `X.SAFETENSORS` must not get there."""
+    if value.suffix != MODEL_SUFFIX:
+        raise ValueError(RENAME_ADVICE.format(suffix=MODEL_SUFFIX))
     return value
 
 

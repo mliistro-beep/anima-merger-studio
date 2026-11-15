@@ -106,6 +106,16 @@ def test_a_lora_must_be_a_safetensors_file_with_a_finite_strength() -> None:
         LoraUse(path=LORA, strength=11.0)
 
 
+@pytest.mark.parametrize("name", ["style.SAFETENSORS", "style.Safetensors"])
+def test_only_the_lowercase_suffix_is_accepted_and_the_message_says_to_rename(name: str) -> None:
+    # sd-scripts tells the format with a case-sensitive check and otherwise loads a pickle
+    with pytest.raises(GenerationRequestError, match=r"rename it to .*\.safetensors") as caught:
+        request(checkpoint=Path("/models") / name)
+    assert "lowercase" in str(caught.value)
+    with pytest.raises(ValueError, match=r"rename it to .*\.safetensors"):
+        LoraUse(path=Path("/loras") / name)
+
+
 def test_too_many_loras_are_refused() -> None:
     loras = tuple(LoraUse(path=Path(f"/loras/{n}.safetensors")) for n in range(17))
 

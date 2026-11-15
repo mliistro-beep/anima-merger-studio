@@ -1,0 +1,301 @@
+"""Run the generation script as a child process and read what it says, line by line.
+
+The protocol is the one of `script_run.py` (one line each, `KIND: text`): `INFO`, `PROFILE`,
+`STEP d/t`, `WARN`, `PARTIAL created`, `KEPT path`, `IMAGE path`, `ERROR`. A line of any other
+kind (sd-scripts and torch print their own, and a traceback is one) is not an event: the last
+few are kept, so that a child that died without a word can be reported with what it printed.
+Both output streams of the child are read as one, in the order they arrive.
+
+Standard library only, and no Qt. The child is started through a `Spawn` function, so the tests
+replace it with a fake: `spawn_process` is the real one, an argument list and never a shell.
+Whatever ends the run early (Ctrl+C, SIGTERM and SIGHUP included) stops the child and what it
+started (its whole process group) before the error goes on: they are asked to end, and killed if
+they take longer than the grace time.
+"""
+
+import contextlib
+import os
+import signal
+import subprocess  # nosec B404 - the generation script is started from the venv of the app
+import threading
+from collections import deque
+from collections.abc import Callable, Generator, Iterator
+from dataclasses import dataclass
+from typing import IO, Any, Protocol, cast
+
+from anima_merger.bootstrap.runner import LineSplitter, clean_environment
+from anima_merger.core.errors import AnimaMergerError
+from anima_merger.preview.command import Launch
+
+# How long a child that was asked to stop may take to end before it is killed.
+KILL_GRACE_S = 5.0
+TAIL_LINES = 8
+_READ_BYTES = 65536
+_POSIX = os.name == "posix"
+
+
+class ChildStartError(AnimaMergerError):
+    """The generation script could not be started."""
+
+
+@dataclass(frozen=True)
+class Step:
+    done: int
+    total: int
+
+
+@dataclass(frozen=True)
+class ProfileTried:
+    name: str
+
+
+@dataclass(frozen=True)
+class Info:
+    text: str
+
+
+@dataclass(frozen=True)
+class Warn:
+    text: str
+
+
+@dataclass(frozen=True)
+class Problem:
+    text: str
+
+
+@dataclass(frozen=True)
+class Saved:
+    path: str
+
+
+@dataclass(frozen=True)
+class PartialCreated:
+    """The script created `<image>.partial` itself: this run owns the file."""
+
+
+@dataclass(frozen=True)
+class Kept:
+    """The image is finished but could not take its name: it stays as `<image>.partial`, which
+    must not be deleted."""
+
+    path: str
+
+
+Event = Step | ProfileTried | Info | Warn | Problem | Saved | PartialCreated | Kept
+OnEvent = Callable[[Event], None]
+
+
+@dataclass(frozen=True)
+class RunResult:
+    """How the child ended: its exit code, the image it said it saved, the problems it
+    reported and the last lines it printed that were not part of the protocol."""
+
+    exit_code: int
+    image: str | None
+    problems: tuple[str, ...]
+    tail: tuple[str, ...]
+
+
+class Child(Protocol):
+    def lines(self) -> Generator[str]:
+        """The lines of its output, already safe to show, until it closes the output."""
+        ...
+
+    def wait(self) -> int:
+        """Wait for it to end and return its exit code."""
+        ...
+
+    def stop(self, grace_s: float) -> None:
+        """Ask it to end, kill it after `grace_s` seconds, and wait until it is gone."""
+        ...
+
+
+Spawn = Callable[[Launch], Child]
+
+
+def _step(text: str) -> Step | None:
+    done, _, total = text.partition("/")
+    if not (done.isascii() and done.isdigit() and total.isascii() and total.isdigit()):
+        return None
+    return Step(int(done), int(total))
+
+
+_TEXT_EVENTS: dict[str, Callable[[str], Event]] = {
+    "PROFILE": ProfileTried,
+    "INFO": Info,
+    "WARN": Warn,
+    "ERROR": Problem,
+    "IMAGE": Saved,
+    "KEPT": Kept,
+}
+_PARTIAL_CREATED = "created"
+
+
+def parse_line(line: str) -> Event | None:
+    """The event a line of the script means, or None when it is not one of the protocol."""
+    kind, separator, text = line.partition(": ")
+    if not separator:
+        return None
+    if kind == "STEP":
+        return _step(text)
+    if kind == "PARTIAL":
+        return PartialCreated() if text == _PARTIAL_CREATED else None
+    make = _TEXT_EVENTS.get(kind)
+    return None if make is None else make(text)
+
+
+_STOP_SIGNALS = tuple(
+    getattr(signal, name) for name in ("SIGINT", "SIGTERM", "SIGHUP") if hasattr(signal, name)
+)
+
+
+class _SignalsAsInterrupt:
+    """While active (POSIX, main thread only), SIGINT, SIGTERM and SIGHUP raise KeyboardInterrupt,
+    so that a closed terminal or a `kill` ends the run through the path of Ctrl+C and the child
+    is stopped. While `deferred`, a signal is only remembered and raised when that ends: a child
+    that is being started is then known to the caller before the interrupt arrives."""
+
+    def __init__(self) -> None:
+        self._previous: dict[int, Any] = {}
+        self._deferring = False
+        self._pending = False
+
+    def __enter__(self) -> "_SignalsAsInterrupt":
+        if _POSIX and threading.current_thread() is threading.main_thread():
+            for number in _STOP_SIGNALS:
+                self._previous[number] = signal.signal(number, self._handle)
+        return self
+
+    def __exit__(self, *_exc: object) -> None:
+        for number, handler in self._previous.items():
+            signal.signal(number, handler)
+
+    def _handle(self, _number: int, _frame: object) -> None:
+        if self._deferring:
+            self._pending = True
+            return
+        raise KeyboardInterrupt
+
+    @contextlib.contextmanager
+    def deferred(self) -> Iterator[None]:
+        self._deferring = True
+        try:
+            yield
+        finally:
+            self._deferring = False
+        if self._pending:
+            self._pending = False
+            raise KeyboardInterrupt
+
+
+def run_child(
+    spawn: Spawn, launch: Launch, on_event: OnEvent, *, grace_s: float = KILL_GRACE_S
+) -> RunResult:
+    """Start the script, give every event to `on_event` as it arrives and return how it ended.
+
+    Raises what `spawn` raises. On any error or interrupt (a SIGTERM or SIGHUP of the app counts
+    as one) the child is stopped first, the whole process group of it, and the error goes on.
+    """
+    child: Child | None = None
+    problems: list[str] = []
+    image: str | None = None
+    tail: deque[str] = deque(maxlen=TAIL_LINES)
+    with _SignalsAsInterrupt() as interrupts:
+        try:
+            with interrupts.deferred():
+                child = spawn(launch)
+            for line in child.lines():
+                event = parse_line(line)
+                if event is None:
+                    tail.append(line)
+                    continue
+                if isinstance(event, Problem):
+                    problems.append(event.text)
+                elif isinstance(event, Saved):
+                    image = event.path
+                on_event(event)
+            exit_code = child.wait()
+        except BaseException:
+            if child is not None:
+                child.stop(grace_s)
+            raise
+    return RunResult(exit_code, image, tuple(problems), tuple(tail))
+
+
+class PopenChild:
+    """A real child process, with its two output streams read as one."""
+
+    def __init__(self, process: "subprocess.Popen[bytes]") -> None:
+        self._process = process
+
+    def lines(self) -> Generator[str]:
+        splitter = LineSplitter()
+        descriptor = cast(IO[bytes], self._process.stdout).fileno()
+        try:
+            while chunk := os.read(descriptor, _READ_BYTES):
+                yield from splitter.feed(chunk)
+            yield from splitter.finish()
+        finally:
+            cast(IO[bytes], self._process.stdout).close()
+
+    def wait(self) -> int:
+        return self._process.wait()
+
+    def _signal(self, *, force: bool) -> None:
+        with contextlib.suppress(ProcessLookupError, PermissionError):  # already gone
+            if _POSIX:
+                os.killpg(self._process.pid, signal.SIGKILL if force else signal.SIGTERM)
+            elif force:
+                self._process.kill()
+            else:
+                self._process.terminate()
+
+    def stop(self, grace_s: float) -> None:
+        """The whole process group is asked to end and killed after the grace time. A second
+        interrupt during the wait does not skip the kill: it goes on after the child is gone."""
+        interrupt: BaseException | None = None
+        try:
+            self._signal(force=False)
+            self._process.wait(timeout=grace_s)
+        except subprocess.TimeoutExpired:
+            pass
+        except BaseException as exc:  # noqa: BLE001 - re-raised below, after the kill
+            interrupt = exc
+        # always, also when the child itself ended: a process it started may have ignored the
+        # request and still hold the GPU
+        self._signal(force=True)
+        while True:
+            try:
+                self._process.wait()
+                break
+            except BaseException as exc:  # noqa: BLE001 - a repeated interrupt: wait again
+                interrupt = interrupt or exc
+        if self._process.stdout is not None:
+            self._process.stdout.close()
+        if interrupt is not None:
+            raise interrupt
+
+
+def spawn_process(launch: Launch) -> Child:
+    """Start `launch`: its program with its arguments, never a shell, no input, the output
+    streams joined. It runs in its own session, so the Ctrl+C of the terminal reaches only
+    the app, which then stops the script in order."""
+    environment = {**clean_environment(os.environ), **launch.env}
+    try:
+        process = subprocess.Popen(  # nosec B603 - an argument list built by generation_launch
+            [str(launch.program), *launch.arguments],
+            cwd=launch.working_dir,
+            env=environment,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            start_new_session=_POSIX,
+            shell=False,
+        )
+    except OSError as exc:
+        raise ChildStartError(
+            f"The generation could not be started ({type(exc).__name__}: {exc.strerror}). "
+            "Run 'anima-merger setup' to check the runtime"
+        ) from exc
+    return PopenChild(process)

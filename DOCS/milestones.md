@@ -971,6 +971,62 @@ testo esiste in italiano e in inglese.
     visualizzatori di immagini, più un JSON dell'app per rifare l'immagine. Sono salvati solo i nomi dei
     file, mai le cartelle: un'immagine condivisa non mostra dove tieni i tuoi file. Etichetta: certo.
   - Un'immagine già presente con lo stesso nome non viene mai sostituita. Etichetta: certo.
+- [ ] **M3.5b, il comando `generate`**: `anima-merger generate --model CKPT --prompt TESTO` fa
+  un'immagine con un checkpoint e, se si vuole, con delle LoRA, e la salva come PNG.
+  - Cosa serve prima: il runtime installato (`anima-merger setup`) e i due modelli fissi pronti
+    (`anima-merger models`). Se manca qualcosa il comando si ferma subito e dice quale comando lanciare.
+    I file dell'utente sono solo letti. Etichetta: certo.
+  - Il runtime tiene una sua copia dell'app. Se si cambia il codice dell'app senza cambiarne la
+    versione la copia non si aggiorna: dopo una modifica serve `anima-merger setup --reinstall-app`.
+    Etichetta: certo.
+  - Opzioni: `--negative`, `--width` e `--height`, `--steps`, `--cfg`, `--seed`, `--sampler`,
+    `--flow-shift`, con i valori e i limiti di M3.5a. `--flow-shift` (predefinito 3, come si usa
+    Anima) va cambiato solo per sperimentare. Etichetta: da verificare su Anima. Un testo che comincia
+    con un trattino si scrive con l'uguale: `--prompt=-testo`. Etichetta: certo.
+  - Stesso seed, stessi valori e stessi file danno la stessa immagine sulla stessa macchina con lo
+    stesso profilo di memoria: il profilo dipende dalla memoria libera al momento, e un altro profilo
+    o un'altra macchina possono cambiare i dettagli. Etichetta: probabile (nelle prove le immagini
+    sono risultate identiche pixel per pixel a quelle fatte da M3.0 con lo stesso profilo).
+  - LoRA: `--lora FILE` ripetuto per ognuna (al massimo 16), con `--strength S` subito dopo (predefinito
+    1, da -10 a 10; negativo la sottrae). Sono accettati solo nomi che finiscono in `.safetensors`
+    minuscolo: un file `.SAFETENSORS` va rinominato, perché sd-scripts aprirebbe gli altri nomi con il
+    caricatore pickle. Etichetta: certo.
+  - La LoRA deve essere della stessa generazione del checkpoint (28, 40 o 52 blocchi, letti dai file).
+    Una fatta per meno blocchi è rifiutata prima di partire, e il messaggio dà la riga
+    `anima-merger remap` pronta per farne una copia adatta; una fatta per più blocchi non si può
+    riportare indietro, serve un checkpoint della sua generazione. Etichetta: certo. Se il file non dice
+    per quale generazione è stato fatto si usa la più piccola che contiene i suoi blocchi e il comando
+    lo dice: è una supposizione. Etichetta: probabile.
+  - Memoria: subito prima di partire il comando legge la memoria libera della GPU e la RAM e sceglie il
+    profilo (M3.5a). La scheda è quella di `gpu_index` nelle impostazioni, altrimenti la prima. La GPU
+    deve essere libera: chiudere Krita, ComfyUI e gli altri programmi che la occupano. Se non si trova
+    una GPU usabile (manca `nvidia-smi` o non elenca la scheda indicata) il comando avvisa: l'immagine
+    verrebbe fatta sulla CPU, in ore. Che la GPU manchi è certo; i tempi sulla CPU sono probabili.
+    Rimedio: controllare il driver e `gpu_index`.
+  - Tempi: con una RTX 3060 da 12 GB, 1024x1024 e 30 step, da 85 a 152 secondi per immagine, compresa
+    l'impronta dei file (più lunga per i checkpoint più grandi). Etichetta: probabile (dipende dalla
+    scheda, dal profilo e dal disco). L'avanzamento mostra il numero dello step.
+  - Interruzione: Ctrl+C, un terminale chiuso o un `kill` fermano lo script e i processi che ha avviato,
+    tolgono l'immagine a metà ed escono con 130; la GPU torna libera. Un'immagine già completa resta e
+    il messaggio lo dice. Se l'immagine è finita ma nel frattempo è comparso un file con il suo nome,
+    l'immagine non viene cancellata né scritta sopra quel file: resta come `NOME.png.partial`, e il
+    messaggio dice dove; per tenerla basta rinominarla con un nome `.png` a scelta. Etichetta: certo.
+  - Dove finisce: con `--out FILE` (un `.png` nuovo in una cartella che esiste) lì. Senza, nella
+    cartella delle immagini delle impostazioni, altrimenti in `generated` nella cartella dati, con il
+    nome `MODELLO_sSEED_AAAAMMGG-HHMMSS.png`; se il nome c'è già si aggiunge -2, -3 e così via.
+    Etichetta: certo.
+  - Metadati: oltre ai valori di M3.5a il PNG contiene l'impronta SHA-256 del checkpoint e di ogni LoRA,
+    calcolata subito prima della generazione (rilegge i file una volta). `--no-hash` la salta: più veloce, e l'immagine non ha impronte. Se un file cambia tra il
+    calcolo e il caricamento, l'impronta è quella di prima. Etichetta: certo.
+  - `--check` mostra cosa verrebbe usato e si ferma: il checkpoint con i suoi blocchi, ogni LoRA e se va
+    bene, text encoder e VAE, il profilo di memoria che verrebbe scelto con la memoria libera ora e la
+    sua stima. Non scrive, non calcola impronte e non avvia niente; il codice d'uscita dice se
+    l'immagine si potrebbe fare. La stima non è una promessa: un altro programma può prendere memoria
+    prima della corsa. Etichetta: certo per il controllo; le stime hanno le etichette di M3.5a.
+  - Codici d'uscita: 0 immagine scritta (con `--check`: si può fare); 1 un file, un modello o la
+    destinazione non vanno, runtime mancante, memoria insufficiente o generazione fallita; 2 riga di
+    comando sbagliata o valore fuori dai limiti; 130 annullato; 141 il programma che legge l'uscita
+    (per esempio `head`) l'ha chiusa prima. Etichetta: certo.
 
 ## M1. Core e CLI (Fase 1, circa 4-6 giorni)
 
@@ -1830,8 +1886,7 @@ di riscaricarli, lo scaricamento è l'ultima scelta; M3.3 e M3.4 hanno anche la 
     un'opzione; lo script importa il pacchetto dell'app installato nel venv.
   - Lo script è fuori dalla misura della coverage (`omit` in `pyproject.toml`), perché nel venv di
     sviluppo mancano sd-scripts e Pillow; quello che fa senza di loro è in `preview/`, al 100%, e alcuni
-    test lo eseguono con finti moduli. `CLAUDE.md` dice ancora che sono esclusi solo `ui/` e `main.py`:
-    da aggiornare se l'utente è d'accordo.
+    test lo eseguono con finti moduli. `CLAUDE.md` è stato aggiornato in M3.5b.
   - Controllato sul commit fissato di sd-scripts: le funzioni chiamate esistono e il tokenizer è caricato
     solo da file locali (`local_files_only=True`), quindi la generazione non usa la rete.
   - Review Python: niente di CRITICAL o HIGH; il porting è fedele. Corretti: un'immagine già presente
@@ -1845,7 +1900,48 @@ di riscaricarli, lo scaricamento è l'ultima scelta; M3.3 e M3.4 hanno anche la 
     provato; `_save` e `_load_dit` non hanno test senza GPU e Pillow.
   - Non provato in M3.5a: la generazione vera. Il caricamento a 40 blocchi è rifatto da capo (lo script
     di prova di M3.0 non c'è più) e va confermato con le prove di M3.5b.
-- Stato: M3.0-M3.4 e M3.5a fatti; M3.5b da iniziare.
+- M3.5b fatto il 2026-11-15: comando `generate`.
+  - Moduli nuovi: `cli_generate*.py` (comando, opzioni, aiuto, piano, LoRA, modelli, destinazione,
+    impronte, testi, rapporto, errori) e in `preview/` `run_process.py` (avvio e arresto dello script),
+    `gpu_memory.py` (memoria libera da `nvidia-smi`), `memory_plan.py` (profilo scelto), `output_name.py`
+    (nome predefinito dell'immagine).
+  - Protocollo tra script e app: alle righe `INFO:`, `PROFILE:`, `STEP:`, `WARN:`, `ERROR:` e `IMAGE:` si
+    aggiungono `PARTIAL: created` (lo script ha creato il `.partial`, in modo esclusivo e senza seguire
+    link simbolici) e `KEPT:` (immagine finita ma nome già preso: il `.partial` resta e l'app non lo
+    tocca). L'app toglie solo un `.partial` creato da questa corsa.
+  - Arresto: Ctrl+C, SIGTERM e SIGHUP fermano l'intero gruppo di processi (SIGTERM, 5 s di attesa, poi
+    SIGKILL), anche con un secondo Ctrl+C durante l'arresto. Le righe dello script sono lette con un
+    limite di lunghezza (`LineSplitter`, lo stesso dell'installatore).
+  - `CLAUDE.md`: la coverage esclude anche `runtime_scripts/` (aggiornato con l'accordo dell'utente).
+  - Review Python e di sicurezza: un rilievo alto, corretto: l'app cancellava l'immagine tenuta come
+    `.partial` quando a fine generazione il nome risultava preso. Corretti anche: `.partial` esclusivo e
+    senza link simbolici, con la riga `PARTIAL:`; arresto di tutto il gruppo di processi anche con
+    SIGTERM e terminale chiuso, robusto a un secondo Ctrl+C; `CUDA_DEVICE_ORDER=PCI_BUS_ID` quando si
+    sceglie una scheda; testi dell'aiuto su interruzione e ripetibilità (ora probabile); avviso se non
+    c'è una GPU usabile; nomi con byte non validi resi sicuri nei metadati del PNG; solo `.safetensors`
+    minuscolo; lettura delle righe con un limite; frase sulle impronte nell'aiuto; pipe chiusa
+    nell'arresto. I punti sui `.partial`, su `CUDA_DEVICE_ORDER` e sul suffisso toccano anche codice di
+    M3.5a (`generate.py`, `command.py`, `request.py`).
+  - Lasciato: il Python del venv viene dalla cartella dati delle impostazioni (stessa fiducia della
+    configurazione, cartella già controllata nei permessi).
+  - Controlli: 6871 test unit, coverage 100%; ruff, format, mypy (696 file) e bandit puliti.
+  - Prove reali il 2026-11-15, con il runtime di prova (`~/.cache/anima-merger-dev/m33/`, torch 2.15.0
+    cu132, sd-scripts `690ea7f`) reinstallato con `setup --reinstall-app`, limite di 13 GB di RAM, Krita
+    chiuso, RTX 3060 da 12 GB, stessi valori di M3.0. Uscite in `~/.cache/anima-merger-dev/m35b/img/`.
+    - `anima_baseV10` senza LoRA: 135 s con le impronte, profilo `standard`, picco 5,0 GB di RAM;
+      immagine identica pixel per pixel a quella di M3.0.
+    - `LobosStyleAnima` a 0,5 e `@manara` a 0,6: 85 s, identica a M3.0.
+    - `Anima-2.9B` (40 blocchi): 152 s, identica a M3.0. Il caricamento a 40 blocchi rifatto in M3.5a è
+      confermato.
+    - `Karen2-000006` originale (28 blocchi) sul 2.9B: rifiutata subito, uscita 1, con la riga `remap`.
+      La copia `Karen2-000006_remap40` funziona: 131 s, effetto della LoRA ben visibile.
+    - LoRA PEFT turbo: 106 s, identica a M3.0, con l'avviso "rinominata in memoria".
+    - Ctrl+C (SIGINT) e SIGTERM a metà generazione: uscita 130, "Generation cancelled; nothing was
+      written.", nessun processo rimasto, GPU libera, nessun file d'immagine né `.partial`.
+    - `--check` sul modello reale: riepilogo e profilo corretti.
+  - Nota: ogni LoRA che non dichiara la sua generazione è segnalata come supposizione (probabile); è la
+    logica già esistente, non un difetto.
+- Stato: M3.0-M3.5 fatti; M3.6 da iniziare.
 
 ## M4. GUI e guida (Fase 4, circa 4-5 giorni)
 

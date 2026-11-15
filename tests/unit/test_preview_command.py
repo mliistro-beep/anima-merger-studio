@@ -144,4 +144,5 @@ def test_the_environment_adds_only_what_the_script_needs() -> None:
     assert dict(chosen.env) == {
         "PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:True",
         "CUDA_VISIBLE_DEVICES": "1",
+        "CUDA_DEVICE_ORDER": "PCI_BUS_ID",  # numbered as nvidia-smi numbers the cards
     }

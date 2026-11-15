@@ -15,7 +15,9 @@ from anima_merger.preview.script_run import (
     EXIT_OK,
     EXIT_OUT_OF_MEMORY,
     ImageExists,
+    PartialExists,
     Profile,
+    create_partial,
     give_name,
     memory_note,
     parse_options,
@@ -314,6 +316,42 @@ def test_without_hard_links_the_image_is_renamed_and_still_not_replaced(
     with pytest.raises(ImageExists):
         give_name(partial, dest)
     assert os.path.exists(partial)
+
+
+def test_the_partial_file_is_created_new_and_private(tmp_path: Path) -> None:
+    partial = partial_path(tmp_path / "image.png")
+
+    with create_partial(partial) as handle:
+        handle.write(b"png")
+
+    assert partial.read_bytes() == b"png"
+    assert partial.stat().st_mode & 0o777 == 0o600
+
+
+def test_a_partial_file_that_is_already_there_is_never_touched(tmp_path: Path) -> None:
+    partial = partial_path(tmp_path / "image.png")
+    partial.write_bytes(b"theirs")
+
+    with pytest.raises(PartialExists):
+        create_partial(partial)
+
+    assert partial.read_bytes() == b"theirs"
+
+
+def test_a_planted_link_in_place_of_the_partial_file_is_not_followed(tmp_path: Path) -> None:
+    victim = tmp_path / "victim.txt"
+    victim.write_bytes(b"precious")
+    partial = partial_path(tmp_path / "image.png")
+    partial.symlink_to(victim)
+    dangling = partial_path(tmp_path / "other.png")
+    dangling.symlink_to(tmp_path / "not-yet")
+
+    for planted in (partial, dangling):
+        with pytest.raises(PartialExists):
+            create_partial(planted)
+
+    assert victim.read_bytes() == b"precious"
+    assert not (tmp_path / "not-yet").exists()
 
 
 def test_the_profiles_the_app_passes_can_be_read_back() -> None:

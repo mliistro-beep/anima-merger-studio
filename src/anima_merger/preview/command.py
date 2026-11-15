@@ -113,4 +113,7 @@ def generation_launch(
     env = {"PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:True"}
     if gpu_index is not None:
         env["CUDA_VISIBLE_DEVICES"] = str(gpu_index)
+        # CUDA numbers the cards fastest-first by default; nvidia-smi (where gpu_index comes
+        # from) numbers them by bus position
+        env["CUDA_DEVICE_ORDER"] = "PCI_BUS_ID"
     return Launch(paths.venv_python, arguments, MappingProxyType(env), paths.root)

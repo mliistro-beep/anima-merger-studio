@@ -55,14 +55,14 @@ def parse_nvidia_smi(stdout: str) -> tuple[Gpu, ...]:
     for row in stdout.splitlines():
         index, _, rest = row.partition(",")
         name, _, memory = rest.rpartition(",")
-        number = _small_number(index)
+        number = small_number(index)
         if number is None or not name.strip():
             continue
-        cards.append(Gpu(number, clean_line(name.strip()), _small_number(memory)))
+        cards.append(Gpu(number, clean_line(name.strip()), small_number(memory)))
     return tuple(cards)
 
 
-def _small_number(text: str) -> int | None:
+def small_number(text: str) -> int | None:
     """`text` as a number of a few plain digits, or None: never an error, whatever is printed."""
     digits = text.strip()
     if not (digits.isascii() and digits.isdecimal() and len(digits) <= _MAX_DIGITS):

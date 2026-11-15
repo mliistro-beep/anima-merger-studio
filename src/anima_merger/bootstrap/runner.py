@@ -217,7 +217,7 @@ def _follow(
 ) -> str:
     """Report the output until the step is over. `_DONE`: the output ended and the step exited;
     `_HELD`: the step exited but something it started keeps the output open; `_CANCELLED`."""
-    lines = _Lines()
+    lines = LineSplitter()
     exited_at: float | None = None
     outcome = _DONE
     while True:
@@ -249,7 +249,7 @@ def _follow(
     return outcome
 
 
-class _Lines:
+class LineSplitter:
     """Turns chunks of output into safe lines, holding at most a bounded piece of text: a line
     longer than the bound is reported cut, and the rest of it is dropped."""
 

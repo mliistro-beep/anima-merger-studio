@@ -31,8 +31,11 @@ from anima_merger.preview.profile_choice import MIB, MemoryBudget, available_ram
 from anima_merger.preview.samplers import denoiser_from_velocity, er_sde, euler, flow_sigmas
 from anima_merger.preview.script_run import (
     EXIT_FAILED,
+    PARTIAL_SUFFIX,
     ImageExists,
+    PartialExists,
     Profile,
+    create_partial,
     give_name,
     parse_options,
     parse_profiles,
@@ -221,8 +224,14 @@ def _save(pixels: torch.Tensor, output: Path, texts: dict[str, str]) -> None:
     for key, text in texts.items():
         info.add_itxt(key, text)  # iTXt: UTF-8, prompts may hold any character
     partial = partial_path(output)
-    Image.fromarray(image.transpose(1, 2, 0)).save(partial, format="PNG", pnginfo=info)
-    give_name(partial, output)
+    with create_partial(partial) as handle:  # new file or PartialExists; never followed
+        say("PARTIAL", "created")  # from now on the app may delete it
+        Image.fromarray(image.transpose(1, 2, 0)).save(handle, format="PNG", pnginfo=info)
+    try:
+        give_name(partial, output)
+    except ImageExists:
+        say("KEPT", str(partial))  # the image is complete: the app must not delete it
+        raise
 
 
 def _free(device: torch.device) -> None:
@@ -301,6 +310,20 @@ def _exists(output: str) -> str:
     return f"There is already a file named {output}: it was not replaced."
 
 
+def _taken_meanwhile(output: str) -> str:
+    return (
+        f"The image was made, but a file named {output} appeared meanwhile and was not "
+        f"replaced. The image is kept as {output}{PARTIAL_SUFFIX}"
+    )
+
+
+def _partial_exists(output: str) -> str:
+    return (
+        f"There is already a file or link named {output}{PARTIAL_SUFFIX}: it was left as it is "
+        "and nothing was written. Delete it if it is not needed, or choose another name"
+    )
+
+
 def main() -> int:
     options = parse_options(sys.argv[1:])
     try:
@@ -322,7 +345,9 @@ def main() -> int:
     try:
         return run(ami, options, profiles)
     except ImageExists:  # the name was taken while the image was being made
-        say("ERROR", _exists(options.output))
+        say("ERROR", _taken_meanwhile(options.output))
+    except PartialExists:
+        say("ERROR", _partial_exists(options.output))
     except (RuntimeError, OSError) as error:  # a file sd-scripts cannot load, a full disk
         text = " ".join(str(error).split())[:MAX_ERROR_CHARS]
         say("ERROR", f"The generation failed ({type(error).__name__}): {text}")
