@@ -1,7 +1,8 @@
 """The settings file: what the user chose, read back as untrusted input.
 
 `settings.json` (in the config folder, see runtime/data_dir.py) holds the data folder, the model
-files the user linked instead of downloading them, the GPU and the folder of the images. It is
+files the user linked instead of downloading them, the GPU, the folder of the images and the
+language of the explanations. It is
 plain indented JSON, so it can be read and fixed by hand.
 
 A file that cannot be read or is not valid is an error that says what is wrong: the app never
@@ -31,6 +32,7 @@ from anima_merger.core.io import short_text
 from anima_merger.core.messages import message
 from anima_merger.core.safe_write import write_text_file
 from anima_merger.runtime.data_dir import MAX_PATH_CHARS, MAX_SETTINGS_BYTES, read_settings_bytes
+from anima_merger.runtime.language import Language
 
 SETTINGS_VERSION: Final = 1
 SETTINGS_SUFFIX: Final = ".json"
@@ -39,6 +41,7 @@ MAX_GPU_INDEX: Final = 63
 MODEL_SUFFIX: Final = ".safetensors"
 
 _CONFIG_FOLDER_MODE = 0o700  # the XDG specification asks for it
+_SETTINGS_FILE_MODE = 0o600  # the file names folders and files of the user: private
 _MAX_SHOWN_PROBLEMS = 3
 _MAX_PROBLEM_CHARS = 600
 _MODEL_KEY = re.compile(r"[a-z0-9][a-z0-9_.-]{0,63}")
@@ -125,6 +128,9 @@ class Settings(BaseModel):
     linked_models: tuple[LinkedModel, ...] = Field(default=(), max_length=MAX_LINKED_MODELS)
     gpu_index: int | None = Field(default=None, ge=0, le=MAX_GPU_INDEX)
     images_dir: AbsolutePath | None = None
+    # None: follow the language of the system. A field added after version 1 with a default, so
+    # a file written before it is still valid as it is (no version bump).
+    explanation_language: Language | None = None
 
     @field_validator("version")
     @classmethod
@@ -283,4 +289,6 @@ def save_settings(path: Path, settings: Settings) -> Path:
                 "Replace the link with a real file (a copy of the file it points to)",
             )
         )
-    return write_text_file(text + "\n", path, suffix=SETTINGS_SUFFIX, overwrite=True)
+    return write_text_file(
+        text + "\n", path, suffix=SETTINGS_SUFFIX, overwrite=True, mode=_SETTINGS_FILE_MODE
+    )

@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import BinaryIO, TextIO
 
 from anima_merger.core.atomic_file import (
+    DEFAULT_PERMISSIONS,
     SafeWriteError,
     check_not_protected,
     exists_error,
@@ -88,6 +89,7 @@ def publish_checked(
     *,
     overwrite: bool,
     overwrite_offered: bool = False,
+    mode: int = DEFAULT_PERMISSIONS,
 ) -> Path:
     """Write what `fill(handle)` produces to `target` (already checked) and publish it.
 
@@ -107,7 +109,11 @@ def publish_checked(
 
     try:
         return write_atomic(
-            target, fill_binary, overwrite=overwrite, overwrite_offered=overwrite_offered
+            target,
+            fill_binary,
+            overwrite=overwrite,
+            overwrite_offered=overwrite_offered,
+            mode=mode,
         )
     except _OutputNotEncodable as exc:
         raise _encoding_error(target) from exc.__cause__
@@ -151,6 +157,7 @@ def write_text_file(
     overwrite: bool,
     protected: Iterable[Path] = (),
     overwrite_offered: bool = False,
+    mode: int = DEFAULT_PERMISSIONS,
 ) -> Path:
     """Write `text` (UTF-8, as is) to `dest` and return its absolute path."""
     target = check_destination(
@@ -162,4 +169,5 @@ def write_text_file(
         lambda handle: _write(handle, text),
         overwrite=overwrite,
         overwrite_offered=overwrite_offered,
+        mode=mode,
     )

@@ -1,0 +1,161 @@
+"""The main window: a sidebar with the pages, and what the app remembers between runs.
+
+The pages that exist are Queue and Settings; the others show a placeholder. The size, position
+and last page are kept in the `QSettings` the window is given (the real one in `main.py`, a
+temporary file in the tests). Closing the window stops the jobs: it asks first when some are
+running or waiting, cancels them, and waits until their processes are gone.
+"""
+
+from collections.abc import Callable
+from pathlib import Path
+from typing import cast
+
+from PySide6.QtCore import QByteArray, QLocale, QSettings, Qt
+from PySide6.QtGui import QCloseEvent
+from PySide6.QtWidgets import (
+    QApplication,
+    QHBoxLayout,
+    QListWidget,
+    QMessageBox,
+    QStackedWidget,
+    QVBoxLayout,
+    QWidget,
+)
+
+from anima_merger.ui.job_worker import JobWorker
+from anima_merger.ui.pages import PAGES, PageContext, PageSpec
+from anima_merger.ui.queue_page import QueuePage
+from anima_merger.ui.settings_page import SettingsPage
+from anima_merger.ui.widgets.labels import plain_label
+
+APP_NAME = "Anima Merger Studio"
+_GEOMETRY_KEY = "window/geometry"
+_LAST_PAGE_KEY = "window/last_page"
+_DEFAULT_SIZE = (1100, 700)
+_SIDEBAR_WIDTH = 190
+
+
+STOPPING_TEXT = "Stopping jobs..."
+STILL_STOPPING_TEXT = (
+    "A job is still stopping, so the window stays open: closing it now could leave a program "
+    "running or a half-written file behind. Wait a minute, then close the window again. If the "
+    "job never stops, end the 'anima-merger' process from your task manager; a file that ends "
+    "in .partial is unfinished and can be deleted."
+)
+
+
+def close_question_text(running: int) -> str:
+    """The question asked when the window closes with jobs running or waiting."""
+    return (
+        f"Closing the window cancels the jobs that are still running or waiting ({running} now). "
+        "A file being written is removed, so nothing half-written is kept.\n\n"
+        "Close the window and cancel them?"
+    )
+
+
+def ask_to_stop_jobs(parent: QWidget, running: int) -> bool:
+    """The default question when the window closes with work running: True to go on."""
+    answer = QMessageBox.question(parent, APP_NAME, close_question_text(running))
+    return answer == QMessageBox.StandardButton.Yes
+
+
+def tell_still_stopping(parent: QWidget, text: str) -> None:
+    """The default notice when a job did not stop in time and the window stays open."""
+    QMessageBox.information(parent, APP_NAME, text)
+
+
+class MainWindow(QWidget):
+    def __init__(
+        self,
+        store: QSettings,
+        settings_path: Path,
+        worker: JobWorker,
+        *,
+        confirm_close: Callable[[int], bool] | None = None,
+        notify: Callable[[str], None] | None = None,
+        specs: tuple[PageSpec, ...] = PAGES,
+        locale_name: Callable[[], str] = lambda: QLocale().name(),
+    ) -> None:
+        super().__init__()
+        self._store = store
+        self.settings_path = settings_path
+        self.worker = worker
+        self._specs = specs
+        self._keys = tuple(spec.key for spec in specs)
+        self._confirm_close = confirm_close or (lambda running: ask_to_stop_jobs(self, running))
+        self._notify = notify or (lambda text: tell_still_stopping(self, text))
+        self.setWindowTitle(APP_NAME)
+        self.sidebar = QListWidget()
+        self.sidebar.setFixedWidth(_SIDEBAR_WIDTH)
+        self.sidebar.setAccessibleName("Pages")
+        self.stack = QStackedWidget()
+        self.status_label = plain_label("", wrap=True)
+        context = PageContext(worker, settings_path, locale_name)
+        self._pages: dict[str, QWidget] = {}
+        for spec in specs:
+            self._pages[spec.key] = spec.build(context)
+            self.sidebar.addItem(spec.title)
+            self.stack.addWidget(self._pages[spec.key])
+        self.sidebar.currentRowChanged.connect(self.stack.setCurrentIndex)
+        body = QHBoxLayout()
+        body.addWidget(self.sidebar)
+        body.addWidget(self.stack, 1)
+        layout = QVBoxLayout(self)
+        layout.addLayout(body, 1)
+        layout.addWidget(self.status_label)
+        self._restore()
+
+    @property
+    def queue_page(self) -> QueuePage:
+        return cast(QueuePage, self._pages["queue"])
+
+    @property
+    def settings_page(self) -> SettingsPage:
+        return cast(SettingsPage, self._pages["settings"])
+
+    def show_page(self, key: str) -> None:
+        self.sidebar.setCurrentRow(self._keys.index(key))
+
+    def current_page_title(self) -> str:
+        return self._specs[self.sidebar.currentRow()].title
+
+    def closeEvent(self, event: QCloseEvent) -> None:  # noqa: N802 - Qt's name
+        running = self.worker.running_count()
+        if running and not self._confirm_close(running):
+            event.ignore()
+            return
+        if not self._stop_jobs():
+            event.ignore()
+            self._notify(STILL_STOPPING_TEXT)
+            return
+        self._remember()
+        super().closeEvent(event)
+
+    def _stop_jobs(self) -> bool:
+        """Cancel the jobs and wait for them; True when they stopped. While it waits the window
+        shows the wait cursor and says what it does."""
+        if not self.worker.is_busy():
+            return self.worker.shutdown()
+        self.status_label.setText(STOPPING_TEXT)
+        self.status_label.repaint()
+        QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
+        try:
+            stopped = self.worker.shutdown()
+        finally:
+            QApplication.restoreOverrideCursor()
+        self.status_label.setText("" if stopped else STILL_STOPPING_TEXT)
+        return stopped
+
+    def _restore(self) -> None:
+        self.resize(*_DEFAULT_SIZE)
+        geometry = self._store.value(_GEOMETRY_KEY)
+        if isinstance(geometry, QByteArray | bytes):
+            self.restoreGeometry(geometry)  # False for damaged data: the default size stays
+        last = self._store.value(_LAST_PAGE_KEY)
+        key = last if isinstance(last, str) and last in self._keys else self._keys[0]
+        self.show_page(key)
+
+    def _remember(self) -> None:
+        self._store.setValue(_GEOMETRY_KEY, self.saveGeometry())
+        self._store.setValue(_LAST_PAGE_KEY, self._keys[self.sidebar.currentRow()])
+        self._store.sync()

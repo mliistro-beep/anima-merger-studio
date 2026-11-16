@@ -22,6 +22,7 @@ from anima_merger.core.messages import message
 APP_DIR_NAME = "anima-merger-studio"
 DATA_DIR_ENV = "ANIMA_MERGER_DATA_DIR"
 SETTINGS_FILE_NAME = "settings.json"
+WINDOW_STATE_FILE_NAME = "window.ini"
 MAX_SETTINGS_BYTES = 1_048_576
 MAX_PATH_CHARS = 4096
 _SAVED_FIELD = "data_dir"
@@ -72,6 +73,12 @@ def default_config_dir(platform: str, env: Mapping[str, str], home: Path) -> Pat
 def settings_file(platform: str, env: Mapping[str, str], home: Path) -> Path:
     """The settings file: always in the default config folder, whatever data folder is chosen."""
     return default_config_dir(platform, env, home) / SETTINGS_FILE_NAME
+
+
+def window_state_file(platform: str, env: Mapping[str, str], home: Path) -> Path:
+    """Where the window keeps its size, position and last page: beside the settings file, so
+    XDG_CONFIG_HOME (and a test's temporary config folder) moves both."""
+    return default_config_dir(platform, env, home) / WINDOW_STATE_FILE_NAME
 
 
 def _full_path(value: str, what: str, otherwise: str) -> Path:

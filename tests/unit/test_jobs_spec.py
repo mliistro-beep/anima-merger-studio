@@ -87,7 +87,8 @@ def test_equivalent_command_does_not_carry_events() -> None:
 def test_the_known_commands_are_the_commands_of_the_real_parser() -> None:
     root = build_parsers()[0]
     (subparsers,) = (a for a in root._actions if isinstance(a, argparse._SubParsersAction))
-    assert set(KNOWN_COMMANDS) == set(subparsers.choices)
+    # `gui` opens the window: it is not an operation, so it is never a job
+    assert set(KNOWN_COMMANDS) == set(subparsers.choices) - {"gui"}
 
 
 @pytest.mark.parametrize("name", ["", "--version", "-m", "rm", "Inspect", "--events", "bad"])

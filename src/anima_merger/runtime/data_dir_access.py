@@ -134,6 +134,25 @@ def check_data_dir_access(paths: RuntimePaths) -> tuple[str, ...]:
     return warnings
 
 
+def check_config_dir_access(folder: Path) -> tuple[str, ...]:
+    """Warnings (not errors) when other users may write in the folder of the settings file: they
+    could change the data folder the app uses. Nothing is created or changed; a folder that is
+    not there, cannot be looked at, or is on a disk that keeps no permissions has none."""
+    if _current_user() is None:
+        return ()
+    try:
+        info = folder.stat()
+    except OSError:
+        return ()
+    if _filesystem_type(folder) in _NO_PERMISSIONS or not _others_may_write(info):
+        return ()
+    problem = (
+        "other users of this computer may write in the folder of the settings file, and could "
+        "change the folders the app uses"
+    )
+    return (message(folder, problem, "Make it writable only by you (chmod go-w)"),)
+
+
 def prepare_data_dir(paths: RuntimePaths) -> tuple[str, ...]:
     """Create the data folder and the folders the app writes into, after checking who may
     write there; return the warnings to show the user. DataDirError when it must not be used."""

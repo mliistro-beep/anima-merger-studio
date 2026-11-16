@@ -1,7 +1,9 @@
 """The `anima-merger` command line: `inspect`, `blockmap`, `merge`, `bake`, `lora-merge`,
 `lora-resize`, `extract`, `convert`, `remap`, `recipe`, `compat`, `compat-fix`, `analyze`,
-`compare`, `setup`, `models`, `generate`, `grid`, `blocks`, `explore`.
+`compare`, `setup`, `models`, `generate`, `grid`, `blocks`, `explore`, and `gui` (the window; also
+what `anima-merger` does alone when a display is available).
 
+    anima-merger gui
     anima-merger inspect PATH [PATH ...] [--csv FILE] [--overwrite] [--no-recursive]
                          [--summary-only]
     anima-merger blockmap PATH [PATH ...] [--labels FILE] [--out DIR] [--hash] [--no-recursive]
@@ -95,6 +97,7 @@ from anima_merger.core.inspect import (
     write_csv,
 )
 from anima_merger.core.jobs import ProgressFn
+from anima_merger.display import display_available
 
 EXIT_OK = 0
 EXIT_BAD_INPUT = 1
@@ -106,6 +109,7 @@ PROG = "anima-merger"
 # command -> (module, function): imported only when the command runs, so that `--help` and
 # `inspect` never load torch (and `recipe`, which does not need it, never loads pydantic first)
 _LAZY_COMMANDS = {
+    "gui": ("anima_merger.main", "run_gui"),  # the window: imports Qt only when it runs
     "blockmap": ("anima_merger.cli_blockmap", "run_blockmap"),
     "merge": ("anima_merger.cli_merge", "run_merge"),
     "bake": ("anima_merger.cli_bake", "run_bake"),
@@ -278,7 +282,7 @@ def build_parsers() -> _Parsers:
         description="Anima Merger Studio on the command line.",
         epilog="Commands: inspect, blockmap, merge, bake, lora-merge, lora-resize, extract, "
         "convert, remap, recipe, compat, compat-fix, analyze, compare, setup, models, generate, "
-        "grid, blocks, explore. "
+        "grid, blocks, explore, gui. "
         "Run 'anima-merger COMMAND --help' for the details of a command.",
     )
     parser.add_argument("--version", action="version", version=f"{PROG} {__version__}")
@@ -327,6 +331,13 @@ def build_parsers() -> _Parsers:
         "problems of single files are then visible only in the CSV",
     )
     blockmap_parser = _add_blockmap_parser(commands)
+    commands.add_parser(
+        "gui",
+        help="open the window of the app",
+        description="Open the window of the app. Without any command, 'anima-merger' does the "
+        "same when the computer has a display (on Linux: DISPLAY or WAYLAND_DISPLAY set); "
+        "otherwise it prints this help.",
+    )
     return parser, inspect_parser, blockmap_parser, add_operation_parsers(commands)
 
 
@@ -471,6 +482,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     With the global option `--events` the output is a stream of JSON events (see `cli_events`)
     that ends with an `exit` event.
     """
+    if argv is None and len(sys.argv) == 1 and display_available(sys.platform, os.environ):
+        argv = ["gui"]  # `anima-merger` alone opens the window when there is a display
     if wants_events(sys.argv[1:] if argv is None else argv):
         return run_with_events(lambda: _main(argv))
     return _main(argv)

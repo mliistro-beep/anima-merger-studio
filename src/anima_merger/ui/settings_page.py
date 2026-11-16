@@ -1,0 +1,237 @@
+"""The Settings page: what `runtime/` keeps in the settings file, shown and edited.
+
+The reading, checking and saving are those of `runtime/settings.py` and `runtime/settings_edit.py`;
+this page only passes what the user typed and shows the answer in plain words. A settings file
+that cannot be read is explained and left alone: the form is disabled until the file is fixed
+(by hand) and reloaded, and the app never replaces it with defaults.
+"""
+
+import os
+import sys
+from collections.abc import Callable, Mapping
+from pathlib import Path
+
+from PySide6.QtCore import QLocale, Signal
+from PySide6.QtWidgets import (
+    QAbstractItemView,
+    QComboBox,
+    QFormLayout,
+    QHBoxLayout,
+    QHeaderView,
+    QPushButton,
+    QSpinBox,
+    QTableWidget,
+    QTableWidgetItem,
+    QVBoxLayout,
+    QWidget,
+)
+
+from anima_merger.core.errors import AnimaMergerError
+from anima_merger.runtime.language import effective_language
+from anima_merger.runtime.model_check import ModelState
+from anima_merger.runtime.settings import MAX_GPU_INDEX, Settings, load_settings
+from anima_merger.runtime.settings_edit import (
+    describe_data_dir,
+    linked_model_rows,
+    save_edits,
+    settings_warnings,
+)
+from anima_merger.ui.widgets.labels import plain_label
+from anima_merger.ui.widgets.path_picker import PathPicker
+
+_AUTOMATIC = "Automatic"
+_LANGUAGE_NAMES = {"it": "Italiano", "en": "English"}
+_STATE_WORDS = {
+    ModelState.READY: "Ready",
+    ModelState.RECHECK: "Check again",
+    ModelState.FILE_GONE: "File not found",
+    ModelState.MISSING: "Not linked",
+}
+_ERROR_STYLE = "color: #b00020;"
+_RESTART_NOTE = (
+    " The data folder takes effect the next time the app starts: the app then installs what it "
+    "needs there, which takes several GB and some time."
+)
+_TIPS = {
+    "data": (
+        "Where the app keeps its Python environment, models and generated files. It can take "
+        "more than 10 GB, so choose a disk with room. A change takes effect the next time the "
+        "app starts."
+    ),
+    "images": (
+        "Where the generated preview images are saved. Leave it empty to use the images "
+        "folder inside the data folder."
+    ),
+    "gpu": (
+        "Which graphics card makes the previews, when the computer has more than one "
+        "(0 is the first). Automatic uses the first. Merging and analysis do not use it."
+    ),
+    "language": (
+        "The language of the explanations next to each option. Automatic follows the "
+        "language of the system."
+    ),
+}
+
+
+class SettingsPage(QWidget):
+    settings_saved = Signal(object)  # the Settings that were written
+
+    def __init__(
+        self,
+        settings_path: Path,
+        *,
+        locale_name: Callable[[], str] = lambda: QLocale().name(),
+        environment: Mapping[str, str] | None = None,
+        parent: QWidget | None = None,
+    ) -> None:
+        super().__init__(parent)
+        self.settings_path = settings_path
+        self._locale_name = locale_name
+        self._environment = os.environ if environment is None else environment
+        self.settings = Settings()
+        self._build()
+        self.reload()
+
+    def reload(self) -> None:
+        """Read the file again and show it; a file that cannot be read disables the form."""
+        try:
+            settings = load_settings(self.settings_path)
+        except AnimaMergerError as exc:
+            self._set_form_enabled(False)
+            self._show_error(str(exc))
+            return
+        self.settings = settings
+        self._show_settings(settings)
+        self._set_form_enabled(True)
+        self.message_label.clear()
+        self.message_label.setStyleSheet("")
+        self._show_warnings(())
+
+    def _build(self) -> None:
+        self.data_dir_picker = PathPicker("Data folder", "folder", "Default folder")
+        self.images_dir_picker = PathPicker("Images folder", "folder", "Default folder")
+        self.data_dir_note = plain_label(wrap=True)
+        self.gpu_spin = QSpinBox()
+        self.gpu_spin.setRange(-1, MAX_GPU_INDEX)
+        self.gpu_spin.setSpecialValueText(_AUTOMATIC)
+        self.gpu_spin.setAccessibleName("Graphics card")
+        self.language_combo = QComboBox()
+        self.language_combo.setAccessibleName("Language of the explanations")
+        self.message_label = plain_label(wrap=True)
+        self.warning_label = plain_label(wrap=True)
+        self.save_button = QPushButton("Save")
+        self.reload_button = QPushButton("Reload")
+        self.reload_button.setToolTip(
+            "Read the settings file again and drop what you changed here and did not save."
+        )
+        self.save_button.clicked.connect(self._save)
+        self.reload_button.clicked.connect(self.reload)
+        self.data_dir_picker.setToolTip(_TIPS["data"])
+        self.images_dir_picker.setToolTip(_TIPS["images"])
+        self.gpu_spin.setToolTip(_TIPS["gpu"])
+        self.language_combo.setToolTip(_TIPS["language"])
+        self.models_table = self._build_models_table()
+        form = QFormLayout()
+        form.addRow(plain_label("Data folder"), self.data_dir_picker)
+        form.addRow("", self.data_dir_note)
+        form.addRow(plain_label("Images folder"), self.images_dir_picker)
+        form.addRow(plain_label("Graphics card"), self.gpu_spin)
+        form.addRow(plain_label("Language of the explanations"), self.language_combo)
+        buttons = QHBoxLayout()
+        buttons.addWidget(self.save_button)
+        buttons.addWidget(self.reload_button)
+        buttons.addStretch(1)
+        layout = QVBoxLayout(self)
+        layout.addLayout(form)
+        layout.addLayout(buttons)
+        layout.addWidget(self.message_label)
+        layout.addWidget(self.warning_label)
+        layout.addWidget(
+            plain_label("Linked models (the previews need them; read only here)", bold=True)
+        )
+        layout.addWidget(self.models_table, 1)
+
+    def _build_models_table(self) -> QTableWidget:
+        table = QTableWidget(0, 4)
+        table.setHorizontalHeaderLabels(["Model", "State", "File", "What to do"])
+        table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        table.setSelectionMode(QAbstractItemView.SelectionMode.NoSelection)
+        table.verticalHeader().setVisible(False)
+        table.horizontalHeader().setSectionResizeMode(3, QHeaderView.ResizeMode.Stretch)
+        return table
+
+    def _set_form_enabled(self, enabled: bool) -> None:
+        for widget in (
+            self.data_dir_picker,
+            self.images_dir_picker,
+            self.gpu_spin,
+            self.language_combo,
+            self.save_button,
+        ):
+            widget.setEnabled(enabled)
+
+    def _show_settings(self, settings: Settings) -> None:
+        self.data_dir_picker.set_path("" if settings.data_dir is None else str(settings.data_dir))
+        self.images_dir_picker.set_path(
+            "" if settings.images_dir is None else str(settings.images_dir)
+        )
+        self.gpu_spin.setValue(
+            self.gpu_spin.minimum() if settings.gpu_index is None else settings.gpu_index
+        )
+        self._fill_languages(settings)
+        self.data_dir_note.setText(
+            describe_data_dir(settings, sys.platform, self._environment, Path.home())
+        )
+        self._fill_models(settings)
+
+    def _fill_languages(self, settings: Settings) -> None:
+        system = effective_language(Settings(), self._locale_name())
+        self.language_combo.clear()
+        self.language_combo.addItem(f"{_AUTOMATIC} (now: {_LANGUAGE_NAMES[system]})", None)
+        for code, name in _LANGUAGE_NAMES.items():
+            self.language_combo.addItem(name, code)
+        self.language_combo.setCurrentIndex(
+            self.language_combo.findData(settings.explanation_language)
+        )
+
+    def _fill_models(self, settings: Settings) -> None:
+        rows = linked_model_rows(settings)
+        self.models_table.setRowCount(len(rows))
+        for index, row in enumerate(rows):
+            texts = (
+                row.label,
+                _STATE_WORDS[row.state],
+                "" if row.path is None else str(row.path),
+                row.advice,
+            )
+            for column, text in enumerate(texts):
+                self.models_table.setItem(index, column, QTableWidgetItem(text))
+        self.models_table.resizeColumnsToContents()
+
+    def _save(self) -> None:
+        """Apply the form to the file as it is now (not as it was shown), see `save_edits`."""
+        gpu = self.gpu_spin.value()
+        try:
+            saved = save_edits(
+                self.settings_path,
+                data_dir=self.data_dir_picker.path(),
+                images_dir=self.images_dir_picker.path(),
+                gpu_index=None if gpu == self.gpu_spin.minimum() else gpu,
+                explanation_language=self.language_combo.currentData(),
+            )
+        except AnimaMergerError as exc:
+            self._show_error(str(exc))
+            return
+        self.reload()
+        self.message_label.setText("Saved." + (_RESTART_NOTE if saved.data_dir_changed else ""))
+        self._show_warnings(saved.warnings)
+        self.settings_saved.emit(saved.settings)
+
+    def _show_warnings(self, extra: tuple[str, ...]) -> None:
+        """What the user should know but which does not stop anything: the folder of the
+        settings file may be written by others, and the warnings about a new data folder."""
+        self.warning_label.setText("\n".join((*settings_warnings(self.settings_path), *extra)))
+
+    def _show_error(self, text: str) -> None:
+        self.message_label.setText(text)
+        self.message_label.setStyleSheet(_ERROR_STYLE)

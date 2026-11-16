@@ -79,6 +79,19 @@ def test_a_complete_runtime_only_starts_the_app(
     assert not data_dir(home).exists()
 
 
+def test_the_launcher_without_arguments_starts_the_app_without_arguments(
+    home: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The app alone opens the window when there is a display (see cli.main).
+    fake_plan(monkeypatch)
+    screen = Screen()
+
+    assert start(home, screen) == 7
+
+    python = str(data_dir(home) / "venv" / "bin" / "python")
+    assert screen.commands == [(python, "-I", "-m", "anima_merger")]
+
+
 def test_the_app_command_is_isolated_from_the_current_folder() -> None:
     paths = RuntimePaths(Path("/data"), platform="linux")
     assert app_command(paths, ["setup", "--check"]) == (

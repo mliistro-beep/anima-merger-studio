@@ -220,6 +220,37 @@ def test_no_module_of_the_core_imports_qt() -> None:
     assert offenders == []
 
 
+def test_only_the_ui_and_the_gui_start_import_qt() -> None:
+    qt = {"PySide6", "PyQt5", "PyQt6", "shiboken6"}
+    importers = {
+        path.relative_to(SRC).as_posix() for path in SRC.rglob("*.py") if imported_roots(path) & qt
+    }
+
+    assert importers
+    assert all(name == "main.py" or name.startswith("ui/") for name in importers), importers
+
+
+def test_the_command_line_and_its_help_never_load_qt() -> None:
+    # `anima-merger gui` imports main.py (and Qt) only when the command runs.
+    loaded = loaded_after(
+        "from anima_merger.cli import build_parsers; root = build_parsers()[0]; "
+        "root.format_help(); root.parse_args(['gui'])"
+    )
+
+    assert "PySide6" not in loaded
+    assert "anima_merger.main" not in loaded
+
+
+def test_running_a_command_other_than_gui_does_not_load_qt(tmp_path: Path) -> None:
+    from tests.unit.analyze_helpers import write_model
+
+    path = write_model(tmp_path / "m.safetensors")
+
+    loaded = loaded_after(f"from anima_merger.cli import main; main(['inspect', {str(path)!r}])")
+
+    assert "PySide6" not in loaded
+
+
 def test_only_the_expected_modules_import_torch_directly() -> None:
     importers = {
         str(path.relative_to(SRC)) for path in SRC.rglob("*.py") if "torch" in imported_roots(path)

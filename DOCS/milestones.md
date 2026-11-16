@@ -299,6 +299,32 @@ l'utente può incontrare va spiegato in modo pratico. Qui si annota quello che o
 da spiegare, finché i testi non vengono scritti in `guide/` (M4). Una voce si spunta quando il
 testo esiste in italiano e in inglese.
 
+- [ ] **M4.2b, aprire l'app**: `anima-merger` senza argomenti apre la finestra quando il computer ha uno
+  schermo (anche con `ssh -X`: basta che DISPLAY sia impostato), altrimenti stampa l'aiuto; `anima-merger --help`
+  stampa sempre l'aiuto; `anima-merger gui` apre sempre la finestra. Una QT_QPA_PLATFORM scelta a mano conta come
+  schermo. Se DISPLAY è impostato ma non più valido (per esempio dopo la fine di una sessione), Qt stesso
+  scrive "could not connect to display" e chiude il programma prima che Python possa intervenire: non si può
+  intercettare, quindi il rimedio è scrivere `unset DISPLAY` (si torna all'aiuto) o riaprire la sessione
+  grafica; gli errori che Python vede diventano il codice di uscita 1 con questo consiglio. Ctrl+C nel terminale
+  da cui è partita l'app la chiude in modo pulito e ferma i lavori. La finestra ricorda dimensione, posizione e
+  ultima pagina in `window.ini`, accanto al file delle impostazioni. Le pagine non ancora fatte lo dicono.
+  Etichetta: certo.
+- [ ] **M4.2b, pagina Coda**: i lavori lunghi (merge, conversioni, anteprime) vanno in coda e girano uno alla
+  volta; stati (in attesa, in corso, finito, fallito, annullato); la barra mostra gli elementi o i byte;
+  Annulla ferma il lavoro e non lascia file a metà (certo, è il comportamento della riga di comando);
+  chiudere la finestra con lavori in corso li annulla, dopo una domanda; se un lavoro non si ferma in tempo la
+  finestra resta aperta e dice di aspettare e riprovare (poi, se non si ferma mai, chiudere il processo
+  dal task manager); Copia comando dà la riga da incollare
+  nel terminale (non offerta se contiene caratteri che il terminale potrebbe leggere male); se un lavoro
+  scrive troppo in fretta, il log mostra le righe più recenti e dice quante ne ha saltate.
+- [ ] **M4.2b, pagina Impostazioni**: cartella dati (dove l'app tiene ambiente Python, modelli e file generati:
+  oltre 10 GB, un disco con spazio; il cambio vale al prossimo avvio, quando l'app installa lì quello che
+  serve; la variabile ANIMA_MERGER_DATA_DIR, se c'è, vince), cartella delle immagini, scheda grafica (solo per
+  le anteprime), modelli collegati (stati: pronto, da ricontrollare, file non trovato, non collegato, e cosa
+  fare per ciascuno), file di impostazioni illeggibile o scritto da un'app più nuova (non viene mai
+  sostituito: correggerlo a mano o rinominarlo, poi Ricarica).
+- [ ] **M4.2b, lingua delle spiegazioni**: italiano o inglese; "Automatica" segue la lingua del sistema
+  (italiano se è italiana, inglese negli altri casi); vale per le schede di spiegazione accanto alle opzioni.
 - [ ] **M0.2, file non leggibili**: cosa significa quando un file viene rifiutato (non è un
   safetensors valido, è troncato o corrotto, ha un header troppo grande, non è un file normale,
   contiene nomi di tensori non sicuri) e cosa fare (riscaricarlo, controllare la fonte, segnalarlo
@@ -2523,7 +2549,12 @@ di riscaricarli, lo scaricamento è l'ultima scelta; M3.3 e M3.4 hanno anche la 
 Componenti di M4 (suddivisione approvata il 2026-11-16, ramo `feat/m4-gui`): M4.0 ricognizione; M4.1
 `guide/` come dati (senza Qt, serve anche alla TUI); M4.2 ossatura (dipendenze, `MainWindow`, barra laterale,
 stile, Impostazioni, esecutore dei job senza Qt e worker Qt, pagina Coda); M4.3 widget comuni (scelta del
-modello, pesi per blocco, scheda di spiegazione, Semplice/Avanzata); M4.4 pagine F1, F2, F8 con le ricette;
+modello, pesi per blocco, scheda di spiegazione, Semplice/Avanzata); in M4.3 anche la mappa del calore per blocco
+(idea dell'utente del 2026-11-16): modulo dei dati senza Qt (valori per blocco e per parte, livelli, legenda,
+etichetta: la misura sui pesi è certa, la lettura "qui c'è lo stile" al massimo probabile; modo singolo e modo
+confronto con colori in due direzioni), widget Qt disegnato a mano con il valore al passaggio del mouse e
+colori leggibili da chi non distingue rosso e verde, versione da terminale (`--heatmap` su `analyze`,
+`compare` e `compat`: colori o caratteri `▁▂▃▄▅▆▇█`), riusata poi dalla TUI; M4.4 pagine F1, F2, F8 con le ricette;
 M4.5 F3, F4; M4.6 F5, F6 con heatmap e rimedi; M4.7 F7 Anteprima e finestra di setup; M4.8 Libreria LoRA
 (pacchetto `library/`, poi la pagina; lì si decide Civitai, questione aperta 9); M4.9 Storico (`history/`);
 M4.10 avvisi automatici, E2E di ogni pagina, prove reali e chiusura. Decisioni: la TUI resta dopo la 0.1, ma
@@ -2605,7 +2636,77 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
     written.", `exit` 130, esito `cancelled`, nessun file né `.partial` rimasto. Completo: 31 s, 202 eventi di
     avanzamento, avviso sui valori troppo piccoli per fp16 e "Written", esito `finished`, codice 0. Script in
     `~/.cache/anima-merger-dev/m42a/`, file di prova cancellato.
-- Stato: M4.0, M4.1 e M4.2a fatti; M4.2b da iniziare.
+- M4.2b fatto il 2026-11-16 (ossatura della GUI).
+  - Avvio: `anima-merger gui`; `anima-merger` senza argomenti apre la finestra se c'è uno schermo
+    (`display.py`: Linux con DISPLAY o WAYLAND_DISPLAY non vuoti, Windows e macOS sempre), altrimenti stampa
+    l'aiuto come prima (exit 2). `main.py` (QApplication, Fusion, nomi `AnimaMergerStudio` /
+    `anima-merger-studio`, icona disegnata dal testo "AM") è importato solo quando il comando gira: un test di
+    importazione verifica che la CLI non carichi PySide6 e che solo `ui/` e `main.py` importino Qt. Il launcher
+    non cambia: senza argomenti avvia `python -m anima_merger` dal venv, che apre la finestra (test aggiunto).
+  - `ui/`: `main_window.py` (barra laterale con le 12 pagine di PLAN.md sez. 5, `QSettings` per dimensione,
+    posizione e ultima pagina; un valore non valido torna alla prima pagina; alla chiusura con lavori in corso
+    chiede conferma, poi annulla e aspetta il processo), `pages.py`, `placeholder_page.py` (pagine non ancora
+    costruite), `queue_page.py`, `settings_page.py`, `job_worker.py`, `app_icon.py`, `widgets/log_view.py` e
+    `widgets/path_picker.py` (adattati da Lora Studio, che non ha intestazione di licenza).
+  - `job_worker.py`: un `QThread` per lavoro (`drive.run_next`), un solo esito per lavoro dopo che il thread si è
+    fermato (schema di `BackgroundTask`); `shutdown()` annulla tutto e aspetta. Coalescenza (S5 della revisione
+    di M4.2a): il thread mette gli eventi in `jobs/coalesce.py` (`EventCoalescer`, senza Qt, limitato a 2000 righe
+    per lavoro tra due letture, le più vecchie scartate con una riga che dice quante) e un timer da 100 ms nel
+    thread della finestra emette al massimo 10 aggiornamenti al secondo; il log di un lavoro tiene 5000 righe.
+    Parole e numeri della pagina Coda sono in `jobs/display.py` (byte in potenze di 1000, barra in millesimi).
+  - Pagina Coda: tabella (etichetta, stato, barra con "1,2 GB / 4,2 GB" o "12 / 50"), log del lavoro scelto,
+    Annulla, Rimuovi finiti, Copia comando (disattivato con spiegazione se `copyable_command` dà None). Nessuna
+    UI di debug: i lavori si aggiungono solo dai test, con un figlio finto passato da `run_command`.
+  - Pagina Impostazioni: cartella dati, cartella immagini, scheda grafica (0-63 o Automatica), lingua delle
+    spiegazioni, modelli collegati in sola lettura con stato; usa `load_settings`/`save_settings` e
+    `check_data_dir`. Logica senza Qt in `runtime/settings_edit.py` (`edit_settings`, `linked_model_rows`,
+    `describe_data_dir`): errori in parole semplici (nome del campo, cosa fare), il file non si tocca se un valore
+    non è valido, un file illeggibile disattiva il modulo e non viene mai sostituito.
+  - Nuova impostazione `explanation_language` (`it`/`en`/assente): campo con default `None` in `Settings`, quindi
+    un file scritto prima resta valido così com'è e la versione dello schema resta 1; `None` segue la lingua del
+    sistema (`runtime/language.py`, `it_*` diventa `it`, il resto `en`). Un'app più vecchia che legge un file con
+    il campo lo rifiuta (`extra="forbid"`): accettabile prima della 0.1.
+  - `pyproject.toml`: marker `e2e`; `ui/` e `main.py` fuori dalla misura della copertura (come da CLAUDE.md).
+  - Test: unit `test_display.py`, `test_runtime_language.py`, `test_runtime_settings_edit.py`,
+    `test_jobs_display.py`, `test_jobs_coalesce.py`, `test_cli_gui.py` (più import e launcher); e2e in
+    `tests/e2e/` (91 test, circa 5 s, senza finestre né processi rimasti): finestra con 12 pagine e segnaposto,
+    cambio pagina e memoria, lavoro finto fino alla fine, annullamento dal pulsante con verifica che il figlio
+    sia sparito, fiume di output che non blocca il ciclo degli eventi (lo scarto massimo tra due tick da 10 ms è
+    stato circa 60 ms, 28 aggiornamenti in 2,8 s per 300.000 eventi), Impostazioni con cartella di
+    configurazione temporanea, chiusura con lavoro in corso. Tutto punta a `tmp_path` (HOME, XDG, `ANIMA_MERGER_DATA_DIR`).
+  - Prova reale: `python -m anima_merger` e `gui` con QT_QPA_PLATFORM=offscreen restano aperti (uscita 124 del
+    timeout), senza DISPLAY stampa l'aiuto (2).
+  - Correzioni dopo la revisione (2026-11-16): chiusura che non chiude se il lavoro non si ferma (stato "Stopping
+    jobs..." con cursore di attesa, poi avviso); arresto dei lavori anche su `aboutToQuit` e su Ctrl+C
+    (`ui/interrupt.py`); Salva rilegge il file e applica le modifiche al file fresco (`save_edits`, un
+    `models link` fatto nel frattempo non si perde, un file illeggibile non viene toccato); cartella dati
+    cambiata: stessi controlli di `setup --data-dir` (`check_data_dir` e `check_data_dir_access`), salvata solo
+    dopo, avvisi mostrati, rifiutata la cartella delle impostazioni (un collegamento è accettato come in
+    `setup`, decisione dell'utente del 2026-11-16), nessun controllo se non è
+    cambiata; ogni QLabel è testo semplice (`ui/widgets/labels.py`); file delle impostazioni con modo 0o600 e
+    avviso se la sua cartella è scrivibile da altri; QSettings in `window.ini`; barra con solo "%p%" e parole
+    nella colonna Dettagli; `EventBatch.progress` tolto; `submit()` dopo `shutdown()` solleva `WorkerClosed`;
+    registro delle pagine in `ui/pages.py` (chiave, titolo, descrizione, fabbrica): una pagina nuova non tocca
+    `main_window.py`.
+  - Compatibilità: un'app più vecchia rifiuta un file delle impostazioni che contiene `explanation_language`
+    (`extra="forbid"`); accettabile prima della 0.1.
+  - Aperti: la conferma alla chiusura è una scelta mia (il compito chiedeva solo l'arresto pulito); nessun test
+    con una finestra reale su uno schermo; i testi sono in inglese fino a M5.
+  - Prove reali il 2026-11-16 (da remoto, quindi senza schermo: finestra vera con `QT_QPA_PLATFORM=offscreen`,
+    limite di 13 GB di RAM). PySide6 6.12.0 verificato su PyPI (ultima versione, pubblicata dal "Qt for Python
+    Team", repository su code.qt.io). `setup` sul runtime di prova `m33`: rifatto il passo dei pacchetti in 16 s
+    (cache di pip), PySide6 6.12.0 con Essentials, Addons, Pdf, WebEngine e shiboken6; torch 2.15.0,
+    torchvision 0.29.2, numpy 2.5.4, pillow 13.0.0 e pydantic 2.14.3 invariati; `pip check` pulito.
+    - Con il Python del runtime: `create_window` con le impostazioni di prova, un `convert --precision fp16` di
+      `anima_baseV10` messo in coda: riga "Running", 13%, "convert: 558.9 MB / 4.2 GB"; annullato, esito
+      `cancelled` con 130 e nessun file; poi completo, `finished` con 0 in 39 s; finestra chiusa senza job né
+      processi rimasti. Pagina Impostazioni: cartella dati dalla variabile, lingua "Automatic (now: Italiano)",
+      i due modelli collegati "Ready". Screenshot in `~/.cache/anima-merger-dev/m42b/`.
+    - Da migliorare: un job aggiunto non viene selezionato, quindi log vuoto e Cancel disattivato finché non
+      si clicca la riga (proposta: selezionarlo da solo).
+    - Da provare su uno schermo vero: apertura da `python3 launcher.py`, la finestra a schermo, Ctrl+C dal
+      terminale.
+- Stato: M4.0, M4.1, M4.2a e M4.2b fatti; M4.3 da iniziare.
 
 ## M5. Rifinitura e release 0.1 (Fase 5, circa 1-2 giorni)
 

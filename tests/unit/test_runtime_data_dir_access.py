@@ -323,3 +323,47 @@ def test_without_user_ids_the_owner_is_not_checked(
     (tmp_path / "venv").mkdir()
     assert prepare_data_dir(RuntimePaths(tmp_path)) == ()
     tmp_path.chmod(0o700)
+
+
+def test_a_config_folder_only_the_user_writes_has_no_warning(tmp_path: Path) -> None:
+    tmp_path.chmod(0o700)
+
+    assert data_dir_access.check_config_dir_access(tmp_path) == ()
+
+
+def test_a_config_folder_everybody_writes_has_a_warning_with_what_to_do(tmp_path: Path) -> None:
+    tmp_path.chmod(0o777)
+    try:
+        (warning,) = data_dir_access.check_config_dir_access(tmp_path)
+    finally:
+        tmp_path.chmod(0o700)
+
+    assert repr(str(tmp_path)) in warning
+    assert "other users" in warning
+    assert "chmod go-w" in warning
+
+
+def test_a_config_folder_that_is_not_there_yet_has_no_warning(tmp_path: Path) -> None:
+    assert data_dir_access.check_config_dir_access(tmp_path / "later") == ()
+
+
+def test_a_config_folder_that_cannot_be_looked_at_has_no_warning(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def refuse(self: Path) -> os.stat_result:
+        raise PermissionError
+
+    monkeypatch.setattr(Path, "stat", refuse)
+
+    assert data_dir_access.check_config_dir_access(tmp_path) == ()
+
+
+def test_without_user_ids_the_config_folder_is_not_judged(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(data_dir_access, "_current_user", lambda: None)
+    tmp_path.chmod(0o777)
+    try:
+        assert data_dir_access.check_config_dir_access(tmp_path) == ()
+    finally:
+        tmp_path.chmod(0o700)

@@ -187,3 +187,21 @@ def test_the_partial_is_visible_while_writing_text(tmp_path: Path) -> None:
 
     publish_checked(tmp_path / "t.csv", fill, overwrite=False)
     assert len(seen) == 1 and seen[0].startswith("t.csv.") and seen[0].endswith(".partial")
+
+
+def test_a_text_file_can_be_made_private_whatever_the_umask(tmp_path: Path) -> None:
+    old = os.umask(0o000)
+    try:
+        out = write_text_file("x", tmp_path / "p.json", suffix=".json", overwrite=False, mode=0o600)
+        plain = write_text_file("x", tmp_path / "q.json", suffix=".json", overwrite=False)
+    finally:
+        os.umask(old)
+
+    assert out.stat().st_mode & 0o777 == 0o600
+    assert plain.stat().st_mode & 0o777 == 0o666
+
+
+def test_publish_checked_passes_the_mode_on(tmp_path: Path) -> None:
+    out = publish_checked(tmp_path / "t.csv", lambda handle: None, overwrite=False, mode=0o600)
+
+    assert out.stat().st_mode & 0o777 == 0o600

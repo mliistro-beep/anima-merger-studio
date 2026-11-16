@@ -259,7 +259,7 @@ QT_QPA_PLATFORM=offscreen .venv/bin/pytest --cov     # tests, coverage fail_unde
 ANIMA_MERGER_TEST_MODELS=DIR1:DIR2 .venv/bin/pytest -m integration   # real files, optional
 ```
 
-The `QT_QPA_PLATFORM` variable is set in `CLAUDE.md` for the future GUI tests; no test uses Qt yet.
+`tests/e2e/` drives the real window with pytest-qt (marker `e2e`, `QT_QPA_PLATFORM=offscreen` set in its `conftest.py`).
 
 ## Size (lines, `wc -l`)
 
@@ -274,14 +274,20 @@ Since M4.2a: the global option `--events` (`cli_events.py`: one JSON event per l
 `jobs/runner.py`) and the Qt-free package `jobs/` (`events`, `spec`, `runner`, `queue`, `drive`). Tests:
 `test_cli_events.py`, `test_jobs_*.py`.
 
+Since M4.2b: `anima-merger gui` and `anima-merger` alone (with a display, `display.py`) open the window.
+`main.py` (QApplication, Fusion) and the package `ui/` (`main_window`, `queue_page`, `settings_page`,
+`job_worker`, `pages`, `placeholder_page`, `app_icon`, `widgets/`) are the only code that imports Qt and are not
+measured by coverage. Qt-free helpers: `jobs/coalesce.py`, `jobs/display.py`, `runtime/language.py`,
+`runtime/settings_edit.py`; the setting `explanation_language` is in `runtime/settings.py`.
+
 Compared with the planned tree in `CLAUDE.md`:
 
-- Missing top-level files: `src/anima_merger/main.py` (the GUI entry point).
-- Missing packages: `library/`, `history/`, `ui/` (`preview/` and `runtime_scripts/` exist since
+- Missing top-level files: none.
+- Missing packages: `library/`, `history/` (`preview/` and `runtime_scripts/` exist since
   M3.5a).
 - Missing core modules: none (`compat_fix*.py` since M2.9a, its command `compat-fix` since M2.9b). Present under
   `core/`: `arch/`, `io.py`, `io_tensor.py`, `io_tensor_data.py`, `io_write.py`, `precision.py`, `weights*.py`, `safety*.py`, `methods*.py`, `remap_*.py`, `merge_*.py`, `recipe.py`, `recipe_bake.py`, `recipe_lora_merge.py`, `output_destination.py`, `hashing.py`, `analyze*.py`, `lora_delta*.py`, `lora_apply*.py`, `lora_merge*.py`, `lora_rank_rules.py`, `lora_resize*.py`, `lora_extract*.py`, `recipe_lora_extract.py`, `recipe_lora_fix.py`, `lora_output_precision.py`, `lora_analysis*.py`, `lora_training*.py`, `lora_setting.py`, `lora_tag*.py`, `compat*.py`, `lora_findings.py`, `lora_te_plan.py`, `lora_te_split.py`, `source_limits.py`, `lora_format/`, `inspect/`,
   `blockmap/`, `atomic_file.py`, `safe_write.py`, `errors.py`, `jobs.py`, `messages.py`, `escape.py`.
-- Missing tests: `tests/e2e/` (no pytest-qt tests, no `e2e` marker), `tests/fixtures/`.
+- Missing tests: `tests/fixtures/`.
 - `DOCS/milestones.md`, `DOCS/anima-format.md`, `DOCS/CONTRIBUTING.md` exist; `PLAN.md` is at the
   root.
