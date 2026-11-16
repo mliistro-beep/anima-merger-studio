@@ -43,7 +43,7 @@ dev = [
 where = ["src"]
 
 [tool.setuptools.package-data]
-"anima_merger" = ["py.typed", "core/arch/manifests/*.json"]
+"anima_merger" = ["py.typed", "core/arch/manifests/*.json", "guide/texts/*/*.toml"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

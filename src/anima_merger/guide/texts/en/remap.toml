@@ -1,0 +1,39 @@
+# Explanations of the options and arguments of `remap`. Reliability: certo / probabile / da_verificare
+# (to verify on Anima); the label of a card is the one of its weakest claim.
+# The same cards, with the same keys, exist in it/remap.toml.
+
+[[card]]
+key = "remap.out"
+kind = "option"
+title = "Output file"
+what = "The new LoRA the result is written to."
+effect = "The file must not exist: nothing is ever overwritten, and the source LoRA is only read. The name must end in .safetensors and the folder must exist. The program first writes a file ending in .partial beside the destination and renames it only when everything is written, so a file with the final name is always complete. The file written gets a stamp, so a later remap knows where it started."
+when = "Always choose a new name. A .partial file left on disk is the leftover of a run that was killed (for example a power cut): it only takes space, and it is safe to delete when no other run is writing to that folder."
+reliability = "certo"
+
+[[card]]
+key = "remap.file"
+kind = "option"
+title = "LoRA to move"
+what = "The LoRA to move to another generation of Anima (it is only read)."
+effect = "The source LoRA is never changed: the result goes to a new file (--out)."
+when = "Give a LoRA made for a smaller generation than the one you go to (--blocks). If you do not know which generation it was made for, see --source-blocks."
+reliability = "certo"
+
+[[card]]
+key = "remap.blocks"
+kind = "option"
+title = "Target generation"
+what = "The generation of Anima to move the LoRA to, as a number of blocks (28, 40 or 52)."
+effect = "It renames the blocks of the modules of the LoRA, so it can be used with the larger model. Only names change: every tensor is copied as it is. The mapping between generations is certain. It must be larger than the source generation, never smaller. The other metadata (ss_network_*, modelspec.*) is kept as the training tool wrote it and is not updated."
+when = "Use it to use with a model that has more blocks a LoRA made for a smaller one. How well a remapped LoRA works on the larger model is to verify on Anima. A checkpoint is not expanded on its own: its new blocks would only be copies of old ones, and a model with copies is not a real larger model. For a checkpoint, merge it with a larger model instead, with the larger one first as model A."
+reliability = "da_verificare"
+
+[[card]]
+key = "remap.source-blocks"
+kind = "option"
+title = "Source generation"
+what = "Which generation of Anima (28, 40 or 52 blocks) the LoRA was made for, if you know it."
+effect = "It always wins. If you leave it out, the command uses the stamp this app wrote in the file when the LoRA was remapped before, and else the smallest generation that holds the blocks of the file: that is only the minimum, a guess, because the file does not say. The command prints the source it used and every warning about it."
+when = "Give it if you know it. A LoRA made for a larger generation that only touches the first blocks looks like a smaller one: with the wrong source the blocks land in the wrong places."
+reliability = "da_verificare"

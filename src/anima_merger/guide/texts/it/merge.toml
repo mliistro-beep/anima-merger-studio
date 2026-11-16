@@ -1,0 +1,224 @@
+# Spiegazioni delle opzioni e degli argomenti di `merge`. Affidabilità: certo / probabile / da_verificare
+# (da verificare su Anima); l'etichetta di una voce è quella della sua affermazione più debole.
+# Le stesse voci, con le stesse chiavi, esistono in en/merge.toml.
+
+[[card]]
+key = "merge.out"
+kind = "option"
+title = "File di uscita"
+what = "Il nuovo file in cui viene scritto il risultato del merge."
+effect = "Il file non deve esistere: non si sovrascrive mai niente e i file di partenza vengono solo letti. Il nome deve finire in .safetensors e la cartella deve esistere. Il programma scrive prima un file con estensione .partial accanto alla destinazione e lo rinomina solo a lavoro finito, quindi un file con il nome finale è sempre completo."
+when = "Scegli sempre un nome nuovo. Un file .partial rimasto sul disco è l'avanzo di un lavoro interrotto bruscamente (per esempio mancanza di corrente): occupa solo spazio ed è sicuro cancellarlo quando nessun altro lavoro scrive in quella cartella."
+reliability = "certo"
+
+[[card]]
+key = "merge.models"
+kind = "option"
+title = "Modelli"
+what = "I checkpoint da combinare, nell'ordine dei loro ruoli: A per primo, poi B, poi C o gli altri, come dice il metodo."
+effect = "L'ordine che dai è l'ordine dei ruoli. A decide anche la struttura e, di norma, il tipo con cui è salvato il risultato."
+when = "Metti per primo, come A, il modello più grande (quello con più blocchi). Il numero di modelli dipende dal metodo: 2 per weighted_sum, slerp, cosine_a e cosine_b; 3 per add_difference; almeno 3 per model_stock. Un numero sbagliato per il metodo ferma il comando con codice 2."
+reliability = "certo"
+
+[[card]]
+key = "merge.method"
+kind = "option"
+title = "Metodo"
+what = "Il modo in cui i modelli vengono combinati."
+effect = "Cambia la formula con cui i valori dei modelli diventano i valori del risultato. Nessuno ha misurato come si comportano i merge di Anima sulle immagini: l'etichetta di ogni metodo dice quanto è noto."
+when = "Il predefinito è weighted_sum, il modo più semplice e prevedibile per mescolare due modelli. Per weighted_sum, add_difference e slerp i pesi sono obbligatori; per i metodi automatici (cosine e Model Stock) il predefinito è global=1, cioè il risultato automatico completo."
+reliability = "da_verificare"
+
+[[card.values]]
+name = "weighted_sum"
+reliability = "certo"
+text = "Ogni valore è A x (1 - w) + B x w; con w = 0 si ottiene A esattamente, con w = 1 si ottiene B esattamente. È il modo semplice e prevedibile per mescolare due modelli."
+
+[[card.values]]
+name = "add_difference"
+reliability = "probabile"
+text = "A + (B - C) x w: prende ciò che B ha imparato sopra la sua base C e lo aggiunge ad A (per esempio C = base, B = un fine-tune, A = un altro modello). Con w = 0 si ottiene A. Servono tre modelli della stessa famiglia e il suo effetto sulle immagini di Anima non è verificato."
+
+[[card.values]]
+name = "slerp"
+reliability = "da_verificare"
+text = "Va da A a B lungo un arco invece che in linea retta. Su due modelli vicini dà quasi lo stesso risultato della somma pesata (misurato su base v1.0 e aesthetic v1.1: differenza di circa 0,001%). L'effetto sulle immagini non è verificato. Se un tensore è zero, o A e B sono quasi uguali o esattamente opposti, per quel tensore si usa la somma pesata."
+
+[[card.values]]
+name = "model_stock"
+reliability = "da_verificare"
+text = "Fa la media di due o più modelli addestrati e sposta il modello di riferimento (l'ancora) solo quanto concordano tra loro: se puntano in direzioni diverse l'ancora resta com'è. Servono l'ancora e almeno due altri modelli, cioè almeno 3 modelli in tutto. Con w = 0 si ottiene l'ancora. Descritto in un articolo (arXiv 2403.19522) che ha provato altri modelli: l'effetto sulle immagini di Anima non è verificato."
+
+[[card.values]]
+name = "cosine_a"
+reliability = "da_verificare"
+text = "Confronta ogni tensore di A e di B in un primo passaggio. I tensori simili restano come in A, quelli più diversi vengono presi da B. Con w = 0 si ottiene A. L'affermazione che dia risultati migliori non è verificata su Anima."
+
+[[card.values]]
+name = "cosine_b"
+reliability = "da_verificare"
+text = "Come cosine_a con i ruoli scambiati: i tensori simili vengono presi da B, quelli più diversi restano come in A. Con w = 0 si ottiene A. L'affermazione che dia risultati migliori non è verificata su Anima."
+
+[[card]]
+key = "merge.weights"
+kind = "option"
+title = "Pesi (testo)"
+what = "I pesi del merge, scritti come testo: quanto ogni blocco prende dal secondo modello."
+effect = "Nella forma con nome si elenca solo ciò che si vuole cambiare, per esempio global=0.5, blocks.0-13=0.2, blocks.14-27=0.8 (per un modello a 28 blocchi). global è il peso di tutto; blocks.A-B è un intervallo di blocchi (estremi inclusi); blocks.12 è un blocco solo e vince sul suo intervallo. I gruppi (x_embedder, t_embedder, llm_adapter, final_layer) seguono global se non li imposti. I componenti (self_attn, cross_attn, adaln, mlp) moltiplicano il peso dei loro tensori: il blocco 5 a 0.6 con mlp=0.5 dà 0.3 per l'mlp del blocco 5. La chiave di un solo tensore, senza il prefisso del file, imposta quel tensore da solo. Si accettano anche numeri negativi."
+when = "Serve per weighted_sum, add_difference e slerp, perché un valore predefinito sarebbe un'ipotesi. Con weighted_sum 0 dà A senza cambiamenti e 1 dà B. Prima di lavorare il comando stampa i pesi nella forma con nome: leggi quella riga, perché fa vedere un valore letto male. Che cosa faccia ciascun blocco sulle immagini di Anima non è verificato."
+reliability = "da_verificare"
+details = "In alternativa all'espressione con nome si può dare un elenco semplice: un numero per ogni blocco o gruppo, nell'ordine dei cursori (per esempio 0.5,0.5,0.3,...). I numeri usano il punto come separatore decimale (0.5, non 0,5).\nSi può usare uno solo tra --weights, --preset e --random-seed."
+
+[[card]]
+key = "merge.preset"
+kind = "option"
+title = "Preset dei pesi"
+what = "Una forma di pesi pronta, che dipende solo dalla posizione dei blocchi."
+effect = "Dà un peso a ogni blocco secondo una curva sulla loro posizione, dal primo all'ultimo, uguale per 28, 40 e 52 blocchi. --low e --high fissano il valore in basso e in alto della forma (predefiniti 0 e 1). I preset usano solo la posizione: che cosa faccia ogni blocco su Anima non è verificato, quindi nessun preset dichiara un significato."
+when = "Usalo per provare in fretta una distribuzione dei pesi senza scriverla a mano. Si usa uno solo tra --weights, --preset e --random-seed."
+reliability = "da_verificare"
+
+[[card.values]]
+name = "flat"
+reliability = "da_verificare"
+text = "Lo stesso valore ovunque; usa solo --high e --low è rifiutato."
+
+[[card.values]]
+name = "initial_blocks"
+reliability = "da_verificare"
+text = "Alto sul primo terzo dei blocchi, basso sul resto."
+
+[[card.values]]
+name = "central_blocks"
+reliability = "da_verificare"
+text = "Alto sul terzo centrale dei blocchi, basso sul resto."
+
+[[card.values]]
+name = "final_blocks"
+reliability = "da_verificare"
+text = "Alto sull'ultimo terzo dei blocchi, basso sul resto."
+
+[[card.values]]
+name = "ramp_up"
+reliability = "da_verificare"
+text = "Sale in linea retta dal basso del primo blocco all'alto dell'ultimo."
+
+[[card.values]]
+name = "ramp_down"
+reliability = "da_verificare"
+text = "Scende in linea retta dall'alto del primo blocco al basso dell'ultimo."
+
+[[card]]
+key = "merge.random-seed"
+kind = "option"
+title = "Seme dei pesi casuali"
+what = "Pesi casuali ma ripetibili, generati da un numero intero."
+effect = "Lo stesso seme, gli stessi limiti (--low e --high, predefiniti 0 e 1) e la stessa struttura del modello danno sempre gli stessi pesi, e il seme viene salvato nella ricetta. Il seme è un numero intero da 0 a 9223372036854775807."
+when = "È uno strumento di esplorazione, non una ricetta per un buon modello: serve a provare molte combinazioni e a poter rifare quella che è piaciuta. Si usa uno solo tra --weights, --preset e --random-seed."
+reliability = "certo"
+
+[[card]]
+key = "merge.low"
+kind = "option"
+title = "Valore più basso"
+what = "Il valore più basso dei pesi quando si usa --preset o --random-seed."
+effect = "Fissa il peso in fondo alla forma del preset o il minimo dei pesi casuali. Il predefinito è 0."
+when = "Si usa solo insieme a --preset o --random-seed: da solo il comando si ferma. Con il preset flat non serve, perché il suo valore ovunque è --high, e --low viene rifiutato."
+reliability = "certo"
+
+[[card]]
+key = "merge.high"
+kind = "option"
+title = "Valore più alto"
+what = "Il valore più alto dei pesi quando si usa --preset o --random-seed."
+effect = "Fissa il peso in cima alla forma del preset o il massimo dei pesi casuali. Il predefinito è 1. Con il preset flat è il valore di tutti i blocchi."
+when = "Si usa solo insieme a --preset o --random-seed: da solo il comando si ferma."
+reliability = "certo"
+
+[[card]]
+key = "merge.precision"
+kind = "option"
+title = "Precisione di uscita"
+what = "Il tipo di numeri con cui viene salvato il risultato."
+effect = "Cambia il tipo con cui è salvato ogni tensore del risultato: un tipo più piccolo riduce il file ma può perdere dettaglio (vedi le singole scelte). Pochi tensori (buffer, Semantic Connector) vengono copiati da A con il loro tipo, e un avviso lo dice."
+when = "Lascia keep se non hai un motivo. Scegli un tipo più piccolo solo per ridurre il file."
+reliability = "da_verificare"
+
+[[card.values]]
+name = "keep"
+reliability = "certo"
+text = "Predefinito: ogni tensore resta del tipo che ha in A."
+
+[[card.values]]
+name = "fp32"
+reliability = "certo"
+text = "Converte il risultato in fp32."
+
+[[card.values]]
+name = "bf16"
+reliability = "certo"
+text = "Converte il risultato in bf16."
+
+[[card.values]]
+name = "fp16"
+reliability = "certo"
+text = "Converte il risultato in fp16; rifiuta un valore che non può contenere e indica il tensore."
+
+[[card.values]]
+name = "fp8"
+reliability = "da_verificare"
+text = "(F8_E4M3) Riduce molto il file ma perde dettaglio: su un checkpoint reale il 10% dei valori è diventato zero e l'errore relativo era del 2,7%; un valore oltre 448 in modulo è rifiutato. L'effetto sulle immagini non è verificato."
+
+[[card]]
+key = "merge.keep-prefix"
+kind = "option"
+title = "Tieni il prefisso di A"
+what = "Mantiene il prefisso dei nomi dei tensori di A invece di scrivere net."
+effect = "Senza questa opzione il risultato usa il prefisso net. (quello dei file base v1.0). Con l'opzione resta quello di A, per esempio model.diffusion_model., che è quello dei file aesthetic v1.1. Entrambi i prefissi si sono caricati negli strumenti controllati."
+when = "Usala se il programma in cui userai il file si aspetta il prefisso di A. In caso contrario lascia il predefinito."
+reliability = "probabile"
+
+[[card]]
+key = "merge.new-blocks"
+kind = "option"
+title = "Blocchi nuovi"
+what = "Che cosa ricevono i blocchi che ha solo A, quando A ha più blocchi di un altro modello."
+effect = "Decide se i blocchi che ha solo A restano come sono o vengono mescolati con un blocco dell'altro modello."
+when = "Conta solo se A ha più blocchi di un altro modello (per esempio A a 40 blocchi e B a 28). Lascia keep_a se non sai perché cambiarlo."
+reliability = "da_verificare"
+
+[[card.values]]
+name = "keep_a"
+reliability = "certo"
+text = "Predefinito: lascia quei blocchi come sono in A, senza mescolare niente."
+
+[[card.values]]
+name = "from_source"
+reliability = "da_verificare"
+text = "Li mescola con il blocco da cui sono stati copiati nell'altro modello."
+
+[[card]]
+key = "merge.no-hash"
+kind = "option"
+title = "Senza impronte dei file"
+what = "Non calcola l'impronta SHA-256 dei file di partenza."
+effect = "Il merge è più veloce: di norma l'impronta di ogni file di partenza si calcola per la ricetta e questo richiede di leggerlo un'altra volta, lento sui file grandi. Con questa opzione la ricetta non registra nessuna impronta."
+when = "Usala solo se non ti serve poter dimostrare dopo quali file esatti hai usato: senza impronta non si può più."
+reliability = "certo"
+
+[[card]]
+key = "merge.check"
+kind = "option"
+title = "Solo controlli"
+what = "Esegue tutti i controlli di sicurezza e si ferma, senza creare niente."
+effect = "Stampa che cosa ha capito e che cosa ha trovato. --out serve comunque, così vengono segnalati anche i problemi della destinazione: file che esiste già, nome che non finisce in .safetensors, destinazione uguale a un file di partenza, cartella non scrivibile (un controllo anticipato: la scrittura vera ha l'ultima parola) o avanzi .partial accanto. Codice di uscita 0 se non c'è nessun errore, 1 altrimenti; gli avvisi non cambiano il codice."
+when = "Usala prima di un merge lungo, per scoprire i problemi subito."
+reliability = "certo"
+
+[[card]]
+key = "merge.limit.largest-first"
+kind = "limit"
+title = "Il modello più grande per primo"
+what = "Il modello con più blocchi va messo per primo, come A."
+effect = "Un modello più piccolo messo per primo viene rifiutato: il modello più grande deve essere A perché i suoi blocchi in più non vadano persi. Anima 2B ha 28 blocchi, 2.9B ne ha 40, 3.8B ne ha 52."
+reliability = "certo"

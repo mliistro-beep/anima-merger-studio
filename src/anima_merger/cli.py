@@ -258,12 +258,20 @@ def _add_blockmap_parser(
     return parser
 
 
-def _build_parsers() -> tuple[
+_Parsers = tuple[
     argparse.ArgumentParser,
     argparse.ArgumentParser,
     argparse.ArgumentParser,
     dict[str, argparse.ArgumentParser],
-]:
+]
+
+
+def _build_parsers() -> _Parsers:
+    return build_parsers()
+
+
+def build_parsers() -> _Parsers:
+    """The root parser, then those of `inspect`, `blockmap` and the other commands by name."""
     parser = SafeArgumentParser(
         prog=PROG,
         description="Anima Merger Studio on the command line.",
@@ -316,7 +324,7 @@ def _build_parsers() -> tuple[
 
 
 def _parse(argv: Sequence[str] | None) -> argparse.Namespace:
-    parser, inspect_parser, blockmap_parser, operations = _build_parsers()
+    parser, inspect_parser, blockmap_parser, operations = build_parsers()
     args = parser.parse_args(argv)
     if args.command is None:
         parser.print_help()

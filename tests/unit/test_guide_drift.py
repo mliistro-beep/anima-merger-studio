@@ -1,0 +1,156 @@
+"""The cards follow the code: names, labels and numbers come from the same constants."""
+
+import re
+from collections import Counter
+
+import pytest
+
+from anima_merger.core.arch import GENERATIONS
+from anima_merger.core.methods_registry import METHODS
+from anima_merger.core.precision import FP8_MAX, Precision
+from anima_merger.core.source_limits import MAX_BAKE_LORAS, MAX_RANDOM_SEED
+from anima_merger.core.weights_presets import PRESETS
+from anima_merger.guide import Card, available_languages, from_core_reliability, load_guide
+from anima_merger.guide.card import weakest
+
+_NUMBER = re.compile(r"\d+")
+_OPTION_TOKEN = re.compile(r"--[a-z][a-z0-9-]*")
+_PRECISIONS = {precision.value for precision in Precision}
+_NEW_BLOCKS = {"keep_a", "from_source"}
+
+# The label of every card: the weakest claim on it (certo > probabile > da_verificare).
+EXPECTED_LABELS = {
+    "merge.out": "certo",
+    "merge.models": "certo",
+    "merge.method": "da_verificare",
+    "merge.weights": "da_verificare",
+    "merge.preset": "da_verificare",
+    "merge.random-seed": "certo",
+    "merge.low": "certo",
+    "merge.high": "certo",
+    "merge.precision": "da_verificare",
+    "merge.keep-prefix": "probabile",
+    "merge.new-blocks": "da_verificare",
+    "merge.no-hash": "certo",
+    "merge.check": "certo",
+    "merge.limit.largest-first": "certo",
+    "bake.out": "certo",
+    "bake.checkpoint": "certo",
+    "bake.lora": "probabile",
+    "bake.strength": "certo",
+    "bake.weights": "da_verificare",
+    "bake.source-blocks": "da_verificare",
+    "bake.precision": "da_verificare",
+    "bake.keep-prefix": "probabile",
+    "bake.no-hash": "certo",
+    "bake.te-dir": "certo",
+    "bake.check": "certo",
+    "convert.out": "certo",
+    "convert.file": "certo",
+    "convert.precision": "da_verificare",
+    "convert.format": "certo",
+    "convert.prefix": "probabile",
+    "remap.out": "certo",
+    "remap.file": "certo",
+    "remap.blocks": "da_verificare",
+    "remap.source-blocks": "da_verificare",
+}
+
+
+def _texts(card: Card) -> str:
+    values = [part for item in card.values or () for part in (item.name, item.text)]
+    return " ".join(
+        [card.title, card.what, card.effect, card.when or "", card.details or "", *values]
+    )
+
+
+def _value_names(language: str, key: str) -> list[str]:
+    return [item.name for item in load_guide(language).card(key).values or ()]
+
+
+@pytest.mark.parametrize("language", available_languages())
+def test_every_card_has_the_label_of_its_weakest_claim(language: str) -> None:
+    guide = load_guide(language)
+
+    assert {key: guide.card(key).reliability for key in guide.card_keys()} == EXPECTED_LABELS
+
+
+@pytest.mark.parametrize("language", available_languages())
+def test_no_card_is_stronger_than_its_values(language: str) -> None:
+    guide = load_guide(language)
+    for key in guide.card_keys():
+        card = guide.card(key)
+        labels = [item.reliability for item in card.values or ()]
+        assert weakest(card.reliability, *labels) == card.reliability, key
+
+
+@pytest.mark.parametrize("language", available_languages())
+def test_every_method_is_a_value_with_the_label_of_the_registry(language: str) -> None:
+    card = load_guide(language).card("merge.method")
+
+    by_name = {item.name: item for item in card.values or ()}
+    assert set(by_name) == set(METHODS)
+    for name, info in METHODS.items():
+        assert by_name[name].reliability == from_core_reliability(info.reliability), name
+
+
+@pytest.mark.parametrize("language", available_languages())
+def test_model_stock_value_gives_the_model_count_of_the_registry(language: str) -> None:
+    card = load_guide(language).card("merge.method")
+    text = next(item.text for item in card.values or () if item.name == "model_stock")
+
+    assert str(METHODS["model_stock"].min_inputs) in text
+
+
+@pytest.mark.parametrize("language", available_languages())
+def test_every_preset_is_a_value(language: str) -> None:
+    assert set(_value_names(language, "merge.preset")) == set(PRESETS)
+
+
+@pytest.mark.parametrize("language", available_languages())
+def test_precision_values_are_real_precisions(language: str) -> None:
+    assert set(_value_names(language, "merge.precision")) == _PRECISIONS | {"keep"}
+    assert set(_value_names(language, "bake.precision")) == _PRECISIONS | {"keep"}
+    convert = set(_value_names(language, "convert.precision"))
+    assert convert and convert <= _PRECISIONS
+
+
+@pytest.mark.parametrize("language", available_languages())
+def test_new_blocks_values_are_the_real_modes(language: str) -> None:
+    assert set(_value_names(language, "merge.new-blocks")) == _NEW_BLOCKS
+
+
+def test_italian_and_english_agree_on_values_digits_and_options() -> None:
+    italian, english = load_guide("it"), load_guide("en")
+    for key in italian.card_keys():
+        it_card, en_card = italian.card(key), english.card(key)
+        assert [(v.name, v.reliability) for v in it_card.values or ()] == [
+            (v.name, v.reliability) for v in en_card.values or ()
+        ], key
+        assert Counter(_NUMBER.findall(_texts(it_card))) == Counter(
+            _NUMBER.findall(_texts(en_card))
+        ), key
+        assert Counter(_OPTION_TOKEN.findall(_texts(it_card))) == Counter(
+            _OPTION_TOKEN.findall(_texts(en_card))
+        ), key
+
+
+@pytest.mark.parametrize("language", available_languages())
+def test_numbers_of_the_code_appear_in_the_texts(language: str) -> None:
+    guide = load_guide(language)
+
+    for key in ("merge.precision", "convert.precision"):
+        assert str(int(FP8_MAX)) in _texts(guide.card(key))
+    assert str(MAX_RANDOM_SEED) in guide.card("merge.random-seed").effect
+    assert str(MAX_BAKE_LORAS) in guide.card("bake.lora").effect
+    for blocks in GENERATIONS:
+        assert str(blocks) in guide.card("remap.blocks").what
+
+
+@pytest.mark.parametrize("language", available_languages())
+def test_the_fp8_limit_is_quoted_only_as_the_code_has_it(language: str) -> None:
+    guide = load_guide(language)
+    for key in guide.card_keys():
+        for number in _NUMBER.findall(_texts(guide.card(key))):
+            if number.startswith("44"):
+                assert number == str(int(FP8_MAX)), key

@@ -2549,7 +2549,25 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
     di regressioni); B, tutto come processo (anche le letture veloci, inutilmente lente).
   - Testi per `guide/`: 81 voci "Spiegazioni per l'utente" qui sopra e 14 file `cli_*_help.py` (circa 2.000
     righe) con i testi per opzione e le etichette di affidabilità.
-- Stato: M4.0 fatto; M4.1 da iniziare.
+- M4.1 fatto il 2026-11-16: pacchetto `guide/` senza Qt (`card.py` schema pydantic, `loader.py`,
+  `errors.py`), testi TOML in `guide/texts/{it,en}/<comando>.toml` letti con `importlib.resources` e dichiarati
+  come dati del pacchetto. Voci pilota (tutte le opzioni lunghe) di `merge`, `bake`, `convert`, `remap`; gli
+  altri comandi sono in `PENDING_COMMANDS` di `tests/unit/test_guide_coverage.py`, da svuotare in M4.10. Le voci
+  "Spiegazioni per l'utente" non sono ancora spuntate (sono servite solo come fonte).
+  Correzioni dopo la revisione (2026-11-16): l'etichetta di una voce è la sua affermazione più debole
+  (`weakest`, applicata a tutte le voci); mappa unica tra etichette della guida e `Reliability` del core
+  (`guide/labels.py`) con il testo per lingua; campo `values` (nome, etichetta, testo) per metodi, preset,
+  precisioni e blocchi nuovi; `when` solo per le opzioni; voci per gli argomenti posizionali
+  (`<comando>.<dest>`) e per il limite "il modello più grande per primo"; errori di schema con la chiave della
+  voce; file illeggibile o cartella dei testi vuota con messaggi propri; API `option_card`, `cards_of(kind)`,
+  `label`; test di deriva con codice (METHODS, PRESETS, FP8_MAX, limiti) e tra italiano e inglese (cifre e
+  opzioni); `build_parsers()` pubblico in `cli.py`; test del glob dei dati del pacchetto.
+  - Fatto anche: `PySide6==6.12.0` in `EXTRA_PACKAGES` del runtime (il commit di M4.0 aveva rotto
+    `test_the_app_dependencies_are_installed_with_the_requirements`: era stato lanciato solo un sottoinsieme
+    dei test); al prossimo `setup` il passo dei pacchetti si rifà. Prima della prima installazione reale:
+    verificare PySide6 6.12.0 su PyPI e `pip check` nel venv del runtime.
+  - Controlli: 8114 test unit, coverage 100%; ruff, format, mypy (820 file) e bandit puliti.
+- Stato: M4.0 e M4.1 fatti; M4.2 da iniziare.
 
 ## M5. Rifinitura e release 0.1 (Fase 5, circa 1-2 giorni)
 

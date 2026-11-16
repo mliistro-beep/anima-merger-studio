@@ -1,0 +1,63 @@
+# Explanations of the options and arguments of `convert`. Reliability: certo / probabile / da_verificare
+# (to verify on Anima); the label of a card is the one of its weakest claim.
+# The same cards, with the same keys, exist in it/convert.toml.
+
+[[card]]
+key = "convert.out"
+kind = "option"
+title = "Output file"
+what = "The new file the result of the conversion is written to."
+effect = "The file must not exist: nothing is ever overwritten, and the source file is only read. The name must end in .safetensors and the folder must exist. The program first writes a file ending in .partial beside the destination and renames it only when everything is written, so a file with the final name is always complete. The metadata of the source is kept, except the hashes that stop being true."
+when = "Always choose a new name. A .partial file left on disk is the leftover of a run that was killed (for example a power cut): it only takes space, and it is safe to delete when no other run is writing to that folder."
+reliability = "certo"
+
+[[card]]
+key = "convert.file"
+kind = "option"
+title = "File to convert"
+what = "The checkpoint or LoRA to convert (it is only read)."
+effect = "The source file is never changed: the result goes to a new file (--out). What changes depends on the option you choose: --precision, --format (a LoRA) or --prefix (a checkpoint)."
+when = "Give only one of --precision, --format and --prefix."
+reliability = "certo"
+
+[[card]]
+key = "convert.precision"
+kind = "option"
+title = "Change the precision"
+what = "Rewrites every float tensor in another type of numbers (a checkpoint or a LoRA)."
+effect = "Rewrites all the floating-point tensors in another type (checkpoint or LoRA). ComfyUI 'fp8 scaled' files are refused. Tensors that are not floats are copied as they are. A warning tells how many values became zero."
+when = "Choose a smaller type to reduce the file. Give only one of --precision, --format and --prefix."
+reliability = "da_verificare"
+
+[[card.values]]
+name = "bf16"
+reliability = "certo"
+text = "Halves the size of an fp32 file; it keeps the range of the values but has fewer digits."
+
+[[card.values]]
+name = "fp16"
+reliability = "certo"
+text = "Halves the size of an fp32 file; it refuses a value it cannot hold, naming the tensor."
+
+[[card.values]]
+name = "fp8"
+reliability = "da_verificare"
+text = "(F8_E4M3) Only for checkpoints, never for a LoRA, because its values are small (on a real LoRA about 14% of the values became zero). On a checkpoint it loses detail too (10% of the values became zero, 2.7% relative error); a value above 448 in magnitude is refused. The effect on images is unverified."
+
+[[card]]
+key = "convert.format"
+kind = "option"
+title = "Change the LoRA format"
+what = "Converts a LoRA between the two formats: kohya and peft."
+effect = "The effect of the LoRA is the same (certo): the tensors are only renamed. From kohya to PEFT the strength (alpha / rank) is multiplied into the up matrices, because PEFT files have no alpha, so the numbers inside change a little by rounding in the stored type. A LoRA with a text encoder part cannot go to PEFT (the part would be lost) and is refused."
+when = "Use it when the program you will use wants the other format. Give only one of --precision, --format and --prefix."
+reliability = "certo"
+
+[[card]]
+key = "convert.prefix"
+kind = "option"
+title = "Change the prefix"
+what = "Renames the tensor names of a checkpoint with the chosen prefix (net. or model.diffusion_model.)."
+effect = "Only names change: the bytes of every tensor stay the same (certo). net. is the prefix of the base v1.0 files and model.diffusion_model. the one of the aesthetic v1.1 files; both loaded in the tools that were checked (probabile). Choosing the prefix the file already has is refused, as there is nothing to do."
+when = "Use it when the program you will use expects the other prefix. Give only one of --precision, --format and --prefix."
+reliability = "probabile"

@@ -1,0 +1,63 @@
+# Spiegazioni delle opzioni e degli argomenti di `convert`. Affidabilità: certo / probabile / da_verificare
+# (da verificare su Anima); l'etichetta di una voce è quella della sua affermazione più debole.
+# Le stesse voci, con le stesse chiavi, esistono in en/convert.toml.
+
+[[card]]
+key = "convert.out"
+kind = "option"
+title = "File di uscita"
+what = "Il nuovo file in cui viene scritto il risultato della conversione."
+effect = "Il file non deve esistere: non si sovrascrive mai niente e il file di partenza viene solo letto. Il nome deve finire in .safetensors e la cartella deve esistere. Il programma scrive prima un file con estensione .partial accanto alla destinazione e lo rinomina solo a lavoro finito, quindi un file con il nome finale è sempre completo. I metadati della sorgente restano, tranne le impronte che smettono di essere vere."
+when = "Scegli sempre un nome nuovo. Un file .partial rimasto sul disco è l'avanzo di un lavoro interrotto bruscamente (per esempio mancanza di corrente): occupa solo spazio ed è sicuro cancellarlo quando nessun altro lavoro scrive in quella cartella."
+reliability = "certo"
+
+[[card]]
+key = "convert.file"
+kind = "option"
+title = "File da convertire"
+what = "Il checkpoint o la LoRA da convertire (viene solo letto)."
+effect = "Il file di partenza non viene mai modificato: il risultato va in un file nuovo (--out). Che cosa cambia dipende dall'opzione scelta: --precision, --format (una LoRA) o --prefix (un checkpoint)."
+when = "Si dà una sola tra --precision, --format e --prefix."
+reliability = "certo"
+
+[[card]]
+key = "convert.precision"
+kind = "option"
+title = "Cambia la precisione"
+what = "Riscrive tutti i tensori in virgola mobile con un altro tipo di numeri (checkpoint o LoRA)."
+effect = "Riscrive con un altro tipo tutti i tensori in virgola mobile (checkpoint o LoRA). I file 'fp8 scaled' di ComfyUI sono rifiutati. I tensori che non sono in virgola mobile sono copiati così come sono. Un avviso dice quanti valori sono diventati zero."
+when = "Scegli un tipo più piccolo per ridurre il file. Si dà una sola tra --precision, --format e --prefix."
+reliability = "da_verificare"
+
+[[card.values]]
+name = "bf16"
+reliability = "certo"
+text = "Dimezza un file fp32; tiene l'intervallo dei valori ma ha meno cifre."
+
+[[card.values]]
+name = "fp16"
+reliability = "certo"
+text = "Dimezza un file fp32; rifiuta un valore che non può contenere e indica il tensore."
+
+[[card.values]]
+name = "fp8"
+reliability = "da_verificare"
+text = "(F8_E4M3) Solo per i checkpoint, mai per una LoRA, perché i suoi valori sono piccoli (su una LoRA reale circa il 14% dei valori è diventato zero). Anche su un checkpoint perde dettaglio (10% dei valori a zero, errore relativo del 2,7%); un valore oltre 448 in modulo è rifiutato. L'effetto sulle immagini non è verificato."
+
+[[card]]
+key = "convert.format"
+kind = "option"
+title = "Cambia il formato della LoRA"
+what = "Converte una LoRA tra i due formati: kohya e peft."
+effect = "L'effetto della LoRA è lo stesso (certo): i tensori vengono solo rinominati. Da kohya a PEFT la forza (alpha / rank) viene moltiplicata nelle matrici up, perché i file PEFT non hanno alpha, quindi i numeri dentro cambiano un poco per l'arrotondamento nel tipo salvato. Una LoRA con una parte text encoder non può andare a PEFT (la parte andrebbe persa) e viene rifiutata."
+when = "Usala quando il programma che userai vuole l'altro formato. Si dà una sola tra --precision, --format e --prefix."
+reliability = "certo"
+
+[[card]]
+key = "convert.prefix"
+kind = "option"
+title = "Cambia il prefisso"
+what = "Rinomina i nomi dei tensori di un checkpoint con il prefisso scelto (net. o model.diffusion_model.)."
+effect = "Cambiano solo i nomi: i byte di ogni tensore restano gli stessi (certo). net. è il prefisso dei file base v1.0 e model.diffusion_model. quello dei file aesthetic v1.1; entrambi si sono caricati negli strumenti controllati (probabile). Scegliere il prefisso che il file ha già viene rifiutato, perché non c'è niente da fare."
+when = "Usala quando il programma che userai si aspetta l'altro prefisso. Si dà una sola tra --precision, --format e --prefix."
+reliability = "probabile"

@@ -209,6 +209,13 @@ previews, library, history.
 | [cli.md](cli.md) | `cli.py`, `cli_format.py`, `cli_blockmap.py`, `cli_blockmap_format.py`: commands, lazy imports, exit codes |
 | [tests.md](tests.md) | `tests/`: layout, helpers, synthetic models, markers, `ANIMA_MERGER_TEST_MODELS` |
 
+`src/anima_merger/guide/` (M4.1, no Qt): `card.py` (frozen pydantic `Card` and `CardValue`, key
+rules, the card label is its weakest claim), `labels.py` (guide labels <-> core `Reliability`, display text
+per language), `loader.py` (`load_guide(lang)`, `read_guide(root, lang)`, `Guide` with `card`, `option_card`,
+`cards_of`, `label`), `errors.py` (`GuideError` and subclasses); texts as package data in
+`guide/texts/{it,en}/<command>.toml`. Tests: `test_guide_{card,coverage,drift,labels,loader}.py`; the coverage
+test reads `cli.build_parsers()` and keeps the commands still without cards in `PENDING_COMMANDS`.
+
 ## Dependency direction
 
 ```
@@ -265,7 +272,7 @@ The `QT_QPA_PLATFORM` variable is set in `CLAUDE.md` for the future GUI tests; n
 Compared with the planned tree in `CLAUDE.md`:
 
 - Missing top-level files: `src/anima_merger/main.py` (the GUI entry point).
-- Missing packages: `guide/`, `library/`, `history/`, `ui/` (`preview/` and `runtime_scripts/` exist since
+- Missing packages: `library/`, `history/`, `ui/` (`preview/` and `runtime_scripts/` exist since
   M3.5a).
 - Missing core modules: none (`compat_fix*.py` since M2.9a, its command `compat-fix` since M2.9b). Present under
   `core/`: `arch/`, `io.py`, `io_tensor.py`, `io_tensor_data.py`, `io_write.py`, `precision.py`, `weights*.py`, `safety*.py`, `methods*.py`, `remap_*.py`, `merge_*.py`, `recipe.py`, `recipe_bake.py`, `recipe_lora_merge.py`, `output_destination.py`, `hashing.py`, `analyze*.py`, `lora_delta*.py`, `lora_apply*.py`, `lora_merge*.py`, `lora_rank_rules.py`, `lora_resize*.py`, `lora_extract*.py`, `recipe_lora_extract.py`, `recipe_lora_fix.py`, `lora_output_precision.py`, `lora_analysis*.py`, `lora_training*.py`, `lora_setting.py`, `lora_tag*.py`, `compat*.py`, `lora_findings.py`, `lora_te_plan.py`, `lora_te_split.py`, `source_limits.py`, `lora_format/`, `inspect/`,
