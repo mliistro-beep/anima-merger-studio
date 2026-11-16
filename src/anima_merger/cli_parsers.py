@@ -33,6 +33,7 @@ from anima_merger.cli_generate_help import (
 from anima_merger.cli_generate_parser import add_generate_options, check_generate_args
 from anima_merger.cli_grid_help import GRID_EXIT_CODES, GRID_SUMMARY, grid_description
 from anima_merger.cli_grid_parser import add_grid_options, check_grid_args
+from anima_merger.cli_heatmap_option import add_heatmap_option
 from anima_merger.cli_help import (
     CONVERT_EXIT_CODES,
     MERGE_EXIT_CODES,
@@ -372,6 +373,7 @@ def _add_analyze_parser(commands: _Commands) -> argparse.ArgumentParser:
         "it; it overrides the stamp of the file and the guess",
     )
     _add_export_options(parser)
+    add_heatmap_option(parser)
     return parser
 
 
@@ -386,6 +388,7 @@ def _add_compare_parser(commands: _Commands) -> argparse.ArgumentParser:
     parser.add_argument("a", type=Path, metavar="A", help="the first checkpoint (only read)")
     parser.add_argument("b", type=Path, metavar="B", help="the second checkpoint (only read)")
     _add_export_options(parser)
+    add_heatmap_option(parser)
     return parser
 
 
@@ -412,6 +415,7 @@ def _add_compat_parser(commands: _Commands) -> argparse.ArgumentParser:
         help="print the map of the blocks of every pair, not only of the worst one",
     )
     _add_export_options(parser)
+    add_heatmap_option(parser)
     return parser
 
 

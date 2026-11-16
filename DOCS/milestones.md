@@ -299,6 +299,31 @@ l'utente può incontrare va spiegato in modo pratico. Qui si annota quello che o
 da spiegare, finché i testi non vengono scritti in `guide/` (M4). Una voce si spunta quando il
 testo esiste in italiano e in inglese.
 
+- [ ] **M4.3a, la mappa del calore (`--heatmap`)**: su `analyze`, `compare` e `compat` la mappa si aggiunge in
+  fondo al rapporto normale. Mostra una misura per blocco del transformer (numerati da 0): per un checkpoint la
+  norma dei pesi, per una LoRA la quota di energia dell'aggiornamento (totale e per parte: self_attn,
+  cross_attn, mlp, adaln, solo quelle che la LoRA ha), per `compare` la distanza relativa tra A e B, per
+  `compat` due mappe della coppia peggiore (o di ogni coppia con `--all-pairs`): chi ha più energia in ogni
+  blocco (colori in due direzioni, blu e arancione, "più nella LoRA 1" / "più nella LoRA 2") e la
+  sovrapposizione oltre il caso, solo nei blocchi dove entrambe le LoRA pesano davvero. Come leggerla: più
+  chiaro o più alto vuol dire più grande (vale per la scala a una sola misura, che si fa più chiara a ogni
+  livello; la scala del confronto, blu e arancione, no: è più chiara solo al centro); la scala sotto la mappa
+  dice da quale valore a quale e di che tipo è: "0 to the largest value" (aperta: da 0 al valore più grande
+  trovato, per norme, distanze e quote di energia, che non hanno un massimo noto) oppure "fixed scale 0 to 1"
+  (fissa: per una misura con un intervallo noto, come la sovrapposizione oltre il caso di `compat`, così un
+  valore piccolo resta un blocco piccolo e non riempie la scala); `··` è un blocco senza dato (non misurato,
+  non è lo zero). Colori o caratteri: su un terminale che li ha si vedono i colori (scelti per essere leggibili
+  anche da chi non distingue rosso e verde), e sopra il colore resta il carattere del livello (e A/B nel
+  confronto), in nero o bianco a seconda dello sfondo, così copia e incolla, schermate e sfondi chiari non
+  perdono l'informazione; altrimenti, o con output su file o pipe, o con `--events`, si vedono i caratteri `▁▂▃▄▅▆▇█` (▁ è zero, █ è il
+  massimo) e per il confronto `A▂`..`A█` e `B▂`..`B█` (chi ha di più) e `==` (uguali). Con `NO_COLOR` impostato
+  i colori sono spenti sempre. La mappa va a capo alla larghezza del terminale (`COLUMNS` se è un numero positivo, altrimenti la
+  larghezza del terminale); i nomi delle righe più lunghi di un terzo della larghezza sono accorciati con "…". Affidabilità:
+  i numeri sono certo (misurati sui pesi); la lettura "qui c'è lo stile" o "qui le LoRA litigano" è al massimo
+  da verificare su Anima, perché la mappa dice dove sono i pesi, non che cosa fanno alle immagini. Senza pesi
+  letti (`--header-only`), per una variante di LoRA o per un checkpoint rifiutato la mappa non si disegna e una
+  riga dice perché. `--heatmap` non vale con `compat --epochs`. Le schede di `guide/` per questa opzione si
+  scrivono insieme a quelle di `analyze`, `compare` e `compat` (ancora in PENDING_COMMANDS).
 - [ ] **M4.2b, aprire l'app**: `anima-merger` senza argomenti apre la finestra quando il computer ha uno
   schermo (anche con `ssh -X`: basta che DISPLAY sia impostato), altrimenti stampa l'aiuto; `anima-merger --help`
   stampa sempre l'aiuto; `anima-merger gui` apre sempre la finestra. Una QT_QPA_PLATFORM scelta a mano conta come
@@ -2706,7 +2731,30 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
       si clicca la riga (proposta: selezionarlo da solo).
     - Da provare su uno schermo vero: apertura da `python3 launcher.py`, la finestra a schermo, Ctrl+C dal
       terminale.
-- Stato: M4.0, M4.1, M4.2a e M4.2b fatti; M4.3 da iniziare.
+- M4.3a fatto il 2026-11-16: pacchetto `heatmap/` senza Qt né torch (modello dei dati con
+  livelli, legenda e modi singolo e confronto; costruttori dai risultati già calcolati di `analyze` per
+  checkpoint e LoRA, `compare` e `compat`; resa da terminale con colori truecolor o a 256, caratteri
+  `▁▂▃▄▅▆▇█` come ripiego, `NO_COLOR` e non-tty rispettati, a capo alla larghezza) e opzione `--heatmap` su
+  `analyze`, `compare` e `compat` (`cli_heatmap.py`, `cli_heatmap_option.py`); con `--events` solo caratteri,
+  mai codici ANSI. Test: `test_heatmap_*.py`, `test_cli_heatmap.py`.
+  Correzioni dopo la prima revisione: scala fissa per le misure con intervallo noto (sovrapposizione 0..1) e
+  aperta per le altre (le quote di energia sommano 100 su tutti i blocchi: con 0..100 ogni blocco sarebbe al
+  livello più basso); tabelle a mano per i 256 colori (tutti diversi, la sequenziale sempre più chiara);
+  carattere sopra il colore; riga della scala che va a capo; nomi accorciati; raggruppamento unico per la
+  LoRA; un blocco dato due volte è un errore (InvalidHeatmapData); livelli e legenda calcolati una volta; la
+  legenda del modello è fatta di dati, le frasi inglesi le scrive la resa; una mappa che non si può
+  disegnare (qualunque HeatmapError) lascia una riga e non ferma il comando né i file --json/--csv;
+  `COLUMNS` non numerica o negativa ripiega sulla larghezza del terminale; l'aiuto di `--heatmap` dice quando
+  si vedono i caratteri; test che i file --json/--csv sono identici con e senza `--heatmap`. Schede di `guide/`: nessuna, i tre comandi
+  sono ancora in PENDING_COMMANDS; la voce è in "Spiegazioni per l'utente".
+  - Prove reali (2026-11-16, limite di 13 GB di RAM): `analyze --heatmap` di `lsg` e `gcl` e `compat --heatmap`
+    delle due. `lsg`: blocchi 13-17 i più caldi, bordi (0-1, 24-27) i più freddi, MLP più alto negli stessi blocchi
+    centrali, in accordo con `blocks` di M3.10. Confronto: `lsg` ha più energia nei blocchi 0-8, `gcl` nei 15-27,
+    come le quote misurate sui pesi. La prima prova ha mostrato la sovrapposizione (massimo 0,055) disegnata come
+    blocco pieno: da qui la scala fissa 0-1, con cui ora tutti i blocchi sono al livello più basso (lettura
+    corretta: sovrapposizione bassa ovunque; le piccole differenze tra blocchi restano nei numeri del report). A
+    80 colonne la mappa e la riga della scala vanno a capo correttamente. Uscite in `~/.cache/anima-merger-dev/m43a/`.
+- Stato: M4.0, M4.1, M4.2a, M4.2b e M4.3a fatti; M4.3b da iniziare.
 
 ## M5. Rifinitura e release 0.1 (Fase 5, circa 1-2 giorni)
 

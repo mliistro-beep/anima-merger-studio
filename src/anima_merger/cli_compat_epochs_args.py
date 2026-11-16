@@ -116,6 +116,11 @@ def check_epochs_args(args: argparse.Namespace, parser: argparse.ArgumentParser)
             "--all-pairs does not apply to --epochs: the epochs are compared with the previous "
             "and with the final epoch, not in pairs. Remove --all-pairs"
         )
+    if args.heatmap:
+        parser.error(
+            "--heatmap does not apply to --epochs: the map shows the blocks of LoRAs checked "
+            "against each other, not the trend over epochs. Remove --heatmap"
+        )
     repeated: EpochOptions = getattr(args, EPOCH_OPTIONS_DEST)
     for field in repeated.repeated:
         parser.error(

@@ -16,9 +16,11 @@ import sys
 from pathlib import Path
 
 from anima_merger.cli import clear_progress, print_lines
+from anima_merger.cli_compat_blocks import worst_pair
 from anima_merger.cli_compat_csv import COMPAT_COLUMNS, compat_rows
 from anima_merger.cli_compat_epochs import run_compat_epochs
 from anima_merger.cli_compat_format import compat_lines
+from anima_merger.cli_heatmap import print_heatmaps
 from anima_merger.cli_lora_entries import base_header, read_entry, weighted_entry
 from anima_merger.cli_lora_groups import GROUPS_DEST, LoraGroup
 from anima_merger.cli_op_format import written_line
@@ -35,6 +37,7 @@ from anima_merger.core.compat_request import CompatRequest
 from anima_merger.core.compat_types import CompatReport
 from anima_merger.core.lora_merge_prepare import prepare_merge
 from anima_merger.core.lora_merge_request import LoraMergeRequest
+from anima_merger.heatmap import Heatmap, heatmaps_from_pair
 
 
 def _request(args: argparse.Namespace) -> CompatRequest:
@@ -70,11 +73,23 @@ def _write_files(report: CompatReport, json_dest: Path | None, csv_dest: Path | 
     ]
 
 
+def _pair_heatmaps(report: CompatReport, *, all_pairs: bool) -> list[Heatmap]:
+    """The two maps of each pair the text report maps: the worst one, or every pair."""
+    pairs = report.pairs if all_pairs else (worst_pair(report),)
+    return [
+        heatmap
+        for pair in pairs
+        for heatmap in heatmaps_from_pair(pair, blocks=report.target_blocks)
+    ]
+
+
 def _compat(args: argparse.Namespace) -> int:
     json_dest = None if args.json is None else check_json_destination(args.json)
     csv_dest = None if args.csv is None else check_csv_destination(args.csv)
     report = _measure(_request(args))
     print_lines(compat_lines(report, all_pairs=args.all_pairs, groups=getattr(args, GROUPS_DEST)))
+    if args.heatmap:
+        print_heatmaps(lambda: _pair_heatmaps(report, all_pairs=args.all_pairs))
     print_lines(_write_files(report, json_dest, csv_dest))
     return 0
 
