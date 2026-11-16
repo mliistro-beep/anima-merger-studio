@@ -1236,6 +1236,41 @@ testo esiste in italiano e in inglese.
     sulla LoRA scalata; numeri scritti con spazi, `_` o cifre non ASCII (certo).
   - Equivalenza (probabile): scalare i blocchi equivale a una forza propria per quei blocchi nel modo
     in cui sd-scripts applica la LoRA; il confronto con altri programmi è da verificare su Anima.
+- [ ] **M3.9, `explore`: lancia i dadi sui pesi di un merge**.
+  - Cosa fa (certo): dai i checkpoint (`--merge A B`), un prompt e quanti tentativi (`--count`, 8 di
+    default, da 1 a 100). Il comando fa altrettanti merge temporanei, ognuno con un peso casuale per
+    ogni blocco tra `--low` e `--high`, e un'immagine ciascuno, con lo stesso prompt e lo stesso seed
+    dell'immagine. Guardi il foglio, scegli quella che ti piace e il comando ti dà la riga che salva
+    esattamente quel merge. Non viene salvato nulla finché non esegui quella riga.
+  - Riproducibilità (certo): ogni cella ha un `wseed` (nell'etichetta). I wseed derivano da
+    `--explore-seed S`; senza, il comando ne sceglie uno a caso e lo stampa all'inizio per poterlo
+    ripetere. Lo stesso S dà gli stessi merge; un `--count` più grande con lo stesso S tiene i primi.
+    Stessi modelli, prompt e seed danno la stessa immagine sulla stessa macchina; un'altra scheda o
+    versione può cambiarla un po' (probabile).
+  - Tenere un risultato (certo, provato: l'immagine fatta dal file salvato è identica alla cella):
+    alla fine il comando stampa per ogni cella la riga `anima-merger merge ... --random-seed N --low X
+    --high X --out <cartella>/explore_wseed_N.safetensors`, con percorsi completi, e la scrive in
+    `explore.txt` nella cartella. Cambia il nome dopo `--out` se vuoi. Il merge si salva in bf16, la
+    precisione dell'anteprima.
+  - `--low` / `--high` (probabile): peso minimo e massimo di un blocco (default 0 e 1, tra -10 e 10).
+    Il significato dipende dal metodo (per `weighted_sum` è la quota del secondo modello). Fuori da 0-1
+    il merge esce dai modelli e l'immagine si rompe spesso. `--low` non può superare `--high`.
+  - Metodi automatici (probabile): con `cosine_a`, `cosine_b` e `model_stock` i pesi casuali scalano il
+    risultato automatico di ogni blocco.
+  - Costo (probabile): ogni cella rifà il merge e ricarica il modello: circa 40 s di merge e 10 s di
+    caricamento su una RTX 3060, più i passi dell'immagine (circa 100 s a cella a 1024x1024, 30 passi).
+    Prima di partire il comando stampa caricamenti e stima. 6-12 celle sono un buon primo tentativo.
+  - Affidabilità del confronto (probabile): un'immagine per merge dice poco del merge in generale:
+    riprova con un altro `--seed` quelli che ti piacciono prima di fidarti.
+  - Ripresa (certo): stesso comando, stesso `--explore-seed`, stesso `--count` e stesso `--out`: le
+    celle già scritte si saltano. Un'esecuzione finita non si può allungare: per altri tentativi usa un
+    nuovo `--out`. Un altro seed, prompt, metodo, limiti o file è un'altra esecuzione e la cartella la
+    rifiuta senza sovrascrivere nulla. Con la cartella completa non si carica nessun modello: foglio ed
+    `explore.txt` si rifanno. Un tuo file `explore.txt` non viene mai sostituito: i comandi si stampano
+    comunque.
+  - Errori (certo): `--weights`, `--preset` e `--random-seed` fissano i pesi, e qui li estrae il
+    comando: per pesi tuoi usa `generate --merge` o `grid`. Servono almeno due modelli; il metodo può
+    chiederne di più (`add_difference` ne vuole 3).
 
 ## M1. Core e CLI (Fase 1, circa 4-6 giorni)
 
@@ -2385,7 +2420,30 @@ di riscaricarli, lo scaricamento è l'ultima scelta; M3.3 e M3.4 hanno anche la 
 - Dopo M3 (decisione dell'utente del 2026-11-16): analisi per blocco di un merge, come `blocks` ma su
   un merge di due checkpoint: per ogni gruppo di blocchi il peso torna a 0 (tutto A) o va a 1 (tutto
   B), per vedere dove B cambia l'immagine. Ogni cella è un merge in memoria (circa 40 s in più).
-- Stato: M3.0-M3.8 (con M3.8c) fatti; M3.9 da iniziare.
+- M3.9 fatto il 2026-11-16: comando `explore` (esplorazione casuale dei pesi di un merge).
+  - Ogni cella è la stessa richiesta con `merge.random_seed` diverso, cioè gli stessi pesi casuali di
+    `merge --random-seed N --low --high` (`core/weights_presets.random_weights`). I wseed vengono da
+    `random.Random(explore_seed)`, mai dal generatore globale. È una griglia con un asse come `blocks`
+    (cartella `explore_...`, ripresa, blocco, foglio, stima, `--check`); il seed di esplorazione entra
+    nella definizione della cartella solo per `explore`. Moduli nuovi: `cli_explore*.py` (5),
+    `preview/explore_seeds.py`, `explore_cells.py`, `explore_files.py`.
+  - Review di sicurezza e Python: niente di CRITICAL o HIGH. Corretti: un test che passa ogni riga di
+    `explore.txt` al vero parser di `merge` e confronta pesi, metodo, precisione, `new_blocks`, seed e
+    ordine dei modelli con la cella (anche `from_source`, `cosine_a` e `model_stock` a 3 modelli);
+    percorsi completi e `--out` nella cartella dell'esplorazione; ripresa con lo stesso `--count` detta
+    nell'help; `--method` e `--new-blocks` quotati; controlli su una copia degli argomenti; limite del
+    numero di wseed.
+  - Controlli: 7981 test unit, coverage 100%; ruff, format, mypy e bandit puliti.
+  - Prove reali il 2026-11-16, runtime reinstallato, limite di 13 GB di RAM, Krita chiuso. Uscite in
+    `~/.cache/anima-merger-dev/m39/img/`.
+    - `explore --merge anima_baseV10 westernMixAnimaV30_v30 --count 6 --explore-seed 2026` (ritratto
+      senza LoRA, seed 42): 6 celle in 603 s (stima 11 min), foglio su due righe, `explore.txt` con i
+      percorsi completi. Con questo prompt i 6 merge danno lo stesso soggetto con differenze di resa
+      (capelli, occhi, colori); solo uno cambia anche gli abiti.
+    - La riga della cella 6 (`wseed 678636`) copiata da `explore.txt` ha salvato il merge in 66 s (4,2
+      GB, 685 tensori, ricetta nel file); `generate --model` su quel file con lo stesso prompt e seed ha
+      dato un'immagine identica pixel per pixel alla cella. Il file di prova è stato poi cancellato.
+- Stato: M3.0-M3.9 fatti; M3.10 da iniziare.
 
 ## M4. GUI e guida (Fase 4, circa 4-5 giorni)
 

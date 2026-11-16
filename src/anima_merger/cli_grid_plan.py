@@ -62,6 +62,7 @@ class GridPlan:
     warnings: tuple[str, ...]  # of the checks of the merges
     problems: tuple[str, ...]
     blocks: BlocksSpec | None = None  # `blocks`: the cells the script scores before the sheet
+    explore_seed: int | None = None  # `explore`: the seed its weight seeds come from
 
     @property
     def written(self) -> int:
@@ -189,15 +190,19 @@ def make_grid_plan(
     hooks: Hooks,
     layout: Layout = _axis_layout,
     prefix: str = GRID_PREFIX,
+    explore_seed: int | None = None,
 ) -> GridPlan:
     """Everything the run needs, and what is wrong; the typed errors of the files and
     GenerationRequestError (a value outside the limits of the request) go on. `layout` makes the
-    cells (`blocks` gives its own) and `prefix` starts the name of the default folder."""
+    cells (`blocks` and `explore` give their own) and `prefix` starts the name of the default
+    folder; `explore_seed` is part of what a resumed folder must match."""
     plan = make_plan(args, hooks, _destination_in(prefix))
     axes, cells, problems = layout(args, plan)
     merge_problems, warnings = _merge_checks(cells, plan)
     scale_lora = args.scale_lora if has_scale_axis(axes) else None
-    description = grid_description(plan.request, axes, cells, anima_merger.__version__, scale_lora)
+    description = grid_description(
+        plan.request, axes, cells, anima_merger.__version__, scale_lora, explore_seed
+    )
     folder, folder_problem = _folder(plan, description, cells)
     done = () if folder is None else folder.done
     to_make = tuple(cell for cell in cells if cell.number not in done)
@@ -224,4 +229,5 @@ def make_grid_plan(
         ),
         warnings=tuple(warnings),
         problems=tuple(text for text in found if text is not None),
+        explore_seed=explore_seed,
     )

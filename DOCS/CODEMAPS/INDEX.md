@@ -7,7 +7,7 @@ under `src/anima_merger/`.
 
 ## What the app is today
 
-A command line tool with nineteen commands: `inspect`, `blockmap`, `merge`, `bake`, `lora-merge`, `compat`, `compat-fix`, `lora-resize`, `extract`, `convert`, `remap`, `recipe`, `analyze`, `compare`, `setup`, `models`, `generate`, `grid`, `blocks`. There is no GUI yet: `ui/` does
+A command line tool with twenty commands: `inspect`, `blockmap`, `merge`, `bake`, `lora-merge`, `compat`, `compat-fix`, `lora-resize`, `extract`, `convert`, `remap`, `recipe`, `analyze`, `compare`, `setup`, `models`, `generate`, `grid`, `blocks`, `explore`. There is no GUI yet: `ui/` does
 not exist, and `anima-merger` with no command prints the help and exits with 2. The GUI is
 planned for M4. The core operations are pure Python callables under `core/`, which the CLI calls
 the same way a future GUI would.
@@ -154,7 +154,7 @@ stale locks replaced. Protocol line `SHEET:`. Pillow is pinned in `bootstrap/pla
 checked by the venv verify step. Tests: `test_cli_grid_{help,queue,sheet}.py`,
 `test_preview_grid_{queue,sheet*,lock}.py`, `test_runtime_scripts_{sheet_draw,make_sheet}.py`, with `fake_pillow.py`.
 
-Since M3.8a (uncommitted) the cells part of the Effective Block Analyzer: `blocks --model CKPT --prompt TEXT
+Since M3.8a the cells part of the Effective Block Analyzer: `blocks --model CKPT --prompt TEXT
 --lora FILE [--value V] [--groups N | --blocks LIST] [--out DIR] [the generate options]`. It is a grid with one
 row: a reference (the LoRA as it is), one cell per group of blocks scaled to `--value` (default 0), and the LoRA
 off. App side: `cli_blocks.py` (`run_blocks`), `cli_blocks_parser.py`, `cli_blocks_plan.py`, `cli_blocks_format.py`,
@@ -164,7 +164,7 @@ block a key belongs to, from `core/arch`; scaled `lora_up` tensors). Script side
 scales the blocks while the LoRA is read (`_lora_blocks_scaled`, after the PEFT renaming). `preview/request.py`
 gained `BlockScale` and `LoraUse.block_scale`. Unit total at M3.8a: 7668.
 
-Since M3.8b (uncommitted) `blocks` scores its cells against the reference and writes the results.
+Since M3.8b `blocks` scores its cells against the reference and writes the results.
 `preview/blocks_scores.py` (no Pillow): `mean_diff` (mean absolute channel difference, 0-255),
 `changed_pct` (pixels above `CHANGED_THRESHOLD` 8), `share_of_effect` (cell over LoRA off; unknown
 below `OFF_MIN_MEAN_DIFF` 0.05), ranking, CSV text, captions, grey difference cells (`DIFF_GAIN` 4).
@@ -178,7 +178,7 @@ under the cells; this applies to `grid` too. `run_process.py` parses the new lin
 keeps at most `MAX_CELLS` scores; `cli_blocks_format.py` prints the ranking. A complete folder is
 rebuilt without models by `make_sheet.py`, which also rewrites the diffs and table. Unit total at M3.8b: 7820.
 
-Since M3.8c (uncommitted) `grid` has a scale axis, `--x/--y/--z scale=V1,V2,...`, with `--scale-blocks LIST`
+Since M3.8c `grid` has a scale axis, `--x/--y/--z scale=V1,V2,...`, with `--scale-blocks LIST`
 (one selection, at most 256 items, blocks below 256) and `--scale-lora N` (default 1). It reuses the
 per-block LoRA scaling of M3.8a: the blocks really scaled are those of the selection the LoRA has weights
 in; value 1 is no block scale. Works with `--merge` and the merge axes, refused with a model axis. Labels
@@ -187,6 +187,16 @@ in; value 1 is no block scale. Works with `--merge` and the merge axes, refused 
 `preview/scale_axis.py`, `cli_grid_scale.py`; changed: `grid_axes`, `grid_cells`, `block_ranges`,
 `blocks_cells`, `grid_sheet`, `grid_folder`, `cli_grid_parser`, `cli_grid_plan`, `cli_grid_help`,
 `cli_blocks_plan` (shares `again_problems`). Unit total at M3.8c: 7895.
+
+Since M3.9 (uncommitted) `explore --merge A B [C ...] --prompt TEXT [--count N] [--low X] [--high X] [--explore-seed S]
+[--out DIR]` makes N temporary merges, each with random per-block weights drawn from its own seed (`MergeUse.random_seed`,
+`core/weights_presets.py::random_weights`); the seeds come from `random.Random(explore seed)`, a fresh seed from `secrets`
+when none is given. It is a `grid` with one axis (`cell`): folder `explore_merge_*`, `grid.json` with `definition.explore`,
+resume, lock and sheet are shared. After the run it prints and writes `explore.txt` with one ready `anima-merger merge`
+line per cell (`--precision bf16 --random-seed N --low X --high X --out <folder>/explore_wseed_N.safetensors`, absolute
+paths). New: `preview/explore_seeds.py`, `explore_cells.py`, `explore_files.py`, `cli_explore*.py` (5 modules); changed:
+`cli.py`, `cli_parsers.py`, `cli_generate_parser.py`, `cli_generate_merge_text.py`, `cli_grid*.py`, `preview/grid_folder.py`,
+`core/weights_presets.py` (`ordered_bounds` is public). Unit total at M3.9: 7981.
 
 Not present:
 previews, library, history.
@@ -246,9 +256,9 @@ The `QT_QPA_PLATFORM` variable is set in `CLAUDE.md` for the future GUI tests; n
 
 ## Size (lines, `wc -l`)
 
-- `src/anima_merger/**/*.py`: 52,079 lines in 378 files (all modules, from the working tree).
-- `tests/**/*.py`: 78,059 lines; the 368 `test_*.py` files are 73,904 of them.
-- Tests collected: 7,965 (`pytest --collect-only`), of which 70 carry the `integration` marker.
+- `src/anima_merger/**/*.py`: 52,677 lines in 386 files (all modules, from the working tree).
+- `tests/**/*.py`: 79,091 lines; the 376 `test_*.py` files are 74,936 of them.
+- Tests collected: 8,051 (`pytest --collect-only`), of which 70 carry the `integration` marker.
 
 ## Planned layout not present yet
 

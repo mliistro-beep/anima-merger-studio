@@ -20,7 +20,8 @@ Last updated: 2026-11-16
 `cli_generate_merge.py`, `cli_generate_merge_text.py`, `cli_merge_options.py` (M3.6),
 `cli_grid.py`, `cli_grid_parser.py`, `cli_grid_help.py`, `cli_grid_plan.py`, `cli_grid_format.py`,
 `cli_grid_report.py` (M3.7a), `cli_grid_sheet.py`, `cli_grid_queue.py` (M3.7b),
-`cli_blocks.py`, `cli_blocks_parser.py`, `cli_blocks_plan.py`, `cli_blocks_format.py`, `cli_blocks_help.py` (M3.8a), `cli_grid_scale.py` (M3.8c).
+`cli_blocks.py`, `cli_blocks_parser.py`, `cli_blocks_plan.py`, `cli_blocks_format.py`, `cli_blocks_help.py` (M3.8a), `cli_grid_scale.py` (M3.8c),
+`cli_explore.py`, `cli_explore_parser.py`, `cli_explore_plan.py`, `cli_explore_format.py`, `cli_explore_help.py` (M3.9).
 
 `generate` (M3.5b): the parser and the help import only argparse and `cli_lora_groups` (`GENERATE_TEXTS`,
 `strength_only=True`, at most 16 LoRAs), so `--help` never loads pydantic or torch. The run builds a plan
@@ -53,7 +54,7 @@ reference, one per group of the blocks the LoRA has weights in (scaled to `--val
 Plan, folder (`blocks_MODEL_DATE-TIME`), lock, resume, sheet and exit codes are those of `grid`, through
 `cli_grid.run_planned`, which `blocks` shares with `grid`. The first lines say which LoRA, its blocks and the value.
 The block scale is applied by the script while the LoRA is read. Parser and help import no torch or pydantic.
-M3.8b (uncommitted): after the sheets, `blocks` scores each cell against the reference and prints the
+M3.8b: after the sheets, `blocks` scores each cell against the reference and prints the
 ranking of the groups (`cli_blocks_format.blocks_result_lines`): share of the effect, mean difference,
 changed pixels, and a reading note. It says why there is no ranking when the LoRA off barely differs
 from the reference (`OFF_MIN_MEAN_DIFF`) or a score is missing. The folder gets `diff_NN.png` for each
@@ -61,7 +62,7 @@ cell but the reference, and `blocks.csv`. The `DIFF`, `CSV` and `SCORE` lines ar
 `preview/run_process.py`; `cli_grid_report.py` keeps at most `MAX_CELLS` scores. A complete folder is
 rebuilt without models (sheet-only run), and that run rewrites the same files.
 
-M3.8c (uncommitted): `grid` takes the axis `scale=V1,V2,...` (values -10 to 10) with `--scale-blocks LIST` (one
+M3.8c: `grid` takes the axis `scale=V1,V2,...` (values -10 to 10) with `--scale-blocks LIST` (one
 selection, not one cell per item; ranges and overlaps allowed, at most 256 items, blocks below 256) and
 `--scale-lora N` (default 1, counting from the first `--lora`). The options are read only with the axis
 (usage error, exit 2, otherwise); the axis needs `--lora` and `--scale-blocks`, and a model axis is refused.
@@ -73,6 +74,22 @@ with `--merge` and the merge axes. Numeric axes (seed, steps, cfg, flow_shift, s
 non-ASCII digits, spaces around the value and `_`. `cli_grid_scale.py` (`again_problems`, shared with `blocks`;
 `has_scale_axis`; `scale_target`; `zero_strength_problems`) uses `preview/scale_axis.py` (`scale_blocks_of`,
 `scale_label`, `relabel_scale`).
+
+M3.9 (uncommitted): `explore --merge A B [C ...] --prompt TEXT [--method M] [--low X] [--high X] [--count N]
+[--explore-seed S] [--out DIR]` plus the `generate` options without `--model`, `--weights`, `--preset` and
+`--random-seed` (refused, exit 2, with what to do instead). At least two checkpoints; `--count` 1 to
+`MAX_CELLS` (default 8); `--low` above `--high` is a usage error. The weight seeds come from
+`random.Random(explore seed)` (`preview/explore_seeds.py`); a run without `--explore-seed` takes a fresh
+one from `secrets` and prints it, to repeat the run. `make_explore_plan` gives `make_grid_plan` a one-axis
+layout (`explore_cells`, label `wseed N`), the prefix `explore_` and `explore_seed`; the run is
+`cli_grid.run_planned` with `explore_lines` as the intro. After the sheet, also on a rebuild,
+`explore_result_lines` prints the title, then per cell a comment and the `anima-merger merge` line with
+absolute, shell-quoted paths: `--precision bf16 --random-seed N --low X --high X --out
+<folder>/explore_wseed_N.safetensors` (`ready_merge_command(use, out=)`). It writes `explore.txt`
+(`preview/explore_files.py`, `.partial` then published); a write error is said and the lines are still
+shown. `resume_text` names `--explore-seed` and `--count`; `grid_description` puts `explore.seed` in
+`grid.json` only for an explore run. `add_generate_options` gained `with_model` and `with_weights`. Parser
+and help import no torch or pydantic. `ordered_bounds` (`core/weights_presets.py`) is public.
 
 The command line is the only frontend today. It parses arguments, calls the operations in
 `core/`, prints the text built by the `*_format` modules, and returns an exit code. Only `cli.py`
@@ -116,6 +133,7 @@ descriptions `_INSPECT_DESCRIPTION` and `_BLOCKMAP_DESCRIPTION`.
 | `cli_blockmap_format.py` | Text of `blockmap`: group table, summary, skipped/labels notes, "Tables written to" line | `cli_format`, `core.arch` (`Component`); `core.blockmap` only under `TYPE_CHECKING` |
 | `cli_blocks.py`, `cli_blocks_parser.py`, `cli_blocks_plan.py`, `cli_blocks_format.py`, `cli_blocks_help.py` | `blocks`: `run_blocks` calls `cli_grid.run_planned` with `make_blocks_plan` (grid plan with the `blocks` layout and prefix); parser checks `--value` range, `--groups`/`--blocks` exclusion (exit 2), LoRA needed; format prints the analysed LoRA line and its blocks, then the written files and the ranking; `again_problems` comes from `cli_grid_scale` (M3.8c) | `cli_generate_parser`, `cli_generate_plan`, `cli_grid`, `cli_grid_plan`, `cli_grid_format`, `cli_grid_scale`, `cli_run`, `cli_format`, `preview.block_ranges`, `preview.blocks_cells`, `preview.blocks_scores`, `preview.grid_axes` |
 | `cli_grid_scale.py` | `grid` scale axis (M3.8c): `again_problems` (the LoRA given twice, shared with `blocks`), `has_scale_axis`, `scale_target` (LoRA, blocks it really has weights in, problems), `zero_strength_problems` (strength 0 on the scaled LoRA) | `cli_format`, `cli_generate_plan`, `preview.block_ranges`, `preview.grid_axes`, `preview.grid_cells`, `preview.scale_axis` |
+| `cli_explore.py`, `cli_explore_parser.py`, `cli_explore_plan.py`, `cli_explore_format.py`, `cli_explore_help.py` | `explore` (M3.9): `run_explore` calls `cli_grid.run_planned` through `cli_run.guarded`; the parser refuses fixed weights, fewer than two models, bounds and a seed out of range (exit 2) and draws the weight seeds; the plan is the grid plan with the explore cells; the format prints the explore lines and the ready merge lines and writes `explore.txt`; help text with the exit codes | `cli_grid`, `cli_grid_plan`, `cli_grid_format`, `cli_grid_sheet`, `cli_generate_parser`, `cli_generate_merge_text`, `cli_merge_options`, `cli_run`, `cli_ready_command`, `preview.explore_seeds`, `preview.explore_cells`, `preview.explore_files`, `core.methods_registry`, `core.source_limits`, `core.weights_presets` (`ordered_bounds`) |
 
 Public functions:
 
@@ -131,7 +149,7 @@ Public functions:
 ## Lazy imports and why
 
 `cli.py` imports `anima_merger.cli_blockmap` inside `main()`, only when the `blockmap` command is
-used. Reason (stated in the module docstring): `cli_blockmap` pulls in `core.blockmap`, which
+used. The same goes for `explore` (`_LAZY_COMMANDS`, with `grid` and `blocks`). Reason (stated in the module docstring): `cli_blockmap` pulls in `core.blockmap`, which
 imports torch, numpy and pydantic and takes seconds to load; `inspect` and `--help` must stay fast.
 
 Measured at runtime (this session, bytecode writing disabled):

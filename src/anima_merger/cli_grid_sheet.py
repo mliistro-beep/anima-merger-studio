@@ -10,6 +10,7 @@ import os
 from collections.abc import Sequence
 
 from anima_merger.cli_blocks_format import blocks_result_lines
+from anima_merger.cli_explore_format import explore_result_lines
 from anima_merger.cli_format import safe_text
 from anima_merger.cli_generate import clean_work_folder, remove_run_file
 from anima_merger.cli_generate_errors import GenerationFailed
@@ -55,8 +56,11 @@ def sheet_lines(paths: Sequence[str]) -> list[str]:
 
 
 def result_lines(plan: GridPlan, reporter: GridReporter) -> list[str]:
-    """What is shown after "Grid written": the sheets and, for `blocks`, its files and ranking."""
+    """What is shown after "Grid written": the sheets and, for `blocks`, its files and ranking
+    and, for `explore`, the commands that save each merge (also written to `explore.txt`)."""
     lines = sheet_lines(reporter.sheets)
+    if plan.explore_seed is not None:
+        lines += explore_result_lines(plan)
     if plan.blocks is not None:
         lines += blocks_result_lines(plan.blocks, reporter.diffs, reporter.tables, reporter.scores)
     return lines

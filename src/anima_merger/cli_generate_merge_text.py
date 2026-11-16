@@ -27,21 +27,26 @@ def _option(flag: str, value: object) -> list[str]:
     return [] if value is None else [flag, shlex.quote(str(value))]
 
 
-def ready_merge_command(use: MergeUse) -> str | None:
-    """The `anima-merger merge` line that writes the same model to a file, or None when a file
-    name or the weights text have characters that cannot be shown ready."""
+def ready_merge_command(use: MergeUse, out: str = SAVED_AS) -> str | None:
+    """The `anima-merger merge` line that writes the same model to the file `out`, or None when a
+    file name or the weights text have characters that cannot be shown ready. `out` is a name
+    that the caller made (it is quoted for a shell, not checked)."""
     names = [ready_path(path) for path in use.sources]
     weights = None if use.weights is None else shlex.quote(use.weights)
     if None in names or (use.weights is not None and safe_text(use.weights) != use.weights):
         return None
     words = ["anima-merger", "merge", *(name for name in names if name is not None)]
-    words += ["--method", use.method, "--precision", MERGE_PRECISION.value]
+    words += ["--method", shlex.quote(use.method), "--precision", MERGE_PRECISION.value]
     # --opt=value: a weights text that starts with a dash is not taken for an option
     words += [] if weights is None else [f"--weights={weights}"]
     words += _option("--preset", use.preset) + _option("--random-seed", use.random_seed)
     words += _option("--low", use.low) + _option("--high", use.high)
-    words += [] if use.new_blocks == DEFAULT_NEW_BLOCKS else ["--new-blocks", use.new_blocks]
-    return " ".join([*words, "--out", SAVED_AS])
+    words += (
+        []
+        if use.new_blocks == DEFAULT_NEW_BLOCKS
+        else ["--new-blocks", shlex.quote(use.new_blocks)]
+    )
+    return " ".join([*words, "--out", shlex.quote(out)])
 
 
 def keep_lines(use: MergeUse) -> list[str]:

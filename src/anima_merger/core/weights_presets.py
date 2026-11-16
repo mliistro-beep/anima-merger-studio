@@ -151,7 +151,7 @@ def curve_weights(profile: ArchProfile, points: Curve, low: float, high: float) 
     return BlockWeights(profile, blocks=values)
 
 
-def _ordered_bounds(low: float, high: float, hint: str = "") -> tuple[float, float]:
+def ordered_bounds(low: float, high: float, hint: str = "") -> tuple[float, float]:
     """The bounds, checked as weights, with the lower one not above the upper one."""
     low = check_value(low, "the lower bound")
     high = check_value(high, "the upper bound")
@@ -178,7 +178,7 @@ def preset_weights(
             f"{short_text(name)} is not a preset: the presets are {', '.join(PRESETS)}. "
             "Choose one of them"
         )
-    low, high = _ordered_bounds(
+    low, high = ordered_bounds(
         low, high, " (for a shape that falls, use a preset that falls, such as ramp_down)"
     )
     return curve_weights(profile, preset.points, low, high)
@@ -203,7 +203,7 @@ def random_weights(
             f"the seed is {seed}: a negative seed gives the same values as {-seed}, so two "
             "seeds would look different and not be. Use a whole number of 0 or more"
         )
-    low, high = _ordered_bounds(low, high)
+    low, high = ordered_bounds(low, high)
     # Reproducible exploration, not security.
     rng = random.Random(seed)  # nosec B311
     values = tuple(

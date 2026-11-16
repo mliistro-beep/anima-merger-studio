@@ -55,9 +55,24 @@ RESUME_WITH_OUT = "Run the same command again to resume the rest"
 RESUME_WITHOUT_OUT = "To resume the rest, run the same command with --out {folder}"
 
 
-def resume_text(folder: Path, *, out_given: bool) -> str:
+def resume_text(
+    folder: Path,
+    *,
+    out_given: bool,
+    explore_seed: int | None = None,
+    explore_count: int | None = None,
+) -> str:
     """How to resume: the same command when `--out` was given. Without it the default folder is a
-    new one each time, so the folder of this run must be passed."""
+    new one each time, so the folder of this run must be passed. An `explore` run also needs its
+    explore seed (it is a fresh one each time when not given) and its number of cells (`--count`:
+    another number is another run), and says so."""
+    if explore_seed is not None:
+        seed = f"--explore-seed {explore_seed}"
+        seed += "" if explore_count is None else f" and --count {explore_count}"
+        if out_given:
+            return f"To resume the rest, run the same command again with {seed}"
+        quoted = safe_text(shlex.quote(str(folder)))
+        return f"To resume the rest, run the same command with --out {quoted} and {seed}"
     if out_given:
         return RESUME_WITH_OUT
     return RESUME_WITHOUT_OUT.format(folder=safe_text(shlex.quote(str(folder))))

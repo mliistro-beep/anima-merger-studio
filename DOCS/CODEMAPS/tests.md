@@ -7,10 +7,10 @@ Last updated: 2026-11-16
 
 ## Counts (from `pytest --collect-only`, without `ANIMA_MERGER_TEST_MODELS`)
 
-- 7,965 tests collected: 7,895 in `tests/unit/`, 70 in `tests/integration/`.
-- `tests/**/test_*.py`: 368 files, 73,904 lines (346 unit, 22 integration).
+- 8,051 tests collected: 7,981 in `tests/unit/`, 70 in `tests/integration/`.
+- `tests/**/test_*.py`: 376 files, 74,936 lines (354 unit, 22 integration).
 - `tests/e2e/` does not exist; no test uses Qt or pytest-qt.
-- Decorators: 658 `parametrize`, 5 `skipif`, 22 module-level `pytestmark = integration`.
+- Decorators: 663 `parametrize`, 5 `skipif`, 22 module-level `pytestmark = integration`.
 
 ## Layout
 
@@ -25,10 +25,10 @@ tests/
 │   ├── layout.py            checkpoint_layout (28/40/52 blocks, 2 prefixes), lora_layout, modules
 │   ├── values.py            deterministic values per dtype (seeded), scalar encoding
 │   └── writers.py           write_checkpoint, write_lora (kohya, PEFT, with/without adaLN and TE)
-├── unit/                    346 test files + 36 helper modules
+├── unit/                    354 test files + 36 helper modules
 │   └── arch_helpers.py, blockmap_helpers.py, blockmap_groups_helpers.py, cli_helpers.py,
 │       inspect_helpers.py, lora_helpers.py, synthetic_helpers.py
-└── integration/             10 files, marker `integration`
+└── integration/             22 test files, marker `integration`
     ├── inspect_real_helpers.py
     └── test_*.py            (see table below)
 ```
@@ -65,11 +65,11 @@ estimate, folder, job, memory, protocol, script) and `test_runtime_scripts_gener
 fake torch and sd-scripts parts), with the helper `grid_helpers.py` (a fake child that speaks the
 CELL/PARTIAL/IMAGE protocol from the job file). Unit total at M3.7a: 7319, coverage 100%. M3.7b adds `test_cli_grid_{help,queue,sheet}`,
 `test_preview_grid_{queue,sheet*,lock}` , `test_runtime_scripts_sheet_draw` and `test_runtime_scripts_make_sheet`, with `fake_pillow.py` (the dev
-venv has no Pillow). Unit total at M3.7b: 7540, coverage 100%. M3.8a (uncommitted) adds `test_cli_blocks*` (parser, usage, plan, format, help), `test_preview_block_ranges`,
+venv has no Pillow). Unit total at M3.7b: 7540, coverage 100%. M3.8a adds `test_cli_blocks*` (parser, usage, plan, format, help), `test_preview_block_ranges`,
 `test_preview_blocks_cells`, `test_preview_block_scale_request` and `test_preview_lora_block_scale`; it extends
 `test_cli_grid*`, `test_preview_grid_*`, `test_preview_image_metadata`, `test_runtime_scripts_generate` and
 `test_cli_generate_loras`. Unit total at M3.8a: 7668.
-M3.8b (uncommitted) adds `test_preview_blocks_scores` (pixel arithmetic, share floor, CSV, captions),
+M3.8b adds `test_preview_blocks_scores` (pixel arithmetic, share floor, CSV, captions),
 `test_preview_blocks_files` (ours or not, `.partial` deletion, publish by hard link, modes),
 `test_preview_blocks_job` (cells as untrusted data), `test_runtime_scripts_blocks_draw` (fake Pillow:
 read limits, scores, `DIFF`/`CSV`/`SCORE`, captions), `test_cli_blocks_format` (ranking, no-effect and
@@ -77,10 +77,18 @@ missing-score texts) and the helper `png_helpers.py` (small PNG byte strings wit
 `test_cli_blocks`, `test_cli_grid_report`, `test_preview_grid_protocol`, `test_preview_grid_sheet_layout`,
 `test_preview_grid_sheet`, `test_runtime_scripts_sheet_draw`, `test_runtime_scripts_make_sheet` and
 `test_preview_blocks_cells`. Unit total at M3.8b: 7820, coverage 100%.
-M3.8c (uncommitted) adds `test_cli_grid_scale` (plan, cells, labels, metadata, resume, `--check`, queue line,
+M3.8c adds `test_cli_grid_scale` (plan, cells, labels, metadata, resume, `--check`, queue line,
 problems), `test_cli_grid_scale_usage` (parser, `--scale-blocks`/`--scale-lora` rules, numeric axes, limits,
 model axis refused, merge axes) and `test_preview_grid_scale` (selection, `scale_axis`, cells, labels, sheet).
 It extends `test_cli_grid_help`. Unit total at M3.8c: 7895.
+M3.9 (uncommitted) adds `test_cli_explore` (run with a fake child, from the command line to the folder of cells),
+`test_cli_explore_usage` (parser and usage rules, fixed weights refused, seeds, bounds), `test_cli_explore_format`,
+`test_cli_explore_help`, `test_cli_explore_commands` (each line that `explore` prints is read back by the real
+`merge` parser and built the way `merge` builds its request: it is the merge that was previewed),
+`test_preview_explore_cells` (seeds, one-axis cells, `random_seed` per cell), `test_preview_explore_files`
+(only our `explore.txt` is replaced) and `test_explore_support` (`grid_description` with `explore`,
+`resume_text`, the generate options with `with_model` and `with_weights`, `ordered_bounds`). It extends
+`test_cli_models` (the epilog lists `explore`). Unit total at M3.9: 7981.
 `tmp_path_retention_policy = "failed"`
 keeps only the temporary folders of failed tests.
 

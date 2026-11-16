@@ -30,6 +30,8 @@ SAMPLER_NAMES = ("er_sde", "euler")
 IMAGE_SUFFIX = ".png"
 
 
+_MERGE_OPTIONS_TEXT = "--method, --weights, --preset, --random-seed, --low, --high, --new-blocks"
+_EXPLORE_OPTIONS_TEXT = "--method, --low, --high, --new-blocks"
 _WEIGHTS_AFTER_LORA = (
     "--weights comes after a --lora, but in generate a LoRA only takes --strength: --weights is "
     "the weights of --merge. Write --weights before the first --lora (for example: --merge A B "
@@ -39,6 +41,16 @@ _WEIGHTS_HELP = (
     f"{WEIGHTS_HELP}. Here these are the weights of --merge, not of a LoRA: write it before the "
     "first --lora"
 )
+
+
+def _merge_help(*, with_model: bool, with_weights: bool) -> str:
+    options = _MERGE_OPTIONS_TEXT if with_weights else _EXPLORE_OPTIONS_TEXT
+    return (
+        f"{'instead of --model: ' if with_model else ''}merge these checkpoints in memory, in the "
+        "order of their roles (A first, then B, then C or the others, as the method says), and "
+        "make the image with the result; the merged model is not saved (see the text above). The "
+        f"options below ({options}) are those of 'anima-merger merge' and need --merge"
+    )
 
 
 class _MergeWeights(argparse.Action):
@@ -64,32 +76,33 @@ def add_generate_options(
     with_out: bool = True,
     required: bool = True,
     with_merge: bool = True,
+    with_model: bool = True,
+    with_weights: bool = True,
 ) -> None:
     """The options of the command, `--lora` and `--strength` included. `grid` shares them and
     gives its own `--out`, so it asks for none here. With `required` False the model and the
     prompt may be left out (`grid --queue` takes them from the lines of its file). Without
     `with_merge` (`blocks`) there is only `--model`, and the options of the merge are not offered
-    but still read as not given."""
+    but still read as not given. Without `with_model` the checkpoint is only given as `--merge`
+    (`explore`), and without `with_weights` the method and the weights are left to the caller
+    (`explore` draws the weights itself): `--new-blocks` stays."""
     # Without `with_merge` the group has the single member `--model`: the group stays so that
     # `required` and the messages of the usage error are the same as in `generate`.
     source = parser.add_mutually_exclusive_group(required=required)
-    source.add_argument(
-        "--model",
-        type=Path,
-        metavar="CKPT",
-        help="the Anima checkpoint (.safetensors, only read); its block count is read from it",
-    )
+    if with_model:
+        source.add_argument(
+            "--model",
+            type=Path,
+            metavar="CKPT",
+            help="the Anima checkpoint (.safetensors, only read); its block count is read from it",
+        )
     if with_merge:
         source.add_argument(
             "--merge",
             type=Path,
             nargs="+",
             metavar="MODEL",
-            help="instead of --model: merge these checkpoints in memory, in the order of their "
-            "roles (A first, then B, then C or the others, as the method says), and make the "
-            "image with the result; the merged model is not saved (see the text above). The "
-            "options below (--method, --weights, --preset, --random-seed, --low, --high, "
-            "--new-blocks) are those of 'anima-merger merge' and need --merge",
+            help=_merge_help(with_model=with_model, with_weights=with_weights),
         )
     else:
         parser.set_defaults(merge=None, **{dest: None for dest, _ in MERGE_ONLY_OPTIONS})
@@ -116,9 +129,13 @@ def add_generate_options(
         )
     add_lora_options(parser, GENERATE_TEXTS, strength_only=True)
     if with_merge:
-        add_method_and_weights(
-            parser, method_default=None, weights_action=_MergeWeights, weights_help=_WEIGHTS_HELP
-        )
+        if with_weights:
+            add_method_and_weights(
+                parser,
+                method_default=None,
+                weights_action=_MergeWeights,
+                weights_help=_WEIGHTS_HELP,
+            )
         add_new_blocks(parser, default=None)
     parser.add_argument(
         "--width", type=int, metavar="PX", help="width, multiple of 32 (default 1024)"

@@ -18,6 +18,8 @@ from anima_merger.cli_compat_epochs_args import add_epochs_option, check_epochs_
 from anima_merger.cli_compat_fix_help import COMPAT_FIX_EXIT_CODES, compat_fix_description
 from anima_merger.cli_compat_fix_parser import add_compat_fix_files, add_compat_fix_options
 from anima_merger.cli_compat_help import compat_description, compat_exit_codes
+from anima_merger.cli_explore_help import EXPLORE_EXIT_CODES, EXPLORE_SUMMARY, explore_description
+from anima_merger.cli_explore_parser import add_explore_options, check_explore_args
 from anima_merger.cli_extract_help import EXTRACT_EXIT_CODES, extract_description
 from anima_merger.cli_extract_parser import add_extract_options, check_extract_args
 from anima_merger.cli_format import safe_text
@@ -471,6 +473,14 @@ def _add_blocks_parser(commands: _Commands) -> argparse.ArgumentParser:
     return parser
 
 
+def _add_explore_parser(commands: _Commands) -> argparse.ArgumentParser:
+    parser = _command(
+        commands, "explore", EXPLORE_SUMMARY, explore_description(), EXPLORE_EXIT_CODES
+    )
+    add_explore_options(parser)
+    return parser
+
+
 def add_operation_parsers(commands: _Commands) -> dict[str, argparse.ArgumentParser]:
     """Add the commands; the parsers are returned by name for the usage checks."""
     return {
@@ -491,6 +501,7 @@ def add_operation_parsers(commands: _Commands) -> dict[str, argparse.ArgumentPar
         "generate": _add_generate_parser(commands),
         "grid": _add_grid_parser(commands),
         "blocks": _add_blocks_parser(commands),
+        "explore": _add_explore_parser(commands),
     }
 
 
@@ -520,3 +531,5 @@ def check_operation_args(
         check_grid_args(args, parsers["grid"])
     if args.command == "blocks":
         check_blocks_args(args, parsers["blocks"])
+    if args.command == "explore":
+        check_explore_args(args, parsers["explore"])

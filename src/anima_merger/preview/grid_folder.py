@@ -112,10 +112,12 @@ def grid_description(
     cells: Sequence[Cell],
     version: str,
     scale_lora: int | None = None,
+    explore_seed: int | None = None,
 ) -> dict[str, object]:
     """What `grid.json` holds. `definition` and `files` decide whether a folder is the same
-    grid made with the same files. `scale_lora` (from 1) is the LoRA the scale axis scales: it is
-    part of the definition only when there is a scale axis, so older folders keep theirs."""
+    grid made with the same files. `scale_lora` (from 1) is the LoRA the scale axis scales and
+    `explore_seed` the seed of an `explore` run: each is part of the definition only when it is
+    given, so older folders keep theirs."""
     scaled: dict[str, object] = (
         {}
         if scale_lora is None
@@ -136,6 +138,7 @@ def grid_description(
                 {"flag": axis.flag, "name": axis.name, "values": list(axis.values)} for axis in axes
             ],
             **scaled,
+            **({} if explore_seed is None else {"explore": {"seed": explore_seed}}),
         },
         "cells": [
             {"number": cell.number, "file": cell.file_name, "values": dict(cell.values)}

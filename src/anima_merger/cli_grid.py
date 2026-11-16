@@ -179,7 +179,12 @@ def _written_line(plan: GridPlan) -> str:
 
 
 def _run_script(plan: GridPlan, job: Path, args: argparse.Namespace) -> int:
-    resume = resume_text(plan.folder_path, out_given=args.out is not None)
+    resume = resume_text(
+        plan.folder_path,
+        out_given=args.out is not None,
+        explore_seed=plan.explore_seed,
+        explore_count=None if plan.explore_seed is None else len(plan.cells),
+    )
     context = plan.plan.context
     encoder, vae, _ = plan.plan.files
     launch = grid_launch(
