@@ -27,6 +27,11 @@ import torch
 
 from anima_merger.core.errors import AnimaMergerError
 from anima_merger.preview.image_metadata import png_texts
+from anima_merger.preview.lora_block_scale import (
+    BlockScaleError,
+    LoraBlockScaling,
+    scale_lora_tensors,
+)
 from anima_merger.preview.lora_keys import kohya_names
 from anima_merger.preview.merge_job import (
     MergeJob,
@@ -142,6 +147,49 @@ def _peft_loras_renamed(ami: Any) -> Iterator[None]:
         ami.load_file = original
 
 
+_SCALE_NOT_READ = (
+    "the LoRA {name} was read {count} times instead of once while the model loaded, so its block "
+    "scale was not applied and the image would not be the one asked for. No image was made. If "
+    "the LoRA is used at a strength of 0 it may not be read at all (probabile): use another "
+    "strength, since the scale of the blocks of a LoRA at strength 0 would change nothing. "
+    "Otherwise run 'anima-merger setup --check' and report it"
+)
+
+
+@contextlib.contextmanager
+def _lora_blocks_scaled(ami: Any, scalings: Sequence[LoraBlockScaling]) -> Iterator[None]:
+    """While the DiT loads, each LoRA of `scalings` is read with the `lora_up` of its chosen
+    blocks multiplied by its value (`preview/lora_block_scale.py`): the same as a strength of
+    its own for those blocks. It runs after the renaming of PEFT keys, so it is entered after
+    `_peft_loras_renamed`. A LoRA that is read other than once, or that has no weights in a
+    chosen block, is an error, never an image of the unscaled LoRA."""
+    if not scalings:
+        yield
+        return
+    original = ami.load_file
+    by_path = {scaling.path: scaling for scaling in scalings}
+    reads = dict.fromkeys(by_path, 0)
+
+    def load(path: Any, *args: Any, **kwargs: Any) -> Any:
+        tensors = original(path, *args, **kwargs)
+        scaling = by_path.get(str(path))
+        if scaling is None:
+            return tensors
+        reads[scaling.path] += 1
+        return scale_lora_tensors(tensors, scaling)
+
+    ami.load_file = load
+    try:
+        yield
+    finally:
+        ami.load_file = original
+    # Only on a normal exit, on purpose: when the load itself raised, that error is the one to
+    # show, and the counts of a load that stopped half way would say nothing.
+    for path, count in reads.items():
+        if count != 1:
+            raise BlockScaleError(_SCALE_NOT_READ.format(name=Path(path).name, count=count))
+
+
 @contextlib.contextmanager
 def _block_count(blocks: int) -> Iterator[None]:
     """While the DiT loads, sd-scripts builds it with `blocks` blocks instead of its fixed 28."""
@@ -219,6 +267,7 @@ def load_dit(
 ) -> Any:
     with (
         _peft_loras_renamed(ami),
+        _lora_blocks_scaled(ami, options.block_scalings),
         _block_count(options.blocks),
         _merged_weights(options.merge, options.dit),
     ):

@@ -277,8 +277,12 @@ def _only_sheets(plan: GridPlan) -> int:
 
 def _check(plan: GridPlan) -> int:
     """`--check`: the lock is only looked at. A folder in use is a note (the run can be made
-    later); a lock that cannot be used is a problem, as the run would be refused."""
+    later); a lock that cannot be used is a problem, as the run would be refused. Without a folder
+    (one that cannot be made is already a problem) there is no lock to look at."""
     problems = len(plan.problems)
+    if plan.plan.output is None:
+        print_lines([check_summary(problems)])
+        return EXIT_BAD_INPUT
     try:
         pid = live_owner(plan.folder_path)
     except GridLockError as exc:
@@ -291,14 +295,23 @@ def _check(plan: GridPlan) -> int:
     return EXIT_BAD_INPUT if problems else EXIT_OK
 
 
-def _grid(args: argparse.Namespace) -> int:
+def run_planned(
+    args: argparse.Namespace,
+    make: Callable[[Hooks], GridPlan],
+    intro: Callable[[GridPlan], list[str]],
+    usage_errors: tuple[type[Exception], ...] = (),
+) -> int:
+    """Plan with `make`, print what was found (`intro` goes first) and run, or only check, the
+    plan. A value that cannot be used (the errors of the request and of the axes, and the
+    `usage_errors` of the caller) is a usage error. `blocks` runs its own plan this way."""
+    refused: tuple[type[Exception], ...] = (GenerationRequestError, AxisError, *usage_errors)
     try:
-        plan = make_grid_plan(args, _HOOKS)
-    except (GenerationRequestError, AxisError) as exc:  # a value that cannot be used: usage error
+        plan = make(_HOOKS)
+    except refused as exc:
         print_error(str(exc))
         return EXIT_USAGE
     print_lines([*plan.plan.context.warnings, *plan.warnings], stderr=True)
-    print_lines([*grid_lines(plan), *note_lines(plan.plan)])
+    print_lines([*intro(plan), *grid_lines(plan), *note_lines(plan.plan)])
     for problem in plan.problems:
         print_error(problem)
     if args.check:
@@ -309,6 +322,10 @@ def _grid(args: argparse.Namespace) -> int:
     if not plan.to_make:
         return _sheets(plan, args)
     return _make(plan, args)
+
+
+def _grid(args: argparse.Namespace) -> int:
+    return run_planned(args, lambda hooks: make_grid_plan(args, hooks), lambda plan: [])
 
 
 def _queued(plan: GridPlan, args: argparse.Namespace) -> int:

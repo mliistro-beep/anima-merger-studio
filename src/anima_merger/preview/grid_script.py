@@ -12,6 +12,7 @@ from collections.abc import Sequence
 
 from anima_merger.core.messages import message
 from anima_merger.preview.grid_job import GridJob, GridJobCell
+from anima_merger.preview.lora_block_scale import scalings_of
 from anima_merger.preview.merge_job import MergeJob, MergeJobError, SourceStamp, merge_job_of
 from anima_merger.preview.request import GenerationRequest
 from anima_merger.preview.script_run import Profile
@@ -70,6 +71,7 @@ def cell_options(base: argparse.Namespace, job: GridJob, cell: GridJobCell) -> a
         prompt=request.prompt,
         negative_prompt=request.negative_prompt,
         loras=tuple((str(lora.path), lora.strength) for lora in request.loras),
+        block_scalings=scalings_of(request),
         steps=request.steps,
         cfg=request.cfg,
         flow_shift=request.flow_shift,

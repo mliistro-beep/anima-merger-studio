@@ -97,15 +97,20 @@ def _given_grid_folder(out: Path) -> Path:
 
 
 def resolve_grid_folder(
-    out: Path | None, settings: Settings, paths: RuntimePaths, model_stem: str, clock: Clock
+    out: Path | None,
+    settings: Settings,
+    paths: RuntimePaths,
+    model_stem: str,
+    clock: Clock,
+    prefix: str = "grid",
 ) -> Path:
-    """The folder of a grid: `out`, or a new `grid_<model>_<time>` in the folder of the images
+    """The folder of a grid: `out`, or a new `<prefix>_<model>_<time>` in the folder of the images
     (`-2`, `-3`, ... when that name is taken). Nothing is made here; AnimaMergerError when no
     grid can be written there."""
     if out is not None:
         return _given_grid_folder(out)
     folder = _folder_of_images(settings, paths)
-    name = f"grid_{safe_stem(model_stem)}_{clock().strftime(_GRID_TIME_FORMAT)}"
+    name = f"{prefix}_{safe_stem(model_stem)}_{clock().strftime(_GRID_TIME_FORMAT)}"
     candidates = [name, *(f"{name}-{number}" for number in range(2, MAX_SAME_NAME + 1))]
     for candidate in candidates:
         if not is_taken(folder / candidate):

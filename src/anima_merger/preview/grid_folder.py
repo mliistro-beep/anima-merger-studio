@@ -27,7 +27,7 @@ from anima_merger.preview.grid_axes import Axis
 from anima_merger.preview.grid_cells import Cell
 from anima_merger.preview.grid_lock import GRID_LOCK
 from anima_merger.preview.merge_job import MergeJobError, read_job_bytes
-from anima_merger.preview.request import GenerationRequest
+from anima_merger.preview.request import GenerationRequest, LoraUse
 from anima_merger.preview.script_run import partial_path
 
 GRID_FILE = "grid.json"
@@ -49,12 +49,19 @@ class FolderState:
     done: tuple[int, ...]  # the numbers of the cells whose image is there
 
 
+def _lora_entry(lora: LoraUse) -> dict[str, object]:
+    entry: dict[str, object] = {"file": lora.path.name, "strength": lora.strength}
+    if lora.block_scale is not None:  # left out when there is none: older folders stay the same
+        entry["block_scale"] = lora.block_scale.model_dump(mode="json")
+    return entry
+
+
 def _base(request: GenerationRequest) -> dict[str, object]:
     values = request.model_dump(mode="json", exclude={"checkpoint", "loras", "merge"})
     merge = request.merge
     return {
         "checkpoint": request.checkpoint.name,
-        "loras": [{"file": lora.path.name, "strength": lora.strength} for lora in request.loras],
+        "loras": [_lora_entry(lora) for lora in request.loras],
         **values,
         **(
             {}

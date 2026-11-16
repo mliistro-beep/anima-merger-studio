@@ -11,6 +11,7 @@ so that one `--check` lists everything.
 
 import argparse
 import os
+from collections.abc import Callable
 from dataclasses import dataclass, replace
 from pathlib import Path
 
@@ -24,7 +25,7 @@ from anima_merger.cli_generate_merge import (
     prepare_merge_use,
 )
 from anima_merger.cli_generate_output import resolve_grid_folder
-from anima_merger.cli_generate_plan import Hooks, Plan, make_plan, output_stem
+from anima_merger.cli_generate_plan import Destination, Hooks, Plan, make_plan, output_stem
 from anima_merger.cli_lora_groups import GROUPS_DEST
 from anima_merger.cli_run import failure_text
 from anima_merger.core.arch import detect_anima
@@ -72,16 +73,24 @@ class GridPlan:
         return output
 
 
-def _destination(
-    args: argparse.Namespace, context: Context, request: GenerationRequest, hooks: Hooks
-) -> tuple[Path | None, str | None]:
-    try:
-        folder = resolve_grid_folder(
-            args.out, context.settings, context.paths, output_stem(request), hooks.clock
-        )
-    except AnimaMergerError as exc:
-        return None, str(exc)
-    return folder, None
+GRID_PREFIX = "grid"
+# What decides the cells: the axes, the cells and the problems found for them (from the base plan)
+Layout = Callable[[argparse.Namespace, Plan], tuple[tuple[Axis, ...], tuple[Cell, ...], list[str]]]
+
+
+def _destination_in(prefix: str) -> Destination:
+    def destination(
+        args: argparse.Namespace, context: Context, request: GenerationRequest, hooks: Hooks
+    ) -> tuple[Path | None, str | None]:
+        try:
+            folder = resolve_grid_folder(
+                args.out, context.settings, context.paths, output_stem(request), hooks.clock, prefix
+            )
+        except AnimaMergerError as exc:
+            return None, str(exc)
+        return folder, None
+
+    return destination
 
 
 def _model_values(axes: tuple[Axis, ...]) -> list[Path]:
@@ -153,13 +162,26 @@ def _folder(
         return None, str(exc)
 
 
-def make_grid_plan(args: argparse.Namespace, hooks: Hooks) -> GridPlan:
-    """Everything the run needs, and what is wrong; the typed errors of the files and
-    GenerationRequestError (a value outside the limits of the request) go on."""
-    plan = make_plan(args, hooks, _destination)
+def _axis_layout(
+    args: argparse.Namespace, plan: Plan
+) -> tuple[tuple[Axis, ...], tuple[Cell, ...], list[str]]:
+    """The cells of the axes of `grid`: every combination of their values."""
     axes: tuple[Axis, ...] = args.axes
     blocks_of, problems = _axis_models(args, axes, plan)
-    cells = expand_cells(plan.request, axes, blocks_of)
+    return axes, expand_cells(plan.request, axes, blocks_of), problems
+
+
+def make_grid_plan(
+    args: argparse.Namespace,
+    hooks: Hooks,
+    layout: Layout = _axis_layout,
+    prefix: str = GRID_PREFIX,
+) -> GridPlan:
+    """Everything the run needs, and what is wrong; the typed errors of the files and
+    GenerationRequestError (a value outside the limits of the request) go on. `layout` makes the
+    cells (`blocks` gives its own) and `prefix` starts the name of the default folder."""
+    plan = make_plan(args, hooks, _destination_in(prefix))
+    axes, cells, problems = layout(args, plan)
     merge_problems, warnings = _merge_checks(cells, plan)
     description = grid_description(plan.request, axes, cells, anima_merger.__version__)
     folder, folder_problem = _folder(plan, description, cells)

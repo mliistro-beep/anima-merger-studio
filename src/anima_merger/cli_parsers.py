@@ -12,6 +12,8 @@ from pathlib import Path
 from typing import Any, NoReturn
 
 from anima_merger.cli_bake_help import BAKE_EXIT_CODES, bake_description
+from anima_merger.cli_blocks_help import BLOCKS_EXIT_CODES, BLOCKS_SUMMARY, blocks_description
+from anima_merger.cli_blocks_parser import add_blocks_options, check_blocks_args
 from anima_merger.cli_compat_epochs_args import add_epochs_option, check_epochs_args
 from anima_merger.cli_compat_fix_help import COMPAT_FIX_EXIT_CODES, compat_fix_description
 from anima_merger.cli_compat_fix_parser import add_compat_fix_files, add_compat_fix_options
@@ -463,6 +465,12 @@ def _add_grid_parser(commands: _Commands) -> argparse.ArgumentParser:
     return parser
 
 
+def _add_blocks_parser(commands: _Commands) -> argparse.ArgumentParser:
+    parser = _command(commands, "blocks", BLOCKS_SUMMARY, blocks_description(), BLOCKS_EXIT_CODES)
+    add_blocks_options(parser)
+    return parser
+
+
 def add_operation_parsers(commands: _Commands) -> dict[str, argparse.ArgumentParser]:
     """Add the commands; the parsers are returned by name for the usage checks."""
     return {
@@ -482,6 +490,7 @@ def add_operation_parsers(commands: _Commands) -> dict[str, argparse.ArgumentPar
         "models": _add_models_parser(commands),
         "generate": _add_generate_parser(commands),
         "grid": _add_grid_parser(commands),
+        "blocks": _add_blocks_parser(commands),
     }
 
 
@@ -509,3 +518,5 @@ def check_operation_args(
         check_generate_args(args, parsers["generate"])
     if args.command == "grid":
         check_grid_args(args, parsers["grid"])
+    if args.command == "blocks":
+        check_blocks_args(args, parsers["blocks"])

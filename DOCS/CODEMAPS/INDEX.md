@@ -1,4 +1,4 @@
-Last updated: 2026-11-15
+Last updated: 2026-11-16
 
 # Codemap index - Anima Merger Studio
 
@@ -7,7 +7,7 @@ under `src/anima_merger/`.
 
 ## What the app is today
 
-A command line tool with eighteen commands: `inspect`, `blockmap`, `merge`, `bake`, `lora-merge`, `compat`, `compat-fix`, `lora-resize`, `extract`, `convert`, `remap`, `recipe`, `analyze`, `compare`, `setup`, `models`, `generate`, `grid`. There is no GUI yet: `ui/` does
+A command line tool with nineteen commands: `inspect`, `blockmap`, `merge`, `bake`, `lora-merge`, `compat`, `compat-fix`, `lora-resize`, `extract`, `convert`, `remap`, `recipe`, `analyze`, `compare`, `setup`, `models`, `generate`, `grid`, `blocks`. There is no GUI yet: `ui/` does
 not exist, and `anima-merger` with no command prints the help and exits with 2. The GUI is
 planned for M4. The core operations are pure Python callables under `core/`, which the CLI calls
 the same way a future GUI would.
@@ -153,6 +153,16 @@ summary. `preview/grid_lock.py`: `grid.lock` (O_EXCL, PID and host) keeps one ru
 stale locks replaced. Protocol line `SHEET:`. Pillow is pinned in `bootstrap/plan.py::EXTRA_PACKAGES` and
 checked by the venv verify step. Tests: `test_cli_grid_{help,queue,sheet}.py`,
 `test_preview_grid_{queue,sheet*,lock}.py`, `test_runtime_scripts_{sheet_draw,make_sheet}.py`, with `fake_pillow.py`.
+
+Since M3.8a (uncommitted) the cells part of the Effective Block Analyzer: `blocks --model CKPT --prompt TEXT
+--lora FILE [--value V] [--groups N | --blocks LIST] [--out DIR] [the generate options]`. It is a grid with one
+row: a reference (the LoRA as it is), one cell per group of blocks scaled to `--value` (default 0), and the LoRA
+off. App side: `cli_blocks.py` (`run_blocks`), `cli_blocks_parser.py`, `cli_blocks_plan.py`, `cli_blocks_format.py`,
+`cli_blocks_help.py`; `cli_grid.py::run_planned` is shared with `grid`. `preview/block_ranges.py` (block lists,
+groups, labels), `preview/blocks_cells.py` (the cells as a grid axis `cell`), `preview/lora_block_scale.py` (which
+block a key belongs to, from `core/arch`; scaled `lora_up` tensors). Script side: `runtime_scripts/generate.py`
+scales the blocks while the LoRA is read (`_lora_blocks_scaled`, after the PEFT renaming). `preview/request.py`
+gained `BlockScale` and `LoraUse.block_scale`. Unit total at M3.8a: 7668.
 
 Not present:
 previews, library, history.

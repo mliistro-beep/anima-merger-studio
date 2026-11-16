@@ -88,6 +88,33 @@ def test_the_options_of_a_cell_are_the_ones_the_loader_and_the_sampler_read() ->
     assert options.png_parameters == "parameters" and options.number == 3
 
 
+def test_a_cell_with_a_block_scale_passes_the_scaling_of_its_lora_to_the_script() -> None:
+    from anima_merger.preview.lora_block_scale import LoraBlockScaling
+
+    lora = {"path": Path("/l/s.safetensors"), "strength": 0.5,
+            "block_scale": {"blocks": (1, 2), "value": 0.0}}  # fmt: skip
+    scaled, plain = cell(1, loras=[lora]), cell(2)
+    base = parse_grid_options(
+        [
+            "--sd_scripts",
+            "/s",
+            "--qwen3",
+            "/q",
+            "--vae",
+            "/v",
+            "--profiles",
+            "[]",
+            "--grid_job",
+            "/j",
+        ]
+    )
+
+    assert cell_options(base, job_of(scaled), scaled).block_scalings == (
+        LoraBlockScaling("/l/s.safetensors", (1, 2), 0.0, 28),
+    )
+    assert cell_options(base, job_of(plain), plain).block_scalings == ()
+
+
 def test_a_merge_cell_has_the_job_of_its_merge_with_the_stamps_of_its_sources(
     tmp_path: Path,
 ) -> None:

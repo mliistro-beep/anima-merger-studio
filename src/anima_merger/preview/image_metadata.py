@@ -12,7 +12,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 
 from anima_merger.core.escape import escape_surrogates
-from anima_merger.preview.request import GenerationRequest, MergeUse
+from anima_merger.preview.block_ranges import runs_text, value_text
+from anima_merger.preview.request import GenerationRequest, LoraUse, MergeUse
 
 APP_NAME = "Anima Merger Studio"
 PARAMETERS_KEY = "parameters"
@@ -36,6 +37,32 @@ def _model_text(request: GenerationRequest) -> str:
     return escape_surrogates(request.checkpoint.stem)
 
 
+def _parameters_name(stem: str) -> str:
+    """`stem` for the `parameters` line, where ", " separates the fields: commas and line breaks
+    become spaces."""
+    return " ".join(escape_surrogates(stem).replace(",", " ").split())
+
+
+def _block_scale_text(request: GenerationRequest) -> str:
+    """`LoRA block scale: NAME blocks 0-2,5 xV, ` for each LoRA that has one (else nothing)."""
+    return "".join(
+        f"LoRA block scale: {_parameters_name(lora.path.stem)} blocks "
+        f"{runs_text(lora.block_scale.blocks)} x{value_text(lora.block_scale.value)}, "
+        for lora in request.loras
+        if lora.block_scale is not None
+    )
+
+
+def _lora_entry(lora: LoraUse) -> dict[str, object]:
+    entry: dict[str, object] = {
+        "file": escape_surrogates(lora.path.name),
+        "strength": lora.strength,
+    }
+    if lora.block_scale is not None:
+        entry["block_scale"] = lora.block_scale.model_dump(mode="json")
+    return entry
+
+
 def _parameters(request: GenerationRequest, version: str) -> str:
     tags = "".join(
         f" <lora:{escape_surrogates(lora.path.stem)}:{lora.strength}>" for lora in request.loras
@@ -47,6 +74,7 @@ def _parameters(request: GenerationRequest, version: str) -> str:
         f"Steps: {request.steps}, Sampler: {request.sampler}, CFG scale: {request.cfg}, "
         f"Seed: {request.seed}, Size: {request.width}x{request.height}, "
         f"Model: {_model_text(request)}, Flow shift: {request.flow_shift}, "
+        f"{_block_scale_text(request)}"
         f"Version: {APP_NAME} {version}"
     )
     return "\n".join(lines)
@@ -87,10 +115,7 @@ def _settings(request: GenerationRequest, version: str, hashes: Mapping[str, str
             else escape_surrogates(request.checkpoint.name)
         ),
         "blocks": values.pop("blocks"),
-        "loras": [
-            {"file": escape_surrogates(lora.path.name), "strength": lora.strength}
-            for lora in request.loras
-        ],
+        "loras": [_lora_entry(lora) for lora in request.loras],
         **values,
     }
     if request.merge is not None:

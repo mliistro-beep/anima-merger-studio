@@ -59,11 +59,19 @@ class _MergeWeights(argparse.Action):
 
 
 def add_generate_options(
-    parser: argparse.ArgumentParser, *, with_out: bool = True, required: bool = True
+    parser: argparse.ArgumentParser,
+    *,
+    with_out: bool = True,
+    required: bool = True,
+    with_merge: bool = True,
 ) -> None:
     """The options of the command, `--lora` and `--strength` included. `grid` shares them and
     gives its own `--out`, so it asks for none here. With `required` False the model and the
-    prompt may be left out (`grid --queue` takes them from the lines of its file)."""
+    prompt may be left out (`grid --queue` takes them from the lines of its file). Without
+    `with_merge` (`blocks`) there is only `--model`, and the options of the merge are not offered
+    but still read as not given."""
+    # Without `with_merge` the group has the single member `--model`: the group stays so that
+    # `required` and the messages of the usage error are the same as in `generate`.
     source = parser.add_mutually_exclusive_group(required=required)
     source.add_argument(
         "--model",
@@ -71,17 +79,20 @@ def add_generate_options(
         metavar="CKPT",
         help="the Anima checkpoint (.safetensors, only read); its block count is read from it",
     )
-    source.add_argument(
-        "--merge",
-        type=Path,
-        nargs="+",
-        metavar="MODEL",
-        help="instead of --model: merge these checkpoints in memory, in the order of their roles "
-        "(A first, then B, then C or the others, as the method says), and make the image with "
-        "the result; the merged model is not saved (see the text above). The options below "
-        "(--method, --weights, --preset, --random-seed, --low, --high, --new-blocks) are those "
-        "of 'anima-merger merge' and need --merge",
-    )
+    if with_merge:
+        source.add_argument(
+            "--merge",
+            type=Path,
+            nargs="+",
+            metavar="MODEL",
+            help="instead of --model: merge these checkpoints in memory, in the order of their "
+            "roles (A first, then B, then C or the others, as the method says), and make the "
+            "image with the result; the merged model is not saved (see the text above). The "
+            "options below (--method, --weights, --preset, --random-seed, --low, --high, "
+            "--new-blocks) are those of 'anima-merger merge' and need --merge",
+        )
+    else:
+        parser.set_defaults(merge=None, **{dest: None for dest, _ in MERGE_ONLY_OPTIONS})
     parser.add_argument(
         "--prompt",
         required=required,
@@ -104,10 +115,11 @@ def add_generate_options(
             "folder",
         )
     add_lora_options(parser, GENERATE_TEXTS, strength_only=True)
-    add_method_and_weights(
-        parser, method_default=None, weights_action=_MergeWeights, weights_help=_WEIGHTS_HELP
-    )
-    add_new_blocks(parser, default=None)
+    if with_merge:
+        add_method_and_weights(
+            parser, method_default=None, weights_action=_MergeWeights, weights_help=_WEIGHTS_HELP
+        )
+        add_new_blocks(parser, default=None)
     parser.add_argument(
         "--width", type=int, metavar="PX", help="width, multiple of 32 (default 1024)"
     )

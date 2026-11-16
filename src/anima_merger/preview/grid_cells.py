@@ -43,7 +43,10 @@ class Cell:
 def request_values(request: GenerationRequest) -> dict[str, object]:
     """The values `generation_request` takes, to make a changed copy that is checked again."""
     values = {name: getattr(request, name) for name in GenerationRequest.model_fields}
-    values["loras"] = [{"path": lora.path, "strength": lora.strength} for lora in request.loras]
+    values["loras"] = [
+        {"path": lora.path, "strength": lora.strength, "block_scale": lora.block_scale}
+        for lora in request.loras
+    ]
     values["merge"] = None if request.merge is None else request.merge.model_dump()
     return values
 
@@ -150,9 +153,11 @@ def expand_cells(
 
 def load_key(request: GenerationRequest) -> tuple[object, ...]:
     """What makes two cells need the same loaded model: the checkpoint or the merge, and the
-    LoRAs with their strengths (sd-scripts fuses them into the weights while it loads)."""
+    LoRAs with their strengths and block scales (sd-scripts fuses them into the weights while it
+    loads, and the scale is applied to the LoRA as it is read)."""
     model = request.checkpoint if request.merge is None else request.merge.model_dump_json()
-    return (model, request.blocks, tuple((lora.path, lora.strength) for lora in request.loras))
+    loras = tuple((lora.path, lora.strength, lora.block_scale) for lora in request.loras)
+    return (model, request.blocks, loras)
 
 
 def group_cells[T](

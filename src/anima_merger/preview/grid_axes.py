@@ -23,6 +23,8 @@ MERGE_NAMES = ("weight", "method", "preset")
 FIXED_NAMES = (*INT_NAMES, *FLOAT_NAMES, *TEXT_NAMES, "weight")
 STRENGTH_PREFIX = "strength"
 MODEL_SUFFIX = ".safetensors"
+# The axis of `blocks` is not one a user writes: each value is the whole label of its cell
+LABEL_AXIS = "cell"
 
 
 class AxisError(AnimaMergerError):

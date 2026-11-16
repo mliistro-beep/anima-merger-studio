@@ -76,13 +76,36 @@ def _safetensors(value: Path) -> Path:
     return value
 
 
+class BlockScale(BaseModel):
+    """The blocks of a LoRA that are scaled by `value` (0 removes them, 0.5 halves them, a
+    negative value subtracts them): their `lora_up` weights are multiplied by it while the model
+    loads, which is the same as a strength of its own for those blocks. The blocks are those of
+    the main blocks of the transformer, counted from 0, in order and without repeats."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
+
+    blocks: tuple[int, ...] = Field(min_length=1, max_length=MAX_BLOCKS)
+    value: float = Field(ge=-MAX_STRENGTH, le=MAX_STRENGTH, allow_inf_nan=False)
+
+    @field_validator("blocks")
+    @classmethod
+    def _ordered(cls, value: tuple[int, ...]) -> tuple[int, ...]:
+        if value[0] < 0 or any(b >= a for a, b in zip(value[1:], value, strict=False)):
+            raise ValueError(
+                "the blocks must be 0 or more, in increasing order and without repeats"
+            )
+        return value
+
+
 class LoraUse(BaseModel):
-    """A LoRA applied to the image with a strength (negative: it is subtracted)."""
+    """A LoRA applied to the image with a strength (negative: it is subtracted), and optionally
+    a scale for some of its blocks (`BlockScale`)."""
 
     model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
 
     path: AbsolutePath
     strength: float = Field(default=1.0, ge=-MAX_STRENGTH, le=MAX_STRENGTH, allow_inf_nan=False)
+    block_scale: BlockScale | None = None
 
     _suffix = field_validator("path")(_safetensors)
 
@@ -169,6 +192,25 @@ class GenerationRequest(BaseModel):
         if any(char == "\x00" or unicodedata.category(char) == "Cs" for char in value):
             raise ValueError("it has characters that cannot be passed to the generation")
         return value
+
+    @model_validator(mode="after")
+    def _block_scales_fit(self) -> Self:
+        scaled = [(lora, lora.block_scale) for lora in self.loras if lora.block_scale is not None]
+        for lora, scale in scaled:
+            if scale.blocks[-1] >= self.blocks:
+                raise ValueError(
+                    f"the scaled block {scale.blocks[-1]} of {lora.path.name} does not exist: "
+                    f"the checkpoint has {self.blocks} blocks (0 to {self.blocks - 1})"
+                )
+        files = [lora.path.resolve() for lora in self.loras]  # a link is the same file
+        for lora, _ in scaled:
+            if files.count(lora.path.resolve()) > 1:
+                raise ValueError(
+                    f"{lora.path.name} has a block scale and is listed more than once, and the "
+                    "scale would reach only one of the copies. List the file once (add the "
+                    "strengths into one)"
+                )
+        return self
 
     @field_validator("width", "height")
     @classmethod

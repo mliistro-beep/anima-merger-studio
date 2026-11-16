@@ -10,7 +10,7 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 
 from anima_merger.core.escape import is_plain
-from anima_merger.preview.grid_axes import Axis
+from anima_merger.preview.grid_axes import LABEL_AXIS, Axis
 from anima_merger.preview.grid_cells import Cell, index_digits
 from anima_merger.preview.grid_sheet_job import (
     MAX_TEXT_CHARS,
@@ -53,7 +53,10 @@ def fit_text(text: str, max_width: int, measure: Callable[[str], int]) -> str:
 
 
 def axis_label(axis: Axis, value: str) -> str:
-    """`name = value` for one value of an axis (a model shows its file name only)."""
+    """`name = value` for one value of an axis (a model shows its file name only; the axis of
+    `blocks` shows the value, which is already the label of its cell)."""
+    if axis.name == LABEL_AXIS:
+        return shorten(clean(value), MAX_TEXT_CHARS)
     shown = Path(value).name if axis.name == "model" else value
     return shorten(clean(f"{axis.name} = {shown}"), MAX_TEXT_CHARS)
 

@@ -161,6 +161,7 @@ def parse_options(argv: Sequence[str]) -> argparse.Namespace:
     parser.add_argument("--merge_job", default=None, help="file with the merge to make")
     options = parser.parse_args(list(argv))
     options.merge = None  # the job read from --merge_job, set by the script once it is checked
+    options.block_scalings = ()  # a grid sets the scalings of its cells (preview/grid_script.py)
     try:
         options.loras = pair_loras(options.lora, options.lora_multiplier)
     except ValueError as error:

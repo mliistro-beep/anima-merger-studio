@@ -138,3 +138,46 @@ def test_every_group_is_numbered_from_one(tmp_path: Path) -> None:
     )
 
     assert [plan.number for plan in inspect_loras(groups, 28)] == [1, 2]
+
+
+def test_a_lora_plan_lists_the_main_blocks_the_lora_has_weights_in(tmp_path: Path) -> None:
+    assert inspect_lora(1, LoraGroup(lora(tmp_path, blocks=40)), 40).blocks == tuple(range(40))
+    assert inspect_lora(1, LoraGroup(tmp_path / "missing.safetensors"), 28).blocks == ()
+
+
+def test_a_lora_that_has_weights_in_only_some_blocks_lists_those(tmp_path: Path) -> None:
+    from safetensors import safe_open
+    from safetensors.torch import save_file
+
+    full = lora(tmp_path, "full.safetensors")
+    with safe_open(str(full), "pt") as handle:
+        keep = {
+            key: handle.get_tensor(key)
+            for key in handle.keys()  # noqa: SIM118
+            if any(f"_blocks_{n}_" in key for n in (3, 4, 9))
+        }
+        metadata = handle.metadata()
+    partial = tmp_path / "partial.safetensors"
+    save_file(keep, str(partial), metadata=metadata)
+
+    assert inspect_lora(1, LoraGroup(partial), 28).blocks == (3, 4, 9)
+
+
+def test_a_peft_lora_lists_the_same_blocks_as_the_script_scales(tmp_path: Path) -> None:
+    from anima_merger.core.io import read_header
+    from anima_merger.preview.lora_block_scale import block_of_key
+    from anima_merger.preview.lora_keys import kohya_names
+
+    path = lora(tmp_path, fmt="peft")
+    names = kohya_names(read_header(path).tensors)
+    seen = {block_of_key(names.get(key, key), 28) for key in read_header(path).tensors}
+
+    plan = inspect_lora(1, LoraGroup(path), 28)
+
+    assert plan.blocks == tuple(range(28)) == tuple(sorted(b for b in seen if b is not None))
+
+
+def test_a_checkpoint_of_an_unknown_generation_leaves_the_blocks_unknown(tmp_path: Path) -> None:
+    plan = inspect_lora(1, LoraGroup(lora(tmp_path)), 30)
+
+    assert plan.blocks == () and plan.problem is not None

@@ -282,3 +282,90 @@ def test_a_partial_that_was_there_is_an_error_line_that_says_nothing_was_changed
 
     out = capsys.readouterr().out
     assert out.startswith("ERROR: ") and ".partial" in out and "left as it is" in out
+
+
+UP_0 = "lora_unet_blocks_0_self_attn_q_proj.lora_up.weight"
+UP_1 = "lora_unet_blocks_1_self_attn_q_proj.lora_up.weight"
+
+
+def scaling(path: str = "scaled", blocks: tuple[int, ...] = (0,), value: float = 0.0) -> Any:
+    from anima_merger.preview.lora_block_scale import LoraBlockScaling
+
+    return LoraBlockScaling(path, blocks, value, 28)
+
+
+def test_while_the_dit_loads_the_chosen_blocks_of_the_chosen_lora_are_scaled() -> None:
+    files = {"scaled": {UP_0: 2.0, UP_1: 2.0}, "other": {UP_0: 2.0}}
+    ami = types.SimpleNamespace(load_file=lambda name: dict(files[name]))
+    original = ami.load_file
+
+    with generate._lora_blocks_scaled(ami, (scaling(value=0.5),)):
+        scaled, other = ami.load_file("scaled"), ami.load_file("other")
+
+    assert scaled == {UP_0: 1.0, UP_1: 2.0} and other == {UP_0: 2.0}
+    assert ami.load_file is original
+
+
+def test_the_scaling_comes_after_the_renaming_of_peft_keys() -> None:
+    peft = {"diffusion_model.blocks.0.self_attn.q_proj.lora_B.weight": 4.0}
+    ami = types.SimpleNamespace(load_file=lambda name: dict(peft))
+
+    with generate._peft_loras_renamed(ami), generate._lora_blocks_scaled(ami, (scaling(),)):
+        loaded = ami.load_file("scaled")
+
+    assert loaded == {UP_0: 0.0}
+
+
+def test_no_scaling_leaves_the_loader_alone() -> None:
+    ami = types.SimpleNamespace(load_file=lambda name: {})
+    original = ami.load_file
+
+    with generate._lora_blocks_scaled(ami, ()):
+        assert ami.load_file is original
+
+
+def test_a_load_that_never_read_the_scaled_lora_is_an_error() -> None:
+    from anima_merger.preview.lora_block_scale import BlockScaleError
+
+    ami = types.SimpleNamespace(load_file=lambda name: {UP_0: 1.0})
+    original = ami.load_file
+
+    with pytest.raises(BlockScaleError, match="read 0 times"):  # noqa: SIM117
+        with generate._lora_blocks_scaled(ami, (scaling(),)):
+            ami.load_file("other")
+    assert ami.load_file is original
+
+
+def test_a_scaled_lora_that_has_no_weights_in_the_blocks_stops_the_load() -> None:
+    from anima_merger.preview.lora_block_scale import BlockScaleError
+
+    ami = types.SimpleNamespace(load_file=lambda name: {UP_1: 1.0})
+
+    with pytest.raises(BlockScaleError, match="no weights"):  # noqa: SIM117
+        with generate._lora_blocks_scaled(ami, (scaling(),)):
+            ami.load_file("scaled")
+
+
+def test_the_options_of_the_script_say_there_is_no_block_scaling_by_default(tmp_path: Path) -> None:
+    from tests.unit.test_runtime_scripts_generate_merge import options_for
+
+    assert options_for(tmp_path).block_scalings == ()
+
+
+def test_options_without_the_block_scalings_are_an_error_not_no_scaling() -> None:
+    ami: Any = types.SimpleNamespace(load_file=lambda name: {})
+    options: Any = types.SimpleNamespace(blocks=28, merge=None, dit="x")
+    profile: Any = types.SimpleNamespace(blocks_to_swap=0)
+
+    with pytest.raises(AttributeError, match="block_scalings"):
+        generate.load_dit(ami, None, options, profile, torch.device("cpu"))
+
+
+def test_the_error_of_a_lora_not_read_also_names_a_strength_of_zero() -> None:
+    from anima_merger.preview.lora_block_scale import BlockScaleError
+
+    ami = types.SimpleNamespace(load_file=lambda name: {})
+
+    with pytest.raises(BlockScaleError, match="strength of 0"):  # noqa: SIM117
+        with generate._lora_blocks_scaled(ami, (scaling(),)):
+            pass

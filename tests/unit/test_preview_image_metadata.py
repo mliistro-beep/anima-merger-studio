@@ -105,3 +105,47 @@ def test_file_names_with_invalid_bytes_are_escaped_so_the_texts_can_be_saved() -
     assert "Model: ba\\xffd," in metadata.parameters
     assert "<lora:st\\x80yle:1.0>" in metadata.parameters
     assert json.loads(metadata.settings)["request"]["checkpoint"] == "ba\\xffd.safetensors"
+
+
+def test_a_block_scale_is_in_the_parameters_and_in_the_settings_of_its_lora_only() -> None:
+    from anima_merger.preview.request import BlockScale
+
+    scaled = REQUEST.model_copy(
+        update={
+            "loras": (
+                LoraUse(
+                    path=Path("/x/style.safetensors"),
+                    strength=0.5,
+                    block_scale=BlockScale(blocks=(0, 1, 2, 5), value=0.0),
+                ),
+                LoraUse(path=Path("/x/other.safetensors")),
+            )
+        }
+    )
+
+    metadata = image_metadata(scaled, "1.2")
+
+    assert "LoRA block scale: style blocks 0-2,5 x0, " in metadata.parameters
+    loras = json.loads(metadata.settings)["request"]["loras"]
+    assert loras[0]["block_scale"] == {"blocks": [0, 1, 2, 5], "value": 0.0}
+    assert "block_scale" not in loras[1]
+    assert "block scale" not in image_metadata(REQUEST, "1.2").parameters
+
+
+def test_a_lora_name_with_commas_does_not_break_the_parameters_line() -> None:
+    from anima_merger.preview.request import BlockScale
+
+    scaled = REQUEST.model_copy(
+        update={
+            "loras": (
+                LoraUse(
+                    path=Path("/x/a, b,c.d.safetensors"),
+                    block_scale=BlockScale(blocks=(3,), value=0.1234567),
+                ),
+            )
+        }
+    )
+
+    parameters = image_metadata(scaled, "1.2").parameters
+
+    assert "LoRA block scale: a b c.d blocks 3 x0.1234567, Version:" in parameters

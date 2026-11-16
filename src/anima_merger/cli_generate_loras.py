@@ -8,6 +8,7 @@ as `remap` decides it: the stamp `remap` leaves in the file, else the smallest g
 holds the blocks of the file, which is a guess and is said so.
 """
 
+from collections.abc import Iterable
 from dataclasses import dataclass, replace
 from pathlib import Path
 
@@ -20,6 +21,7 @@ from anima_merger.core.io import read_header
 from anima_merger.core.lora_format import IdentifiedLora, identify_lora
 from anima_merger.core.remap_lora_source import resolve_source
 from anima_merger.core.remap_stamp import read_stamp
+from anima_merger.preview.lora_block_scale import BlockScaleError, touched_blocks
 from anima_merger.preview.lora_keys import Note, lora_notes
 
 DEFAULT_STRENGTH = 1.0
@@ -39,6 +41,7 @@ class LoraPlan:
     from_stamp: bool = False
     is_peft: bool = False
     notes: tuple[Note, ...] = ()
+    blocks: tuple[int, ...] = ()  # the main blocks it has weights in, in increasing order
     problem: str | None = None
 
 
@@ -93,6 +96,15 @@ def _generation_problem(plan: LoraPlan, blocks: int) -> str | None:
     return f"{start}. {_remap_advice(plan, blocks)}"
 
 
+def _main_blocks(keys: Iterable[str], blocks: int) -> tuple[int, ...]:
+    """The blocks `blocks` can scale (`touched_blocks`, the definition the script uses); none for
+    a checkpoint of a generation that is not known."""
+    try:
+        return touched_blocks(keys, blocks)
+    except BlockScaleError:
+        return ()
+
+
 def inspect_lora(number: int, group: LoraGroup, blocks: int) -> LoraPlan:
     """The plan of one LoRA against a checkpoint of `blocks` blocks; never raises for a file
     that cannot be used, it says why in `problem`."""
@@ -114,6 +126,7 @@ def inspect_lora(number: int, group: LoraGroup, blocks: int) -> LoraPlan:
         from_stamp=choice.from_stamp,
         is_peft=parsed.file_format == _PEFT,
         notes=lora_notes(group.path.name, header.tensors),
+        blocks=_main_blocks(header.tensors, blocks),
     )
     problem = _generation_problem(plan, blocks)
     return plan if problem is None else replace(plan, problem=problem)

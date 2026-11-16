@@ -1,6 +1,6 @@
 """The `anima-merger` command line: `inspect`, `blockmap`, `merge`, `bake`, `lora-merge`,
 `lora-resize`, `extract`, `convert`, `remap`, `recipe`, `compat`, `compat-fix`, `analyze`,
-`compare`, `setup`, `models`, `generate`, `grid`.
+`compare`, `setup`, `models`, `generate`, `grid`, `blocks`.
 
     anima-merger inspect PATH [PATH ...] [--csv FILE] [--overwrite] [--no-recursive]
                          [--summary-only]
@@ -49,6 +49,8 @@
     anima-merger grid --model CKPT --prompt TEXT --x NAME=V1,V2,... [--y ...] [--z ...]
                       [--out DIR] [the other options of generate]
     anima-merger grid --queue FILE [FILE ...] [--check] [--no-hash]
+    anima-merger blocks --model CKPT --prompt TEXT --lora FILE [--strength S] [--value V]
+                        [--groups N | --blocks LIST] [--out DIR] [the other options of generate]
 
 Exit codes (the same for every command; the meaning of 0 and 1 is in each command's `--help`):
     0    the run completed (files that are not usable are results, not errors)
@@ -118,6 +120,7 @@ _LAZY_COMMANDS = {
     "models": ("anima_merger.cli_models", "run_models"),
     "generate": ("anima_merger.cli_generate", "run_generate"),
     "grid": ("anima_merger.cli_grid", "run_grid"),
+    "blocks": ("anima_merger.cli_blocks", "run_blocks"),
 }
 _CLEAR_LINE = "\r\x1b[K"
 
@@ -263,7 +266,7 @@ def _build_parsers() -> tuple[
         description="Anima Merger Studio on the command line.",
         epilog="Commands: inspect, blockmap, merge, bake, lora-merge, lora-resize, extract, "
         "convert, remap, recipe, compat, compat-fix, analyze, compare, setup, models, generate, "
-        "grid. "
+        "grid, blocks. "
         "Run 'anima-merger COMMAND --help' for the details of a command.",
     )
     parser.add_argument("--version", action="version", version=f"{PROG} {__version__}")

@@ -1131,6 +1131,44 @@ testo esiste in italiano e in inglese.
     lasciato da un processo che non esiste più viene sostituito da solo. Etichetta: certo.
   - Uscita più compatta: una riga per cella (`Cell 3/9 written: cell_03-01.png`), poi la cartella e
     i fogli scritti.
+- [ ] **M3.8a, `blocks`: quali blocchi di una LoRA contano davvero**.
+  - Cosa fa: con lo stesso seme e lo stesso prompt genera un'immagine di riferimento (la LoRA alla sua
+    forza su tutti i blocchi), una per ogni gruppo di blocchi in cui la LoRA è ridotta a un valore, e
+    una con la LoRA spenta. Se togliendo un gruppo l'immagine cambia quasi come togliendo tutta la
+    LoRA, quel gruppo porta l'effetto; se non cambia, quel gruppo conta poco per questo prompt. Che il
+    confronto mostri dove lavora la LoRA è probabile; quali blocchi portino stile e quali contenuto in
+    Anima è da verificare su Anima, e dipende da prompt e seme, quindi conviene provarne alcuni.
+  - Tempi: ogni cella ricarica il modello (certo); il comando mostra prima il numero di caricamenti e
+    una stima del tempo (probabile). È una griglia con una riga: cartella, `grid.json`, ripresa dopo
+    Ctrl+C, blocco della cartella, foglio `sheet.jpg` e `--check` funzionano come in `grid` (certo).
+  - Sicurezza del risultato: se la riduzione non si può applicare (un blocco scelto senza pesi
+    `lora_up`, o la LoRA non letta esattamente una volta), il comando si ferma con un errore e non dà
+    mai l'immagine senza modifica al posto di quella modificata (certo).
+  - La LoRA: il primo `--lora` è quello analizzato, alla sua `--strength`. Le altre `--lora` restano,
+    ognuna alla sua forza, in tutte le celle, anche in quella con la LoRA analizzata spenta (certo).
+    La stessa LoRA data due volte (anche con un altro percorso o un collegamento) e la forza 0 sono
+    rifiutate prima di iniziare, con cosa fare (certo). Non c'è `--merge`: l'analisi lavora su un
+    checkpoint.
+  - `--value V`: il moltiplicatore dei blocchi provati, da -10 a 10 (predefinito 0). La forza
+    effettiva di quei blocchi è forza x V: 0 li toglie, 0,5 li dimezza, 1 non cambia nulla (rifiutato),
+    un valore negativo li sottrae (certo come calcolo). Si applica moltiplicando i pesi `lora_up` di
+    quei blocchi: che equivalga a una forza propria per quei blocchi nel modo in cui sd-scripts applica
+    la LoRA è probabile; il confronto con gli altri programmi è da verificare su Anima.
+  - Quali parti: vengono scalati solo i blocchi principali del transformer (numerati da 0): adapter,
+    embedder e layer finale della LoRA restano al valore pieno, quindi una cella con valore 0 non
+    equivale a "off", che toglie tutta la LoRA (certo per cosa fa il comando; quanto contino quelle
+    parti è da verificare su Anima).
+  - `--groups N`: divide in N gruppi di blocchi consecutivi, il più possibile uguali, i blocchi in cui
+    la LoRA ha pesi (predefinito 4). Il numero di blocchi viene letto dai file, non da una lista fissa
+    (certo). N non può superare i blocchi che la LoRA tocca.
+  - `--blocks LISTA`: al posto dei gruppi, i tuoi blocchi, per esempio `0-10,18-27` o `3,5-7`: ogni
+    voce è una cella. I blocchi di una voce dove la LoRA non ha pesi sono esclusi da quella cella, e
+    l'etichetta mostra i blocchi davvero scalati. Una voce senza alcun blocco della LoRA, oltre l'ultimo
+    blocco del modello, o che scala gli stessi blocchi di un'altra voce, è rifiutata prima di iniziare
+    (certo). Al massimo 100 celle in tutto, contando riferimento e LoRA spenta.
+  - Etichette e metadati: le celle si chiamano `ref`, `blocks 0-6 @0`, ..., `off`; il valore è scritto
+    nel modo più corto che si rilegge uguale. Ogni PNG ha la scala per blocco nelle impostazioni
+    (`block_scale`) e nella riga `parameters` (certo).
 
 ## M1. Core e CLI (Fase 1, circa 4-6 giorni)
 
@@ -2185,7 +2223,46 @@ di riscaricarli, lo scaricamento è l'ultima scelta; M3.3 e M3.4 hanno anche la 
       come `.partial` ed è uscita con 1 spiegando cosa fare. Da qui il blocco `grid.lock`, aggiunto
       dopo: una seconda corsa sulla stessa cartella è rifiutata subito, un blocco di un processo che non
       esiste più viene sostituito.
-- Stato: M3.0-M3.7 fatti; M3.8 da iniziare.
+- M3.8a fatto il 2026-11-16: comando `blocks` (Effective Block Analyzer, parte delle celle; M3.8 diviso
+  in due: M3.8a le celle, M3.8b differenze, punteggi, `blocks.csv`, classifica e foglio su più righe).
+  - `blocks` è una griglia con un solo asse (`cell`: `ref`, un gruppo per cella, `off`) e usa tutto di
+    `grid`: cartella, `grid.json`, ripresa, blocco, foglio, impronte, stima (`cli_grid.run_planned` è
+    ora comune ai due comandi). La scala per blocco fa parte della richiesta (`LoraUse.block_scale`) ed
+    entra nella chiave di caricamento: ogni cella con una scala diversa carica il modello da sola.
+  - Nel runtime un aggancio su `ami.load_file` (dopo la rinomina PEFT) moltiplica i `lora_up` dei
+    blocchi scelti; la parte pura sta in `preview/lora_block_scale.py`, e i blocchi toccati dalla LoRA
+    li ricava la stessa funzione sia nel piano sia nello script. Un blocco scelto senza `lora_up`, o la
+    LoRA non letta esattamente una volta, è un errore, mai un'immagine di riferimento.
+  - Moduli nuovi: `cli_blocks*.py` (5), `preview/block_ranges.py`, `preview/blocks_cells.py`,
+    `preview/lora_block_scale.py`.
+  - Review di sicurezza e Python: niente di CRITICAL o HIGH. Corretti 10 punti: una sola definizione dei
+    blocchi toccati tra piano e script; l'opzione delle scale letta senza un valore di ripiego che
+    spegnerebbe lo scaling; la stessa LoRA data due volte (anche come collegamento) rifiutata con il nome
+    del file; la forza 0 della LoRA analizzata rifiutata; valore esatto e blocchi davvero scalati nella
+    definizione della cartella e nell'etichetta; limite di celle controllato prima di leggere una
+    `--blocks` lunghissima; l'help dice che adapter, embedder e layer finale non sono scalati; virgole
+    del nome della LoRA nella riga `parameters`; test aggiunti; piccole pulizie.
+  - Trovato nella prova a secco e corretto: `--check` (di `grid` e `blocks`) andava in errore interno
+    quando la cartella di `--out` non si poteva creare; ora riporta il problema ed esce con 1.
+  - Controlli: 7668 test unit, coverage 100%; ruff, format, mypy e bandit puliti.
+  - Prove reali il 2026-11-16, runtime reinstallato, limite di 13 GB di RAM, Krita chiuso, LoRA
+    `personaggio_a_anima_test1` a forza 1 su `anima_baseV10`, 1024x1024, 30 passi. Uscite in
+    `~/.cache/anima-merger-dev/m38a/img/`.
+    - `--blocks 0-10,18-27` (prompt ritratto, seed 42): 4 celle in circa 5 minuti (stima 4 min 40 s).
+      Ogni cella scalata diversa dal riferimento in tutti i pixel; i PNG riportano la scala nelle
+      impostazioni e in `parameters`.
+    - `--groups 4` (stesso prompt e seed), Ctrl+C a 156 s: uscita 130, 1 cella su 6 scritta, nessun
+      `.partial` né blocco rimasto. La ripresa con lo stesso comando ha fatto solo le 5 mancanti in
+      360 s (stima 5 min 50 s). `ref` e `off` identiche pixel per pixel a quelle della prima prova.
+    - `--groups 4` con un altro prompt (figura intera in un parco) e seed 1234: 6 celle in circa 7
+      minuti.
+    - Cosa si vede (probabile per questa LoRA; da verificare su Anima in generale): i blocchi 0-6 e
+      21-27 a 0 cambiano poco (nel parco 0-6 cambia la posa); i blocchi 7-13 a 0 fanno perdere lo stile
+      realistico (immagine anime o cartoon) in entrambi i prompt; i blocchi 14-20 a 0 tengono lo stile
+      realistico ma cambiano la persona. Nella prima prova l'effetto dei blocchi 0-10 veniva quindi
+      soprattutto da 7-10.
+    - Il foglio è una sola riga: con 6 celle è largo 3144 px. Andare a capo è in M3.8b.
+- Stato: M3.0-M3.7 e M3.8a fatti; M3.8b da iniziare.
 
 ## M4. GUI e guida (Fase 4, circa 4-5 giorni)
 

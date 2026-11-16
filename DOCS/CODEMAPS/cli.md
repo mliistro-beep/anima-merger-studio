@@ -1,4 +1,4 @@
-Last updated: 2026-11-15
+Last updated: 2026-11-16
 
 # CLI codemap - `anima-merger`
 
@@ -19,7 +19,8 @@ Last updated: 2026-11-15
 `cli_generate_hashes.py`, `cli_generate_report.py`, `cli_generate_errors.py` (M3.5b),
 `cli_generate_merge.py`, `cli_generate_merge_text.py`, `cli_merge_options.py` (M3.6),
 `cli_grid.py`, `cli_grid_parser.py`, `cli_grid_help.py`, `cli_grid_plan.py`, `cli_grid_format.py`,
-`cli_grid_report.py` (M3.7a), `cli_grid_sheet.py`, `cli_grid_queue.py` (M3.7b).
+`cli_grid_report.py` (M3.7a), `cli_grid_sheet.py`, `cli_grid_queue.py` (M3.7b),
+`cli_blocks.py`, `cli_blocks_parser.py`, `cli_blocks_plan.py`, `cli_blocks_format.py`, `cli_blocks_help.py` (M3.8a).
 
 `generate` (M3.5b): the parser and the help import only argparse and `cli_lora_groups` (`GENERATE_TEXTS`,
 `strength_only=True`, at most 16 LoRAs), so `--help` never loads pydantic or torch. The run builds a plan
@@ -44,6 +45,14 @@ M3.7b: a complete folder rebuilds only the sheet (sheet-only runtime run, no mod
 line, exit 2 for a bad file or line, 1 for a plan problem), runs the grids one at a time, skips complete
 ones, prints a done/incomplete/failed summary (also on Ctrl+C, exit 130) and exits 1 if a grid is not
 complete. `grid.lock` refuses a second run on the same folder. One output line per cell.
+M3.8a: `--check` with an `--out` that cannot be made prints the problem and exits 1 (no lock is read; it used to crash).
+
+`blocks` (M3.8a, Effective Block Analyzer, cells part): the `generate` options (no `--merge`) plus `--value V` (default 0, between -10 and 10), `--groups N` (default 4) or `--blocks LIST`
+(`0-10,18-27`), and `--out DIR`. The first `--lora` is the one analysed; a second one stays in every cell. Cells:
+reference, one per group of the blocks the LoRA has weights in (scaled to `--value`), LoRA off; at most 100 cells.
+Plan, folder (`blocks_MODEL_DATE-TIME`), lock, resume, sheet and exit codes are those of `grid`, through
+`cli_grid.run_planned`, which `blocks` shares with `grid`. The first lines say which LoRA, its blocks and the value.
+The block scale is applied by the script while the LoRA is read. Parser and help import no torch or pydantic.
 
 The command line is the only frontend today. It parses arguments, calls the operations in
 `core/`, prints the text built by the `*_format` modules, and returns an exit code. Only `cli.py`
@@ -85,6 +94,7 @@ descriptions `_INSPECT_DESCRIPTION` and `_BLOCKMAP_DESCRIPTION`.
 | `cli_format.py` | Text of `inspect`: lines per file, warnings, summary, the "left out" note. Plain strings | `core.arch` (`find_variant`, `lora_generation`), `core.inspect`, `core.inspect.kinds`, `core.inspect.scan` |
 | `cli_blockmap.py` | `run_blockmap(args)`: labels, destinations, scan and maps, hashes, groups, summary, the four output files | `cli` (exit codes, progress, `print_error`), `cli_blockmap_format`, `cli_format`, `core.blockmap` (torch), `core.safe_write`, `core.messages`, `core.jobs` |
 | `cli_blockmap_format.py` | Text of `blockmap`: group table, summary, skipped/labels notes, "Tables written to" line | `cli_format`, `core.arch` (`Component`); `core.blockmap` only under `TYPE_CHECKING` |
+| `cli_blocks.py`, `cli_blocks_parser.py`, `cli_blocks_plan.py`, `cli_blocks_format.py`, `cli_blocks_help.py` | `blocks`: `run_blocks` calls `cli_grid.run_planned` with `make_blocks_plan` (grid plan with the `blocks` layout and prefix); parser checks `--value` range, `--groups`/`--blocks` exclusion (exit 2), LoRA needed; format prints the analysed LoRA line and its blocks | `cli_generate_parser`, `cli_generate_plan`, `cli_grid`, `cli_grid_plan`, `cli_grid_format`, `cli_run`, `cli_format`, `preview.block_ranges`, `preview.blocks_cells`, `preview.grid_axes` |
 
 Public functions:
 

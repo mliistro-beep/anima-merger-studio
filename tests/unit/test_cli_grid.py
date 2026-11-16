@@ -163,6 +163,17 @@ def test_check_with_a_problem_is_exit_1(
     assert code == 1 and "anima-merger setup" in err and "cannot be made yet" in out
 
 
+def test_check_with_a_folder_that_cannot_be_made_reports_it_without_looking_at_a_lock(
+    home: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    use_grid(monkeypatch)
+    folder = home / "nodir" / "grid"
+
+    code, out, err = run(capsys, *base(home, "--out", str(folder), "--x", "seed=1,2", "--check"))
+
+    assert code == 1 and "does not exist" in err and "cannot be made yet" in out
+
+
 def test_a_problem_stops_the_run_before_anything_starts(
     home: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:

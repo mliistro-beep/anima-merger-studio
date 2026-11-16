@@ -491,3 +491,27 @@ def test_a_folder_with_only_the_lock_is_still_our_grid(tmp_path: Path) -> None:
     state = inspect_folder(tmp_path, data, cells)
 
     assert state.exists is True and state.has_definition is False
+
+
+def test_a_block_scale_of_a_lora_is_part_of_the_definition_and_a_plain_lora_is_not() -> None:
+    from anima_merger.preview.request import BlockScale
+
+    request = generation_request(
+        {
+            "checkpoint": A, "blocks": 28, "prompt": "p",
+            "loras": [
+                {"path": Path("/x/s.safetensors"), "strength": 0.5,
+                 "block_scale": BlockScale(blocks=(2, 3), value=0.1234567)},
+                {"path": Path("/x/t.safetensors"), "strength": 1.0},
+            ],
+        }
+    )  # fmt: skip
+
+    data, _ = description(request)
+
+    loras = data["definition"]["base"]["loras"]  # type: ignore[index]
+    assert loras[0] == {
+        "file": "s.safetensors", "strength": 0.5,
+        "block_scale": {"blocks": [2, 3], "value": 0.1234567},
+    }  # fmt: skip
+    assert loras[1] == {"file": "t.safetensors", "strength": 1.0}

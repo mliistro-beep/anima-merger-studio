@@ -189,3 +189,25 @@ def test_a_job_has_a_bounded_tile_and_a_folder_that_is_absolute() -> None:
     ):
         with pytest.raises(ValidationError):
             SheetJob(**{**ok, **change})  # type: ignore[arg-type]
+
+
+def test_the_cells_of_blocks_are_labelled_by_their_own_text_and_are_one_row_of_a_sheet() -> None:
+    from anima_merger.preview.blocks_cells import block_cells, group_selections
+    from anima_merger.preview.request import LoraUse
+
+    request = generation_request(
+        {
+            "checkpoint": Path("/m/a.safetensors"),
+            "blocks": 28,
+            "prompt": "p",
+            "loras": (LoraUse(path=Path("/l/s.safetensors")),),
+        }
+    )
+    axis, cells = block_cells(request, 0, group_selections(tuple(range(28)), 2), 0.0)
+
+    job = sheet_job_of(request, (axis,), cells, Path("/g"))
+
+    assert axis_label(axis, "blocks 0-13 @0") == "blocks 0-13 @0"
+    assert job.sheets[0].columns == ("ref", "blocks 0-13 @0", "blocks 14-27 @0", "off")
+    assert job.sheets[0].rows == ("",) and len(job.sheets[0].tiles) == 4
+    assert "cell" not in header_line(request, (axis,))
