@@ -7,10 +7,10 @@ Last updated: 2026-11-16
 
 ## Counts (from `pytest --collect-only`, without `ANIMA_MERGER_TEST_MODELS`)
 
-- 7,890 tests collected: 7,820 in `tests/unit/`, 70 in `tests/integration/`.
-- `tests/**/test_*.py`: 365 files, 73,150 lines (343 unit, 22 integration).
+- 7,965 tests collected: 7,895 in `tests/unit/`, 70 in `tests/integration/`.
+- `tests/**/test_*.py`: 368 files, 73,904 lines (346 unit, 22 integration).
 - `tests/e2e/` does not exist; no test uses Qt or pytest-qt.
-- Decorators: 123 `parametrize`, 2 `skipif`, 10 module-level `pytestmark = integration`.
+- Decorators: 658 `parametrize`, 5 `skipif`, 22 module-level `pytestmark = integration`.
 
 ## Layout
 
@@ -25,7 +25,7 @@ tests/
 │   ├── layout.py            checkpoint_layout (28/40/52 blocks, 2 prefixes), lora_layout, modules
 │   ├── values.py            deterministic values per dtype (seeded), scalar encoding
 │   └── writers.py           write_checkpoint, write_lora (kohya, PEFT, with/without adaLN and TE)
-├── unit/                    343 test files + 36 helper modules
+├── unit/                    346 test files + 36 helper modules
 │   └── arch_helpers.py, blockmap_helpers.py, blockmap_groups_helpers.py, cli_helpers.py,
 │       inspect_helpers.py, lora_helpers.py, synthetic_helpers.py
 └── integration/             10 files, marker `integration`
@@ -77,6 +77,10 @@ missing-score texts) and the helper `png_helpers.py` (small PNG byte strings wit
 `test_cli_blocks`, `test_cli_grid_report`, `test_preview_grid_protocol`, `test_preview_grid_sheet_layout`,
 `test_preview_grid_sheet`, `test_runtime_scripts_sheet_draw`, `test_runtime_scripts_make_sheet` and
 `test_preview_blocks_cells`. Unit total at M3.8b: 7820, coverage 100%.
+M3.8c (uncommitted) adds `test_cli_grid_scale` (plan, cells, labels, metadata, resume, `--check`, queue line,
+problems), `test_cli_grid_scale_usage` (parser, `--scale-blocks`/`--scale-lora` rules, numeric axes, limits,
+model axis refused, merge axes) and `test_preview_grid_scale` (selection, `scale_axis`, cells, labels, sheet).
+It extends `test_cli_grid_help`. Unit total at M3.8c: 7895.
 `tmp_path_retention_policy = "failed"`
 keeps only the temporary folders of failed tests.
 
@@ -114,7 +118,7 @@ absent. `test_cli_script.py` needs no model files.
 ANIMA_MERGER_TEST_MODELS=~/Modelli/Anima:~/LoRA/Anima .venv/bin/pytest -m integration
 ```
 
-  Without the variable, `pytest -m integration` still collects 45 tests; the real-file ones skip.
+  Without the variable, `pytest -m integration` still collects 70 tests; the real-file ones skip.
 
 - Real model files are never copied into the repository; `.gitignore` excludes `*.safetensors`,
   `*.ckpt`, `*.pt`, `*.bin` and `*.partial`.

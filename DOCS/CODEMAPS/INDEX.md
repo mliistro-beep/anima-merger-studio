@@ -178,6 +178,16 @@ under the cells; this applies to `grid` too. `run_process.py` parses the new lin
 keeps at most `MAX_CELLS` scores; `cli_blocks_format.py` prints the ranking. A complete folder is
 rebuilt without models by `make_sheet.py`, which also rewrites the diffs and table. Unit total at M3.8b: 7820.
 
+Since M3.8c (uncommitted) `grid` has a scale axis, `--x/--y/--z scale=V1,V2,...`, with `--scale-blocks LIST`
+(one selection, at most 256 items, blocks below 256) and `--scale-lora N` (default 1). It reuses the
+per-block LoRA scaling of M3.8a: the blocks really scaled are those of the selection the LoRA has weights
+in; value 1 is no block scale. Works with `--merge` and the merge axes, refused with a model axis. Labels
+`blocks 12-15 x0.5` (`LoRA 2 ...` with several LoRAs) in `grid.json` and the sheet; `scale_lora` in
+`grid.json` only with a scale axis. Numeric axes now refuse non-ASCII, spaces and `_`. New:
+`preview/scale_axis.py`, `cli_grid_scale.py`; changed: `grid_axes`, `grid_cells`, `block_ranges`,
+`blocks_cells`, `grid_sheet`, `grid_folder`, `cli_grid_parser`, `cli_grid_plan`, `cli_grid_help`,
+`cli_blocks_plan` (shares `again_problems`). Unit total at M3.8c: 7895.
+
 Not present:
 previews, library, history.
 
@@ -236,9 +246,9 @@ The `QT_QPA_PLATFORM` variable is set in `CLAUDE.md` for the future GUI tests; n
 
 ## Size (lines, `wc -l`)
 
-- `src/anima_merger/**/*.py`: 6,560 lines (all modules, from the working tree).
-- `tests/**/*.py`: 11,731 lines of `test_*.py` files; helpers add more.
-- Tests collected: 1,400 (`pytest --collect-only`), of which 45 carry the `integration` marker.
+- `src/anima_merger/**/*.py`: 52,079 lines in 378 files (all modules, from the working tree).
+- `tests/**/*.py`: 78,059 lines; the 368 `test_*.py` files are 73,904 of them.
+- Tests collected: 7,965 (`pytest --collect-only`), of which 70 carry the `integration` marker.
 
 ## Planned layout not present yet
 

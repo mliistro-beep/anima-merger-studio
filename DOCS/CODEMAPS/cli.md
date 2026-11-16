@@ -20,7 +20,7 @@ Last updated: 2026-11-16
 `cli_generate_merge.py`, `cli_generate_merge_text.py`, `cli_merge_options.py` (M3.6),
 `cli_grid.py`, `cli_grid_parser.py`, `cli_grid_help.py`, `cli_grid_plan.py`, `cli_grid_format.py`,
 `cli_grid_report.py` (M3.7a), `cli_grid_sheet.py`, `cli_grid_queue.py` (M3.7b),
-`cli_blocks.py`, `cli_blocks_parser.py`, `cli_blocks_plan.py`, `cli_blocks_format.py`, `cli_blocks_help.py` (M3.8a).
+`cli_blocks.py`, `cli_blocks_parser.py`, `cli_blocks_plan.py`, `cli_blocks_format.py`, `cli_blocks_help.py` (M3.8a), `cli_grid_scale.py` (M3.8c).
 
 `generate` (M3.5b): the parser and the help import only argparse and `cli_lora_groups` (`GENERATE_TEXTS`,
 `strength_only=True`, at most 16 LoRAs), so `--help` never loads pydantic or torch. The run builds a plan
@@ -60,6 +60,19 @@ from the reference (`OFF_MIN_MEAN_DIFF`) or a score is missing. The folder gets 
 cell but the reference, and `blocks.csv`. The `DIFF`, `CSV` and `SCORE` lines are parsed in
 `preview/run_process.py`; `cli_grid_report.py` keeps at most `MAX_CELLS` scores. A complete folder is
 rebuilt without models (sheet-only run), and that run rewrites the same files.
+
+M3.8c (uncommitted): `grid` takes the axis `scale=V1,V2,...` (values -10 to 10) with `--scale-blocks LIST` (one
+selection, not one cell per item; ranges and overlaps allowed, at most 256 items, blocks below 256) and
+`--scale-lora N` (default 1, counting from the first `--lora`). The options are read only with the axis
+(usage error, exit 2, otherwise); the axis needs `--lora` and `--scale-blocks`, and a model axis is refused.
+The plan stops before any start when the LoRA has no weights in the selected blocks, a block is past the end
+of the model, the scaled LoRA has strength 0, or it is given twice. Value 1 gives no block scale. Labels
+`blocks 12-15 x0.5` (`LoRA N` in front with several `--lora`) replace the axis values, so `grid.json`, the
+sheet and resume hold them; `grid.json` gets `scale_lora` (number and file name) only with a scale axis. Works
+with `--merge` and the merge axes. Numeric axes (seed, steps, cfg, flow_shift, strength, weight, scale) now refuse
+non-ASCII digits, spaces around the value and `_`. `cli_grid_scale.py` (`again_problems`, shared with `blocks`;
+`has_scale_axis`; `scale_target`; `zero_strength_problems`) uses `preview/scale_axis.py` (`scale_blocks_of`,
+`scale_label`, `relabel_scale`).
 
 The command line is the only frontend today. It parses arguments, calls the operations in
 `core/`, prints the text built by the `*_format` modules, and returns an exit code. Only `cli.py`
@@ -101,7 +114,8 @@ descriptions `_INSPECT_DESCRIPTION` and `_BLOCKMAP_DESCRIPTION`.
 | `cli_format.py` | Text of `inspect`: lines per file, warnings, summary, the "left out" note. Plain strings | `core.arch` (`find_variant`, `lora_generation`), `core.inspect`, `core.inspect.kinds`, `core.inspect.scan` |
 | `cli_blockmap.py` | `run_blockmap(args)`: labels, destinations, scan and maps, hashes, groups, summary, the four output files | `cli` (exit codes, progress, `print_error`), `cli_blockmap_format`, `cli_format`, `core.blockmap` (torch), `core.safe_write`, `core.messages`, `core.jobs` |
 | `cli_blockmap_format.py` | Text of `blockmap`: group table, summary, skipped/labels notes, "Tables written to" line | `cli_format`, `core.arch` (`Component`); `core.blockmap` only under `TYPE_CHECKING` |
-| `cli_blocks.py`, `cli_blocks_parser.py`, `cli_blocks_plan.py`, `cli_blocks_format.py`, `cli_blocks_help.py` | `blocks`: `run_blocks` calls `cli_grid.run_planned` with `make_blocks_plan` (grid plan with the `blocks` layout and prefix); parser checks `--value` range, `--groups`/`--blocks` exclusion (exit 2), LoRA needed; format prints the analysed LoRA line and its blocks, then the written files and the ranking | `cli_generate_parser`, `cli_generate_plan`, `cli_grid`, `cli_grid_plan`, `cli_grid_format`, `cli_run`, `cli_format`, `preview.block_ranges`, `preview.blocks_cells`, `preview.blocks_scores`, `preview.grid_axes` |
+| `cli_blocks.py`, `cli_blocks_parser.py`, `cli_blocks_plan.py`, `cli_blocks_format.py`, `cli_blocks_help.py` | `blocks`: `run_blocks` calls `cli_grid.run_planned` with `make_blocks_plan` (grid plan with the `blocks` layout and prefix); parser checks `--value` range, `--groups`/`--blocks` exclusion (exit 2), LoRA needed; format prints the analysed LoRA line and its blocks, then the written files and the ranking; `again_problems` comes from `cli_grid_scale` (M3.8c) | `cli_generate_parser`, `cli_generate_plan`, `cli_grid`, `cli_grid_plan`, `cli_grid_format`, `cli_grid_scale`, `cli_run`, `cli_format`, `preview.block_ranges`, `preview.blocks_cells`, `preview.blocks_scores`, `preview.grid_axes` |
+| `cli_grid_scale.py` | `grid` scale axis (M3.8c): `again_problems` (the LoRA given twice, shared with `blocks`), `has_scale_axis`, `scale_target` (LoRA, blocks it really has weights in, problems), `zero_strength_problems` (strength 0 on the scaled LoRA) | `cli_format`, `cli_generate_plan`, `preview.block_ranges`, `preview.grid_axes`, `preview.grid_cells`, `preview.scale_axis` |
 
 Public functions:
 

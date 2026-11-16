@@ -14,7 +14,8 @@ from anima_merger.core.errors import AnimaMergerError
 from anima_merger.preview.grid_axes import MAX_CELLS
 
 EXTRA_CELLS = 2  # the reference and the LoRA off
-MAX_BLOCK_DIGITS = 3  # blocks are numbered below 256 (the request's MAX_BLOCKS)
+MAX_BLOCK_NUMBER = 256  # blocks are numbered below this (the request's MAX_BLOCKS; a test compares)
+MAX_BLOCK_DIGITS = 3
 LIST_EXAMPLE = "0-10,18-27"
 _ITEM = re.compile(rf"([0-9]{{1,{MAX_BLOCK_DIGITS}}})(?:-([0-9]{{1,{MAX_BLOCK_DIGITS}}}))?")
 
@@ -39,50 +40,75 @@ class BlockItem:
         return str(self.first) if self.first == self.last else f"{self.first}-{self.last}"
 
 
-def _item(text: str) -> BlockItem:
+def _item(text: str, option: str, hint: str, *, bounded: bool) -> BlockItem:
     found = _ITEM.fullmatch(text)
     if found is None:
         raise BlockListError(
-            f"--blocks: {text[:40]!r} is not a block or a range of blocks. Write whole numbers "
+            f"{option}: {text[:40]!r} is not a block or a range of blocks. Write whole numbers "
             f"from 0, a range as FIRST-LAST, items separated by commas, for example {LIST_EXAMPLE} "
-            "(each item makes one image)"
+            f"({hint})"
         )
     first = int(found.group(1))
     last = first if found.group(2) is None else int(found.group(2))
     if last < first:
         raise BlockListError(
-            f"--blocks: the range {text!r} ends before it starts. Write the lower block first "
+            f"{option}: the range {text!r} ends before it starts. Write the lower block first "
             f"(for example {last}-{first})"
+        )
+    if bounded and last >= MAX_BLOCK_NUMBER:
+        raise BlockListError(
+            f"{option}: the block {last} cannot exist (blocks are numbered from 0 to "
+            f"{MAX_BLOCK_NUMBER - 1}). Choose lower blocks"
         )
     return BlockItem(first, last)
 
 
-def parse_block_list(text: str) -> tuple[BlockItem, ...]:
-    """The items of `text`; BlockListError when it is not a list like `0-10,18-27` or when an
-    item is given twice (it would make the same image twice)."""
+def _parse_items(
+    text: str, option: str, hint: str, *, one_cell_each: bool
+) -> tuple[BlockItem, ...]:
     if not text.strip():
         raise BlockListError(
-            f"--blocks is empty. Write the blocks to try, for example {LIST_EXAMPLE}"
+            f"{option} is empty. Write the blocks to try, for example {LIST_EXAMPLE}"
         )
     parts = text.split(",")
-    check_cell_count(len(parts), "--blocks")  # before any item is read
+    if one_cell_each:
+        check_cell_count(len(parts), option)  # before any item is read
+    elif len(parts) > MAX_BLOCK_NUMBER:  # a selection has no more items than the model has blocks
+        raise BlockListError(
+            f"{option} lists {len(parts)} items and the limit is {MAX_BLOCK_NUMBER}. Give at "
+            "most that many, or write ranges like 0-27 instead of single blocks"
+        )
+    twice_effect = ", which would make the same image twice" if one_cell_each else ""
     items = []
     seen: set[str] = set()
     for part in parts:
         if not part.strip():
             raise BlockListError(
-                f"--blocks has an empty item (two commas in a row, or one at the end). Remove "
+                f"{option} has an empty item (two commas in a row, or one at the end). Remove "
                 f"the extra comma: for example {LIST_EXAMPLE}"
             )
-        item = _item(part.strip())
+        item = _item(part.strip(), option, hint, bounded=not one_cell_each)
         if item.text in seen:
             raise BlockListError(
-                f"--blocks lists {item.text} twice, which would make the same image twice. "
-                "Give each item once"
+                f"{option} lists {item.text} twice{twice_effect}. Give each item once"
             )
         seen.add(item.text)
         items.append(item)
     return tuple(items)
+
+
+def parse_block_list(text: str) -> tuple[BlockItem, ...]:
+    """The items of `text`; BlockListError when it is not a list like `0-10,18-27` or when an
+    item is given twice (it would make the same image twice)."""
+    return _parse_items(text, "--blocks", "each item makes one image", one_cell_each=True)
+
+
+def parse_block_selection(text: str, option: str = "--scale-blocks") -> tuple[BlockItem, ...]:
+    """The items of `text`, which together are ONE selection of blocks (the items may overlap);
+    BlockListError when it is not a list like `8-11,16-19` or when an item is given twice."""
+    return _parse_items(
+        text, option, "all the items together are one selection", one_cell_each=False
+    )
 
 
 def split_groups(blocks: Sequence[int], count: int) -> tuple[tuple[int, ...], ...]:

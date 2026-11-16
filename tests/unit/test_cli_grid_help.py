@@ -51,3 +51,13 @@ def test_the_lock_is_explained(text: str) -> None:
 def test_the_wrapping_of_a_sheet_with_only_an_x_axis_is_in_the_help(text: str) -> None:
     assert "only an x axis" in text and "wrapped at 4 columns" in text
     assert "own labels" in text
+
+
+def test_the_scale_axis_and_its_options_are_explained_with_an_example(text: str) -> None:
+    assert "scale" in text and "--scale-blocks" in text and "--scale-lora" in text
+    assert "--x scale=0,0.5,1 --scale-blocks 12-15 --y strength1=0.8,1" in text
+    assert "Only the main blocks" in text
+    assert "ONE selection" in text and "counting from 1" in text
+    assert "blocks 12-15 x0.5" in text
+    assert "da verificare su Anima" in text
+    assert "cannot be used with a model axis" in text

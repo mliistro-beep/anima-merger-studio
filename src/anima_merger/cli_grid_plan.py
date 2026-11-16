@@ -26,6 +26,7 @@ from anima_merger.cli_generate_merge import (
 )
 from anima_merger.cli_generate_output import resolve_grid_folder
 from anima_merger.cli_generate_plan import Destination, Hooks, Plan, make_plan, output_stem
+from anima_merger.cli_grid_scale import has_scale_axis, scale_target, zero_strength_problems
 from anima_merger.cli_lora_groups import GROUPS_DEST
 from anima_merger.cli_run import failure_text
 from anima_merger.core.arch import detect_anima
@@ -43,6 +44,7 @@ from anima_merger.preview.grid_folder import (
 from anima_merger.preview.grid_sheet_job import BlocksSpec
 from anima_merger.preview.memory_plan import memory_plan
 from anima_merger.preview.request import GenerationRequest, MergeUse
+from anima_merger.preview.scale_axis import relabel_scale
 
 
 @dataclass(frozen=True)
@@ -170,7 +172,16 @@ def _axis_layout(
     """The cells of the axes of `grid`: every combination of their values."""
     axes: tuple[Axis, ...] = args.axes
     blocks_of, problems = _axis_models(args, axes, plan)
-    return axes, expand_cells(plan.request, axes, blocks_of), problems
+    if not has_scale_axis(axes):
+        return axes, expand_cells(plan.request, axes, blocks_of), problems
+    target, scale_problems = scale_target(args.scale_items, args.scale_lora, plan)
+    cells = expand_cells(plan.request, axes, blocks_of, target)
+    if target is None:  # the problems say why; the cells are those of the unscaled LoRA
+        return axes, cells, [*problems, *scale_problems]
+    named = target.lora + 1 if len(plan.loras) > 1 else None  # one LoRA: no number to say
+    scaled_axes, scaled_cells = relabel_scale(axes, cells, target.blocks, named)
+    zero = zero_strength_problems(scaled_cells, target)
+    return scaled_axes, scaled_cells, [*problems, *scale_problems, *zero]
 
 
 def make_grid_plan(
@@ -185,7 +196,8 @@ def make_grid_plan(
     plan = make_plan(args, hooks, _destination_in(prefix))
     axes, cells, problems = layout(args, plan)
     merge_problems, warnings = _merge_checks(cells, plan)
-    description = grid_description(plan.request, axes, cells, anima_merger.__version__)
+    scale_lora = args.scale_lora if has_scale_axis(axes) else None
+    description = grid_description(plan.request, axes, cells, anima_merger.__version__, scale_lora)
     folder, folder_problem = _folder(plan, description, cells)
     done = () if folder is None else folder.done
     to_make = tuple(cell for cell in cells if cell.number not in done)

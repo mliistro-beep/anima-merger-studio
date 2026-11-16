@@ -40,7 +40,35 @@ have. The names:
                --random-seed).
   model        with --model only: a list of checkpoint files, each checked like --model, and the
                LoRAs are checked against each one.
+  scale        the scale of some blocks of one LoRA: scale=0,0.5,1 gives each of those blocks that
+               value (0 removes them, 0.5 halves them, 1 leaves them as they are, a negative value
+               subtracts them), numbers from -10 to 10. It needs --scale-blocks (below), and it
+               cannot be used with a model axis. See 'The scale of some blocks'.
 Values outside the limits of 'generate' are refused before anything starts, naming the value.
+
+The scale of some blocks. A LoRA has one strength for the whole file; the scale axis lets you
+change it for some blocks only, to see what those blocks do. Two fixed options go with the axis:
+--scale-blocks LIST says which blocks, written like the --blocks of 'anima-merger blocks' (blocks
+and ranges such as 12-15 or 8-11,16-19), but the whole list is ONE selection that is scaled
+together, not one cell for each item; --scale-lora N says which --lora is scaled, counting from 1
+(default 1, the first). Example: --x scale=0,0.5,1 --scale-blocks 12-15 --y strength1=0.8,1 makes
+the first LoRA at 0, half and the full strength on blocks 12 to 15, each at two strengths. Only
+the main blocks of the transformer are scaled: the other parts a LoRA can have weights in (the
+adapter, the embedders and the final layer) stay at the full strength in every cell, so a value
+of 0 does not remove the whole LoRA (certo for what the command does; da verificare su Anima how
+much those parts matter). The label of a column says the blocks really scaled (the
+blocks of the list the LoRA has weights in) and the value, for example 'blocks 12-15 x0.5'; the
+same is in the metadata of each image (certo). A value of exactly 1 is the LoRA as it is, the
+reference column: that cell has no scale at all and loads the model like any unscaled cell. Each
+other value is one model load. Errors, before anything starts: the axis without --scale-blocks or
+the reverse, a --scale-lora that is not one of the --lora, blocks past the end of the model or
+blocks the LoRA has no weights in (it would be the same image as the unscaled one), the LoRA given
+twice, a strength of 0 on the scaled LoRA (it is not applied, so there is nothing to scale), and
+the scale axis with a model axis (the blocks a LoRA has weights in depend on the model). It can be
+used with --merge and the weight, method and preset axes. Whether the scale gives the same image
+as a LoRA made with that strength on those blocks is checked by the script, which stops with an
+error when it cannot apply the scale (probabile); how a scaled block changes a real Anima image
+is da verificare su Anima.
 
 What it costs, and how the time is saved (probabile). One run makes the whole grid in a single
 process: the text encoder reads all the distinct prompts once, then the cells that need the same

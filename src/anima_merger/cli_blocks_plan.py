@@ -8,11 +8,10 @@ come from what that file has weights in, found with the other checks of the LoRA
 
 import argparse
 from dataclasses import replace
-from pathlib import Path
 
-from anima_merger.cli_format import safe_text
 from anima_merger.cli_generate_plan import Hooks, Plan
 from anima_merger.cli_grid_plan import GridPlan, make_grid_plan
+from anima_merger.cli_grid_scale import again_problems
 from anima_merger.preview.blocks_cells import (
     BlockSelection,
     block_cells,
@@ -27,20 +26,6 @@ BLOCKS_PREFIX = "blocks"
 ANALYSED = 0  # the first --lora
 
 
-def _again_problems(plan: Plan) -> list[str]:
-    """The analysed LoRA given again (the same file, also through a link): the scale reaches one
-    copy only, so it is refused here with the numbers of the LoRAs, not later by the request."""
-    analysed = plan.loras[ANALYSED]
-    file = Path(analysed.path).resolve()
-    return [
-        f"LoRA {analysed.number} ({safe_text(analysed.path.name)}) is given again as LoRA "
-        f"{other.number}, and the scale of the blocks would reach only one of the two. Give the "
-        "file once (add the two strengths into one)"
-        for other in plan.loras[ANALYSED + 1 :]
-        if Path(other.path).resolve() == file
-    ][:1]
-
-
 MIN_BLOCKS_CELLS = 3  # the reference, at least one group, the LoRA off
 
 
@@ -50,7 +35,7 @@ def _selections(
     lora = plan.loras[ANALYSED]
     if lora.problem is not None:  # said with the other problems of the plan
         return (), []
-    again = _again_problems(plan)
+    again = again_problems(plan, ANALYSED)
     if again:
         return (), again
     if args.block_items is None:

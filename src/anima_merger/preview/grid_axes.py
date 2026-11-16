@@ -20,11 +20,15 @@ INT_NAMES = ("seed", "steps")
 FLOAT_NAMES = ("cfg", "flow_shift")
 TEXT_NAMES = ("sampler", "prompt", "method", "preset", "model")
 MERGE_NAMES = ("weight", "method", "preset")
-FIXED_NAMES = (*INT_NAMES, *FLOAT_NAMES, *TEXT_NAMES, "weight")
+SCALE_NAME = "scale"  # the scale of some blocks of a LoRA (see `scale_axis.py`)
+SCALE_LIMIT = 10.0  # MAX_STRENGTH of the request, which needs pydantic (a test compares them)
+FIXED_NAMES = (*INT_NAMES, *FLOAT_NAMES, *TEXT_NAMES, "weight", SCALE_NAME)
 STRENGTH_PREFIX = "strength"
 MODEL_SUFFIX = ".safetensors"
-# The axis of `blocks` is not one a user writes: each value is the whole label of its cell
+# The axis of `blocks` is not one a user writes: each value is the whole label of its cell. The
+# scale axis ends up the same way: its values are replaced by labels once the blocks are known.
 LABEL_AXIS = "cell"
+LABEL_AXES = (LABEL_AXIS, SCALE_NAME)
 
 
 class AxisError(AnimaMergerError):
@@ -46,6 +50,7 @@ class AxisFacts:
     lora_count: int
     merging: bool
     weight_options: tuple[str, ...]  # of --weights, --preset, --random-seed, those given
+    scale_blocks: bool = False  # --scale-blocks was given
 
 
 def strength_number(name: str) -> int | None:
@@ -104,6 +109,11 @@ def _is_whole_number(value: str) -> bool:
     return digits.isascii() and digits.isdigit() and len(digits) <= MAX_INT_DIGITS
 
 
+def _is_plain_text(value: str) -> bool:
+    """ASCII only, no space around it and no `_` (which `float()` would take as a separator)."""
+    return value.isascii() and value == value.strip() and "_" not in value
+
+
 def _number(axis: Axis, value: str) -> int | float:
     """The number `value` stands for on `axis`; AxisError when it is not one."""
     if axis.name in INT_NAMES:
@@ -114,13 +124,14 @@ def _number(axis: Axis, value: str) -> int | float:
             )
         return int(value)
     try:
-        number = float(value)
+        number = float(value) if _is_plain_text(value) else math.nan
     except ValueError:
         number = math.nan
     if not math.isfinite(number):
         raise AxisError(
-            f"--{axis.flag} {axis.name}: {value[:40]!r} is not a number. "
-            "Write numbers like 0.5,1 with a point as the decimal separator"
+            f"--{axis.flag} {axis.name}: {value[:40]!r} is not a number. Write numbers like "
+            "0.5,1 with a point as the decimal separator, ASCII digits only, no spaces and "
+            "no underscore"
         )
     return number
 
@@ -138,12 +149,25 @@ def _check_numbers(axis: Axis) -> None:
         seen[number] = value
 
 
+def _check_scale_limits(axis: Axis) -> None:
+    for value in axis.values:
+        if abs(float(value)) > SCALE_LIMIT:
+            raise AxisError(
+                f"--{axis.flag} scale: {value[:40]!r} is outside the limits: use values between "
+                f"-{SCALE_LIMIT:g} and {SCALE_LIMIT:g} (0 removes the blocks, 1 leaves them as "
+                "they are)"
+            )
+
+
 def _check_values(axis: Axis, facts: AxisFacts) -> None:
     numeric = (
-        axis.name in (*INT_NAMES, *FLOAT_NAMES, "weight") or strength_number(axis.name) is not None
+        axis.name in (*INT_NAMES, *FLOAT_NAMES, "weight", SCALE_NAME)
+        or strength_number(axis.name) is not None
     )
     if numeric:
         _check_numbers(axis)
+    if axis.name == SCALE_NAME:
+        _check_scale_limits(axis)
     if axis.name == "prompt" and axis.values[0] not in facts.prompt:
         raise AxisError(
             f"--{axis.flag} prompt: the first value {axis.values[0][:40]!r} is not in --prompt. "
@@ -165,6 +189,11 @@ def _check_name(axis: Axis, facts: AxisFacts) -> None:
         raise AxisError(
             f"--{axis.flag} {axis.name}: the command has {facts.lora_count} --lora, so there is "
             f"no LoRA {number}. Add the --lora or use a lower number"
+        )
+    if axis.name == SCALE_NAME and not facts.scale_blocks:
+        raise AxisError(
+            f"--{axis.flag} scale needs --scale-blocks LIST, the blocks that are scaled (for "
+            "example --scale-blocks 12-15). Add it, or choose another axis"
         )
     if axis.name in MERGE_NAMES and not facts.merging:
         raise AxisError(
@@ -197,6 +226,12 @@ def check_axes(axes: Sequence[Axis], facts: AxisFacts) -> None:
             "then --z (for example --x seed=1,2,3)"
         )
     names = [axis.name for axis in axes]
+    if SCALE_NAME in names and "model" in names:
+        raise AxisError(
+            "the scale axis cannot be used with a model axis: the blocks a LoRA has weights in "
+            "depend on the model, so the cells would not scale the same blocks. Use one model "
+            "(--model, or --merge) and run the grid again for each"
+        )
     for name in names:
         if names.count(name) > 1:
             raise AxisError(

@@ -14,8 +14,9 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from anima_merger.preview.grid_axes import Axis, AxisError, strength_number
+from anima_merger.preview.grid_axes import SCALE_NAME, Axis, AxisError, strength_number
 from anima_merger.preview.request import (
+    BlockScale,
     GenerationRequest,
     GenerationRequestError,
     generation_request,
@@ -38,6 +39,18 @@ class Cell:
     file_name: str
     values: tuple[tuple[str, str], ...]
     request: GenerationRequest
+
+
+@dataclass(frozen=True)
+class ScaleTarget:
+    """What the scale axis scales: the LoRA (counting from 0) and the blocks of it that are
+    really scaled (in increasing order)."""
+
+    lora: int
+    blocks: tuple[int, ...]
+
+
+UNSCALED = 1.0  # a block scale of 1 is the LoRA as it is: no scale at all
 
 
 def request_values(request: GenerationRequest) -> dict[str, object]:
@@ -64,6 +77,21 @@ def _with_strength(values: dict[str, object], number: int, text: str) -> dict[st
     return {**values, "loras": loras}
 
 
+def _with_scale(
+    values: dict[str, object], target: ScaleTarget | None, text: str
+) -> dict[str, object]:
+    """The LoRA of `target` with its blocks scaled by `text`; a value of exactly 1 is no scale (the
+    cell is the same as an unscaled one, and loads the model the same way), and without a target
+    (the plan has a problem to report) the values change nothing."""
+    if target is None:
+        return values
+    number = float(text)
+    loras = list(values["loras"])  # type: ignore[call-overload]
+    scale = None if number == UNSCALED else BlockScale(blocks=target.blocks, value=number)
+    loras[target.lora] = {**loras[target.lora], "block_scale": scale}
+    return {**values, "loras": loras}
+
+
 def _with_model(
     values: dict[str, object], text: str, blocks_of: Mapping[Path, int]
 ) -> dict[str, object]:
@@ -77,12 +105,16 @@ def _with_model(
 
 
 def apply_value(
-    values: dict[str, object], axis: Axis, text: str, blocks_of: Mapping[Path, int]
+    values: dict[str, object],
+    axis: Axis,
+    text: str,
+    blocks_of: Mapping[Path, int],
+    scale: ScaleTarget | None = None,
 ) -> dict[str, object]:
     """`values` with the value `text` of `axis`; AxisError for text that is not a number (the
     axes are checked before, so that does not happen from the command line)."""
     try:
-        return _apply(values, axis, text, blocks_of)
+        return _apply(values, axis, text, blocks_of, scale)
     except GenerationRequestError:
         raise
     except ValueError as error:
@@ -94,9 +126,15 @@ def apply_value(
 
 
 def _apply(
-    values: dict[str, object], axis: Axis, text: str, blocks_of: Mapping[Path, int]
+    values: dict[str, object],
+    axis: Axis,
+    text: str,
+    blocks_of: Mapping[Path, int],
+    scale: ScaleTarget | None,
 ) -> dict[str, object]:
     name = axis.name
+    if name == SCALE_NAME:
+        return _with_scale(values, scale, text)
     number = strength_number(name)
     if number is not None:
         return _with_strength(values, number, text)
@@ -126,10 +164,13 @@ def cell_file_name(positions: Sequence[int], digits: int) -> str:
 
 
 def expand_cells(
-    base: GenerationRequest, axes: Sequence[Axis], blocks_of: Mapping[Path, int]
+    base: GenerationRequest,
+    axes: Sequence[Axis],
+    blocks_of: Mapping[Path, int],
+    scale: ScaleTarget | None = None,
 ) -> tuple[Cell, ...]:
     """Every cell of the grid, in reading order; GenerationRequestError names the first value
-    that the request cannot take."""
+    that the request cannot take. `scale` says what a scale axis scales."""
     digits = index_digits(axes)
     start = request_values(base)
     # product() changes its last item fastest: the axes are reversed so that x does
@@ -139,7 +180,7 @@ def expand_cells(
         picked = list(reversed(combination))
         values = start
         for axis, (_, text) in zip(axes, picked, strict=True):
-            values = apply_value(values, axis, text, blocks_of)
+            values = apply_value(values, axis, text, blocks_of, scale)
         cells.append(
             Cell(
                 number,
@@ -173,6 +214,7 @@ def group_cells[T](
 
 __all__ = [
     "Cell",
+    "ScaleTarget",
     "apply_value",
     "cell_file_name",
     "expand_cells",

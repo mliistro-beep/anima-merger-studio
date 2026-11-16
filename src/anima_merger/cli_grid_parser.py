@@ -13,10 +13,12 @@ from anima_merger.cli_generate_parser import add_generate_options, check_base_ar
 from anima_merger.cli_lora_groups import GROUPS_DEST
 from anima_merger.cli_merge_usage import count_problem
 from anima_merger.core.methods_registry import METHODS
+from anima_merger.preview.block_ranges import LIST_EXAMPLE, BlockListError, parse_block_selection
 from anima_merger.preview.grid_axes import (
     AXIS_FLAGS,
     MAX_CELLS,
     MAX_QUEUE_LINES,
+    SCALE_NAME,
     Axis,
     AxisError,
     AxisFacts,
@@ -63,6 +65,7 @@ def add_grid_options(parser: argparse.ArgumentParser, *, with_queue: bool = True
         "resumed). Default: a new folder grid_MODEL_DATE-TIME in the folder of the images of the "
         f"settings, else in the 'generated' folder of the data folder. At most {MAX_CELLS} cells",
     )
+    _add_scale_options(parser)
     if with_queue:
         parser.add_argument(
             "--queue",
@@ -74,6 +77,22 @@ def add_grid_options(parser: argparse.ArgumentParser, *, with_queue: bool = True
             f"at most {MAX_QUEUE_LINES} grids. Only --check and --no-hash can be given with it. "
             "See the text above for the format",
         )
+
+
+def _add_scale_options(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "--scale-blocks",
+        metavar="LIST",
+        help="with the axis scale=V1,V2,...: the blocks of the LoRA that the axis scales, as "
+        f"blocks and ranges like {LIST_EXAMPLE}; the whole list is ONE selection (for example "
+        "12-15, or 8-11,16-19). Only the main blocks of the transformer are scaled",
+    )
+    parser.add_argument(
+        "--scale-lora",
+        type=int,
+        metavar="N",
+        help="which --lora the scale axis scales, counting from 1 (default 1, the first)",
+    )
 
 
 def _given_weight_options(args: argparse.Namespace) -> tuple[str, ...]:
@@ -125,6 +144,51 @@ def _check_queue_args(args: argparse.Namespace, parser: argparse.ArgumentParser)
             )
 
 
+_SCALE_EXAMPLE = "--x scale=0,0.5,1 --scale-blocks 12-15"
+
+
+def _check_scale_options(
+    args: argparse.Namespace, axes: tuple[Axis, ...], parser: argparse.ArgumentParser
+) -> None:
+    """The options of the scale axis go with the axis; the blocks are read, and the LoRA is one
+    of the --lora given. `args.scale_items` and `args.scale_lora` (from 1) are always set for the
+    run: empty and 1 when there is no scale axis."""
+    given = [
+        flag
+        for flag, value in (
+            ("--scale-blocks", args.scale_blocks),
+            ("--scale-lora", args.scale_lora),
+        )
+        if value is not None
+    ]
+    scaling = any(axis.name == SCALE_NAME for axis in axes)
+    if given and not scaling:
+        parser.error(
+            f"{' and '.join(given)} {'is' if len(given) == 1 else 'are'} read only with a `scale` "
+            f"axis, and the command has none. Add the axis (for example {_SCALE_EXAMPLE}), or "
+            f"drop {' and '.join(given)}"
+        )
+    args.scale_items = ()
+    args.scale_lora = 1 if args.scale_lora is None else args.scale_lora
+    if not scaling:
+        return
+    try:
+        args.scale_items = parse_block_selection(args.scale_blocks)
+    except BlockListError as error:
+        parser.error(str(error))
+    loras = len(getattr(args, GROUPS_DEST) or ())
+    if loras == 0:
+        parser.error(
+            "the scale axis scales a LoRA, so it needs --lora FILE (the LoRA that is scaled, "
+            "and --strength S if it is not used at 1)"
+        )
+    if not 1 <= args.scale_lora <= loras:
+        parser.error(
+            f"--scale-lora {args.scale_lora}: the command has {loras} --lora, so choose a number "
+            f"from 1 to {loras} (1 is the first --lora)"
+        )
+
+
 def check_grid_args(args: argparse.Namespace, parser: argparse.ArgumentParser) -> None:
     """Exit with a usage error when the base options or the axes do not fit; the checked axes
     are left in `args.axes`. With `--queue` only the options that go with it are checked."""
@@ -144,12 +208,17 @@ def check_grid_args(args: argparse.Namespace, parser: argparse.ArgumentParser) -
         if from_axis:
             args.weights = None
     facts = AxisFacts(
-        args.prompt, len(getattr(args, GROUPS_DEST) or ()), args.merge is not None, options
+        args.prompt,
+        len(getattr(args, GROUPS_DEST) or ()),
+        args.merge is not None,
+        options,
+        scale_blocks=args.scale_blocks is not None,
     )
     try:
         check_axes(axes, facts)
     except AxisError as error:
         parser.error(str(error))
+    _check_scale_options(args, axes, parser)
     if args.merge is not None:
         _check_methods(axes, args, parser)
     args.axes = axes

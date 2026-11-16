@@ -107,10 +107,25 @@ def _model_files(request: GenerationRequest, axes: Sequence[Axis]) -> list[dict[
 
 
 def grid_description(
-    request: GenerationRequest, axes: Sequence[Axis], cells: Sequence[Cell], version: str
+    request: GenerationRequest,
+    axes: Sequence[Axis],
+    cells: Sequence[Cell],
+    version: str,
+    scale_lora: int | None = None,
 ) -> dict[str, object]:
     """What `grid.json` holds. `definition` and `files` decide whether a folder is the same
-    grid made with the same files."""
+    grid made with the same files. `scale_lora` (from 1) is the LoRA the scale axis scales: it is
+    part of the definition only when there is a scale axis, so older folders keep theirs."""
+    scaled: dict[str, object] = (
+        {}
+        if scale_lora is None
+        else {
+            "scale_lora": {
+                "number": scale_lora,
+                "file": request.loras[scale_lora - 1].path.name,
+            }
+        }
+    )
     return {
         "generator": _GENERATOR,
         "version": version,
@@ -120,6 +135,7 @@ def grid_description(
             "axes": [
                 {"flag": axis.flag, "name": axis.name, "values": list(axis.values)} for axis in axes
             ],
+            **scaled,
         },
         "cells": [
             {"number": cell.number, "file": cell.file_name, "values": dict(cell.values)}

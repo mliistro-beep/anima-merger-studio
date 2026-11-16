@@ -41,9 +41,13 @@ class BlockSelection:
     def text(self) -> str:
         return runs_text(self.blocks)
 
-    def label(self, value: float) -> str:
-        noun = "blocks" if any(mark in self.text for mark in _SEVERAL) else "block"
-        return f"{noun} {self.text} @{value_text(value)}"
+    @property
+    def noun(self) -> str:
+        return "blocks" if any(mark in self.text for mark in _SEVERAL) else "block"
+
+    def label(self, value: float, mark: str = "@") -> str:
+        """`blocks 0-6 @0.5` (`block 5 @0.5` for one block); `mark` goes before the value."""
+        return f"{self.noun} {self.text} {mark}{value_text(value)}"
 
 
 def group_selections(touched: Sequence[int], groups: int) -> tuple[BlockSelection, ...]:

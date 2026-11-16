@@ -1209,6 +1209,33 @@ testo esiste in italiano e in inglese.
     rifarla); celle di dimensioni diverse (usa la stessa larghezza e altezza per tutta l'analisi);
     memoria insufficiente per leggere una cella (chiudi altri programmi o usa celle più piccole);
     Pillow manca (`anima-merger setup`).
+- [ ] **M3.8c, asse `scale` di `grid`: regolare un gruppo di blocchi di una LoRA**.
+  - Cosa fa: nella griglia cambia la forza di alcuni blocchi di una LoRA, un valore per colonna (o
+    riga). 0 li toglie, 0,5 li dimezza, 1 li lascia come sono, un valore negativo li sottrae; da -10
+    a 10. Serve a regolare un gruppo già trovato con `blocks`, per esempio
+    `--x scale=0,0.5,1 --scale-blocks 12-15 --y strength1=0.8,1` (certo).
+  - `--scale-blocks LISTA`: quali blocchi, scritti come `12-15` o `8-11,16-19`. Tutta la lista è una
+    sola selezione scalata insieme, non una cella per voce (per una cella per gruppo c'è `blocks`).
+    Al massimo 256 voci e blocchi da 0 a 255. Vengono scalati solo i blocchi principali del
+    transformer: adapter, embedder e layer finale restano a forza piena, quindi a 0 la LoRA non
+    sparisce del tutto (certo per cosa fa il comando; quanto pesino quelle parti è da verificare su
+    Anima).
+  - `--scale-lora N`: quale `--lora` viene scalata, contando da 1 (predefinita la prima) (certo).
+  - Etichetta: dice i blocchi davvero scalati (quelli scelti in cui la LoRA ha pesi) e il valore, per
+    esempio `blocks 12-15 x0.5`; con più LoRA anche il numero, `LoRA 2 blocks 12-15 x0.5`. La stessa
+    cosa è nei metadati di ogni immagine. Riprendere la cartella con altri blocchi, valori o un'altra
+    LoRA scalata è rifiutato (altra griglia) (certo).
+  - Valore 1: è la LoRA com'è, la colonna di riferimento; carica il modello come una cella senza
+    scala. Ogni altro valore costa un caricamento del modello (certo; il tempo stimato è probabile).
+  - Con `--merge`: l'asse funziona anche sopra un merge temporaneo e insieme agli assi `weight`,
+    `method` e `preset` (certo, provato). Con l'asse `model` è rifiutato, perché i blocchi della LoRA
+    dipendono dal modello.
+  - Errori prima di partire, ognuno con cosa fare: asse senza `--scale-blocks` o opzioni di scala senza
+    l'asse; `--scale-lora` oltre le `--lora` date; blocchi oltre la fine del modello o in cui la LoRA
+    non ha pesi (l'immagine sarebbe uguale alla non scalata); la stessa LoRA data due volte; forza 0
+    sulla LoRA scalata; numeri scritti con spazi, `_` o cifre non ASCII (certo).
+  - Equivalenza (probabile): scalare i blocchi equivale a una forza propria per quei blocchi nel modo
+    in cui sd-scripts applica la LoRA; il confronto con altri programmi è da verificare su Anima.
 
 ## M1. Core e CLI (Fase 1, circa 4-6 giorni)
 
@@ -2333,7 +2360,32 @@ di riscaricarli, lo scaricamento è l'ultima scelta; M3.3 e M3.4 hanno anche la 
       18%, 20-23 15%, 24-27 12% (quasi uguali al riferimento). Per questa LoRA lo stile realistico
       sembra stare soprattutto in 12-15 e la persona in 8-11 e 16-19 (probabile; da verificare su
       Anima in generale).
-- Stato: M3.0-M3.8 fatti; M3.9 da iniziare.
+- M3.8c fatto il 2026-11-16: asse `scale` di `grid` con `--scale-blocks` e `--scale-lora` (idea rimasta
+  fuori da M3.8, approvata dall'utente il 2026-11-16).
+  - Riusa lo scaling di M3.8a (`BlockScale`, aggancio nel runtime, blocchi toccati). Il valore 1 non ha
+    scala; ogni altro valore è un caricamento. Le etichette (`blocks 12-15 x0.5`) sostituiscono i
+    valori dell'asse in `grid.json` e sul foglio; `scale_lora` entra nella definizione solo con l'asse,
+    così le cartelle vecchie restano valide. Moduli nuovi: `preview/scale_axis.py`,
+    `cli_grid_scale.py`.
+  - Review di sicurezza e Python: un punto alto, corretto: la ripresa non controllava quale LoRA fosse
+    scalata, e con `--scale-lora 2` al posto di 1 avrebbe riusato le immagini sbagliate. Corretti
+    anche: limite di voci e di blocchi di `--scale-blocks` prima di espandere gli intervalli; opzioni
+    passate in modo esplicito invece che nel Namespace; messaggio per le opzioni di scala senza l'asse;
+    numeri degli assi solo ASCII, senza spazi e senza `_`; test dei doppioni `1,1.0` e `0,-0`.
+  - Controlli: 7895 test unit, coverage 100%; ruff, format, mypy e bandit puliti.
+  - Prove reali il 2026-11-16, runtime reinstallato, limite di 13 GB di RAM, Krita chiuso, LoRA
+    `personaggio_a_anima_test1`, ritratto, seed 42. Uscite in `~/.cache/anima-merger-dev/m38c/img/`.
+    - `--x scale=0,0.5,1 --scale-blocks 12-15 --y strength1=0.8,1` su `anima_baseV10`: 6 celle e 6
+      caricamenti in 393 s (stima 7 min). La cella x0 a forza 1 è identica pixel per pixel alla cella
+      "blocks 12-15 @0" di M3.8b, e la x1 a forza 1 al riferimento di M3.8b: l'asse applica lo stesso
+      scaling di `blocks`. A forza 1 x0,5 dà un risultato a metà (semi-realistico); a forza 0,8 lo stile
+      realistico si perde già con x1 (probabile per questa LoRA).
+    - Merge `flat` di `anima_baseV10` e `westernMixAnimaV30_v30` con `--x scale=0,1`: 2 celle in 225 s
+      (stima 3 min 40 s), diverse tra loro: lo scaling funziona sopra un merge temporaneo.
+- Dopo M3 (decisione dell'utente del 2026-11-16): analisi per blocco di un merge, come `blocks` ma su
+  un merge di due checkpoint: per ogni gruppo di blocchi il peso torna a 0 (tutto A) o va a 1 (tutto
+  B), per vedere dove B cambia l'immagine. Ogni cella è un merge in memoria (circa 40 s in più).
+- Stato: M3.0-M3.8 (con M3.8c) fatti; M3.9 da iniziare.
 
 ## M4. GUI e guida (Fase 4, circa 4-5 giorni)
 
