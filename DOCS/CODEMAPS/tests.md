@@ -81,7 +81,7 @@ M3.8c adds `test_cli_grid_scale` (plan, cells, labels, metadata, resume, `--chec
 problems), `test_cli_grid_scale_usage` (parser, `--scale-blocks`/`--scale-lora` rules, numeric axes, limits,
 model axis refused, merge axes) and `test_preview_grid_scale` (selection, `scale_axis`, cells, labels, sheet).
 It extends `test_cli_grid_help`. Unit total at M3.8c: 7895.
-M3.9 (uncommitted) adds `test_cli_explore` (run with a fake child, from the command line to the folder of cells),
+M3.9 adds `test_cli_explore` (run with a fake child, from the command line to the folder of cells),
 `test_cli_explore_usage` (parser and usage rules, fixed weights refused, seeds, bounds), `test_cli_explore_format`,
 `test_cli_explore_help`, `test_cli_explore_commands` (each line that `explore` prints is read back by the real
 `merge` parser and built the way `merge` builds its request: it is the merge that was previewed),

@@ -188,7 +188,7 @@ in; value 1 is no block scale. Works with `--merge` and the merge axes, refused 
 `blocks_cells`, `grid_sheet`, `grid_folder`, `cli_grid_parser`, `cli_grid_plan`, `cli_grid_help`,
 `cli_blocks_plan` (shares `again_problems`). Unit total at M3.8c: 7895.
 
-Since M3.9 (uncommitted) `explore --merge A B [C ...] --prompt TEXT [--count N] [--low X] [--high X] [--explore-seed S]
+Since M3.9 `explore --merge A B [C ...] --prompt TEXT [--count N] [--low X] [--high X] [--explore-seed S]
 [--out DIR]` makes N temporary merges, each with random per-block weights drawn from its own seed (`MergeUse.random_seed`,
 `core/weights_presets.py::random_weights`); the seeds come from `random.Random(explore seed)`, a fresh seed from `secrets`
 when none is given. It is a `grid` with one axis (`cell`): folder `explore_merge_*`, `grid.json` with `definition.explore`,

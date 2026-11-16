@@ -2443,7 +2443,51 @@ di riscaricarli, lo scaricamento è l'ultima scelta; M3.3 e M3.4 hanno anche la 
     - La riga della cella 6 (`wseed 678636`) copiata da `explore.txt` ha salvato il merge in 66 s (4,2
       GB, 685 tensori, ricetta nel file); `generate --model` su quel file con lo stesso prompt e seed ha
       dato un'immagine identica pixel per pixel alla cella. Il file di prova è stato poi cancellato.
-- Stato: M3.0-M3.9 fatti; M3.10 da iniziare.
+- M3.10 fatto il 2026-11-16: prove reali dei criteri di uscita, nessun codice nuovo. Limite di 13 GB di RAM,
+  RTX 3060, Krita chiuso. Uscite e script in `~/.cache/anima-merger-dev/m310/`.
+  - Installazione pulita da `python3 launcher.py --version`, con cartella dati e impostazioni nuove (copiati
+    solo i modelli collegati). Ctrl+C durante il passo di torch, a metà di "Installing collected packages":
+    uscita 130 con "Cancelled. Start the app again to resume the installation.", marker dei soli venv e
+    sd-scripts. Rilanciato: 3 passi su 8 in 31 s, verifica con la RTX 3060, `pip check` senza requisiti
+    rotti, 6,1 GB. Torch veniva dalla cache di pip, quindi i tempi non valgono per una prima installazione.
+  - Nota per le prove: un comando lanciato con `&` da uno script bash parte con SIGINT ignorato e Python
+    non trasforma più Ctrl+C in un'interruzione; il primo tentativo ha così finito l'installazione senza
+    fermarsi. Le prove di interruzione si lanciano con `env --default-signal=INT`. Non è un difetto
+    dell'app: un processo avviato con SIGINT ignorato lo è per scelta di chi lo avvia; `blocks` e `grid`
+    ricevevano il segnale perché installano un gestore proprio.
+  - Griglia con 2 LoRA e merge temporaneo sul runtime appena installato: `grid --merge anima_baseV10
+    westernMixAnimaV30_v30` con `LobosStyleAnima` e `@manara`, `--x strength1=0.4,0.8 --y strength2=0.4,0.8
+    --z weight=0.3,0.7`: 8 celle e due fogli in 801 s, picco di RAM 5,06 GB. Un `generate --merge` con
+    `--weights global=0.7`, forze 0,8 e 0,4 è identico pixel per pixel alla cella `02-01-02` e diverso da
+    tutte le altre; i metadati PNG hanno LoRA, forze e impronte delle sorgenti del merge.
+  - Effective Block Analyzer reale: già fatto in M3.8a/b; qui la prova aperta dal 2026-11-03 sui blocchi
+    0-10, 11-17 e 18-27 (sotto).
+- Prova dei blocchi 0-10 / 11-17 / 18-27 (2026-11-16, quella proposta sotto M3 il 2026-11-03): `blocks
+  --blocks 0-10,11-17,18-27` su `personaggio_a_anima_test1` e `personaggio_b_Anima_Test1`, forza 1,
+  `anima_baseV10`, prompt "TRIGGER, 1girl, upper body, looking at viewer, smile, simple background", seed 42,
+  circa 340 s per LoRA. Quota dell'effetto (gruppo a 0 rispetto alla LoRA tolta):
+
+  | Gruppo a 0 | `lsg` | `gcl` | Cosa si vede |
+  |---|---|---|---|
+  | 11-17 | 87% | 57% | in entrambe sparisce quasi tutto il realismo: stile anime, vicino all'immagine senza LoRA |
+  | 0-10 | 53% | 42% | illustrazione dipinta; in `gcl` volto e capelli riconoscibili, in `lsg` cambiano i capelli |
+  | 18-27 | 50% | 27% | resta fotografica; in `lsg` il volto cambia molto, `gcl` diventa più sfocata e liscia |
+
+  - Lettura (probabile, un solo seed): in entrambe lo stile fotografico sta soprattutto nei blocchi 11-17; i
+    blocchi 18-27 contano per dettagli e nitidezza, in accordo con l'ipotesi "iniziali per la struttura,
+    finali per i dettagli", e in `lsg` anche per il volto.
+  - La quota dei pesi non predice l'effetto sull'immagine: `lsg` ha la quota di peso più bassa nei 18-27
+    (29,4% contro circa 40%) ma un effetto lì più alto di `gcl`.
+  - Da fare prima di usarlo come risultato: altri seed e altri prompt (`--seed`), stessa cartella per LoRA.
+- Lasciati di M3 da riprendere (raccolti dalle voci sopra; i LOW di sicurezza restano nelle loro voci):
+  - M4, GUI: la finestra di setup (decisione del 2026-11-14); il foglio va a capo solo nelle griglie con il
+    solo asse x; due righe stampate per cella; `--y` senza `--x` resta un errore.
+  - Prestazioni: il merge temporaneo è rifatto a ogni ripresa e tiene una copia in più di ogni tensore;
+    `MERGE_RAM_MIB` è una stima in proporzione ai blocchi.
+  - `explore`: un'esplorazione finita non si allarga, la ripresa vuole lo stesso `--count`.
+  - Windows: limite più basso della riga di comando dello script, nessun blocco tra due scaricamenti.
+  - Dopo M3: analisi per blocco di un merge (voce sopra); prova sulle epoche di `blb` (non lanciata).
+- Stato: M3 chiusa il 2026-11-16 (M3.0-M3.10). Ramo `feat/m3-runtime`, unione in `main` da decidere.
 
 ## M4. GUI e guida (Fase 4, circa 4-5 giorni)
 

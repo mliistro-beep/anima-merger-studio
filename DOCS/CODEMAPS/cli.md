@@ -75,7 +75,7 @@ non-ASCII digits, spaces around the value and `_`. `cli_grid_scale.py` (`again_p
 `has_scale_axis`; `scale_target`; `zero_strength_problems`) uses `preview/scale_axis.py` (`scale_blocks_of`,
 `scale_label`, `relabel_scale`).
 
-M3.9 (uncommitted): `explore --merge A B [C ...] --prompt TEXT [--method M] [--low X] [--high X] [--count N]
+M3.9: `explore --merge A B [C ...] --prompt TEXT [--method M] [--low X] [--high X] [--count N]
 [--explore-seed S] [--out DIR]` plus the `generate` options without `--model`, `--weights`, `--preset` and
 `--random-seed` (refused, exit 2, with what to do instead). At least two checkpoints; `--count` 1 to
 `MAX_CELLS` (default 8); `--low` above `--high` is a usage error. The weight seeds come from
