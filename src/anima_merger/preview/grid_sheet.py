@@ -15,6 +15,7 @@ from anima_merger.preview.grid_cells import Cell, index_digits
 from anima_merger.preview.grid_sheet_job import (
     MAX_TEXT_CHARS,
     TILE_SIDE,
+    BlocksSpec,
     SheetJob,
     SheetSpec,
     SheetTile,
@@ -129,9 +130,14 @@ def _spec(
 
 
 def sheet_job_of(
-    request: GenerationRequest, axes: Sequence[Axis], cells: Sequence[Cell], folder: Path
+    request: GenerationRequest,
+    axes: Sequence[Axis],
+    cells: Sequence[Cell],
+    folder: Path,
+    blocks: BlocksSpec | None = None,
 ) -> SheetJob:
-    """The sheets of the grid whose cells are `cells`, to build in `folder`."""
+    """The sheets of the grid whose cells are `cells`, to build in `folder`; `blocks` (the cells
+    of a `blocks` run) makes the script score them first."""
     names = sheet_names(axes)
     base = header_line(request, axes)
     sheets: tuple[SheetSpec, ...]
@@ -149,4 +155,6 @@ def sheet_job_of(
             for name, value in zip(names, z.values, strict=True)
         )
     width, height = tile_size(request)
-    return SheetJob(folder=folder, tile_width=width, tile_height=height, sheets=sheets)
+    return SheetJob(
+        folder=folder, tile_width=width, tile_height=height, sheets=sheets, blocks=blocks
+    )

@@ -10,6 +10,7 @@ finished grid without loading any model, in a file of its own (`create_sheet_job
 
 import re
 from pathlib import Path
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 
@@ -31,6 +32,7 @@ MAX_HEADER_LINES = 3
 MAX_SHEET_JOB_BYTES = 1024 * 1024
 _SHEET_NAME = re.compile(r"sheet(_z[0-9]{2,3})?\.jpg")
 _TILE_NAME = re.compile(r"cell_[0-9]{2,3}(-[0-9]{2,3}){0,2}\.png")
+_BLOCKS_CELL_NAME = re.compile(r"cell_[0-9]{2,3}\.png")
 _NOUN = "sheet request"
 _MAX_SHOWN_PROBLEMS = 3
 
@@ -94,8 +96,54 @@ class SheetSpec(BaseModel):
         return self
 
 
+class BlocksCell(BaseModel):
+    """One cell of a `blocks` run: its file, what it is (the reference, a group of blocks scaled,
+    or the LoRA off) and the texts of its row in `blocks.csv` (`blocks` and `value` are empty for
+    the reference and the LoRA off)."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
+
+    file: str
+    role: Literal["ref", "group", "off"]
+    label: str
+    blocks: str
+    value: str
+
+    @field_validator("file")
+    @classmethod
+    def _cell_file(cls, value: str) -> str:
+        if not _BLOCKS_CELL_NAME.fullmatch(value):
+            raise ValueError("a cell of blocks is a cell_NN.png file of the grid folder")
+        return value
+
+    @field_validator("label", "blocks", "value")
+    @classmethod
+    def _text(cls, value: str) -> str:
+        return _plain(value)
+
+
+class BlocksSpec(BaseModel):
+    """The cells of a `blocks` run in order: the reference, the groups, the LoRA off. With it the
+    script scores the cells against the reference and writes the difference images and
+    `blocks.csv` before it draws the sheet."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
+
+    cells: tuple[BlocksCell, ...] = Field(min_length=3, max_length=MAX_CELLS)  # ref, 1+ groups, off
+
+    @model_validator(mode="after")
+    def _roles(self) -> "BlocksSpec":
+        roles = [cell.role for cell in self.cells]
+        if roles[0] != "ref" or roles[-1] != "off" or any(r != "group" for r in roles[1:-1]):
+            raise ValueError("the cells of blocks are the reference, the groups and the LoRA off")
+        if len({cell.file for cell in self.cells}) != len(self.cells):
+            raise ValueError("a cell of blocks is named twice")
+        return self
+
+
 class SheetJob(BaseModel):
-    """The sheets to build in `folder`, each cell drawn in a box of the given size."""
+    """The sheets to build in `folder`, each cell drawn in a box of the given size. `blocks` is
+    set for `blocks`: the cells are then scored first (`BlocksSpec`)."""
 
     model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
 
@@ -103,6 +151,7 @@ class SheetJob(BaseModel):
     tile_width: int = Field(ge=1, le=TILE_SIDE)
     tile_height: int = Field(ge=1, le=TILE_SIDE)
     sheets: tuple[SheetSpec, ...] = Field(min_length=1, max_length=MAX_CELLS)
+    blocks: BlocksSpec | None = None
 
 
 def create_sheet_job_file(work_dir: Path, job: SheetJob) -> Path:

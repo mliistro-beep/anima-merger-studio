@@ -9,6 +9,7 @@ the `work` folder, removed at the end whatever the end, and shows the path of ea
 import os
 from collections.abc import Sequence
 
+from anima_merger.cli_blocks_format import blocks_result_lines
 from anima_merger.cli_format import safe_text
 from anima_merger.cli_generate import clean_work_folder, remove_run_file
 from anima_merger.cli_generate_errors import GenerationFailed
@@ -33,7 +34,7 @@ SHEET_NOT_SAID = (
 
 def sheets_of(plan: GridPlan) -> SheetJob:
     """The sheets of the grid: what the script draws (all the cells, not only those to make)."""
-    return sheet_job_of(plan.plan.request, plan.axes, plan.cells, plan.folder_path)
+    return sheet_job_of(plan.plan.request, plan.axes, plan.cells, plan.folder_path, plan.blocks)
 
 
 def sheets_missing(plan: GridPlan) -> bool:
@@ -53,14 +54,23 @@ def sheet_lines(paths: Sequence[str]) -> list[str]:
     return [f"Sheet written: {safe_text(path)}" for path in paths]
 
 
-def build_sheets_only(plan: GridPlan, spawn: Spawn) -> list[str]:
-    """Build the sheets of the finished grid with the light script and return their paths;
-    GenerationFailed (with the reason) when it fails. KeyboardInterrupt stops the script first."""
+def result_lines(plan: GridPlan, reporter: GridReporter) -> list[str]:
+    """What is shown after "Grid written": the sheets and, for `blocks`, its files and ranking."""
+    lines = sheet_lines(reporter.sheets)
+    if plan.blocks is not None:
+        lines += blocks_result_lines(plan.blocks, reporter.diffs, reporter.tables, reporter.scores)
+    return lines
+
+
+def build_sheets_only(plan: GridPlan, spawn: Spawn) -> GridReporter:
+    """Build the sheets of the finished grid with the light script and return what it said: the
+    paths of the sheets and, for `blocks`, of its files and the scores. GenerationFailed (with
+    the reason) when it fails. KeyboardInterrupt stops the script first."""
     sheets = sheets_of(plan)
     paths = plan.plan.context.paths
     clean_work_folder(paths.work_dir)
     job = create_sheet_job_file(paths.work_dir, sheets)
-    reporter = GridReporter(frozenset())
+    reporter = GridReporter(frozenset(), folder=plan.folder_path)
     try:
         try:
             result = run_child(spawn, sheet_launch(paths, job), reporter)
@@ -72,4 +82,4 @@ def build_sheets_only(plan: GridPlan, spawn: Spawn) -> list[str]:
         raise GenerationFailed(failure_message(result, written=False))
     if len(reporter.sheets) != len(sheets.sheets):
         raise GenerationFailed(SHEET_NOT_SAID)
-    return reporter.sheets
+    return reporter

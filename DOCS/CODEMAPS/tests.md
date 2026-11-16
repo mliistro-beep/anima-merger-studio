@@ -7,8 +7,8 @@ Last updated: 2026-11-16
 
 ## Counts (from `pytest --collect-only`, without `ANIMA_MERGER_TEST_MODELS`)
 
-- 1,400 tests collected: 1,355 in `tests/unit/`, 45 in `tests/integration/`.
-- `tests/**/test_*.py`: 59 files, 11,731 lines (49 unit, 10 integration).
+- 7,890 tests collected: 7,820 in `tests/unit/`, 70 in `tests/integration/`.
+- `tests/**/test_*.py`: 365 files, 73,150 lines (343 unit, 22 integration).
 - `tests/e2e/` does not exist; no test uses Qt or pytest-qt.
 - Decorators: 123 `parametrize`, 2 `skipif`, 10 module-level `pytestmark = integration`.
 
@@ -25,7 +25,7 @@ tests/
 │   ├── layout.py            checkpoint_layout (28/40/52 blocks, 2 prefixes), lora_layout, modules
 │   ├── values.py            deterministic values per dtype (seeded), scalar encoding
 │   └── writers.py           write_checkpoint, write_lora (kohya, PEFT, with/without adaLN and TE)
-├── unit/                    49 test files + 7 helper modules
+├── unit/                    343 test files + 36 helper modules
 │   └── arch_helpers.py, blockmap_helpers.py, blockmap_groups_helpers.py, cli_helpers.py,
 │       inspect_helpers.py, lora_helpers.py, synthetic_helpers.py
 └── integration/             10 files, marker `integration`
@@ -33,8 +33,8 @@ tests/
     └── test_*.py            (see table below)
 ```
 
-Note: `unit/` holds 7 helper modules (`*_helpers.py`) and `integration/` one (`inspect_real_helpers.py`);
-they are not collected as tests.
+Note: `unit/` holds the helper modules (`*_helpers.py`, `fake_generate_script.py`, `fake_pillow.py`;
+`png_helpers.py` since M3.8b) and `integration/` one (`inspect_real_helpers.py`); they are not collected as tests.
 
 ## Unit tests by area (file prefix)
 
@@ -69,6 +69,14 @@ venv has no Pillow). Unit total at M3.7b: 7540, coverage 100%. M3.8a (uncommitte
 `test_preview_blocks_cells`, `test_preview_block_scale_request` and `test_preview_lora_block_scale`; it extends
 `test_cli_grid*`, `test_preview_grid_*`, `test_preview_image_metadata`, `test_runtime_scripts_generate` and
 `test_cli_generate_loras`. Unit total at M3.8a: 7668.
+M3.8b (uncommitted) adds `test_preview_blocks_scores` (pixel arithmetic, share floor, CSV, captions),
+`test_preview_blocks_files` (ours or not, `.partial` deletion, publish by hard link, modes),
+`test_preview_blocks_job` (cells as untrusted data), `test_runtime_scripts_blocks_draw` (fake Pillow:
+read limits, scores, `DIFF`/`CSV`/`SCORE`, captions), `test_cli_blocks_format` (ranking, no-effect and
+missing-score texts) and the helper `png_helpers.py` (small PNG byte strings with real chunks). It extends
+`test_cli_blocks`, `test_cli_grid_report`, `test_preview_grid_protocol`, `test_preview_grid_sheet_layout`,
+`test_preview_grid_sheet`, `test_runtime_scripts_sheet_draw`, `test_runtime_scripts_make_sheet` and
+`test_preview_blocks_cells`. Unit total at M3.8b: 7820, coverage 100%.
 `tmp_path_retention_policy = "failed"`
 keeps only the temporary folders of failed tests.
 
@@ -90,6 +98,7 @@ absent. `test_cli_script.py` needs no model files.
 | `test_inspect_real.py` | yes | `inspect` on real folders |
 | `test_blockmap_real.py` | yes | block map on real LoRAs |
 | `test_blockmap_labels_real.py` | yes, from the labels file | reads `~/.cache/anima-merger-dev/lora-labels.csv` (not `ANIMA_MERGER_TEST_MODELS`); skipped if absent |
+| `test_blocks_draw_pillow.py` | no | real Pillow through `blocks_draw` and `sheet_draw` on small synthetic PNG cells (RGB, RGBA); skipped without Pillow (`importorskip`); marker `integration` |
 | `test_cli_script.py` | no | runs the installed `anima-merger` script (next to `sys.executable`) as a subprocess with an argument list, on synthetic files (inspect, missing path, no arguments) |
 
 `inspect_real_helpers.py` is imported by `test_inspect_real.py` and `test_blockmap_real.py`.

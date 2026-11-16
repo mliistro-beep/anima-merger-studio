@@ -3,7 +3,10 @@
 The protocol is the one of `script_run.py` (one line each, `KIND: text`): `INFO`, `PROFILE`,
 `STEP d/t`, `MERGE d/t`, `WARN`, `PARTIAL created`, `KEPT path`, `IMAGE path`, `ERROR` and, for a
 grid, `CELL n/t` (the cell that is sampled), `PARTIAL created PATH` and `SHEET path` (a summary
-sheet that was written). A line of any other kind
+sheet that was written); `blocks` adds `DIFF path` and `CSV path` (a difference image and the
+table of scores were written) and `SCORE cell mean changed share` (`share` is `-` when it is not
+known; the numbers are plain digits and within their range). `DIFF` and `CSV` are heeded only for
+a final name, `diff_NN.png` and `blocks.csv`. A line of any other kind
 (sd-scripts and torch print their own, and a traceback is one) is not an event: the last few are
 kept, so that a child that died without a word can be reported with what it printed.
 Both output streams of the child are read as one, in the order they arrive.
@@ -16,13 +19,16 @@ they take longer than the grace time.
 """
 
 import contextlib
+import math
 import os
+import re
 import signal
 import subprocess  # nosec B404 - the generation script is started from the venv of the app
 import threading
 from collections import deque
 from collections.abc import Callable, Generator, Iterator
 from dataclasses import dataclass
+from pathlib import PurePath
 from typing import IO, Any, Protocol, cast
 
 from anima_merger.bootstrap.runner import LineSplitter, clean_environment
@@ -95,6 +101,31 @@ class SheetSaved:
 
 
 @dataclass(frozen=True)
+class DiffSaved:
+    """`blocks`: a difference image was written, at `path`."""
+
+    path: str
+
+
+@dataclass(frozen=True)
+class ScoresSaved:
+    """`blocks`: the table of scores (`blocks.csv`) was written, at `path`."""
+
+    path: str
+
+
+@dataclass(frozen=True)
+class ScoreLine:
+    """`blocks`: the scores of the cell file `file` (see `preview/blocks_scores.py`); `share` is
+    None when it is not known."""
+
+    file: str
+    mean_diff: float
+    changed_pct: float
+    share: float | None
+
+
+@dataclass(frozen=True)
 class PartialCreated:
     """The script created `<image>.partial` itself: this run owns the file. A grid says which
     file (`path`), as it makes many."""
@@ -120,6 +151,9 @@ Event = (
     | Problem
     | Saved
     | SheetSaved
+    | DiffSaved
+    | ScoresSaved
+    | ScoreLine
     | PartialCreated
     | Kept
 )
@@ -177,6 +211,45 @@ def _merge_step(text: str) -> MergeStep | None:
     return None if count is None else MergeStep(*count)
 
 
+_SCORE_FIELDS = 4
+_NO_SHARE = "-"
+_SCORE_CELL = re.compile(r"cell_[0-9]{2,3}\.png")
+_SCORE_NUMBER = re.compile(r"[0-9]{1,6}(\.[0-9]{1,12})?")  # plain digits: no sign, `_`, exponent
+_MAX_MEAN_DIFF = 255.0  # a difference of channel values 0 to 255
+_MAX_CHANGED_PCT = 100.0
+_MAX_SHARE = 10_000.0  # a mean difference of 255 over the least the LoRA off may differ by (0.05)
+_DIFF_FILE = re.compile(r"diff_[0-9]{2,3}\.png")
+_CSV_FILE = "blocks.csv"
+
+
+def _score_number(text: str, maximum: float) -> float | None:
+    """A number written in plain digits, from 0 to `maximum`, or None."""
+    if not _SCORE_NUMBER.fullmatch(text):
+        return None
+    number = float(text)
+    return number if math.isfinite(number) and number <= maximum else None
+
+
+def _diff_saved(text: str) -> DiffSaved | None:
+    return DiffSaved(text) if _DIFF_FILE.fullmatch(PurePath(text).name) else None
+
+
+def _scores_saved(text: str) -> ScoresSaved | None:
+    return ScoresSaved(text) if PurePath(text).name == _CSV_FILE else None
+
+
+def _score(text: str) -> ScoreLine | None:
+    parts = text.split(" ")
+    if len(parts) != _SCORE_FIELDS or not _SCORE_CELL.fullmatch(parts[0]):
+        return None
+    mean_diff = _score_number(parts[1], _MAX_MEAN_DIFF)
+    changed_pct = _score_number(parts[2], _MAX_CHANGED_PCT)
+    share = None if parts[3] == _NO_SHARE else _score_number(parts[3], _MAX_SHARE)
+    if mean_diff is None or changed_pct is None or (share is None and parts[3] != _NO_SHARE):
+        return None
+    return ScoreLine(parts[0], mean_diff, changed_pct, share)
+
+
 _TEXT_EVENTS: dict[str, Callable[[str], Event]] = {
     "PROFILE": ProfileTried,
     "INFO": Info,
@@ -196,19 +269,25 @@ def _partial(text: str) -> PartialCreated | None:
     return PartialCreated(named) if named != text and named else None
 
 
+_READERS: dict[str, Callable[[str], Event | None]] = {
+    "STEP": _step,
+    "MERGE": _merge_step,
+    "CELL": _cell,
+    "SCORE": _score,
+    "PARTIAL": _partial,
+    "DIFF": _diff_saved,
+    "CSV": _scores_saved,
+}
+
+
 def parse_line(line: str) -> Event | None:
     """The event a line of the script means, or None when it is not one of the protocol."""
     kind, separator, text = line.partition(": ")
     if not separator:
         return None
-    if kind == "STEP":
-        return _step(text)
-    if kind == "MERGE":
-        return _merge_step(text)
-    if kind == "CELL":
-        return _cell(text)
-    if kind == "PARTIAL":
-        return _partial(text)
+    read = _READERS.get(kind)
+    if read is not None:
+        return read(text)
     make = _TEXT_EVENTS.get(kind)
     return None if make is None else make(text)
 

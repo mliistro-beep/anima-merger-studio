@@ -164,6 +164,20 @@ block a key belongs to, from `core/arch`; scaled `lora_up` tensors). Script side
 scales the blocks while the LoRA is read (`_lora_blocks_scaled`, after the PEFT renaming). `preview/request.py`
 gained `BlockScale` and `LoraUse.block_scale`. Unit total at M3.8a: 7668.
 
+Since M3.8b (uncommitted) `blocks` scores its cells against the reference and writes the results.
+`preview/blocks_scores.py` (no Pillow): `mean_diff` (mean absolute channel difference, 0-255),
+`changed_pct` (pixels above `CHANGED_THRESHOLD` 8), `share_of_effect` (cell over LoRA off; unknown
+below `OFF_MIN_MEAN_DIFF` 0.05), ranking, CSV text, captions, grey difference cells (`DIFF_GAIN` 4).
+`preview/blocks_files.py` (standard library): `diff_NN.png` and `blocks.csv` written as `.partial`,
+published by hard link; a file is replaced only if it carries our mark (a `tEXt` `Software` chunk
+for the PNG, the header line for the CSV); a stale `.partial` is deleted only if it is ours.
+`runtime_scripts/blocks_draw.py` (Pillow; cells read as untrusted PNG within size caps) writes them
+and says `DIFF:`, `CSV:`, `SCORE:`; `sheet_draw.py` scores first, then draws. An x-only sheet wraps
+at `MAX_COLUMNS` 4 (`grid_sheet_layout.py`, bands), with a framed diff band (`FrameOp`, `DiffCell`)
+under the cells; this applies to `grid` too. `run_process.py` parses the new lines; `cli_grid_report.py`
+keeps at most `MAX_CELLS` scores; `cli_blocks_format.py` prints the ranking. A complete folder is
+rebuilt without models by `make_sheet.py`, which also rewrites the diffs and table. Unit total at M3.8b: 7820.
+
 Not present:
 previews, library, history.
 

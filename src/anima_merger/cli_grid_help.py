@@ -89,7 +89,10 @@ folder of the grid, so you can compare the results at a glance. It is a JPEG, sh
 90, certo), with each cell shrunk to 512 pixels on its longer side. The x values go across the
 columns and the y values down the rows, each labelled 'name = value' (a model shows its file name);
 a line above them gives the base values that are not on an axis: the model, the seed, the steps,
-the cfg, the sampler and the size. A text too long for its place ends with '...'. With a z axis
+the cfg, the sampler and the size. A sheet with only an x axis (no y axis) is wrapped at 4
+columns: the next cells go on a new row of the picture, each part with its own labels over its
+cells, so that a long list of values stays readable (this is also how the sheet of 'blocks'
+looks). A text too long for its place ends with '...'. With a z axis
 there is one sheet for each z value, sheet_z01.jpg, sheet_z02.jpg and so on (the numbers are
 padded like those of the cells), and each says its z value in its header. A cell that is not in
 the folder, or cannot be read, is a grey box that says 'missing' (or 'unreadable'). The sheet is

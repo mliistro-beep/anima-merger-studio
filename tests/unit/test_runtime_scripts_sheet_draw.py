@@ -7,7 +7,13 @@ from pathlib import Path
 
 import pytest
 
-from anima_merger.preview.grid_sheet_files import SHEET_MARK, is_our_sheet, with_mark
+from anima_merger.preview.grid_sheet_files import (
+    MAX_CELL_PIXELS,
+    MAX_CELL_SIDE,
+    SHEET_MARK,
+    is_our_sheet,
+    with_mark,
+)
 from anima_merger.preview.grid_sheet_job import SheetJob, SheetSpec, SheetTile
 from anima_merger.preview.grid_sheet_layout import plan_sheet
 from anima_merger.runtime_scripts import sheet_draw
@@ -224,7 +230,7 @@ def test_a_cell_with_too_many_pixels_is_unreadable_and_never_decoded(
     pillow: type[Pillow], tmp_path: Path
 ) -> None:
     job = folder_of(tmp_path)
-    side = sheet_draw.MAX_CELL_SIDE
+    side = MAX_CELL_SIDE
     pillow.sizes = {b"png:cell_01.png": (side, side + 1)}
 
     code, _ = run(job)
@@ -247,7 +253,7 @@ def test_a_cell_with_too_many_pixels_in_total_is_unreadable(
 def test_the_pixel_cap_is_set_while_a_cell_is_opened(pillow: type[Pillow], tmp_path: Path) -> None:
     run(folder_of(tmp_path))
 
-    assert set(pillow.pixel_limit_during_open) == {sheet_draw.MAX_CELL_PIXELS}
+    assert set(pillow.pixel_limit_during_open) == {MAX_CELL_PIXELS}
 
 
 def test_a_decompression_bomb_warning_makes_the_cell_unreadable_without_a_global_filter(

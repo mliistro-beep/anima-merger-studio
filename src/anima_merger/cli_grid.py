@@ -56,7 +56,7 @@ from anima_merger.cli_grid_report import GridReporter
 from anima_merger.cli_grid_sheet import (
     SHEET_CANCELLED,
     build_sheets_only,
-    sheet_lines,
+    result_lines,
     sheets_missing,
     sheets_of,
 )
@@ -165,7 +165,7 @@ def _finished(plan: GridPlan, reporter: GridReporter, result: tuple[int, str], r
     if reporter.kept:
         raise GenerationFailed(_kept_text(plan, reporter, resume))
     if exit_code == 0 and done == len(plan.cells):
-        print_lines([_written_line(plan), *sheet_lines(reporter.sheets)])
+        print_lines([_written_line(plan), *result_lines(plan, reporter)])
         return EXIT_OK
     if done == len(plan.cells):  # every cell is there: what failed is the sheet
         raise GenerationFailed(SHEET_FAILED.format(reason=reason, total=done))
@@ -193,7 +193,11 @@ def _run_script(plan: GridPlan, job: Path, args: argparse.Namespace) -> int:
     )
     texts = frozenset(text for lora in plan.plan.loras for _kind, text in lora.notes)
     reporter = GridReporter(
-        _expected_partials(plan), texts, numbers=_numbers(plan), total=len(plan.cells)
+        _expected_partials(plan),
+        texts,
+        numbers=_numbers(plan),
+        total=len(plan.cells),
+        folder=plan.folder_path,
     )
     try:
         result = run_child(_SPAWN, launch, reporter)
@@ -267,11 +271,11 @@ def _only_sheets(plan: GridPlan) -> int:
     """Every cell is there: no model is loaded, only the sheets are built (again)."""
     print_lines([NOTHING_TO_MAKE])
     try:
-        sheets = build_sheets_only(plan, _SPAWN)
+        reporter = build_sheets_only(plan, _SPAWN)
     except KeyboardInterrupt:
         print_lines([SHEET_CANCELLED], stderr=True)
         return EXIT_CANCELLED
-    print_lines([_written_line(plan), *sheet_lines(sheets)])
+    print_lines([_written_line(plan), *result_lines(plan, reporter)])
     return EXIT_OK
 
 

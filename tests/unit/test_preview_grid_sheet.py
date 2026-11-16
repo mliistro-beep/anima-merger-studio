@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from anima_merger.preview.grid_axes import parse_axis
+from anima_merger.preview.grid_axes import Axis, parse_axis
 from anima_merger.preview.grid_cells import expand_cells
 from anima_merger.preview.grid_sheet import (
     axis_label,
@@ -211,3 +211,23 @@ def test_the_cells_of_blocks_are_labelled_by_their_own_text_and_are_one_row_of_a
     assert job.sheets[0].columns == ("ref", "blocks 0-13 @0", "blocks 14-27 @0", "off")
     assert job.sheets[0].rows == ("",) and len(job.sheets[0].tiles) == 4
     assert "cell" not in header_line(request, (axis,))
+
+
+def test_a_blocks_run_hands_its_spec_to_the_sheet_job() -> None:
+    from anima_merger.preview.grid_sheet_job import BlocksCell, BlocksSpec
+
+    spec = BlocksSpec(
+        cells=(
+            BlocksCell(file="cell_01.png", role="ref", label="ref", blocks="", value=""),
+            BlocksCell(file="cell_02.png", role="group", label="g", blocks="0", value="0"),
+            BlocksCell(file="cell_03.png", role="off", label="off", blocks="", value=""),
+        )
+    )
+    request = generation_request(
+        {"checkpoint": Path("/m/a.safetensors"), "blocks": 28, "prompt": "p"}
+    )
+    axis = Axis("x", "seed", ("1", "2"))
+    cells = expand_cells(request, (axis,), {})
+
+    assert sheet_job_of(request, (axis,), cells, Path("/g"), spec).blocks == spec
+    assert sheet_job_of(request, (axis,), cells, Path("/g")).blocks is None

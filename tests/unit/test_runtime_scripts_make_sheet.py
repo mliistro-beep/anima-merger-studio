@@ -93,3 +93,17 @@ def test_main_builds_the_sheets_when_the_run_ends_well(
     assert run_grid_main(monkeypatch, path) == 0
 
     assert capsys.readouterr().out == f"SHEET: {tmp_path / 'sheet.jpg'}\n"
+
+
+def test_the_sheet_script_scores_a_blocks_job_before_it_draws_the_sheet(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from tests.unit.test_runtime_scripts_blocks_draw import blocks_job, standard_pixels
+
+    standard_pixels(fake_pillow.install(monkeypatch))
+    path = create_sheet_job_file(tmp_path / "work", blocks_job(tmp_path))
+
+    assert run_main(monkeypatch, path) == 0
+
+    kinds = [line.split(":")[0] for line in capsys.readouterr().out.splitlines()]
+    assert kinds == ["DIFF", "DIFF", "CSV", "SCORE", "SCORE", "SCORE", "SHEET"]

@@ -40,6 +40,7 @@ from anima_merger.preview.grid_folder import (
     grid_description,
     inspect_folder,
 )
+from anima_merger.preview.grid_sheet_job import BlocksSpec
 from anima_merger.preview.memory_plan import memory_plan
 from anima_merger.preview.request import GenerationRequest, MergeUse
 
@@ -58,6 +59,7 @@ class GridPlan:
     seconds: float  # the estimate for them
     warnings: tuple[str, ...]  # of the checks of the merges
     problems: tuple[str, ...]
+    blocks: BlocksSpec | None = None  # `blocks`: the cells the script scores before the sheet
 
     @property
     def written(self) -> int:

@@ -64,7 +64,8 @@ def test_the_cells_are_the_reference_four_groups_and_the_lora_off(
 
     assert (code, err) == (0, "")
     assert sorted(p.name for p in folder.iterdir()) == [
-        *(f"cell_0{n}.png" for n in range(1, 7)), GRID_FILE, "sheet.jpg",
+        "blocks.csv", *(f"cell_0{n}.png" for n in range(1, 7)),
+        *(f"diff_0{n}.png" for n in range(2, 7)), GRID_FILE, "sheet.jpg",
     ]  # fmt: skip
     assert "Grid: 6 cells (6)" in out and "Model loads: 6" in out
     assert "cell = ref, blocks 0-6 @0, blocks 7-13 @0, blocks 14-20 @0" in out
@@ -333,3 +334,93 @@ def test_the_list_of_blocks_too_long_is_a_usage_error_before_it_is_read(
     code, _, err = run(capsys, *base(home, "--blocks", ",".join(["0"] * 500)))
 
     assert code == 2 and "limit is 100" in err
+
+
+def test_the_job_tells_the_script_which_cells_to_score(
+    home: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    spawner = use_grid(monkeypatch)
+
+    run(capsys, *base(home, "--out", str(home / "r"), "--groups", "2", "--no-hash"))
+
+    child = spawner.children[0]
+    assert isinstance(child, GridChild)
+    cells = child.job["sheets"]["blocks"]["cells"]
+    assert [(c["file"], c["role"], c["label"], c["blocks"], c["value"]) for c in cells] == [
+        ("cell_01.png", "ref", "ref", "", ""),
+        ("cell_02.png", "group", "blocks 0-13 @0", "0-13", "0"),
+        ("cell_03.png", "group", "blocks 14-27 @0", "14-27", "0"),
+        ("cell_04.png", "off", "off", "", ""),
+    ]
+
+
+def test_the_run_ends_with_the_files_and_the_ranking_of_the_groups(
+    home: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    use_grid(monkeypatch)
+    folder = home / "r"
+
+    code, out, err = run(capsys, *base(home, "--out", str(folder), "--groups", "3", "--no-hash"))
+
+    assert (code, err) == (0, "")
+    lines = out.splitlines()
+    start = lines.index(f"Grid written: {folder} (5 cells)")
+    assert lines[start + 1] == f"Sheet written: {folder / 'sheet.jpg'}"
+    assert lines[start + 2].startswith(f"Difference images written: 4 in {folder}")
+    assert lines[start + 3] == f"Scores written: {folder / 'blocks.csv'}"
+    ranking = [line for line in lines[start:] if line.startswith("  ")]
+    assert [line.split()[1:3] for line in ranking] == [
+        ["blocks", "19-27"], ["blocks", "10-18"], ["blocks", "0-9"],
+    ]  # fmt: skip
+    assert "share  30%" in ranking[0] and "(probabile" in lines[start + 4]
+
+
+def test_a_second_run_scores_the_cells_again_without_loading_a_model(
+    home: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    spawner = use_grid(monkeypatch)
+    folder = home / "r"
+    args = base(home, "--out", str(folder), "--groups", "2", "--no-hash")
+    run(capsys, *args)
+    for name in ("sheet.jpg", "blocks.csv", "diff_02.png"):
+        (folder / name).unlink()
+
+    code, out, _ = run(capsys, *args)
+
+    assert code == 0 and "Every cell of the grid is already written" in out
+    assert [p.name for p in folder.iterdir() if p.name.startswith(("diff_", "blocks"))] != []
+    assert (folder / "blocks.csv").exists() and (folder / "diff_02.png").exists()
+    assert "Difference images written: 3 in" in out and "share" in out
+    assert len(spawner.launches) == 2 and "--sheet_job" in spawner.launches[1].arguments
+
+
+def test_a_script_that_reports_no_scores_leaves_a_note_instead_of_a_ranking(
+    home: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    use_grid(monkeypatch)
+    from tests.unit import grid_helpers
+
+    monkeypatch.setattr(
+        grid_helpers,
+        "write_blocks",
+        lambda sheets: iter(["CSV: " + str(Path(sheets["folder"]) / "blocks.csv")]),
+    )
+
+    code, out, _ = run(capsys, *base(home, "--out", str(home / "r"), "--groups", "2", "--no-hash"))
+
+    assert code == 0 and "were not reported" in out
+
+
+def test_grid_itself_prints_nothing_of_blocks(
+    home: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    use_grid(monkeypatch)
+
+    code = main(
+        ["grid", "--model", str(checkpoint(home, "anima.safetensors")), "--prompt", "a cat",
+         "--out", str(home / "g"), "--x", "seed=1,2", "--no-hash"]
+    )  # fmt: skip
+
+    out = capsys.readouterr().out
+    assert code == 0 and "Difference" not in out and "Scores" not in out
+    assert not (home / "g" / "blocks.csv").exists()

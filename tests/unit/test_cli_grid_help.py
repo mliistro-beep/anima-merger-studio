@@ -46,3 +46,8 @@ def test_the_exit_codes_include_the_queue(text: str) -> None:
 
 def test_the_lock_is_explained(text: str) -> None:
     assert "grid.lock" in text and "second run on the same folder" in text and "same folder" in text
+
+
+def test_the_wrapping_of_a_sheet_with_only_an_x_axis_is_in_the_help(text: str) -> None:
+    assert "only an x axis" in text and "wrapped at 4 columns" in text
+    assert "own labels" in text

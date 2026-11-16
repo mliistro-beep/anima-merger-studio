@@ -20,8 +20,13 @@ from typing import BinaryIO
 
 from anima_merger.core.errors import AnimaMergerError
 from anima_merger.core.messages import message
+from anima_merger.preview.request import MAX_SIDE
 from anima_merger.preview.script_run import PartialExists, create_partial, partial_path
 
+# What a cell image may be when it is read back (the sheet and the scores of `blocks`)
+MAX_CELL_BYTES = 64 * 1024 * 1024
+MAX_CELL_SIDE = MAX_SIDE  # the longest side `generate` allows
+MAX_CELL_PIXELS = MAX_SIDE * MAX_SIDE  # a cell has no more pixels than the largest it can make
 SHEET_MARK = b"Anima Merger Studio grid sheet"
 HEAD_BYTES = 4096
 _SOI = b"\xff\xd8"
@@ -79,7 +84,7 @@ def is_cut_of_our_header(head: bytes) -> bool:
     return len(rest) <= end or _COMMENT.startswith(rest[end:])
 
 
-def _head(path: Path) -> bytes | None:
+def head_of(path: Path) -> bytes | None:
     """The first bytes of the regular file `path`, or None when it is not one (a link is not
     followed, and a pipe is not waited for)."""
     flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
@@ -110,7 +115,7 @@ def check_destination(final: Path) -> None:
     """SheetError when `final` exists and is not a sheet this app made."""
     if not os.path.lexists(final):
         return
-    head = _head(final)
+    head = head_of(final)
     if head is None or not is_our_sheet(head):
         raise _foreign(final)
 
@@ -131,7 +136,7 @@ def _create(partial: Path) -> BinaryIO:
 def _clear_stale(partial: Path) -> None:
     """Remove the unfinished sheet of an earlier run (empty, cut inside our header, or marked);
     SheetError for any other file."""
-    head = _head(partial)
+    head = head_of(partial)
     if head is None or (head and not (is_our_sheet(head) or is_cut_of_our_header(head))):
         raise _foreign(partial)
     os.unlink(partial)

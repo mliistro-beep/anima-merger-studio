@@ -7,6 +7,7 @@ come from what that file has weights in, found with the other checks of the LoRA
 """
 
 import argparse
+from dataclasses import replace
 from pathlib import Path
 
 from anima_merger.cli_format import safe_text
@@ -15,6 +16,7 @@ from anima_merger.cli_grid_plan import GridPlan, make_grid_plan
 from anima_merger.preview.blocks_cells import (
     BlockSelection,
     block_cells,
+    blocks_spec,
     group_selections,
     item_selections,
 )
@@ -37,6 +39,9 @@ def _again_problems(plan: Plan) -> list[str]:
         for other in plan.loras[ANALYSED + 1 :]
         if Path(other.path).resolve() == file
     ][:1]
+
+
+MIN_BLOCKS_CELLS = 3  # the reference, at least one group, the LoRA off
 
 
 def _selections(
@@ -64,4 +69,9 @@ def blocks_layout(
 
 
 def make_blocks_plan(args: argparse.Namespace, hooks: Hooks) -> GridPlan:
-    return make_grid_plan(args, hooks, blocks_layout, BLOCKS_PREFIX)
+    """The plan of `grid` for these cells, which also says which cells are the reference, the
+    groups and the LoRA off, so that the script scores them."""
+    plan = make_grid_plan(args, hooks, blocks_layout, BLOCKS_PREFIX)
+    if len(plan.cells) < MIN_BLOCKS_CELLS:
+        return plan  # no group of blocks could be made: the problems say why and stop the run
+    return replace(plan, blocks=blocks_spec(plan.cells, ANALYSED))

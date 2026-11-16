@@ -9,7 +9,7 @@ reference, the groups, off. Each cell loads the model on its own, since the LoRA
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import cast
+from typing import Literal, cast
 
 from anima_merger.preview.block_ranges import (
     BlockItem,
@@ -20,6 +20,8 @@ from anima_merger.preview.block_ranges import (
 )
 from anima_merger.preview.grid_axes import LABEL_AXIS, Axis
 from anima_merger.preview.grid_cells import Cell, cell_file_name, index_digits, request_values
+from anima_merger.preview.grid_sheet import clean, shorten
+from anima_merger.preview.grid_sheet_job import MAX_TEXT_CHARS, BlocksCell, BlocksSpec
 from anima_merger.preview.request import BlockScale, GenerationRequest, generation_request
 
 AXIS_NAME = LABEL_AXIS
@@ -147,3 +149,36 @@ def block_cells(
         for number, (label, request) in enumerate(zip(labels, requests, strict=True), 1)
     )
     return axis, cells
+
+
+def _text(text: str) -> str:
+    return shorten(clean(text), MAX_TEXT_CHARS)
+
+
+def _blocks_cell(cell: Cell, role: Literal["ref", "group", "off"], analysed: int) -> BlocksCell:
+    label = _text(dict(cell.values)[AXIS_NAME])
+    if role != "group":
+        return BlocksCell(file=cell.file_name, role=role, label=label, blocks="", value="")
+    scale = cell.request.loras[analysed].block_scale
+    if scale is None:  # a group cell always carries its scale
+        raise AssertionError("a group cell has no scale")  # pragma: no cover
+    return BlocksCell(
+        file=cell.file_name,
+        role=role,
+        label=label,
+        blocks=_text(runs_text(scale.blocks)),
+        value=value_text(scale.value),
+    )
+
+
+def blocks_spec(cells: Sequence[Cell], analysed: int) -> BlocksSpec:
+    """The cells of `block_cells` as the sheet script needs them to score them: the first is the
+    reference, the last the LoRA off, the others the groups (their blocks and value are read
+    from the scale of the LoRA number `analysed` of each)."""
+    return BlocksSpec(
+        cells=(
+            _blocks_cell(cells[0], "ref", analysed),
+            *(_blocks_cell(cell, "group", analysed) for cell in cells[1:-1]),
+            _blocks_cell(cells[-1], "off", analysed),
+        )
+    )

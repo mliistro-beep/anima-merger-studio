@@ -13,10 +13,12 @@ import pytest
 
 from anima_merger import cli_grid
 from anima_merger.cli_generate_plan import Hooks
+from anima_merger.preview.blocks_scores import CSV_HEADER
 from anima_merger.preview.command import Launch
 from anima_merger.preview.grid_sheet_files import with_mark
 from anima_merger.preview.run_process import Child
 from tests.unit.generate_helpers import FREE_GPU_MIB, FREE_RAM_MIB, NOW, Spawner
+from tests.unit.png_helpers import png
 
 
 def job_path(launch: Launch) -> Path:
@@ -32,8 +34,37 @@ def sheet_job_path(launch: Launch) -> Path:
     return Path(arguments[arguments.index("--sheet_job") + 1])
 
 
+OFF_MEAN_DIFF = 20.0
+
+
+def fake_mean_diff(position: int, role: str) -> float:
+    """The mean difference the fake script reports: none for the reference, a fixed one for the
+    LoRA off, and 2 for each place of a group (so the last group ranks first)."""
+    return {"ref": 0.0, "off": OFF_MEAN_DIFF}.get(role, 2.0 * position)
+
+
+def write_blocks(sheets: dict[str, Any]) -> Generator[str]:
+    """What the sheet script does for `blocks`: a marked difference image for each cell but the
+    reference, the table, and the scores of every cell."""
+    folder = Path(sheets["folder"])
+    cells = sheets["blocks"]["cells"]
+    for cell in cells[1:]:
+        path = folder / cell["file"].replace("cell_", "diff_")
+        path.write_bytes(png())
+        yield f"DIFF: {path}"
+    table = folder / "blocks.csv"
+    table.write_text(CSV_HEADER + "\n")
+    yield f"CSV: {table}"
+    for position, cell in enumerate(cells):
+        mean = fake_mean_diff(position, cell["role"])
+        yield f"SCORE: {cell['file']} {mean} {mean * 2} {mean / OFF_MEAN_DIFF}"
+
+
 def write_sheets(sheets: dict[str, Any]) -> Generator[str]:
-    """What the sheet script does: one marked JPEG for each sheet of the job, and its line."""
+    """What the sheet script does: one marked JPEG for each sheet of the job, and its line (and,
+    for `blocks`, its files and scores first)."""
+    if sheets.get("blocks"):
+        yield from write_blocks(sheets)
     for sheet in sheets["sheets"]:
         path = Path(sheets["folder"]) / sheet["file_name"]
         path.write_bytes(with_mark(JPEG))

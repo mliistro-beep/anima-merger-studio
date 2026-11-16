@@ -53,6 +53,13 @@ reference, one per group of the blocks the LoRA has weights in (scaled to `--val
 Plan, folder (`blocks_MODEL_DATE-TIME`), lock, resume, sheet and exit codes are those of `grid`, through
 `cli_grid.run_planned`, which `blocks` shares with `grid`. The first lines say which LoRA, its blocks and the value.
 The block scale is applied by the script while the LoRA is read. Parser and help import no torch or pydantic.
+M3.8b (uncommitted): after the sheets, `blocks` scores each cell against the reference and prints the
+ranking of the groups (`cli_blocks_format.blocks_result_lines`): share of the effect, mean difference,
+changed pixels, and a reading note. It says why there is no ranking when the LoRA off barely differs
+from the reference (`OFF_MIN_MEAN_DIFF`) or a score is missing. The folder gets `diff_NN.png` for each
+cell but the reference, and `blocks.csv`. The `DIFF`, `CSV` and `SCORE` lines are parsed in
+`preview/run_process.py`; `cli_grid_report.py` keeps at most `MAX_CELLS` scores. A complete folder is
+rebuilt without models (sheet-only run), and that run rewrites the same files.
 
 The command line is the only frontend today. It parses arguments, calls the operations in
 `core/`, prints the text built by the `*_format` modules, and returns an exit code. Only `cli.py`
@@ -94,7 +101,7 @@ descriptions `_INSPECT_DESCRIPTION` and `_BLOCKMAP_DESCRIPTION`.
 | `cli_format.py` | Text of `inspect`: lines per file, warnings, summary, the "left out" note. Plain strings | `core.arch` (`find_variant`, `lora_generation`), `core.inspect`, `core.inspect.kinds`, `core.inspect.scan` |
 | `cli_blockmap.py` | `run_blockmap(args)`: labels, destinations, scan and maps, hashes, groups, summary, the four output files | `cli` (exit codes, progress, `print_error`), `cli_blockmap_format`, `cli_format`, `core.blockmap` (torch), `core.safe_write`, `core.messages`, `core.jobs` |
 | `cli_blockmap_format.py` | Text of `blockmap`: group table, summary, skipped/labels notes, "Tables written to" line | `cli_format`, `core.arch` (`Component`); `core.blockmap` only under `TYPE_CHECKING` |
-| `cli_blocks.py`, `cli_blocks_parser.py`, `cli_blocks_plan.py`, `cli_blocks_format.py`, `cli_blocks_help.py` | `blocks`: `run_blocks` calls `cli_grid.run_planned` with `make_blocks_plan` (grid plan with the `blocks` layout and prefix); parser checks `--value` range, `--groups`/`--blocks` exclusion (exit 2), LoRA needed; format prints the analysed LoRA line and its blocks | `cli_generate_parser`, `cli_generate_plan`, `cli_grid`, `cli_grid_plan`, `cli_grid_format`, `cli_run`, `cli_format`, `preview.block_ranges`, `preview.blocks_cells`, `preview.grid_axes` |
+| `cli_blocks.py`, `cli_blocks_parser.py`, `cli_blocks_plan.py`, `cli_blocks_format.py`, `cli_blocks_help.py` | `blocks`: `run_blocks` calls `cli_grid.run_planned` with `make_blocks_plan` (grid plan with the `blocks` layout and prefix); parser checks `--value` range, `--groups`/`--blocks` exclusion (exit 2), LoRA needed; format prints the analysed LoRA line and its blocks, then the written files and the ranking | `cli_generate_parser`, `cli_generate_plan`, `cli_grid`, `cli_grid_plan`, `cli_grid_format`, `cli_run`, `cli_format`, `preview.block_ranges`, `preview.blocks_cells`, `preview.blocks_scores`, `preview.grid_axes` |
 
 Public functions:
 

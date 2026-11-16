@@ -3,6 +3,7 @@
 from pathlib import Path
 
 import pytest
+from pydantic import ValidationError
 
 from anima_merger.preview.block_ranges import BlockListError, parse_block_list
 from anima_merger.preview.blocks_cells import (
@@ -11,6 +12,7 @@ from anima_merger.preview.blocks_cells import (
     REFERENCE_LABEL,
     BlockSelection,
     block_cells,
+    blocks_spec,
     group_selections,
     item_selections,
 )
@@ -156,3 +158,42 @@ def test_the_value_of_a_label_is_exact_so_two_values_are_two_runs() -> None:
 def test_too_many_groups_are_refused_with_the_most_that_can_be_made() -> None:
     with pytest.raises(BlockListError, match=rf"--groups.*limit is {MAX_CELLS}.*at most 98"):
         group_selections(ALL, 99)
+
+
+def test_the_cells_become_the_spec_the_scores_are_made_from() -> None:
+    request = base(LoraUse(path=LORA, strength=0.8))
+    _axis, cells = block_cells(request, 0, group_selections((0, 1, 2, 3, 5, 6), 2), -0.5)
+
+    spec = blocks_spec(cells, 0)
+
+    assert [c.role for c in spec.cells] == ["ref", "group", "group", "off"]
+    assert [c.file for c in spec.cells] == [c.file_name for c in cells]
+    assert [(c.label, c.blocks, c.value) for c in spec.cells] == [
+        ("ref", "", ""),
+        ("blocks 0-2 @-0.5", "0-2", "-0.5"),
+        ("blocks 3,5-6 @-0.5", "3,5-6", "-0.5"),
+        ("off", "", ""),
+    ]
+
+
+def test_a_run_with_no_group_has_no_spec_to_score() -> None:
+    _axis, cells = block_cells(base(LoraUse(path=LORA, strength=1.0)), 0, (), 0.0)
+
+    with pytest.raises(ValidationError, match="at least 3"):
+        blocks_spec(cells, 0)
+
+
+def test_the_longest_list_of_blocks_a_model_has_fits_in_the_spec() -> None:
+    request = generation_request(
+        {
+            "checkpoint": CHECKPOINT,
+            "blocks": 52,
+            "prompt": "a cat",
+            "loras": (LoraUse(path=LORA, strength=1.0),),
+        }
+    )
+    _axis, cells = block_cells(request, 0, (BlockSelection(tuple(range(0, 52, 2))),), 0.0)
+
+    spec = blocks_spec(cells, 0)
+
+    assert spec.cells[1].blocks == ",".join(str(n) for n in range(0, 52, 2))

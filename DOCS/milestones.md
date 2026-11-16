@@ -1169,6 +1169,46 @@ testo esiste in italiano e in inglese.
   - Etichette e metadati: le celle si chiamano `ref`, `blocks 0-6 @0`, ..., `off`; il valore è scritto
     nel modo più corto che si rilegge uguale. Ogni PNG ha la scala per blocco nelle impostazioni
     (`block_scale`) e nella riga `parameters` (certo).
+- [ ] **M3.8b, punteggi, immagini di differenza e classifica di `blocks`**.
+  - Punteggi per cella (certo per il calcolo, probabile come guida): ogni cella è confrontata con
+    `ref`, pixel per pixel sui tre canali, da 0 a 255. La differenza media dice quanto cambia
+    l'immagine (0 = identica). La percentuale di pixel cambiati conta i pixel dove un canale cambia di
+    più di 8 su 255, così il piccolo rumore non conta. Pochi pixel cambiati con differenza media alta =
+    cambiamento concentrato in una zona.
+  - Quota dell'effetto (probabile): la differenza della cella diviso quella di `off`, entrambe rispetto
+    a `ref`. 100% = cambiare quei blocchi cambia l'immagine quanto togliere tutta la LoRA; 10% = ne
+    spiega un decimo. Le quote non devono sommare a 100%, perché i blocchi lavorano insieme; con un
+    valore diverso da 0 possono superare 100%.
+  - Limite del punteggio (probabile): confronta i pixel, quindi pesa anche gli spostamenti. Una posa
+    diversa o capelli spostati danno una quota alta anche se lo stile è lo stesso. La classifica dice
+    dove l'immagine cambia, non che tipo di cambiamento è: guarda le immagini prima di decidere.
+  - Nessuna classifica: se con la LoRA spenta l'immagine è quasi uguale al riferimento (differenza
+    media sotto 0,05 su 255), la LoRA ha cambiato quasi nulla con questo prompt e questo seed, non c'è
+    un effetto da ripartire e i gruppi non si ordinano. Prova una `--strength` più alta, un altro
+    prompt o un altro `--seed` (probabile).
+  - Affidabilità (probabile): un seed e un prompt sono un solo campione; prima di fidarti di una
+    differenza piccola riprova con altri seed. Una differenza grande non dice se l'immagine è migliore
+    o peggiore, solo che è diversa. Quali blocchi portino stile e quali contenuto è da verificare su
+    Anima.
+  - Immagini di differenza `diff_NN.png` (certo): una per ogni cella tranne `ref`, in grigio: nero =
+    nessuna differenza, bianco = differenza di 64 o più (amplificata 4 volte per vedere anche i
+    cambiamenti piccoli). Mostrano dove l'immagine cambia.
+  - `blocks.csv` (certo): una riga per cella con numero, etichetta, blocchi, valore, differenza media,
+    percentuale di pixel cambiati e quota dell'effetto come frazione (1 = tutto l'effetto). Si apre in
+    un foglio di calcolo.
+  - Terminale (probabile): alla fine i gruppi sono ordinati per quota, con un aiuto alla lettura.
+  - Foglio: sotto ogni cella ci sono la sua immagine di differenza, con una cornice di 1 pixel così si
+    vede anche una differenza tutta bianca, e i punteggi. Un foglio con il solo asse x (anche di
+    `grid`) va a capo ogni 4 colonne, ogni riga con le sue etichette (certo).
+  - Rifare l'analisi: lo stesso comando `blocks` su una cartella completa rifà punteggi, differenze,
+    csv e foglio dalle celle in pochi secondi, senza caricare modelli (certo).
+  - File: si sostituiscono solo i file fatti dall'app. Un tuo file con uno di questi nomi, o un file
+    incompleto `.partial` che non risulta nostro, resta dov'è e il comando lo dice: rimuovilo o
+    spostalo e rilancia (certo).
+  - Errori (ognuno dice cosa fare): una cella manca o non si legge (rilancia lo stesso comando per
+    rifarla); celle di dimensioni diverse (usa la stessa larghezza e altezza per tutta l'analisi);
+    memoria insufficiente per leggere una cella (chiudi altri programmi o usa celle più piccole);
+    Pillow manca (`anima-merger setup`).
 
 ## M1. Core e CLI (Fase 1, circa 4-6 giorni)
 
@@ -2262,7 +2302,38 @@ di riscaricarli, lo scaricamento è l'ultima scelta; M3.3 e M3.4 hanno anche la 
       realistico ma cambiano la persona. Nella prima prova l'effetto dei blocchi 0-10 veniva quindi
       soprattutto da 7-10.
     - Il foglio è una sola riga: con 6 celle è largo 3144 px. Andare a capo è in M3.8b.
-- Stato: M3.0-M3.7 e M3.8a fatti; M3.8b da iniziare.
+- M3.8b fatto il 2026-11-16: punteggi, immagini di differenza, `blocks.csv`, classifica, foglio a capo.
+  - Il calcolo è un modulo puro dell'app (`preview/blocks_scores.py`, senza Pillow); lo script nel
+    runtime legge le celle come PNG con i limiti del foglio e scrive differenze e csv
+    (`runtime_scripts/blocks_draw.py`), poi disegna il foglio. Righe nuove del protocollo `DIFF:`,
+    `CSV:`, `SCORE:`. Lo stesso codice gira alla fine delle celle e nella ricostruzione senza modelli.
+  - Moduli nuovi: `preview/blocks_scores.py`, `preview/blocks_files.py`,
+    `runtime_scripts/blocks_draw.py`; test di integrazione con il Pillow vero
+    (`tests/integration/test_blocks_draw_pillow.py`, saltato dove Pillow non c'è).
+  - Review di sicurezza e Python (la seconda ha provato il codice con il Pillow 13 del runtime):
+    niente di CRITICAL o HIGH. Corretti 12 punti: pubblicazione con hard link quando il nome è libero,
+    così un file dell'utente comparso nel frattempo non viene mai sovrascritto; un `.partial` vecchio
+    cancellato solo se è nostro, altrimenti segnalato; il segno dei nostri PNG cercato solo nel chunk
+    tEXt `Software`; soglia minima per `off` sotto la quale non c'è classifica; cornice attorno alle
+    differenze; numeri e percorsi delle righe del protocollo controllati; elenchi degli eventi
+    limitati; errori tipizzati (file sparito, memoria); almeno 3 celle per l'analisi; andata a capo
+    di `grid` scritta nel suo help.
+  - Controlli: 7820 test unit, coverage 100%; ruff, format, mypy e bandit puliti.
+  - Prove reali il 2026-11-16, runtime reinstallato, limite di 13 GB di RAM, Krita chiuso.
+    - Ricostruzione sulle due cartelle `--groups 4` di M3.8a: circa 3 s ciascuna, nessun modello
+      caricato; differenze, csv, classifica e foglio su due righe. Quote: ritratto 7-13 82%, 14-20 65%,
+      0-6 27%, 21-27 15%; parco 7-13 89%, 0-6 73%, 14-20 49%, 21-27 19%.
+    - Il parco mostra il limite del punteggio a pixel: i blocchi 0-6 a 0 cambiano solo la posa e
+      prendono il 73%; nel ritratto la stessa cella è quasi uguale a vista e prende il 27%, per piccoli
+      spostamenti di capelli e contorni.
+    - `--groups 7` (ritratto, seed 42), uscite in `~/.cache/anima-merger-dev/m38b/img/lsg_groups7/`:
+      9 celle in 9 min 45 s (stima 10 min 30 s), punteggi, 8 differenze, csv e foglio in circa 2 s dopo
+      l'ultima cella; foglio su tre righe (4, 4, 1). Quote: 12-15 79% (stile anime), 8-11 59% (altra
+      persona, semi-realistico), 16-19 51% (realistico, altra persona con capelli rossi), 0-3 25%, 4-7
+      18%, 20-23 15%, 24-27 12% (quasi uguali al riferimento). Per questa LoRA lo stile realistico
+      sembra stare soprattutto in 12-15 e la persona in 8-11 e 16-19 (probabile; da verificare su
+      Anima in generale).
+- Stato: M3.0-M3.8 fatti; M3.9 da iniziare.
 
 ## M4. GUI e guida (Fase 4, circa 4-5 giorni)
 

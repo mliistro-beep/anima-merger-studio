@@ -21,6 +21,9 @@ from typing import Any
 
 from anima_merger.core.errors import AnimaMergerError
 from anima_merger.preview.grid_sheet_files import (
+    MAX_CELL_BYTES,
+    MAX_CELL_PIXELS,
+    MAX_CELL_SIDE,
     SheetError,
     open_cell,
     open_partial,
@@ -28,16 +31,20 @@ from anima_merger.preview.grid_sheet_files import (
     with_mark,
 )
 from anima_merger.preview.grid_sheet_job import SheetJob, SheetSpec
-from anima_merger.preview.grid_sheet_layout import SheetPlan, TextOp, TileOp, plan_sheet
-from anima_merger.preview.request import MAX_SIDE
+from anima_merger.preview.grid_sheet_layout import (
+    DiffCell,
+    FrameOp,
+    SheetPlan,
+    TextOp,
+    TileOp,
+    plan_sheet,
+)
 from anima_merger.preview.script_run import EXIT_FAILED, EXIT_OK, Say, partial_path
+from anima_merger.runtime_scripts.blocks_draw import write_blocks
 
 JPEG_QUALITY = 90
 FONT_SIZE = 16
 LINE_HEIGHT = FONT_SIZE + 4
-MAX_CELL_BYTES = 64 * 1024 * 1024
-MAX_CELL_SIDE = MAX_SIDE  # the longest side `generate` allows
-MAX_CELL_PIXELS = MAX_SIDE * MAX_SIDE  # a cell has no more pixels than the largest it can make
 MAX_ERROR_CHARS = 600
 GRID_FILE = "grid.json"
 BACKGROUND = (255, 255, 255)
@@ -108,6 +115,9 @@ def _draw(modules: Any, plan: SheetPlan, folder: Path, font: Any) -> Any:
         if isinstance(op, TextOp):
             draw.text((op.x, op.y), op.text, fill=INK, font=font)
             continue
+        if isinstance(op, FrameOp):
+            draw.rectangle((op.x, op.y, op.x + op.width - 1, op.y + op.height - 1), outline=INK)
+            continue
         tile = _tile(modules, folder, op)
         if isinstance(tile, str):
             _grey_box(draw, op, font, tile)
@@ -137,13 +147,29 @@ def _write(data: bytes, final: Path) -> None:
 
 
 def _modules() -> Any:
-    from PIL import Image, ImageDraw, ImageFont  # type: ignore[import-not-found]
+    from PIL import (  # type: ignore[import-not-found]
+        Image,
+        ImageDraw,
+        ImageFont,
+        PngImagePlugin,
+    )
 
     Image.MAX_IMAGE_PIXELS = MAX_CELL_PIXELS  # Pillow refuses (and warns) above this
-    return type("Modules", (), {"Image": Image, "ImageDraw": ImageDraw, "ImageFont": ImageFont})
+    return type(
+        "Modules",
+        (),
+        {
+            "Image": Image,
+            "ImageDraw": ImageDraw,
+            "ImageFont": ImageFont,
+            "PngImagePlugin": PngImagePlugin,
+        },
+    )
 
 
-def _write_sheet(modules: Any, job: SheetJob, sheet: SheetSpec, font: Any) -> Path:
+def _write_sheet(
+    modules: Any, job: SheetJob, sheet: SheetSpec, font: Any, diffs: tuple[DiffCell, ...]
+) -> Path:
     final = job.folder / sheet.file_name
     measuring = modules.ImageDraw.Draw(modules.Image.new("RGB", (1, 1), BACKGROUND))
     plan = plan_sheet(
@@ -151,6 +177,7 @@ def _write_sheet(modules: Any, job: SheetJob, sheet: SheetSpec, font: Any) -> Pa
         (job.tile_width, job.tile_height),
         lambda text: math.ceil(measuring.textlength(text, font=font)),
         LINE_HEIGHT,
+        diffs,
     )
     _write(_jpeg(_draw(modules, plan, job.folder, font)), final)
     return final
@@ -158,13 +185,16 @@ def _write_sheet(modules: Any, job: SheetJob, sheet: SheetSpec, font: Any) -> Pa
 
 def write_sheets(job: SheetJob, say: Say) -> None:
     """Build every sheet of `job` and say `SHEET: path` after each; SheetError, OSError or
-    ImportError when one cannot be made (the sheets before it stay)."""
+    ImportError when one cannot be made (the sheets before it stay). A `blocks` job is scored
+    first (`blocks_draw.py`): its difference images and table are written, then the sheets show
+    them; ScoreError and BlocksFileError stop it before any sheet."""
     if not os.path.lexists(job.folder / GRID_FILE):
         raise SheetError(_NOT_A_GRID.format(folder=job.folder))
     modules = _modules()
     font = _font(modules.ImageFont)
+    diffs = write_blocks(modules, job, say)
     for sheet in job.sheets:
-        say("SHEET", str(_write_sheet(modules, job, sheet, font)))
+        say("SHEET", str(_write_sheet(modules, job, sheet, font, diffs)))
 
 
 def build_sheets(job: SheetJob, say: Say) -> int:

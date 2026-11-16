@@ -53,7 +53,28 @@ Safety. If the scale cannot be applied (for example the LoRA has no weights in a
 run stops with an error: it never gives you the unscaled image as if it were the scaled one
 (certo). Nothing is overwritten, and --check shows the plan without starting anything.
 
-Not here: differences between the images, scores and a ranking (a later step).
+Scores. When every cell is written the command compares each cell with the reference, pixel by
+pixel on the three colour channels (0 to 255), and writes:
+  - diff_NN.png, one for each cell but the reference: the difference from the reference in
+    grey, amplified 4 times (black is no difference, white is a difference of 64 or more);
+  - blocks.csv: for each cell its number, label, blocks, value, mean_diff (the mean absolute
+    difference), changed_pct (the percentage of pixels where a channel differs by more than 8,
+    which leaves out the small noise) and share_of_effect (a fraction: 1 is the whole effect);
+  - on the sheet, under each cell, its difference image and its scores (a row of more than 4
+    cells is wrapped into rows of 4);
+  - in the terminal, the groups ranked by the share of the effect of the LoRA that each makes.
+The share is the mean difference of the cell over the mean difference of the LoRA off, both from
+the reference: 100% means that scaling those blocks changes the image as much as removing the
+whole LoRA, 10% means a tenth of it. It is not known when the LoRA off is the same image as the
+reference (the LoRA changed nothing here); the groups are then not ranked (certo for the
+arithmetic; probabile as a guide to which blocks matter, since it is one seed and one prompt, and
+the differences of two images are not the same as how good they look; da verificare su Anima
+what each group of blocks does). The differences need Pillow, which the runtime has.
+
+Run the same command on a folder whose cells are all written and nothing is generated and no
+model is loaded: the scores, the difference images, blocks.csv and the sheet are made again from
+the cells. Only files that this app made are replaced; a file of yours with one of these names
+is kept and the command says so (certo).
 """
 
 BLOCKS_EXIT_CODES = """\
