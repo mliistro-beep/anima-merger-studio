@@ -4,7 +4,10 @@ The default comes from the language of the system; what the user chose in the se
 """
 
 import re
+from pathlib import Path
 from typing import TYPE_CHECKING, Final, Literal
+
+from anima_merger.core.errors import AnimaMergerError
 
 if TYPE_CHECKING:
     from anima_merger.runtime.settings import Settings
@@ -28,3 +31,16 @@ def effective_language(settings: "Settings", locale_name: str | None) -> Languag
     """The language the explanations are shown in: the saved choice, else the system's."""
     chosen = settings.explanation_language
     return chosen if chosen is not None else language_from_locale(locale_name)
+
+
+def language_of_settings_file(settings_path: Path, locale_name: str | None) -> Language:
+    """The language of the explanations for the settings file as it is now; a file that cannot
+    be read (damaged, or refused by the system) follows the system (the Settings page is where
+    the user sees that problem)."""
+    from anima_merger.runtime.settings import Settings, load_settings
+
+    try:
+        settings = load_settings(settings_path)
+    except (AnimaMergerError, OSError):
+        settings = Settings()
+    return effective_language(settings, locale_name)

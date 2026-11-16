@@ -33,6 +33,7 @@ from anima_merger.jobs.display import (
     status_text,
 )
 from anima_merger.jobs.queue import JobSnapshot, JobStatus
+from anima_merger.jobs.selection import job_to_select
 from anima_merger.jobs.spec import copyable_command
 from anima_merger.ui.job_worker import JobWorker
 from anima_merger.ui.widgets.labels import plain_label
@@ -132,9 +133,10 @@ class QueuePage(QWidget):
         self._snapshots = snapshots
         self._updating = True
         try:
+            known = {job_id for job_id in self._row_ids() if isinstance(job_id, int)}
             if self._row_ids() != [job.job_id for job in snapshots]:
                 self._rebuild(snapshots)
-                self._select(before)
+                self._select(job_to_select(before, known, snapshots))
             for row, job in enumerate(snapshots):
                 self._update_row(row, job)
         finally:

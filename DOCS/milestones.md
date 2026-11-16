@@ -299,6 +299,23 @@ l'utente può incontrare va spiegato in modo pratico. Qui si annota quello che o
 da spiegare, finché i testi non vengono scritti in `guide/` (M4). Una voce si spunta quando il
 testo esiste in italiano e in inglese.
 
+- [ ] **M4.3b, i widget comuni**: (1) il pulsante **"?"** accanto a un campo apre la scheda di spiegazione: che cosa
+  fa, effetto tipico, quando usarlo, i valori con la loro etichetta e l'affidabilità (certo / probabile / da
+  verificare su Anima), nella lingua scelta in Impostazioni; se la scheda manca la finestra lo dice in parole
+  semplici. (2) La **scelta del modello** accetta solo file `.safetensors` (gli altri formati si rifiutano perché
+  possono eseguire codice) e sotto il campo dice che cos'è: checkpoint o LoRA, generazione, numero di blocchi,
+  formato; per una LoRA il numero di blocchi è "almeno" (il file non dice per quale generazione è stata
+  addestrata, etichetta probabile); un file rovinato, di un altro modello o del tipo sbagliato dice che cosa
+  fare. Legge solo l'intestazione, mai i pesi. (3) I **pesi per blocco**: una casella per ogni blocco e gruppo
+  (28, 40 o 52 blocchi dal modello scelto), preset con valore basso e alto (solo la posizione dei blocchi conta,
+  non si sa che cosa fa ogni blocco su Anima: da verificare su Anima), e il testo compatto come
+  `--weights` (`global=0.5, blocks.0-13=0.2`); i pesi per componente (`mlp=0.8`) si scrivono solo nel testo;
+  un testo non valido mostra il messaggio e tiene gli ultimi pesi buoni; copia, incolla e file; se cambia il
+  modello e il testo non vale più, i pesi tornano neutri con un avviso. (4) La **mappa del calore nella finestra**:
+  come quella del terminale (scala fissa o aperta, `··` = nessun dato, colori leggibili da chi non distingue
+  rosso e verde), con il valore esatto, il blocco e la parte al passaggio del mouse. (5) **Semplice / Avanzata**:
+  la casella "Advanced mode" nasconde le opzioni da esperti; cambiare modo non cancella quello che hai scritto, e
+  il modo si ricorda alla riapertura. (6) Nella Coda un lavoro nuovo si seleziona da solo per mostrare il suo log.
 - [ ] **M4.3a, la mappa del calore (`--heatmap`)**: su `analyze`, `compare` e `compat` la mappa si aggiunge in
   fondo al rapporto normale. Mostra una misura per blocco del transformer (numerati da 0): per un checkpoint la
   norma dei pesi, per una LoRA la quota di energia dell'aggiornamento (totale e per parte: self_attn,
@@ -2754,7 +2771,95 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
     blocco pieno: da qui la scala fissa 0-1, con cui ora tutti i blocchi sono al livello più basso (lettura
     corretta: sovrapposizione bassa ovunque; le piccole differenze tra blocchi restano nei numeri del report). A
     80 colonne la mappa e la riga della scala vanno a capo correttamente. Uscite in `~/.cache/anima-merger-dev/m43a/`.
-- Stato: M4.0, M4.1, M4.2a, M4.2b e M4.3a fatti; M4.3b da iniziare.
+- M4.3b fatto il 2026-11-16: widget comuni delle pagine di operazione (M4.4-M4.9).
+  - Logica senza Qt nel pacchetto nuovo `viewmodel/` (copertura 100%): `weights_edit.py` (stato immutabile
+    `WeightsEdit`: caselle e testo compatto in sincronia, con `parse_weights` e `format_weights` del core, nessun
+    secondo parser; testo non valido = messaggio del parser e ultimo stato valido; preset di
+    `weights_presets.py` con valore basso e alto; cambio del numero di blocchi che tiene il testo se ancora valido,
+    altrimenti pesi neutri e avviso), `weights_file.py` (testo dei pesi da e verso un piccolo file `.txt`, scrittura
+    con `write_text_file`), `modes.py` (`UiMode`, registro immutabile `FieldModes`: chiave del campo -> avanzato;
+    un campo non registrato resta visibile), `model_summary.py` (controllo del percorso, solo `.safetensors`, e la
+    frase sotto il campo da `FileReport`). Inoltre `guide/present.py` (una scheda come sezioni di testo, nella
+    lingua scelta, con le etichette di `reliability_text`; una chiave o lingua mancante diventa un messaggio),
+    `heatmap/view.py` (geometria della griglia, colori dei livelli, testo del suggerimento e della legenda),
+    `jobs/selection.py` (quale lavoro selezionare nella Coda) e `runtime/language.py:language_of_settings_file`.
+  - Widget in `ui/widgets/`: `help_card.py` (pulsante "?" e finestra con la scheda; la lingua si legge a ogni
+    clic), `model_picker.py` (percorso + Browse, intestazione letta con `inspect_file`, mai i tensori, in un thread daemon per ogni lettura, risultato raccolto da un timer da 25 ms
+    nel thread della finestra;
+    segnali `block_count_changed`, `cleared`, `summary_changed`; vale l'ultima scelta se due letture si
+    sovrappongono), `block_weights.py` (una casella numerica per blocco e gruppo, 28/40/52, preset, testo,
+    Copia/Incolla e file), `heatmap_view.py` (QPainter: griglia blocchi x parti, numeri, legenda, suggerimento per
+    cella, `··` per nessun dato), `mode_switch.py` (`ModeController`: nasconde i campi avanzati in Semplice, i
+    valori restano). `MainWindow` ha la casella "Advanced mode" in basso a destra, salvata in `window.ini`
+    (`window/mode`); `PageContext` porta `modes` e `language()`. Pagina Coda: un lavoro nuovo si seleziona da solo,
+    ma non si toglie la selezione a chi ha scelto un lavoro in attesa o in corso.
+  - Decisioni: caselle numeriche (passo 0,05, tre decimali, da -10 a 10 come la CLI) invece di cursori, perché un
+    cursore su 20 unità non è preciso e con 56 gruppi occupa troppo; per una LoRA il numero di blocchi emesso è il
+    minimo (`min_blocks`) e la frase dice "at least": il file non dice per quale generazione è stata addestrata;
+    il testo non valido resta mentre si digita e torna all'ultimo valido quando si lascia il campo (il messaggio
+    resta); la mappa non scrive caratteri sopra i colori (la tavolozza è già leggibile senza distinguere rosso e
+    verde, i numeri sono nel suggerimento); `HelpButton` non può essere figlio di sé stesso come finestra (crash di
+    Qt trovato in prova), il dialogo ha come genitore la finestra principale.
+  - Test: unit `test_viewmodel_*.py`, `test_guide_present.py`, `test_heatmap_view.py`, `test_jobs_selection.py`,
+    `test_runtime_language.py`; e2e `test_help_card.py`, `test_model_picker.py`, `test_block_weights.py`,
+    `test_heatmap_view.py`, `test_modes.py` e tre prove nuove in `test_queue_page.py` (nessuna pagina di prova nel
+    registro dell'app: ogni widget è in una finestra di prova del test).
+  - Trovato in prova: segnali emessi da un thread di Qt verso un campo che può sparire (e `QRunnable` con
+    cancellazione automatica) davano un crash casuale della suite e2e (circa 1 volta su 8); ora il thread del
+    pool scrive solo in un oggetto Python e non tocca nulla di Qt, e il campo lo legge con un timer. 16 esecuzioni
+    di fila dell'e2e senza crash. Una finestra di aiuto figlia di un pulsante che è la propria finestra manda in
+    crash Qt (vedi sopra).
+  - Correzioni della revisione (stato sempre da rivedere):
+    - Salva pesi: il nome finale (con `.txt`) si calcola prima di scrivere; se esiste già ed è diverso da quello
+      confermato dal dialogo si chiede (conferma iniettabile, di serie una `QMessageBox`), altrimenti non si
+      sovrascrive mai (`overwrite=False`); senza conferma non si scrive nulla e il messaggio lo dice.
+      Lettura: `os.open` con `O_NONBLOCK` e `fstat` (solo file regolari, una pipe è rifiutata senza attesa),
+      al massimo `_MAX_BYTES + 1` byte, un file più lungo è rifiutato con una frase chiara.
+    - Selettore del modello: ogni eccezione imprevista nella lettura diventa un testo leggibile (nome del
+      tipo + cosa fare), mai "(None)". Niente più `QRunnable`, `QThreadPool` né `_TASKS`: un `threading.Thread`
+      daemon per lettura, al massimo una lettura valida per campo (un percorso nuovo scarta il risultato della
+      vecchia), il thread non tocca oggetti Qt, l'uscita dall'app non aspetta una lettura bloccata;
+      `wait_for_reads` resta per i test. Prova di stress: 50 selettori creati e distrutti con letture in corso.
+    - Semplice/Avanzato: il `ModeController` non forza più nulla a visibile: un widget è visibile solo se la pagina
+      lo vuole e la modalità lo permette; ciò che la pagina ha nascosto resta nascosto in Avanzato, un widget
+      avanzato mostrato in Semplice viene nascosto di nuovo, nessuna finestra nuova per widget senza genitore,
+      le voci cadono su `destroyed`. Limite di Qt: un `hide()` su un widget già nascosto dalla modalità non si
+      vede, quindi la pagina usa `set_wanted()` in quel caso.
+    - Testo dei pesi non valido: il messaggio compare quando si lascia il campo (non a ogni tasto), il testo
+      valido continua ad aggiornare le caselle subito; quando il testo è sostituito, il messaggio dice che è stato
+      sostituito dagli ultimi pesi validi.
+    - Mappa di calore: i quadratini della legenda si restringono per stare nella larghezza (nessuno se non c'è un
+      pixel a testa), su un widget basso la legenda sparisce invece di sovrapporsi alla griglia, geometria in
+      cache per (dimensione, carattere, mappa); il suggerimento passa per `html.escape` e va a Qt come testo ricco,
+      quindi `<b>x</b>` si legge com'è.
+    - `job_to_select` dà `None` se il lavoro selezionato non è più nell'elenco e non c'è un lavoro nuovo;
+      `language_of_settings_file` tollera anche `OSError`; `HelpButton` controlla con `shiboken6.isValid` il
+      dialogo salvato; la prova di chiusura durante la lettura verifica lo stato (campo distrutto, thread
+      finito).
+    - Crash casuale trovato nella verifica finale: oggetti Qt in rifiuti ciclici di test precedenti (e2e
+      `test_main_window.py` prima di `test_model_picker.py`) venivano liberati dal garbage collector in un thread
+      di lettura, e Shiboken rinvia la cancellazione al thread principale (`runDeletionInMainThread`) quando Qt può
+      averli già distrutti. Nei test e2e un fixture automatico fa `gc.collect()` nel thread principale dopo ogni
+      prova. Nell'app resta possibile in teoria (vedi Aperti).
+  - Aperti: l'app non ha una difesa equivalente contro rifiuti ciclici con oggetti Qt raccolti da un thread di
+    lettura (nelle finestre di lunga durata sono rari; probabile causa anche del crash 1 su 8 della prima
+    versione); la mappa non è ancora in nessuna pagina (arriva con M4.6); nessuna prova su uno
+    schermo vero.
+  - Difesa nell'app contro il crash dei cicli liberati nei thread (aggiunta dopo le correzioni): `ui/gc_guard.py`,
+    avviata da `start_gui`. Mentre la finestra è aperta la raccolta automatica del GC è spenta e la fa un timer
+    del thread principale: la generazione giovane a ogni secondo, le altre secondo le loro soglie. Così un ciclo
+    con oggetti Qt non viene mai liberato in un thread di lettura. Una prima versione raccoglieva solo quando il
+    contatore superava la soglia nel momento del controllo: il test ha mostrato che un ciclo poteva restare in
+    memoria (il contatore riscende quando gli oggetti vengono liberati), da qui la raccolta giovane a ogni
+    scatto. Test in `tests/e2e/test_gc_guard.py`; dopo `run_gui` il GC automatico è di nuovo attivo.
+  - Prova reale offscreen (2026-11-17): scelta del modello su `anima_baseV10` ("Checkpoint, Anima 2B, 28 blocks,
+    BF16"), pesi adattati a 28 blocchi più `x_embedder`, `t_embedder`, `llm_adapter` e `final_layer`, mappa del
+    calore di `lsg` con i blocchi 14-17 più caldi. Rifiniture fatte dopo lo screenshot, con test: celle su pixel
+    interi con un bordo di un pixel (blocchi uguali vicini non si fondono più, sparita una riga bianca da
+    arrotondamento), numeri dei blocchi centrati, nome della riga non più tagliato per le metriche frazionarie
+    del font, caselle dei pesi con il punto decimale come la stringa e la CLI (anche con il sistema in italiano).
+    Screenshot in `~/.cache/anima-merger-dev/m43b-real/`.
+- Stato: M4.0-M4.3 fatti (M4.3a e M4.3b); M4.4 da iniziare.
 
 ## M5. Rifinitura e release 0.1 (Fase 5, circa 1-2 giorni)
 

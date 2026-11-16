@@ -14,6 +14,7 @@ from PySide6.QtWidgets import QApplication
 
 from anima_merger.runtime.data_dir import settings_file, window_state_file
 from anima_merger.ui.app_icon import app_icon
+from anima_merger.ui.gc_guard import install_main_thread_gc
 from anima_merger.ui.interrupt import install_interrupt_handler
 from anima_merger.ui.job_worker import JobWorker
 from anima_merger.ui.main_window import APP_NAME, MainWindow
@@ -77,9 +78,11 @@ def start_gui() -> int:
     window = create_window()
     stop_jobs_on_quit(app, window.worker)
     interrupt_timer = install_interrupt_handler(app.quit)  # kept alive while the loop runs
+    gc_guard = install_main_thread_gc()  # cycles with Qt objects freed on this thread only
     window.show()
     code = app.exec()
     interrupt_timer.stop()
+    gc_guard.stop()
     return code
 
 

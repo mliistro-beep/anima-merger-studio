@@ -334,3 +334,70 @@ def test_a_job_name_with_markup_is_shown_as_it_is(make_window: MakeWindow, qtbot
     wait_for(qtbot, lambda: len(outcomes) == 1)
 
     assert cell(window.queue_page.table, 0, 1) == "<b>x</b>"
+
+
+def test_a_new_job_is_selected_so_its_log_shows_and_cancel_works(
+    make_window: MakeWindow, qtbot: QtBot, tmp_path: Path
+) -> None:
+    window = make_window(fakes.run_script(fakes.LONG))
+    outcomes = collect_outcomes(window)
+    pid_file = tmp_path / "pid"
+
+    window.worker.submit(JobSpec("long", ("convert", str(pid_file))))
+    wait_for(qtbot, lambda: fakes.read_pid(pid_file) is not None)
+
+    selected = window.queue_page.selected_job()
+    assert selected is not None and selected.label == "long"
+    wait_for(qtbot, lambda: "started" in window.queue_page.log_view.text())
+    assert window.queue_page.cancel_button.isEnabled()
+    window.queue_page.cancel_button.click()
+    wait_for(qtbot, lambda: len(outcomes) == 1)
+
+
+def test_a_new_job_does_not_take_the_selection_from_a_running_or_waiting_job(
+    make_window: MakeWindow, qtbot: QtBot, tmp_path: Path
+) -> None:
+    window = make_window(fakes.run_script(fakes.LONG))
+    pid_file = tmp_path / "pid"
+    window.worker.submit(JobSpec("first", ("convert", str(pid_file))))
+    wait_for(qtbot, lambda: fakes.read_pid(pid_file) is not None)
+    window.worker.submit(JobSpec("second", ("convert", str(tmp_path / "pid2"))))
+    window.queue_page.table.selectRow(1)  # the user picks the waiting one
+    assert window.queue_page.selected_job() is not None
+
+    window.worker.submit(JobSpec("third", ("convert", str(tmp_path / "pid3"))))
+
+    selected = window.queue_page.selected_job()
+    assert selected is not None and selected.label == "second"
+    window.worker.shutdown()
+
+
+def test_a_new_job_replaces_the_selection_of_a_job_that_ended(
+    make_window: MakeWindow, qtbot: QtBot, tmp_path: Path
+) -> None:
+    window = make_window(fakes.run_script(fakes.QUICK))
+    outcomes = collect_outcomes(window)
+    window.worker.submit(JobSpec("one", ("convert",)))
+    wait_for(qtbot, lambda: len(outcomes) == 1)
+    window.queue_page.table.selectRow(0)
+
+    window.worker.submit(JobSpec("two", ("convert",)))
+
+    selected = window.queue_page.selected_job()
+    assert selected is not None and selected.label == "two"
+    wait_for(qtbot, lambda: len(outcomes) == 2)
+
+
+def test_selecting_nothing_leaves_the_selection_as_it_is(
+    make_window: MakeWindow, qtbot: QtBot
+) -> None:
+    window = make_window(fakes.run_script(fakes.QUICK))
+    outcomes = collect_outcomes(window)
+    window.worker.submit(JobSpec("one", ("convert",)))
+    wait_for(qtbot, lambda: len(outcomes) == 1)
+    window.queue_page.table.selectRow(0)
+
+    window.queue_page._select(None)  # what a list change without a new job asks for
+
+    selected = window.queue_page.selected_job()
+    assert selected is not None and selected.label == "one"

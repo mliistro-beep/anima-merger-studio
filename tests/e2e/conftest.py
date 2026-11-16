@@ -4,6 +4,7 @@ Nothing here touches the real settings or data of the user: every folder the app
 pointed into `tmp_path`, and the window gets its own QSettings file.
 """
 
+import gc
 import os
 import signal
 from collections.abc import Callable, Iterator
@@ -26,6 +27,16 @@ def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
     for item in items:
         if here in Path(str(item.fspath)).parents:
             item.add_marker(pytest.mark.e2e)
+
+
+@pytest.fixture(autouse=True)
+def collect_garbage_in_the_main_thread() -> Iterator[None]:
+    """Cyclic garbage that holds Qt objects is freed here, in the main thread, after the test
+    has closed its windows. Left alone, Python's collector may run it in a worker thread (a
+    header read), and Shiboken then defers the deletion of the Qt objects to the main thread at
+    a moment when Qt may already have destroyed them: a random crash."""
+    yield
+    gc.collect()
 
 
 @pytest.fixture(autouse=True)

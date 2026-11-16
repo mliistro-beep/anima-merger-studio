@@ -14,6 +14,7 @@ from PySide6.QtCore import QByteArray, QLocale, QSettings, Qt
 from PySide6.QtGui import QCloseEvent
 from PySide6.QtWidgets import (
     QApplication,
+    QCheckBox,
     QHBoxLayout,
     QListWidget,
     QMessageBox,
@@ -22,15 +23,19 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from anima_merger.runtime.language import language_of_settings_file
 from anima_merger.ui.job_worker import JobWorker
 from anima_merger.ui.pages import PAGES, PageContext, PageSpec
 from anima_merger.ui.queue_page import QueuePage
 from anima_merger.ui.settings_page import SettingsPage
 from anima_merger.ui.widgets.labels import plain_label
+from anima_merger.ui.widgets.mode_switch import ModeController
+from anima_merger.viewmodel.modes import UiMode, mode_from_setting
 
 APP_NAME = "Anima Merger Studio"
 _GEOMETRY_KEY = "window/geometry"
 _LAST_PAGE_KEY = "window/last_page"
+_MODE_KEY = "window/mode"
 _DEFAULT_SIZE = (1100, 700)
 _SIDEBAR_WIDTH = 190
 
@@ -90,7 +95,14 @@ class MainWindow(QWidget):
         self.sidebar.setAccessibleName("Pages")
         self.stack = QStackedWidget()
         self.status_label = plain_label("", wrap=True)
-        context = PageContext(worker, settings_path, locale_name)
+        self.modes = ModeController(mode_from_setting(store.value(_MODE_KEY)), self)
+        context = PageContext(
+            worker,
+            settings_path,
+            locale_name,
+            self.modes,
+            lambda: language_of_settings_file(settings_path, locale_name()),
+        )
         self._pages: dict[str, QWidget] = {}
         for spec in specs:
             self._pages[spec.key] = spec.build(context)
@@ -101,8 +113,18 @@ class MainWindow(QWidget):
         body.addWidget(self.sidebar)
         body.addWidget(self.stack, 1)
         layout = QVBoxLayout(self)
+        self.advanced_check = QCheckBox("Advanced mode")
+        self.advanced_check.setToolTip(
+            "Off (Simple): only the options most people need. On (Advanced): every option. "
+            "Switching never loses what you typed."
+        )
+        self.advanced_check.setChecked(self.modes.mode() is UiMode.ADVANCED)
+        self.advanced_check.toggled.connect(self._on_advanced_toggled)
+        bottom = QHBoxLayout()
+        bottom.addWidget(self.status_label, 1)
+        bottom.addWidget(self.advanced_check)
         layout.addLayout(body, 1)
-        layout.addWidget(self.status_label)
+        layout.addLayout(bottom)
         self._restore()
 
     @property
@@ -112,6 +134,9 @@ class MainWindow(QWidget):
     @property
     def settings_page(self) -> SettingsPage:
         return cast(SettingsPage, self._pages["settings"])
+
+    def _on_advanced_toggled(self, checked: bool) -> None:
+        self.modes.set_mode(UiMode.ADVANCED if checked else UiMode.SIMPLE)
 
     def show_page(self, key: str) -> None:
         self.sidebar.setCurrentRow(self._keys.index(key))
@@ -158,4 +183,5 @@ class MainWindow(QWidget):
     def _remember(self) -> None:
         self._store.setValue(_GEOMETRY_KEY, self.saveGeometry())
         self._store.setValue(_LAST_PAGE_KEY, self._keys[self.sidebar.currentRow()])
+        self._store.setValue(_MODE_KEY, self.modes.mode().value)
         self._store.sync()

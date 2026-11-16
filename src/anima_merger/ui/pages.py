@@ -15,6 +15,7 @@ from anima_merger.ui.job_worker import JobWorker
 from anima_merger.ui.placeholder_page import PlaceholderPage
 from anima_merger.ui.queue_page import QueuePage
 from anima_merger.ui.settings_page import SettingsPage
+from anima_merger.ui.widgets.mode_switch import ModeController
 
 
 @dataclass(frozen=True)
@@ -24,6 +25,8 @@ class PageContext:
     worker: JobWorker
     settings_path: Path
     locale_name: Callable[[], str]
+    modes: ModeController  # registers the advanced fields of a page
+    language: Callable[[], str]  # the language of the explanation cards, read when needed
 
 
 type PageFactory = Callable[[PageContext], QWidget]

@@ -1,5 +1,7 @@
 """The language of the explanations: the system locale gives the default, the user may choose."""
 
+from pathlib import Path
+
 import pytest
 
 from anima_merger.runtime.language import (
@@ -40,3 +42,43 @@ def test_a_saved_choice_wins_over_the_system() -> None:
 def test_without_a_choice_the_system_decides() -> None:
     assert effective_language(Settings(), "it_IT") == "it"
     assert effective_language(Settings(), "de_DE") == "en"
+
+
+def test_the_language_of_a_settings_file_is_the_saved_choice(tmp_path: Path) -> None:
+    from anima_merger.runtime.language import language_of_settings_file
+    from anima_merger.runtime.settings import save_settings
+
+    path = tmp_path / "settings.json"
+    save_settings(path, Settings(explanation_language="it"))
+
+    assert language_of_settings_file(path, "en_US") == "it"
+
+
+def test_a_missing_settings_file_follows_the_system(tmp_path: Path) -> None:
+    from anima_merger.runtime.language import language_of_settings_file
+
+    assert language_of_settings_file(tmp_path / "none.json", "it_IT") == "it"
+    assert language_of_settings_file(tmp_path / "none.json", "de_DE") == "en"
+
+
+def test_an_unreadable_settings_file_follows_the_system(tmp_path: Path) -> None:
+    from anima_merger.runtime.language import language_of_settings_file
+
+    path = tmp_path / "settings.json"
+    path.write_text("{not json", encoding="utf-8")
+
+    assert language_of_settings_file(path, "it_IT") == "it"
+
+
+def test_a_settings_file_the_system_refuses_to_read_follows_the_system(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from anima_merger.runtime import language, settings
+
+    def refuse(path: Path) -> Settings:
+        raise PermissionError(13, "Permission denied")
+
+    monkeypatch.setattr(settings, "load_settings", refuse)
+
+    assert language.language_of_settings_file(tmp_path / "s.json", "it_IT") == "it"
+    assert language.language_of_settings_file(tmp_path / "s.json", "de_DE") == "en"

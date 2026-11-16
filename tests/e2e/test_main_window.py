@@ -187,6 +187,9 @@ def test_the_gui_command_opens_the_window_and_returns_the_exit_code_of_the_loop(
 
     code = run_gui(argparse.Namespace(command="gui"))
 
+    import gc
+
+    assert gc.isenabled()  # the main-thread GC guard was stopped when the loop ended
     opened = [w for w in QApplication.topLevelWidgets() if w not in before]
     windows = [w for w in opened if isinstance(w, MainWindow)]
     assert code == 7
