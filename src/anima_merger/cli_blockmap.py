@@ -23,6 +23,7 @@ from anima_merger.cli import (
     clear_progress,
     print_error,
     progress_for,
+    write_text,
 )
 from anima_merger.cli_blockmap_format import summary_lines, tables_written_line
 from anima_merger.cli_format import safe_text
@@ -172,7 +173,7 @@ def _print_summary(
     """
     usage = None if labels is None else label_usage(labels, [m.path for m in result.maps])
     try:
-        print("\n".join(summary_lines(result, report, usage)))
+        write_text("\n".join(summary_lines(result, report, usage)))
         sys.stdout.flush()  # a closed pipe is found here, not at interpreter exit
     except BrokenPipeError as error:
         return error
@@ -196,10 +197,10 @@ def run_blockmap(args: argparse.Namespace) -> int:
         if closed_pipe is not None:
             raise closed_pipe  # main() ends the run with the closed-pipe exit code
         if args.out is not None:
-            print(f"\n{tables_written_line(Path(os.path.abspath(args.out)))}")
+            write_text(f"\n{tables_written_line(Path(os.path.abspath(args.out)))}")
             sys.stdout.flush()
     except (KeyboardInterrupt, Cancelled):
-        print(_cancel_text(args.out, written), file=sys.stderr)
+        write_text(_cancel_text(args.out, written), stderr=True)
         return EXIT_CANCELLED
     except AnimaMergerError as exc:
         print_error(_failure_text(exc, written))

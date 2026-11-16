@@ -269,6 +269,11 @@ The `QT_QPA_PLATFORM` variable is set in `CLAUDE.md` for the future GUI tests; n
 
 ## Planned layout not present yet
 
+Since M4.2a: the global option `--events` (`cli_events.py`: one JSON event per line, `line`, `progress`,
+`exit`), `core/child_output.py` (output pump and process stopping shared by `bootstrap/runner.py` and
+`jobs/runner.py`) and the Qt-free package `jobs/` (`events`, `spec`, `runner`, `queue`, `drive`). Tests:
+`test_cli_events.py`, `test_jobs_*.py`.
+
 Compared with the planned tree in `CLAUDE.md`:
 
 - Missing top-level files: `src/anima_merger/main.py` (the GUI entry point).

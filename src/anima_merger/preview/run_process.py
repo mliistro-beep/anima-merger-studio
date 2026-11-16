@@ -31,7 +31,8 @@ from dataclasses import dataclass
 from pathlib import PurePath
 from typing import IO, Any, Protocol, cast
 
-from anima_merger.bootstrap.runner import LineSplitter, clean_environment
+from anima_merger.bootstrap.runner import clean_environment
+from anima_merger.core.child_output import LineSplitter
 from anima_merger.core.errors import AnimaMergerError
 from anima_merger.preview.command import Launch
 

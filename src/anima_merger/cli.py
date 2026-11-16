@@ -80,6 +80,7 @@ from pathlib import Path
 from typing import TextIO, cast
 
 from anima_merger import __version__
+from anima_merger.cli_events import Unit, active_sink, run_with_events, wants_events
 from anima_merger.cli_format import format_summary, report_lines, safe_text
 from anima_merger.cli_parsers import (
     SafeArgumentParser,
@@ -281,6 +282,12 @@ def build_parsers() -> _Parsers:
         "Run 'anima-merger COMMAND --help' for the details of a command.",
     )
     parser.add_argument("--version", action="version", version=f"{PROG} {__version__}")
+    parser.add_argument(
+        "--events",
+        action="store_true",
+        help="report as one JSON object per line on stdout (for programs that run this command, "
+        "such as the app); must come before the command",
+    )
     commands = parser.add_subparsers(dest="command", metavar="COMMAND")
     inspect_parser = commands.add_parser(
         "inspect",
@@ -339,9 +346,15 @@ def _parse(argv: Sequence[str] | None) -> argparse.Namespace:
     return args
 
 
-def progress_for(stream: TextIO, phase: str | None = None) -> ProgressFn | None:
+def progress_for(
+    stream: TextIO, phase: str | None = None, *, unit: Unit = "items"
+) -> ProgressFn | None:
     """A callback that shows `done/total` (after the `phase` name, if given) in place, or None
-    when `stream` is not a terminal."""
+    when `stream` is not a terminal. With `--events` it is always a callback: it emits progress
+    events (`unit` says what the counts are)."""
+    sink = active_sink()
+    if sink is not None:
+        return lambda done, total: sink.progress(phase, done, total, unit)
     if not stream.isatty():
         return None
     prefix = "" if phase is None else f"{phase} "
@@ -354,30 +367,42 @@ def progress_for(stream: TextIO, phase: str | None = None) -> ProgressFn | None:
 
 
 def clear_progress(stream: TextIO) -> None:
-    if stream.isatty():
+    sink = active_sink()
+    if sink is not None:  # no terminal line to clear; the last progress must not be lost
+        sink.flush_progress()
+    elif stream.isatty():
         stream.write(_CLEAR_LINE)
         stream.flush()
 
 
+def write_text(text: str, *, stderr: bool = False, end: str = "\n") -> None:
+    """The one place text is printed: `text` and `end` to stdout or stderr, or, with `--events`,
+    as line events."""
+    sink = active_sink()
+    if sink is not None:
+        sink.text("err" if stderr else "out", text + end)
+        return
+    print(text, end=end, file=sys.stderr if stderr else sys.stdout)
+
+
 def print_error(text: str) -> None:
-    print(f"{PROG}: error: {safe_text(text)}", file=sys.stderr)
+    write_text(f"{PROG}: error: {safe_text(text)}", stderr=True)
 
 
 def print_lines(lines: Iterable[str], *, stderr: bool = False) -> None:
     """Print `lines` (already safe to show) and flush, so a closed pipe is found right here."""
-    stream = sys.stderr if stderr else sys.stdout
     text = "\n".join(lines)
     if text:  # nothing to say: not even an empty line
-        print(text, file=stream)
-    stream.flush()
+        write_text(text, stderr=stderr)
+    (sys.stderr if stderr else sys.stdout).flush()
 
 
 def _print_result(result: InspectResult, csv_path: Path | None, *, summary_only: bool) -> None:
     if not summary_only:
         lines = report_lines(result.reports)
         if lines:
-            print("\n".join(lines), end="\n\n")
-    print("\n".join(format_summary(result, csv_path)))
+            write_text("\n".join(lines), end="\n\n")
+    write_text("\n".join(format_summary(result, csv_path)))
 
 
 def _cancel_text(wants_csv: bool, csv_path: Path | None) -> str:
@@ -402,7 +427,7 @@ def _inspect(args: argparse.Namespace) -> int:
         _print_result(result, csv_path, summary_only=args.summary_only)
         sys.stdout.flush()  # a closed pipe is found here, not at interpreter exit
     except KeyboardInterrupt:
-        print(_cancel_text(args.csv is not None, csv_path), file=sys.stderr)
+        write_text(_cancel_text(args.csv is not None, csv_path), stderr=True)
         return EXIT_CANCELLED
     except AnimaMergerError as exc:
         print_error(str(exc))
@@ -441,7 +466,17 @@ def _lazy_runner(command: str) -> Callable[[argparse.Namespace], int] | None:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """Run the command line and return the exit code."""
+    """Run the command line and return the exit code.
+
+    With the global option `--events` the output is a stream of JSON events (see `cli_events`)
+    that ends with an `exit` event.
+    """
+    if wants_events(sys.argv[1:] if argv is None else argv):
+        return run_with_events(lambda: _main(argv))
+    return _main(argv)
+
+
+def _main(argv: Sequence[str] | None) -> int:
     _escape_unencodable_text()
     try:
         args = _parse(argv)

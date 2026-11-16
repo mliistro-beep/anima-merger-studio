@@ -1271,6 +1271,11 @@ testo esiste in italiano e in inglese.
   - Errori (certo): `--weights`, `--preset` e `--random-seed` fissano i pesi, e qui li estrae il
     comando: per pesi tuoi usa `generate --merge` o `grid`. Servono almeno due modelli; il metodo può
     chiederne di più (`add_difference` ne vuole 3).
+- [ ] **M4.2a, `--events` (opzione globale)**: serve soprattutto all'app, che lancia i comandi come
+  processo figlio e ne legge gli eventi (righe di testo, avanzamento, codice di uscita) in JSON, uno per riga.
+  Chi la usa da terminale (`anima-merger --events convert ...`) vede JSON invece del testo: va prima del
+  comando, non cambia cosa fa il comando e serve a programmi, non a chi legge (certo). Nella guida basta
+  una riga nella pagina Coda ("comando equivalente") e il testo di `--help`.
 
 ## M1. Core e CLI (Fase 1, circa 4-6 giorni)
 
@@ -2567,7 +2572,40 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
     dei test); al prossimo `setup` il passo dei pacchetti si rifà. Prima della prima installazione reale:
     verificare PySide6 6.12.0 su PyPI e `pip check` nel venv del runtime.
   - Controlli: 8114 test unit, coverage 100%; ruff, format, mypy (820 file) e bandit puliti.
-- Stato: M4.0 e M4.1 fatti; M4.2 da iniziare.
+- M4.2a fatto il 2026-11-16: base senza Qt dei job in background.
+  - `--events` globale (prima del comando): `cli_events.py` (`EventSink`, `run_with_events`) scrive su stdout un
+    oggetto JSON per riga (`v`:1, `type`): `line` (`stream` out/err, `text`), `progress` (`phase`, `done`,
+    `total`, `unit` items/bytes; al massimo circa 10 al secondo, sempre l'ultimo, anche senza terminale e senza
+    `\r`) ed `exit` (`code`, sempre l'ultima riga, anche per uso errato, `--help`/`--version`, 130, errore e
+    pipe chiusa). Il sink è impostato una volta in `main`; le stampe passano da `write_text` (cli.py) e da
+    `print_lines`/`print_error`, i progressi da `progress_for`/`byte_progress`/`clear_progress`, il testo di
+    argparse da `SafeArgumentParser._print_message`. Senza `--events` l'output è identico a prima.
+    `cli_blockmap.py` non stampa più direttamente (tolto il permesso T20 in `pyproject.toml`).
+  - `core/child_output.py`: parte comune estratta da `bootstrap/runner.py` (`LineSplitter`, `clean_line`,
+    `OutputPump` con più pipe, `stop_process`, `signal_process`); il comportamento del setup non cambia.
+  - `jobs/`: `events.py` (eventi tipizzati e `parse_stdout_line`, mai un'eccezione), `spec.py` (`JobSpec`,
+    `job_command`, `equivalent_command`), `runner.py` (`run_job`, `run_command`, `JobResult`: SIGINT al gruppo,
+    poi SIGTERM e SIGKILL dopo `grace_s`; un solo esito finished/failed/cancelled), `queue.py` (`JobQueue`,
+    istantanee immutabili), `drive.py` (`run_next`). Test: `tests/unit/test_cli_events.py`, `test_jobs_*.py`.
+  - Correzioni dopo la revisione (stato sempre "da rivedere"): stdout del figlio letto senza pulizia con
+    limite alto per riga (`LINE_TOO_LONG` oltre), pulizia solo dopo la decodifica JSON (`events.py`) e su
+    stderr; `EventSink` taglia testo (2000) e fase (200) prima di codificare e ha un timer che scrive il
+    progresso trattenuto dopo circa 0,1 s; `JobQueue` con lock; `JobSpec` accetta solo comandi noti
+    (`KNOWN_COMMANDS`, tenuto allineato da un test) e `job_args` costruisce gli argomenti (percorsi assoluti,
+    `--opzione=valore`, posizionali dopo `--`); `equivalent_command` sicuro da mostrare e `copyable_command`
+    (None se non è testo semplice o non è POSIX); figlio con `-I -X utf8`; SIGINT come codice -2 conta come
+    annullato; `stop_process` legge l'output mentre aspetta e non fa il SIGKILL finale al gruppo di un figlio
+    già atteso (salvo uscita trattenuta); `drain_s` parametro; eventi dopo il primo `exit` ignorati (gli
+    eventi sono solo per mostrare: l'esito viene dal codice di uscita). Non fatto: limite di frequenza nella
+    GUI (S5, a M4.2b). `os.waitid` dove manca ripiega su `poll()`.
+  - Il worker Qt e la pagina Coda restano a M4.2b.
+  - Controlli: 8311 test unit, coverage 100%; ruff, format, mypy (837 file) e bandit puliti.
+  - Prova reale (limite di 13 GB di RAM): `convert --precision fp16` di `anima_baseV10` (4,2 GB) con `run_job` e
+    `job_args`. Annullato dopo 8 s: 50 eventi di avanzamento in byte, poi "Conversion cancelled; nothing was
+    written.", `exit` 130, esito `cancelled`, nessun file né `.partial` rimasto. Completo: 31 s, 202 eventi di
+    avanzamento, avviso sui valori troppo piccoli per fp16 e "Written", esito `finished`, codice 0. Script in
+    `~/.cache/anima-merger-dev/m42a/`, file di prova cancellato.
+- Stato: M4.0, M4.1 e M4.2a fatti; M4.2b da iniziare.
 
 ## M5. Rifinitura e release 0.1 (Fase 5, circa 1-2 giorni)
 

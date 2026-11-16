@@ -13,8 +13,9 @@ SRC = Path(__file__).resolve().parents[2] / "src" / "anima_merger"
 def loaded_after(statement: str) -> set[str]:
     code = f"import sys; {statement}; print(' '.join(sorted(sys.modules)))"
     done = subprocess.run(  # noqa: S603 - fixed argument list, no shell
-        [sys.executable, "-I", "-c", code], capture_output=True, text=True, check=True
+        [sys.executable, "-I", "-c", code], capture_output=True, text=True, check=False
     )
+    assert done.returncode == 0, f"{statement!r} failed: {done.stderr}"
     return set(done.stdout.split())
 
 

@@ -8,8 +8,9 @@ that they match. The usage rules that need more than one option are in `cli_merg
 """
 
 import argparse
+import sys
 from pathlib import Path
-from typing import Any, NoReturn
+from typing import TYPE_CHECKING, Any, NoReturn
 
 from anima_merger.cli_bake_help import BAKE_EXIT_CODES, bake_description
 from anima_merger.cli_blocks_help import BLOCKS_EXIT_CODES, BLOCKS_SUMMARY, blocks_description
@@ -18,6 +19,7 @@ from anima_merger.cli_compat_epochs_args import add_epochs_option, check_epochs_
 from anima_merger.cli_compat_fix_help import COMPAT_FIX_EXIT_CODES, compat_fix_description
 from anima_merger.cli_compat_fix_parser import add_compat_fix_files, add_compat_fix_options
 from anima_merger.cli_compat_help import compat_description, compat_exit_codes
+from anima_merger.cli_events import active_sink
 from anima_merger.cli_explore_help import EXPLORE_EXIT_CODES, EXPLORE_SUMMARY, explore_description
 from anima_merger.cli_explore_parser import add_explore_options, check_explore_args
 from anima_merger.cli_extract_help import EXTRACT_EXIT_CODES, extract_description
@@ -68,6 +70,9 @@ from anima_merger.cli_models_help import (
 from anima_merger.cli_setup_format import SETUP_DESCRIPTION, SETUP_EXIT_CODES, SETUP_SUMMARY
 from anima_merger.core.arch import PREFIXES
 
+if TYPE_CHECKING:
+    from _typeshed import SupportsWrite
+
 PRECISIONS = ("fp32", "bf16", "fp16", "fp8")
 KEEP_PRECISION = "keep"
 LORA_FORMATS = ("kohya", "peft")
@@ -89,6 +94,13 @@ class SafeArgumentParser(argparse.ArgumentParser):
 
     def error(self, message: str) -> NoReturn:
         super().error(safe_text(message))
+
+    def _print_message(self, message: str, file: "SupportsWrite[str] | None" = None) -> None:
+        sink = active_sink()
+        if sink is None:
+            super()._print_message(message, file)
+        elif message:  # help and version go to stdout, usage and errors to stderr
+            sink.text("out" if file is sys.stdout else "err", message)
 
 
 type _Commands = "argparse._SubParsersAction[SafeArgumentParser]"

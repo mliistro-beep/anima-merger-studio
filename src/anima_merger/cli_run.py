@@ -19,6 +19,7 @@ from anima_merger.cli import (
     print_lines,
     progress_for,
 )
+from anima_merger.cli_events import active_sink
 from anima_merger.core.errors import AnimaMergerError
 from anima_merger.core.io import SafetensorsHeaderError
 from anima_merger.core.jobs import Cancelled, ProgressFn
@@ -103,6 +104,8 @@ def size_of(path: Path) -> int | None:
 
 def byte_progress(stream: TextIO, phase: str) -> ProgressFn | None:
     """Progress in bytes shown as `phase MB done/total` in place, or None off a terminal."""
+    if active_sink() is not None:  # events carry the bytes: no rounding, no "MB" in the name
+        return progress_for(stream, phase, unit="bytes")
     show = progress_for(stream, f"{phase} MB")
     if show is None:
         return None
