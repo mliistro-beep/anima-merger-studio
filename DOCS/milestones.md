@@ -2514,7 +2514,42 @@ di riscaricarli, lo scaricamento è l'ultima scelta; M3.3 e M3.4 hanno anche la 
   italiano e inglese.
 - Criterio di uscita: tutte le operazioni utilizzabili dalla GUI con spiegazioni; nessun parametro
   senza scheda; test E2E con pytest-qt.
-- Stato: da iniziare.
+
+Componenti di M4 (suddivisione approvata il 2026-11-16, ramo `feat/m4-gui`): M4.0 ricognizione; M4.1
+`guide/` come dati (senza Qt, serve anche alla TUI); M4.2 ossatura (dipendenze, `MainWindow`, barra laterale,
+stile, Impostazioni, esecutore dei job senza Qt e worker Qt, pagina Coda); M4.3 widget comuni (scelta del
+modello, pesi per blocco, scheda di spiegazione, Semplice/Avanzata); M4.4 pagine F1, F2, F8 con le ricette;
+M4.5 F3, F4; M4.6 F5, F6 con heatmap e rimedi; M4.7 F7 Anteprima e finestra di setup; M4.8 Libreria LoRA
+(pacchetto `library/`, poi la pagina; lì si decide Civitai, questione aperta 9); M4.9 Storico (`history/`);
+M4.10 avvisi automatici, E2E di ogni pagina, prove reali e chiusura. Decisioni: la TUI resta dopo la 0.1, ma
+M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e M4.2 per primi.
+
+- M4.0 fatto il 2026-11-16: ricognizione, nessun codice nell'app.
+  - Versioni: PySide6 6.12.0 e pytest-qt 4.5.0, le stesse che girano in Lora Studio con Python 3.14.4 (lì
+    anche Textual 8.2.8, per la TUI futura). Fissate in `pyproject.toml`: PySide6 tra le dipendenze
+    dell'app, pytest-qt in `dev`; installate nel `.venv`, una finestra offscreen si apre, i 7981 test si
+    raccolgono e un sottoinsieme passa con il plugin di pytest-qt caricato.
+  - Da fare in M4.2: il runtime installa l'app con `--no-deps` e il launcher avvia l'app dal venv del
+    runtime, quindi PySide6 va aggiunto ai requisiti del runtime (passo dei pacchetti, marker nuovo).
+  - Da Lora Studio si copiano, adattati con i loro test: i widget `path_picker`, `log_view`, `image_grid`,
+    `progress_panel`, `queue_list`, il visore di immagini; lo schema di `system/background_task.py` (QThread,
+    avanzamento, annullamento, un solo esito); `settings/field_specs.py` (campi come dati, errori di pydantic
+    in messaggi). Non si copia lo schema delle sue `workflow/` sessioni, che importano Qt (anche la sua TUI).
+  - Trovato: la CLI ha 108 file e circa 14.300 righe, e dentro ci sono controlli, piani, pulizia dei
+    `.partial`, ripresa e messaggi legati ad `argparse` e a `print` (per esempio
+    `cli_grid.run_planned(args: Namespace, ...)`); il core (circa 29.000 righe) e `preview/` (5.600) da soli
+    non bastano alla GUI.
+  - Decisione (2026-11-16, opzione C tra tre): i job lunghi (merge, bake, estrazione, resize, conversione,
+    rimappatura, anteprime) la GUI li esegue lanciando la CLI come processo, con un'opzione nuova `--events`
+    che stampa righe JSON (avanzamento, avvisi, file scritti, esito); le letture veloci (intestazioni,
+    analisi, libreria, storico) chiamano il core in un thread. Motivi: un solo percorso di codice già provato
+    sui modelli reali; un processo per job libera la memoria e un crash non chiude la finestra; annullare è il
+    SIGINT già gestito (codice 130); ogni pagina può mostrare il comando equivalente; la TUI riusa lo stesso
+    esecutore. Scartate: A, estrarre uno strato di servizi dalla CLI (giorni di rifattorizzazione con rischio
+    di regressioni); B, tutto come processo (anche le letture veloci, inutilmente lente).
+  - Testi per `guide/`: 81 voci "Spiegazioni per l'utente" qui sopra e 14 file `cli_*_help.py` (circa 2.000
+    righe) con i testi per opzione e le etichette di affidabilità.
+- Stato: M4.0 fatto; M4.1 da iniziare.
 
 ## M5. Rifinitura e release 0.1 (Fase 5, circa 1-2 giorni)
 
