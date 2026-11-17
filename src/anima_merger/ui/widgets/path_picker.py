@@ -5,7 +5,7 @@ from typing import Literal
 from PySide6.QtCore import Signal
 from PySide6.QtWidgets import QFileDialog, QHBoxLayout, QLineEdit, QPushButton, QWidget
 
-PickerMode = Literal["folder", "file"]
+PickerMode = Literal["folder", "file", "save"]  # save: a file that does not exist yet
 
 
 class PathPicker(QWidget):
@@ -45,6 +45,16 @@ class PathPicker(QWidget):
         start = self.path().strip()
         if self._mode == "folder":
             chosen = QFileDialog.getExistingDirectory(self, self._label, start)
+        elif self._mode == "save":
+            # No "replace?" question: the app never overwrites a model, and says so when the
+            # name is already taken.
+            chosen, _ = QFileDialog.getSaveFileName(
+                self,
+                self._label,
+                start,
+                self._file_filter,
+                options=QFileDialog.Option.DontConfirmOverwrite,
+            )
         else:
             chosen, _ = QFileDialog.getOpenFileName(self, self._label, start, self._file_filter)
         if chosen:

@@ -17,9 +17,13 @@ os.environ["QT_QPA_PLATFORM"] = "offscreen"  # before any Qt object exists
 from PySide6.QtCore import QSettings  # noqa: E402
 from pytestqt.qtbot import QtBot  # noqa: E402
 
+from anima_merger.ui.background_call import wait_for_calls  # noqa: E402
 from anima_merger.ui.job_worker import JobWorker, RunFn  # noqa: E402
 from anima_merger.ui.main_window import MainWindow  # noqa: E402
+from anima_merger.ui.merge_page import MergePage  # noqa: E402
 from anima_merger.ui.pages import PAGES, PageSpec  # noqa: E402
+
+from .merge_helpers import FakeMerge, page_of, tiny  # noqa: E402
 
 
 def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
@@ -104,3 +108,36 @@ def make_window(qtbot: QtBot, store: QSettings, settings_path: Path) -> Iterator
     yield make
     for window in made:
         window.worker.shutdown()
+    assert wait_for_calls(5000), "a background call of the test is still running"
+
+
+# -- the Merge page: a window with a fake child, the page, two tiny models and an output -------
+
+
+@pytest.fixture
+def fake() -> FakeMerge:
+    return FakeMerge()
+
+
+@pytest.fixture
+def window(make_window: MakeWindow, fake: FakeMerge) -> MainWindow:
+    made = make_window(fake)
+    made.show()
+    return made
+
+
+@pytest.fixture
+def page(window: MainWindow) -> MergePage:
+    return page_of(window)
+
+
+@pytest.fixture
+def models(tmp_path: Path) -> tuple[Path, Path, Path]:
+    folder = tmp_path / "models"
+    folder.mkdir()
+    return (tiny(folder, "a.safetensors", seed=1), tiny(folder, "b.safetensors", seed=2), folder)
+
+
+@pytest.fixture
+def out(tmp_path: Path) -> Path:
+    return tmp_path / "result.safetensors"

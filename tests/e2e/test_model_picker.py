@@ -11,6 +11,7 @@ from PySide6.QtWidgets import QApplication
 from pytestqt.qtbot import QtBot
 
 from anima_merger.core.inspect import FileReport, inspect_file
+from anima_merger.ui.background_call import wait_for_calls
 from anima_merger.ui.widgets import model_picker as picker_module
 from anima_merger.ui.widgets.model_picker import ModelPicker
 from tests.st_files import write_raw
@@ -196,7 +197,7 @@ def test_closing_the_widget_while_reading_does_not_crash(
     shiboken6.delete(widget)  # the field is gone while its read is in flight
     release.set()
 
-    assert picker_module.wait_for_reads(5000)
+    assert wait_for_calls(5000)
     QApplication.processEvents()
     assert not shiboken6.isValid(widget)
     assert not seen[0].is_alive()  # the reader ended and touched no Qt object
@@ -222,11 +223,11 @@ def test_a_hung_read_never_blocks_the_application_exit(
         wait_until(lambda: bool(seen))
 
         assert seen[0].daemon  # the interpreter does not wait for it at exit
-        assert not picker_module.wait_for_reads(50)  # and the caller can give up waiting
+        assert not wait_for_calls(50)  # and the caller can give up waiting
         assert QThreadPool.globalInstance().activeThreadCount() == 0  # not a Qt pool thread
     finally:
         release.set()
-        assert picker_module.wait_for_reads(5000)
+        assert wait_for_calls(5000)
 
 
 def test_a_newer_path_discards_the_result_of_a_read_that_is_still_hanging(
@@ -250,7 +251,7 @@ def test_a_newer_path_discards_the_result_of_a_read_that_is_still_hanging(
     widget.set_path(str(second))
     settle(widget)
     release.set()
-    assert picker_module.wait_for_reads(5000)
+    assert wait_for_calls(5000)
     QApplication.processEvents()
 
     assert "52 blocks" in widget.summary_label.text()
@@ -281,7 +282,7 @@ def test_fifty_fields_created_and_destroyed_while_reading_do_not_crash(
     gc.collect()  # cyclic garbage of the fields goes here, not into a reader thread that wakes up
     release.set()
 
-    assert picker_module.wait_for_reads(10_000)
+    assert wait_for_calls(10_000)
     QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
     QApplication.processEvents()
     assert not [w for w in QApplication.topLevelWidgets() if isinstance(w, ModelPicker)]
@@ -354,3 +355,69 @@ def test_the_same_path_is_read_again_after_an_error(picker: ModelPicker, tmp_pat
     settle(picker)
 
     assert "Checkpoint" in picker.summary_label.text()
+
+
+def test_typing_another_text_forgets_the_block_count_at_once(
+    picker: ModelPicker, tmp_path: Path
+) -> None:
+    path = write_checkpoint(tmp_path / "m.safetensors", blocks=40)
+    picker.set_path(str(path))
+    settle(picker)
+    cleared: list[bool] = []
+    picker.cleared.connect(lambda: cleared.append(True))
+
+    picker.picker.edit.setText(str(path) + "x")  # not finished: no file has been looked at
+
+    assert picker.block_count() is None
+    assert cleared == [True]
+    picker.picker.edit.setText(str(path))  # the same text again is read again, not trusted
+    picker.picker.edit.editingFinished.emit()
+    settle(picker)
+    assert picker.block_count() == 40
+
+
+def test_a_new_path_forgets_the_old_count_before_its_own_read_ends(
+    qtbot: QtBot, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    first = write_checkpoint(tmp_path / "a.safetensors", blocks=28)
+    second = write_checkpoint(tmp_path / "b.safetensors", blocks=52)
+    release = threading.Event()
+    real = inspect_file
+
+    def hold_second(given: str | Path) -> FileReport:
+        if Path(given) == second:
+            release.wait(10)
+        return real(given)
+
+    monkeypatch.setattr(picker_module, "inspect_file", hold_second)
+    widget = ModelPicker("Model")
+    qtbot.addWidget(widget)
+    widget.set_path(str(first))
+    settle(widget)
+    assert widget.block_count() == 28
+    cleared: list[bool] = []
+    widget.cleared.connect(lambda: cleared.append(True))
+
+    try:
+        widget.set_path(str(second))
+        assert widget.block_count() is None and cleared == [True]
+        assert widget.is_reading()
+    finally:
+        release.set()
+    settle(widget)
+    assert widget.block_count() == 52
+
+
+def test_a_warning_shows_under_the_field_and_goes_with_a_new_path(
+    picker: ModelPicker, tmp_path: Path
+) -> None:
+    path = write_checkpoint(tmp_path / "m.safetensors", blocks=28)
+    picker.set_path(str(path))
+    settle(picker)
+
+    picker.set_warning("Same name, different file.")
+    assert picker.warning_label.isVisible()
+    assert picker.warning_label.text() == "Same name, different file."
+    picker.set_path("")
+
+    assert picker.warning_label.isHidden()

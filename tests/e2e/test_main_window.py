@@ -25,7 +25,7 @@ TITLES = [
     "Queue",
     "Settings",
 ]
-BUILT = {"Queue", "Settings"}
+BUILT = {"Merge", "Queue", "Settings"}
 
 
 def titles(window: MainWindow) -> list[str]:

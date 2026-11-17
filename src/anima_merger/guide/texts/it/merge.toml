@@ -222,3 +222,59 @@ title = "Il modello più grande per primo"
 what = "Il modello con più blocchi va messo per primo, come A."
 effect = "Un modello più piccolo messo per primo viene rifiutato: il modello più grande deve essere A perché i suoi blocchi in più non vadano persi. Anima 2B ha 28 blocchi, 2.9B ne ha 40, 3.8B ne ha 52."
 reliability = "certo"
+
+[[card]]
+key = "merge.limit.method-weighted-sum"
+kind = "limit"
+title = "Miscela (weighted_sum), in parole semplici"
+what = "Mescola A e B valore per valore. Un peso di 0 dà A senza modifiche e 1 dà B. Il modo semplice e prevedibile di mescolare due modelli."
+effect = "Il risultato passa da A a B man mano che il peso cresce."
+reliability = "certo"
+
+[[card]]
+key = "merge.limit.method-add-difference"
+kind = "limit"
+title = "Aggiungi ciò che B ha imparato (add_difference), in parole semplici"
+what = "Prende ciò che B ha imparato rispetto alla sua base C e lo aggiunge ad A. Con peso 0 si ottiene A. Servono tre modelli della stessa famiglia; l'effetto sulle immagini di Anima non è verificato."
+effect = "Il peso stabilisce quanta parte di quella differenza viene aggiunta ad A."
+reliability = "probabile"
+
+[[card]]
+key = "merge.limit.method-slerp"
+kind = "limit"
+title = "Miscela lungo un arco (slerp), in parole semplici"
+what = "Va da A a B lungo un arco invece che in linea retta. Su modelli vicini dà quasi lo stesso risultato della miscela semplice; l'effetto sulle immagini non è verificato."
+effect = "Il risultato è vicino alla miscela semplice quando i due modelli sono vicini."
+reliability = "da_verificare"
+
+[[card]]
+key = "merge.limit.method-model-stock"
+kind = "limit"
+title = "Model Stock (model_stock), in parole semplici"
+what = "Fa la media di due o più fine-tune e sposta il primo modello (l'ancora) solo quanto i modelli sono d'accordo tra loro. Sceglie da solo il rapporto per ogni tensore, quindi non servono pesi."
+effect = "L'ancora resta com'è dove gli altri modelli vanno in direzioni diverse."
+reliability = "da_verificare"
+
+[[card]]
+key = "merge.limit.method-cosine-a"
+kind = "limit"
+title = "Coseno con A come riferimento (cosine_a), in parole semplici"
+what = "Confronta A e B tensore per tensore: ciò che è simile resta come in A, ciò che differisce di più viene preso da B. Sceglie da solo il rapporto, quindi non servono pesi."
+effect = "Il risultato mescola A e B tensore per tensore, con un rapporto calcolato dal metodo."
+reliability = "da_verificare"
+
+[[card]]
+key = "merge.limit.method-cosine-b"
+kind = "limit"
+title = "Coseno con B come riferimento (cosine_b), in parole semplici"
+what = "Come il coseno con A come riferimento, ma a ruoli invertiti: ciò che è simile viene preso da B, ciò che differisce di più resta come in A. Non servono pesi."
+effect = "Il risultato mescola A e B tensore per tensore, con un rapporto calcolato dal metodo."
+reliability = "da_verificare"
+
+[[card]]
+key = "merge.limit.no-preset"
+kind = "limit"
+title = "Nessun preset, in parole semplici"
+what = "Nessun preset: i metodi automatici calcolano da soli il rapporto. Con una miscela devi scegliere un preset (o scrivere i pesi in modalità Avanzata)."
+effect = "Senza preset e senza pesi, una miscela non può partire."
+reliability = "certo"

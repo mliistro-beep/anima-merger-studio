@@ -299,6 +299,21 @@ l'utente può incontrare va spiegato in modo pratico. Qui si annota quello che o
 da spiegare, finché i testi non vengono scritti in `guide/` (M4). Una voce si spunta quando il
 testo esiste in italiano e in inglese.
 
+- [ ] **M4.4a, la pagina Merge**: (1) **Semplice / Avanzata**: in Semplice si scelgono i modelli (A il più grande, spiegato),
+  uno di tre metodi descritti a parole ("Blend", "Automatic: Model Stock", "Automatic: cosine"), un preset a parole con la
+  sua forza (valore alto) e il file di uscita; tutto il resto (modo di dare i pesi, pesi per blocco, seme casuale,
+  valore basso, precisione, prefisso, nuovi blocchi, niente hash, gli altri tre metodi) è in Avanzata; cambiare modo non
+  cancella nulla. Se i pesi non sono un preset (scritti a mano o caricati da una ricetta) la pagina Semplice lo dice e
+  offre "Use a preset instead". (2) Prima di partire la pagina elenca in parole semplici che cosa manca o non va (modelli,
+  numero di modelli per il metodo, modello più grande per primo, uscita che esiste già: i modelli non si
+  sovrascrivono mai, pesi, seme, valori), e finché c'è un problema Check e Start restano spenti. (3) **Check** esegue
+  `merge --check` come lavoro: mostra stima, problemi e spazio su disco, non scrive nulla. (4) **Start** mette il
+  lavoro in coda, mostra il comando equivalente (copiabile solo se è sicuro incollarlo in un terminale) e, a fine
+  lavoro, il percorso scritto e "Show recipe". (5) **Load recipe** legge la ricetta di un modello fatto dall'app
+  (solo l'intestazione) e riempie il modulo: i modelli sono cercati per nome accanto al file e nelle cartelle dei
+  modelli già scelti, e restano solo trovati per nome (gli hash non sono confrontati); i pesi tornano come testo
+  esatto; il seme è mostrato ma non rifà i pesi (si usa il testo); un file senza ricetta, con una ricetta di un'altra
+  operazione o rovinata dice che cosa fare. (6) Ogni campo ha il suo "?" con la scheda `merge.*`.
 - [ ] **M4.3b, i widget comuni**: (1) il pulsante **"?"** accanto a un campo apre la scheda di spiegazione: che cosa
   fa, effetto tipico, quando usarlo, i valori con la loro etichetta e l'affidabilità (certo / probabile / da
   verificare su Anima), nella lingua scelta in Impostazioni; se la scheda manca la finestra lo dice in parole
@@ -2859,7 +2874,72 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
     arrotondamento), numeri dei blocchi centrati, nome della riga non più tagliato per le metriche frazionarie
     del font, caselle dei pesi con il punto decimale come la stringa e la CLI (anche con il sistema in italiano).
     Screenshot in `~/.cache/anima-merger-dev/m43b-real/`.
-- Stato: M4.0-M4.3 fatti (M4.3a e M4.3b); M4.4 da iniziare.
+- M4.4a fatto il 2026-11-17: pagina Merge (F1) della GUI.
+  - Logica senza Qt in `viewmodel/` (copertura 100%): `merge_form.py` (modulo immutabile `MergeForm`, argomenti
+    esatti di `merge` e `merge --check` con `jobs.spec.job_args`; `WeightsChoice` condivisa con la validazione),
+    `merge_validation.py` (messaggi prima di partire; l'uscita è controllata con `core.output_destination`, lo
+    stesso controllo di `--check`), `merge_choices.py` (parole dei metodi, ruoli, preset; i tre metodi di Semplice),
+    `merge_recipe.py` (ricetta -> modulo, solo intestazione, e il testo di `recipe`), `merge_result.py` (percorso
+    scritto dalla riga `Written:`, frasi di fine lavoro). Test che gli argomenti sono accettati dal parser vero di
+    `merge` (`cli.build_parsers()` + `check_merge_args`) per ogni metodo, modo di dare i pesi, precisione e opzione.
+  - Interfaccia: `ui/merge_page.py` (sottile: pulsanti, lavori, risultati), `ui/merge_fields.py` (i campi, righe con
+    "?", registrate nel controllo dei modi, `set_wanted` per i campi che dipendono da altri), `ui/background_call.py`
+    (chiamata in un thread daemon, risultato letto da un timer, come il selettore del modello), `ui/recipe_dialog.py`;
+    `PathPicker` ha la modalità `save` (nessuna domanda "sostituire?": i modelli non si sovrascrivono).
+  - Decisioni: in Semplice la forza del preset (valore alto) è visibile, altrimenti un blend al 50% non si potrebbe
+    fare; `cosine_a` è il "cosine" di Semplice (`cosine_b` solo in Avanzata); il campo C segue il metodo (2 o 3
+    modelli) e un C nascosto non entra nel comando; un metodo scelto in Avanzata resta nell'elenco di Semplice; il
+    valore basso è omesso per un preset che lo ignora (`flat`); il seme di una ricetta non diventa "pesi casuali"
+    perché i limiti non sono nella ricetta, quindi i pesi tornano come testo; Check e Start restano spenti mentre un
+    lavoro della pagina è in corso.
+  - Test: unit `test_viewmodel_merge_*.py`; e2e `test_merge_page.py` (modi, validazione, check e start con un
+    figlio finto che registra gli argomenti, ricetta da file sintetici fatti con il vero `merge`, aiuto).
+  - Aperti: la pagina tiene al massimo tre modelli (Model Stock con più di tre modelli si fa dalla riga di comando);
+    nessuna prova su uno schermo vero né con modelli reali.
+  - Correzioni dopo la revisione (stato sempre "da rivedere"):
+    - Selettore del modello: appena il testo del campo cambia, il numero di blocchi diventa sconosciuto (`None`,
+      segnale `cleared`) e Start resta spento fino alla fine della nuova lettura; un avviso (`set_warning`) sotto il
+      campo sparisce con il percorso. Un solo aiuto per il lavoro in secondo piano (`ui/background_call.py`: thread
+      daemon, oggetto semplice, timer nel thread della finestra, `BaseException` come risultato, `forget`,
+      `wait_for_calls`), usato dal selettore e dalla pagina; `wait_for_calls` è chiamata alla chiusura della finestra
+      (attesa limitata, 2 s) e allo smontaggio della fixture e2e.
+    - Parti riusabili per le prossime pagine (Bake, Convert): `ui/job_tracker.py` (avvio dei lavori, righe, fine,
+      stato occupato, `set_run_state` con i tooltip), `ui/debounced_check.py` (controllo del modulo dopo 250 ms,
+      fuori dal thread della GUI, la risposta vale solo se il modulo non è cambiato), `ui/widgets/problem_list.py`,
+      `command_view.py` (comando copiabile) e `styles.py` (stile degli errori).
+    - Modalità Semplice: una nota (`viewmodel/merge_hidden.py`) elenca le opzioni Avanzate nascoste che non sono al
+      valore predefinito (pesi non da preset, valore basso con un preset, precisione, prefisso, nuovi blocchi, nessun
+      hash); i valori non vengono azzerati. Il valore alto resta visibile in Semplice (decisione dell'utente).
+    - Limiti: valore basso e alto spenti con il motivo in una riga quando non c'è un preset
+      (`viewmodel/merge_bounds.py`), valore basso spento per un preset che lo ignora; i controlli non leggono il
+      valore basso ignorato.
+    - File scritto: è l'`--out` assoluto inviato con il lavoro (`merge_target`), confermato con `.is_file()` alla
+      fine; la riga `Written:` serve solo se non c'è un percorso inviato.
+    - Frasi in parole semplici dei metodi e di "nessun preset" in `guide/` (schede `merge.limit.method-*` e
+      `merge.limit.no-preset`, italiano e inglese), lette con `guide/present.card_words` nella lingua delle
+      impostazioni; `merge_choices` tiene solo etichette e intervalli di modelli.
+    - Ricetta: le sorgenti si cercano prima nelle cartelle dei modelli già scelti, poi accanto alla ricetta; i
+      collegamenti simbolici sono saltati e un `OSError` nella ricerca non ferma il caricamento; l'hash di ogni
+      sorgente trovata si calcola in secondo piano e un file con lo stesso nome ma un altro hash dà un avviso accanto
+      al campo e nel messaggio ("same name, different file"); un numero di blocchi diverso da quello della ricetta è
+      detto nel messaggio invece di convertire in silenzio il testo dei pesi; il seme della ricetta è detto "non usato
+      se non scegli pesi casuali"; il modulo è spento mentre la ricetta si legge; "Show recipe" è spento mentre la sua
+      lettura è in corso.
+    - Un seme vuoto con pesi casuali non è un errore per i metodi che non vogliono pesi.
+    - Test: il parser vero legge indietro preset, valore basso e alto (anche `1e-05`), seme e pesi; i test e2e
+      scrivono a mano le tuple di argomenti attese; nuovi `test_merge_page_review.py` e `test_page_parts.py`.
+  - Controlli finali: 9190 test unit, coverage 100%; 279 test e2e per 3 volte di fila (circa 70 s a giro, per
+    le attese della validazione ritardata); ruff, format, mypy (944 file) e bandit puliti.
+  - Prova reale offscreen (2026-11-17, limite di 13 GB di RAM, Python del `.venv`, runtime di prova `m33` per i
+    job): pagina Merge con `anima_baseV10` (A) e `westernMixAnimaV30_v30` (B), Blend, preset `flat`, valore
+    superiore 0.5, in modalità Semplice. I due modelli letti ("28 blocks, BF16" e "F16"), descrizione del metodo
+    in italiano dalla guida con l'etichetta "certo". Senza file di uscita Check e Start restano spenti e la pagina
+    dice cosa manca. Check: "The check passed. Nothing was written." Start: merge finito in 59 s, "File written".
+    La ricetta del file scritto: `weighted_sum`, A e B con i loro SHA-256, tutti i blocchi a 0.5. File di prova
+    cancellato; screenshot in `~/.cache/anima-merger-dev/m44a/`.
+  - Nota: `set_form` (caricamento di una ricetta) non tocca il file di uscita, di proposito: l'uscita è sempre un
+    file nuovo scelto dall'utente.
+- Stato: M4.0-M4.3 e M4.4a fatti; M4.4b (Bake LoRA e Converti) da iniziare.
 
 ## M5. Rifinitura e release 0.1 (Fase 5, circa 1-2 giorni)
 

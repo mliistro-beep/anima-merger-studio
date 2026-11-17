@@ -24,6 +24,7 @@ from PySide6.QtWidgets import (
 )
 
 from anima_merger.runtime.language import language_of_settings_file
+from anima_merger.ui.background_call import wait_for_calls
 from anima_merger.ui.job_worker import JobWorker
 from anima_merger.ui.pages import PAGES, PageContext, PageSpec
 from anima_merger.ui.queue_page import QueuePage
@@ -38,6 +39,7 @@ _LAST_PAGE_KEY = "window/last_page"
 _MODE_KEY = "window/mode"
 _DEFAULT_SIZE = (1100, 700)
 _SIDEBAR_WIDTH = 190
+_CALLS_WAIT_MS = 2000  # how long closing waits for the background calls (never for ever)
 
 
 STOPPING_TEXT = "Stopping jobs..."
@@ -153,6 +155,7 @@ class MainWindow(QWidget):
             event.ignore()
             self._notify(STILL_STOPPING_TEXT)
             return
+        wait_for_calls(_CALLS_WAIT_MS)  # a call stuck on a dead disk is left to the daemon thread
         self._remember()
         super().closeEvent(event)
 

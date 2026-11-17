@@ -102,3 +102,10 @@ def card_view(language: str, key: str) -> CardView:
             _NOT_FOUND_TITLE,
             message=f"There is no explanation to show for {short_text(key)}. {problem}",
         )
+
+
+def card_words(language: str, key: str) -> str:
+    """The one-line words of the card `key` (its first section) in `language`; a missing card
+    gives the message that says so, never an error."""
+    view = card_view(language, key)
+    return view.sections[0].text if view.found else view.message

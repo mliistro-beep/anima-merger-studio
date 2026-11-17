@@ -3,7 +3,7 @@
 import pytest
 
 from anima_merger.guide import load_guide
-from anima_merger.guide.present import SECTION_HEADINGS, card_view, view_of_card
+from anima_merger.guide.present import SECTION_HEADINGS, card_view, card_words, view_of_card
 
 
 def test_an_option_card_has_title_and_the_sections_in_order() -> None:
@@ -123,3 +123,19 @@ def test_the_text_of_a_card_without_values_has_no_values_block() -> None:
 
     assert text.startswith(card.title)
     assert SECTION_HEADINGS["en"]["values"] not in text
+
+
+def test_the_words_of_a_card_are_its_first_section_in_the_language_asked() -> None:
+    english = card_words("en", "merge.limit.no-preset")
+    italian = card_words("it", "merge.limit.no-preset")
+
+    assert english == load_guide("en").card("merge.limit.no-preset").what
+    assert italian == load_guide("it").card("merge.limit.no-preset").what
+    assert english != italian
+
+
+def test_the_words_of_a_missing_card_are_the_message_not_an_error() -> None:
+    words = card_words("en", "merge.limit.nothing-here")
+
+    assert "There is no explanation" in words
+    assert "There is no explanation" in card_words("xx", "merge.limit.no-preset")

@@ -222,3 +222,59 @@ title = "The largest model first"
 what = "The model with the most blocks goes first, as A."
 effect = "A smaller model put first is refused: the larger model must be A so that its extra blocks are not lost. Anima 2B has 28 blocks, 2.9B has 40, 3.8B has 52."
 reliability = "certo"
+
+[[card]]
+key = "merge.limit.method-weighted-sum"
+kind = "limit"
+title = "Blend (weighted_sum), in plain words"
+what = "Mixes A and B value by value. A weight of 0 gives A unchanged and 1 gives B. The plain, predictable way to mix two models."
+effect = "The result goes from A to B as the weight grows."
+reliability = "certo"
+
+[[card]]
+key = "merge.limit.method-add-difference"
+kind = "limit"
+title = "Add what B learned (add_difference), in plain words"
+what = "Takes what B learned on top of its base C and adds it to A. At weight 0 you get A. It needs three models of the same family; its effect on Anima images is unverified."
+effect = "The weight sets how much of that difference is added to A."
+reliability = "probabile"
+
+[[card]]
+key = "merge.limit.method-slerp"
+kind = "limit"
+title = "Blend along an arc (slerp), in plain words"
+what = "Moves from A to B along an arc instead of a straight line. On close models it gives nearly the same as the blend; its effect on images is unverified."
+effect = "The result is close to the plain blend when the two models are close."
+reliability = "da_verificare"
+
+[[card]]
+key = "merge.limit.method-model-stock"
+kind = "limit"
+title = "Model Stock (model_stock), in plain words"
+what = "Averages two or more fine-tunes and moves the first model (the anchor) only as far as they agree with each other. Chooses its own ratio per tensor, so no weights are needed."
+effect = "The anchor is kept where the other models point in different directions."
+reliability = "da_verificare"
+
+[[card]]
+key = "merge.limit.method-cosine-a"
+kind = "limit"
+title = "Cosine with A as reference (cosine_a), in plain words"
+what = "Compares A and B tensor by tensor: what is alike stays as in A, what differs most is taken from B. Chooses its own ratio, so no weights are needed."
+effect = "The result mixes A and B tensor by tensor, with a ratio the method works out."
+reliability = "da_verificare"
+
+[[card]]
+key = "merge.limit.method-cosine-b"
+kind = "limit"
+title = "Cosine with B as reference (cosine_b), in plain words"
+what = "Like cosine with A as reference, turned round: what is alike is taken from B, what differs most stays as in A. No weights are needed."
+effect = "The result mixes A and B tensor by tensor, with a ratio the method works out."
+reliability = "da_verificare"
+
+[[card]]
+key = "merge.limit.no-preset"
+kind = "limit"
+title = "No preset, in plain words"
+what = "No preset: the automatic methods work out their own ratio. With a blend you must choose a preset (or write the weights in Advanced mode)."
+effect = "Without a preset and without weights, a blend cannot start."
+reliability = "certo"

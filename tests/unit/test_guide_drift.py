@@ -34,6 +34,13 @@ EXPECTED_LABELS = {
     "merge.no-hash": "certo",
     "merge.check": "certo",
     "merge.limit.largest-first": "certo",
+    "merge.limit.method-weighted-sum": "certo",
+    "merge.limit.method-add-difference": "probabile",
+    "merge.limit.method-slerp": "da_verificare",
+    "merge.limit.method-model-stock": "da_verificare",
+    "merge.limit.method-cosine-a": "da_verificare",
+    "merge.limit.method-cosine-b": "da_verificare",
+    "merge.limit.no-preset": "certo",
     "bake.out": "certo",
     "bake.checkpoint": "certo",
     "bake.lora": "probabile",
@@ -154,3 +161,11 @@ def test_the_fp8_limit_is_quoted_only_as_the_code_has_it(language: str) -> None:
         for number in _NUMBER.findall(_texts(guide.card(key))):
             if number.startswith("44"):
                 assert number == str(int(FP8_MAX)), key
+
+
+@pytest.mark.parametrize("language", available_languages())
+def test_every_method_has_a_plain_words_card_with_the_label_of_the_registry(language: str) -> None:
+    guide = load_guide(language)
+    for name, info in METHODS.items():
+        card = guide.card(f"merge.limit.method-{name.replace('_', '-')}")
+        assert card.reliability == from_core_reliability(info.reliability), name
