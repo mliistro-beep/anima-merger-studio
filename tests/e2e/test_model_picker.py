@@ -421,3 +421,28 @@ def test_a_warning_shows_under_the_field_and_goes_with_a_new_path(
     picker.set_path("")
 
     assert picker.warning_label.isHidden()
+
+
+def test_the_facts_of_a_file_follow_the_field(picker: ModelPicker, tmp_path: Path) -> None:
+    checkpoint = write_checkpoint(tmp_path / "m.safetensors", blocks=28)
+    lora = write_lora(tmp_path / "l.safetensors", blocks=40, fmt="peft")
+    changes: list[int] = []
+    picker.facts_changed.connect(lambda: changes.append(1))
+    assert picker.facts() is None
+
+    picker.set_path(str(checkpoint))
+    settle(picker)
+    facts = picker.facts()
+    assert facts is not None and not facts.is_lora and facts.prefix == "net."
+    assert changes
+
+    picker.set_path(str(lora))
+    settle(picker)
+    facts = picker.facts()
+    assert facts is not None and facts.is_lora and facts.lora_format == "peft"
+    assert facts.block_count == 40
+
+    picker.picker.edit.setText(str(lora) + "x")  # typing forgets the file at once
+    assert picker.facts() is None
+    picker.set_path(str(tmp_path / "missing.safetensors"))
+    assert picker.facts() is None

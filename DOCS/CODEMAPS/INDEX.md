@@ -294,6 +294,12 @@ rows, up to 25, weights dialog), and the parts every operation page reuses: `ui/
 `ui/recipe_session.py` (recipe load, background hash checks of the sources, notes), `ui/background_call.py`,
 `ui/recipe_dialog.py`, `ui/page_texts.py`. Tests: `tests/unit/test_viewmodel_*.py`, `tests/e2e/test_*_page*.py`.
 
+Since M4.4c: the Convert page (`convert --precision|--format|--prefix` and `remap`, no Check, no recipe).
+Qt-free: `viewmodel/convert_{form,choices,validation,hidden,result}.py`; `viewmodel/model_summary.FileFacts` (kind,
+blocks, prefix, tensor types, LoRA format, text encoder part, remap stamp read by `core/inspect/classify.py`). Qt:
+`ui/convert_page.py` + `convert_fields.py`, `ui/widgets/choice_combo.py` (items switched off with the reason);
+`ModelPicker.facts()`/`facts_changed`, `HelpButton.set_key`.
+
 Compared with the planned tree in `CLAUDE.md`:
 
 - Missing top-level files: none.

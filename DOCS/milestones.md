@@ -299,6 +299,15 @@ l'utente può incontrare va spiegato in modo pratico. Qui si annota quello che o
 da spiegare, finché i testi non vengono scritti in `guide/` (M4). Una voce si spunta quando il
 testo esiste in italiano e in inglese.
 
+- [ ] **M4.4c, la pagina Converti**: (1) un file e un'operazione: precisione, formato della LoRA, prefisso delle
+  chiavi, rimappatura a una generazione più grande; le operazioni e i valori che il file non può prendere sono spenti
+  con il motivo (fp8 solo per i checkpoint, PEFT non per una LoRA con il text encoder, il valore che il file ha già,
+  la rimappatura solo per una LoRA e solo verso più blocchi). (2) Un valore che il file scelto non può prendere resta
+  selezionato e la lista dice perché e cosa scegliere: la pagina non cambia nulla da sola. (3) "Made for" in
+  Avanzata: "Automatic" usa il timbro di una rimappatura fatta dall'app, se c'è, altrimenti la generazione più
+  piccola che contiene i blocchi (una stima, da verificare su Anima); il selettore dice "already remapped to N
+  blocks". (4) Niente Check e niente ricetta: Start, comando, file scritto e quello che il comando ha stampato.
+  (5) Da riscrivere per la GUI in M4.10: le schede `convert.*` e `remap.*` usano le parole della riga di comando.
 - [ ] **M4.4b, la pagina Bake LoRA**: (1) **Semplice / Avanzata**: in Semplice si scelgono il checkpoint, le LoRA
   con la loro forza (vuota = 1) e il file di uscita; i pesi per blocco e la generazione ("Made for") di ogni LoRA,
   la precisione, il prefisso, niente hash e la cartella del text encoder sono in Avanzata; una nota dice quali
@@ -2990,7 +2999,52 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
     di prova cancellati; screenshot in `~/.cache/anima-merger-dev/m44b/`.
   - Aperti: nessuna prova su uno schermo vero; una LoRA con solo la parte del text encoder non ha blocchi e resta
     "cannot be used yet" nella pagina.
-- Stato: M4.0-M4.3, M4.4a e M4.4b fatti; M4.4c (Converti) da iniziare.
+- M4.4c fatto il 2026-11-17: pagina Converti (F8) della GUI; con questa M4.4 è completa.
+  - Una pagina, un file, quattro operazioni: precisione (`convert --precision`), formato della LoRA (`convert
+    --format`), prefisso delle chiavi (`convert --prefix`), rimappatura a 40 o 52 blocchi (`remap --blocks`, in
+    Avanzata anche "Made for", cioè `--source-blocks`). Niente Check e niente ricetta (decisione dell'utente:
+    `convert` e `remap` non hanno `--check` e non scrivono una ricetta); Start, comando equivalente, file scritto e
+    quello che il comando ha stampato (avvisi compresi, ed errori del core quando il lavoro fallisce).
+  - Logica senza Qt in `viewmodel/` (copertura 100%): `convert_form.py` (modulo immutabile, i valori di ogni
+    operazione restano quando si cambia operazione e solo quelli dell'operazione scelta vanno nel comando),
+    `convert_choices.py` (operazioni e valori permessi per il file, con il motivo), `convert_validation.py`,
+    `convert_hidden.py`, `convert_result.py`. `model_summary.py` ha `FileFacts` (tipo di file, blocchi, prefisso,
+    tipi dei tensori, formato della LoRA, parte del text encoder, timbro della rimappatura); il timbro è letto da
+    `core/inspect/classify.py` (`LoraDetail.remap_stamp_to`). Test che gli argomenti sono accettati dai parser veri
+    di `convert` e `remap` per ogni operazione e valore.
+  - Interfaccia: `ui/convert_page.py`, `ui/convert_fields.py`, `ui/widgets/choice_combo.py` (voci spente con il
+    motivo nel suggerimento); `ModelPicker` ha `facts()` e il segnale `facts_changed`, `HelpButton.set_key` (il "?"
+    del file e dell'uscita segue l'operazione). Merge e Bake non cambiano.
+  - Regole della pagina, uguali a quelle del core: fp8 solo per i checkpoint; PEFT non per una LoRA con la parte del
+    text encoder; il formato o il prefisso che il file ha già sono esclusi; la rimappatura solo per una LoRA e solo
+    verso una generazione più grande della sorgente, che con "Automatic" è il timbro di una rimappatura precedente
+    (se c'è) oppure la generazione più piccola che contiene i blocchi del file; "Made for" scelto a mano più piccolo
+    dei blocchi del file è rifiutato. In più la pagina esclude la precisione in cui il file è già tutto (il core
+    farebbe solo una copia); un file con tensori di tipi diversi (per esempio F32 e un F64) la permette.
+  - Decisione (revisione, approvata dall'utente): la pagina non cambia mai un valore da sola. Un valore che il file
+    scelto non può prendere resta selezionato, spento, e la lista dei problemi dice perché e cosa scegliere; un
+    valore di un'operazione non scelta non blocca Start.
+  - Guida: nuova scheda `convert.limit.operation` (italiano e inglese, da verificare su Anima perché descrive anche
+    fp8 e la resa di una LoRA rimappata). Le schede `convert.*` e `remap.*` esistenti parlano la lingua della riga di comando ("dai una sola tra
+    `--precision`, `--format`, `--prefix`"): la revisione per la GUI di tutte le schede è rimandata a M4.10
+    (decisione dell'utente).
+  - Revisione (python-reviewer e code-reviewer): nessun CRITICAL o HIGH; corretti i MEDIUM e LOW (valori cambiati
+    in silenzio, timbro della rimappatura ignorato, tipi F64 e F8_E5M2, errore del core nel risultato, parole
+    uniche per la generazione, pulsanti "?" in un dizionario tipizzato). Accettato come caso raro: kohya -> PEFT di
+    una LoRA con fattori in F64 o F8 e scala diversa da 1 è rifiutato solo dal comando (il messaggio del core dice
+    di convertire prima la precisione). Dopo la prova reale: intestazione della lista "Before you can start:" (la
+    pagina non ha Check) e un doppio punto nel messaggio del prefisso.
+  - Controlli finali: 9405 test unit, coverage 100%; 343 test e2e per 3 volte di fila; ruff, format, mypy (976 file)
+    e bandit puliti.
+  - Prova reale offscreen (2026-11-17, limite di 13 GB di RAM, runtime di prova `m33`): rifiutati prima di partire,
+    con il motivo, bf16 su `anima_baseV10` (già bf16), il prefisso `net.` sullo stesso file e fp8 su una LoRA.
+    `anima_baseV10` in fp16 in 31 s (avviso: 7945 valori su 2,09 miliardi arrotondati a zero), prefisso
+    `model.diffusion_model.` in 19 s, `abd_abbydowse_anima_test1` in PEFT in 2 s (avviso: scala moltiplicata nelle
+    matrici up di 280 moduli), la stessa LoRA rimappata a 40 in 2 s; la LoRA rimappata, con "Automatic": il
+    selettore dice "already remapped to 40 blocks by this app", 40 è rifiutato e 52 funziona (sorgente presa dal
+    timbro 28 -> 40). File di prova cancellati; screenshot in `~/.cache/anima-merger-dev/m44c/`.
+  - Aperti: nessuna prova su uno schermo vero.
+- Stato: M4.0-M4.4 fatti; M4.5 (pagine Merge LoRA ed Extract LoRA) da iniziare.
 
 ## M5. Rifinitura e release 0.1 (Fase 5, circa 1-2 giorni)
 

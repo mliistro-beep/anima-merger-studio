@@ -90,6 +90,47 @@ _PROBLEMS: Final[dict[FileKind, str]] = {
 }
 
 
+# The float types of the weights of a model. A test keeps this equal to
+# `core.io_tensor_data.WEIGHT_DTYPES`, which needs torch and so is not imported here.
+FLOAT_DTYPES: Final = frozenset({"F64", "F32", "F16", "BF16", "F8_E4M3", "F8_E5M2"})
+
+
+@dataclass(frozen=True)
+class FileFacts:
+    """What a page may decide on from the header of a usable file (hashable, so it can be part
+    of the snapshot of a form check). `block_count` is exact for a checkpoint and, for a LoRA,
+    the smallest generation that holds its blocks (None: no block modules). `prefix` is the key
+    prefix of a checkpoint; `float_dtypes` the float types a checkpoint stores (a LoRA report has
+    none); `lora_format`, `has_text_encoder` and `remap_stamp_to` (the generation the stamp of an
+    earlier remap says the LoRA was moved to) are about a LoRA."""
+
+    is_lora: bool
+    block_count: int | None
+    prefix: str | None = None
+    float_dtypes: tuple[str, ...] = ()
+    lora_format: str | None = None
+    has_text_encoder: bool = False
+    remap_stamp_to: int | None = None
+
+
+def file_facts(report: FileReport) -> FileFacts | None:
+    """The facts of a usable checkpoint or LoRA, or None for any other file (the same files
+    `summarize` calls usable)."""
+    checkpoint, lora = report.checkpoint, report.lora
+    if report.kind is FileKind.CHECKPOINT and checkpoint and checkpoint.block_count is not None:
+        dtypes = tuple(name for name in checkpoint.dtypes if name in FLOAT_DTYPES)
+        return FileFacts(False, checkpoint.block_count, checkpoint.prefix, dtypes)
+    if report.kind is FileKind.LORA and lora is not None:
+        return FileFacts(
+            True,
+            lora.min_blocks,
+            lora_format=lora.file_format,
+            has_text_encoder=lora.text_encoder_modules > 0,
+            remap_stamp_to=lora.remap_stamp_to,
+        )
+    return None
+
+
 _UNUSABLE: Final = "This file cannot be used here. Choose a checkpoint or a LoRA made for Anima."
 
 
@@ -121,6 +162,8 @@ def _lora(detail: LoraDetail) -> ModelSummary:
             f"at least {detail.min_blocks} blocks (a LoRA file does not say which generation "
             "it was trained for)"
         )
+    if detail.remap_stamp_to is not None:
+        parts.append(f"already remapped to {detail.remap_stamp_to} blocks by this app")
     return ModelSummary(True, ", ".join(parts), detail.min_blocks, False)
 
 

@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 
 from anima_merger.core.inspect import inspect_file
+from anima_merger.core.remap_stamp import FROM_KEY, TO_KEY
 from anima_merger.viewmodel.model_summary import (
     ModelPathError,
     check_model_path,
@@ -98,6 +99,22 @@ def test_a_lora_is_described_with_a_lower_bound_of_blocks(tmp_path: Path) -> Non
     assert "LoRA" in summary.text
     assert "at least 28 blocks" in summary.text
     assert "kohya" in summary.text
+
+
+def test_a_stamped_lora_says_it_was_already_remapped(tmp_path: Path) -> None:
+    plain = write_lora(tmp_path / "l.safetensors", blocks=28)
+    stamped = write_lora(
+        tmp_path / "s.safetensors",
+        blocks=28,
+        metadata={FROM_KEY: "28", TO_KEY: "40"},
+    )
+    broken = write_lora(tmp_path / "b.safetensors", blocks=28, metadata={TO_KEY: "x"})
+
+    texts = [summarize(inspect_file(path), "lora").text for path in (plain, stamped, broken)]
+
+    assert "remapped" not in texts[0] and "remapped" not in texts[2]
+    assert texts[1].endswith(", already remapped to 40 blocks by this app")
+    assert inspect_file(stamped).lora.remap_stamp_to == 40  # type: ignore[union-attr]
 
 
 def test_either_kind_is_accepted_when_the_field_takes_any(tmp_path: Path) -> None:

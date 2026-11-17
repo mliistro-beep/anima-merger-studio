@@ -72,6 +72,13 @@ class HelpButton(QToolButton):
         self.setAutoRaise(True)
         self.clicked.connect(self.open_card)
 
+    def set_key(self, key: str) -> None:
+        """Explain another option from now on (a field whose meaning follows a choice)."""
+        self._key = key
+
+    def key(self) -> str:
+        return self._key
+
     def view(self) -> CardView:
         return card_view(self._language(), self._key)
 

@@ -12,6 +12,7 @@ from pathlib import Path
 from PySide6.QtWidgets import QWidget
 
 from anima_merger.ui.bake_page import BakePage
+from anima_merger.ui.convert_page import ConvertPage
 from anima_merger.ui.job_worker import JobWorker
 from anima_merger.ui.merge_page import MergePage
 from anima_merger.ui.placeholder_page import PlaceholderPage
@@ -55,6 +56,10 @@ def _bake_page(context: PageContext) -> QWidget:
     return BakePage(context)
 
 
+def _convert_page(context: PageContext) -> QWidget:
+    return ConvertPage(context)
+
+
 def _queue_page(context: PageContext) -> QWidget:
     return QueuePage(context.worker)
 
@@ -89,6 +94,7 @@ PAGES: tuple[PageSpec, ...] = (
         "convert",
         "Convert",
         "Change the precision, format or prefix of a file, or remap a LoRA to another generation.",
+        _convert_page,
     ),
     PageSpec(
         "library", "LoRA Library", "Browse your LoRA with their trigger words, tags and previews."

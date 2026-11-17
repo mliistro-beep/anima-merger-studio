@@ -17,7 +17,7 @@ def test_every_page_has_a_key_a_title_and_a_one_line_description() -> None:
 def test_the_built_pages_have_a_factory_and_the_others_use_the_placeholder() -> None:
     built = {spec.key for spec in PAGES if spec.factory is not None}
 
-    assert built == {"merge", "bake", "queue", "settings"}
+    assert built == {"merge", "bake", "convert", "queue", "settings"}
 
 
 def test_a_page_added_to_the_registry_appears_without_touching_the_window(

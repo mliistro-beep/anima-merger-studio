@@ -20,9 +20,11 @@ from anima_merger.ui.widgets.path_picker import PathPicker
 from anima_merger.ui.widgets.styles import ERROR_STYLE, WARNING_STYLE
 from anima_merger.viewmodel.model_summary import (
     Expect,
+    FileFacts,
     ModelPathError,
     ModelSummary,
     check_model_path,
+    file_facts,
     summarize,
 )
 
@@ -50,11 +52,13 @@ class ModelPicker(QWidget):
     block_count_changed = Signal(int)  # a usable file: its block count (a lower bound for a LoRA)
     cleared = Signal()  # the block count that was known is not any more (once per change)
     summary_changed = Signal(object)  # the ModelSummary shown
+    facts_changed = Signal()  # what `facts()` says is not what it said (a read ended, or a drop)
 
     def __init__(self, label: str, expect: Expect = "any", parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._expect: Expect = expect
         self._block_count: int | None = None
+        self._facts: FileFacts | None = None
         self.picker = PathPicker(label, "file", "Choose a .safetensors file", FILE_FILTER)
         self.summary_label = plain_label(wrap=True)
         self.warning_label = plain_label(wrap=True)
@@ -78,6 +82,11 @@ class ModelPicker(QWidget):
         """The block count of the usable file shown, else None (also while the field holds a
         text whose file has not been read yet)."""
         return self._block_count
+
+    def facts(self) -> FileFacts | None:
+        """The facts of the usable file shown (kind, format, prefix...), else None (also while
+        the field holds a text whose file has not been read yet)."""
+        return self._facts
 
     def is_reading(self) -> bool:
         """Whether a header read of this field is still running."""
@@ -123,22 +132,35 @@ class ModelPicker(QWidget):
         self._block_count = None
         if previous is not None:
             self.cleared.emit()
+        if self._facts is not None:
+            self._facts = None
+            self.facts_changed.emit()
 
     def _on_read(self, result: object) -> None:
         if not isinstance(result, FileReport):
             self._show(None, _READ_FAILED.format(problem=_describe(result)), error=True)
             return
         summary = summarize(result, self._expect)
-        self._show(summary, summary.text, error=not summary.ok)
+        facts = file_facts(result) if summary.ok else None
+        self._show(summary, summary.text, error=not summary.ok, report_facts=facts)
 
-    def _show(self, summary: ModelSummary | None, text: str, *, error: bool = False) -> None:
+    def _show(
+        self,
+        summary: ModelSummary | None,
+        text: str,
+        *,
+        error: bool = False,
+        report_facts: FileFacts | None = None,
+    ) -> None:
         self.summary_label.setText(text)
         self.summary_label.setStyleSheet(ERROR_STYLE if error else "")
         if error:
             self._shown_text = None  # the same path may be chosen again once the file is fixed
         usable = summary is not None and summary.ok
         self._block_count = summary.block_count if summary is not None and usable else None
+        self._facts = report_facts
         if summary is not None:
             self.summary_changed.emit(summary)
         if self._block_count is not None:
             self.block_count_changed.emit(self._block_count)
+        self.facts_changed.emit()

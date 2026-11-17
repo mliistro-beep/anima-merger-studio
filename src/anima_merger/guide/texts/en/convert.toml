@@ -61,3 +61,12 @@ what = "Renames the tensor names of a checkpoint with the chosen prefix (net. or
 effect = "Only names change: the bytes of every tensor stay the same (certo). net. is the prefix of the base v1.0 files and model.diffusion_model. the one of the aesthetic v1.1 files; both loaded in the tools that were checked (probabile). Choosing the prefix the file already has is refused, as there is nothing to do."
 when = "Use it when the program you will use expects the other prefix. Give only one of --precision, --format and --prefix."
 reliability = "probabile"
+
+[[card]]
+key = "convert.limit.operation"
+kind = "limit"
+title = "What to do with the file"
+what = "Chooses which change to make to the file: its precision, the format of a LoRA, the key prefix of a checkpoint, or the move of a LoRA to a larger generation of Anima."
+effect = "Every change writes a new file; the file you chose is only read. The page switches off what the file cannot do (for example the format of a checkpoint) and, when you hover over it, says why. The values the file already has are switched off too, because there would be nothing to change. When you choose another file, a choice that the new file cannot take stays selected, greyed: nothing is changed for you, and the list above the Start button says what is wrong and what to choose instead (Start stays off until you do). Only the settings of the chosen operation are used; the settings of the other operations are kept, in case you switch back."
+details = "Change the precision: writes the numbers of a checkpoint or of a LoRA in another type, usually a smaller one (certo for bf16 and fp16; fp8 is only for checkpoints and to verify on Anima). Change the LoRA format: turns a LoRA from kohya to PEFT or back, with the same effect (certo). Change the key prefix: renames the tensors of a checkpoint with the other of the two prefixes, only names change (probabile). Remap a LoRA to a larger generation: renames the blocks of a LoRA so it fits a model with more blocks; a checkpoint is not remapped on its own, and how well a remapped LoRA works is to verify on Anima."
+reliability = "da_verificare"

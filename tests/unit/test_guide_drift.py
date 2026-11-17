@@ -53,6 +53,7 @@ EXPECTED_LABELS = {
     "bake.te-dir": "certo",
     "bake.check": "certo",
     "bake.limit.lora-list": "certo",
+    "convert.limit.operation": "da_verificare",
     "convert.out": "certo",
     "convert.file": "certo",
     "convert.precision": "da_verificare",
