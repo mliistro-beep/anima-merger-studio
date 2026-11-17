@@ -10,22 +10,24 @@ known (still being read, or not usable) is a problem of its own. Warnings of the
 """
 
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
 from pathlib import Path
 
 from anima_merger.core.arch import GENERATIONS, build_profile
-from anima_merger.core.atomic_file import SafeWriteError
 from anima_merger.core.io import short_text
 from anima_merger.core.methods_registry import METHODS
-from anima_merger.core.output_destination import check_output_destination
 from anima_merger.core.weights_errors import WeightsError
 from anima_merger.core.weights_presets import PRESETS
+from anima_merger.viewmodel.form_checks import (
+    FormProblem,
+    capital,
+    file_problems,
+    output_problems,
+    precision_problems,
+)
 from anima_merger.viewmodel.merge_bounds import bounds_state
 from anima_merger.viewmodel.merge_choices import method_label, models_range, role_text
 from anima_merger.viewmodel.merge_form import (
-    KEEP_PRECISION,
     NEW_BLOCKS_MODES,
-    PRECISIONS,
     InvalidMergeForm,
     MergeForm,
     WeightsSource,
@@ -33,19 +35,8 @@ from anima_merger.viewmodel.merge_form import (
     parse_seed,
     weights_choice,
 )
-from anima_merger.viewmodel.model_summary import ModelPathError, check_model_path
 
 _SLOT_FIELDS = ("model_a", "model_b", "model_c")
-
-
-@dataclass(frozen=True)
-class FormProblem:
-    field: str  # `model_a`, `out`, `weights`...: what the message is about
-    text: str
-
-
-def _capital(text: str) -> str:
-    return text[:1].upper() + text[1:]
 
 
 def _count_of(counts: Sequence[int | None], index: int) -> int | None:
@@ -77,19 +68,7 @@ def _model_problems(form: MergeForm, counts: Sequence[int | None]) -> list[FormP
 
 
 def _one_model_problem(text: str, field: str, role: str, count: int | None) -> list[FormProblem]:
-    try:
-        check_model_path(text)
-    except ModelPathError as problem:
-        return [FormProblem(field, f"Model {role}: {problem}")]
-    if count is None:
-        return [
-            FormProblem(
-                field,
-                f"Model {role} cannot be used yet. If its file is still being read, wait a "
-                "moment; otherwise read the message under the field and choose another file.",
-            )
-        ]
-    return []
+    return file_problems(field, f"Model {role}", text, count)
 
 
 def _order_problems(form: MergeForm, counts: Sequence[int | None]) -> list[FormProblem]:
@@ -119,15 +98,7 @@ def _order_problems(form: MergeForm, counts: Sequence[int | None]) -> list[FormP
 
 
 def _output_problems(form: MergeForm) -> list[FormProblem]:
-    out = form.out.strip()
-    if not out:
-        return [FormProblem("out", "Choose where to save the result: a new .safetensors file.")]
-    sources = [Path(text.strip()) for text in form.models()]
-    try:
-        check_output_destination(sources, out)
-    except SafeWriteError as problem:
-        return [FormProblem("out", f"The output file cannot be used. {_capital(str(problem))}")]
-    return []
+    return output_problems(form.out, [Path(text) for text in form.models()])
 
 
 def _parse_problems(form: MergeForm) -> list[FormProblem]:
@@ -189,19 +160,12 @@ def _weights_problems(form: MergeForm, block_count: int | None) -> list[FormProb
     try:
         choice.build(build_profile(GENERATIONS[block_count]))
     except WeightsError as problem:
-        return [FormProblem("weights", _capital(str(problem)))]
+        return [FormProblem("weights", capital(str(problem)))]
     return []
 
 
 def _choice_problems(form: MergeForm) -> list[FormProblem]:
-    problems = []
-    if form.precision not in (KEEP_PRECISION, *PRECISIONS):
-        problems.append(
-            FormProblem(
-                "precision",
-                f"{short_text(form.precision)} is not a precision. Choose one from the list.",
-            )
-        )
+    problems = precision_problems(form.precision)
     if form.new_blocks not in NEW_BLOCKS_MODES:
         problems.append(
             FormProblem(
@@ -231,3 +195,6 @@ def validate_form(form: MergeForm, block_counts: Sequence[int | None]) -> tuple[
         *_weights_problems(form, _count_of(block_counts, 0)),
         *_choice_problems(form),
     )
+
+
+__all__ = ["FormProblem", "capital", "validate_form"]

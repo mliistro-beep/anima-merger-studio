@@ -60,7 +60,7 @@ def _problem(text: str) -> RecipeLoadError:
     return RecipeLoadError(text)
 
 
-def _read(path_text: str) -> tuple[Path, AnyRecipe | None]:
+def read_recipe_file(path_text: str) -> tuple[Path, AnyRecipe | None]:
     """The path and the recipe of a model file (None when it has none)."""
     try:
         path = check_model_path(path_text)
@@ -84,7 +84,7 @@ def _read(path_text: str) -> tuple[Path, AnyRecipe | None]:
         ) from problem
 
 
-def _find(file_name: str, folders: Sequence[Path]) -> Path | None:
+def find_source(file_name: str, folders: Sequence[Path]) -> Path | None:
     """The first regular file of that name in the folders; a link, or a folder that cannot be
     looked into, is skipped."""
     for folder in folders:
@@ -100,7 +100,7 @@ def _find(file_name: str, folders: Sequence[Path]) -> Path | None:
 def load_recipe(path_text: str, search_dirs: Sequence[Path] = ()) -> LoadedRecipe:
     """The recipe of the merged model at `path_text`, with its sources looked for in
     `search_dirs` first and then beside it."""
-    path, recipe = _read(path_text)
+    path, recipe = read_recipe_file(path_text)
     if recipe is None:
         raise _problem(
             f"{short_text(path.name)} has no recipe. Only files made by Anima Merger Studio carry "
@@ -126,7 +126,9 @@ def load_recipe(path_text: str, search_dirs: Sequence[Path] = ()) -> LoadedRecip
         file=path,
         method=recipe.method,
         sources=tuple(
-            SourceRef(s.role, s.file_name, _find(s.file_name, folders), s.sha256, s.block_count)
+            SourceRef(
+                s.role, s.file_name, find_source(s.file_name, folders), s.sha256, s.block_count
+            )
             for s in recipe.sources
         ),
         weights_text=format_weights(weights),
@@ -239,14 +241,16 @@ def block_count_warning(ref: SourceRef, actual: int) -> str | None:
 
 def recipe_report(path_text: str) -> str:
     """The text of `anima-merger recipe FILE` for a model file (the whole recipe, any kind)."""
-    path, recipe = _read(path_text)
+    path, recipe = read_recipe_file(path_text)
     if recipe is None:
         return no_recipe_line(path)
     return "\n".join(recipe_lines(recipe, path))
 
 
 __all__ = [
+    "DEFAULT_OUTPUT_PREFIX",
     "block_count_warning",
+    "find_source",
     "hash_failed_text",
     "hash_warning",
     "LoadedRecipe",
@@ -254,6 +258,7 @@ __all__ = [
     "SourceRef",
     "apply_recipe",
     "load_recipe",
+    "read_recipe_file",
     "recipe_message",
     "recipe_report",
 ]

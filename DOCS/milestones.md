@@ -299,6 +299,18 @@ l'utente può incontrare va spiegato in modo pratico. Qui si annota quello che o
 da spiegare, finché i testi non vengono scritti in `guide/` (M4). Una voce si spunta quando il
 testo esiste in italiano e in inglese.
 
+- [ ] **M4.4b, la pagina Bake LoRA**: (1) **Semplice / Avanzata**: in Semplice si scelgono il checkpoint, le LoRA
+  con la loro forza (vuota = 1) e il file di uscita; i pesi per blocco e la generazione ("Made for") di ogni LoRA,
+  la precisione, il prefisso, niente hash e la cartella del text encoder sono in Avanzata; una nota dice quali
+  opzioni nascoste non sono al valore predefinito. (2) **L'elenco delle LoRA**: una riga per LoRA, applicate
+  nell'ordine dell'elenco ("Up", "Down", "Remove", "Add LoRA"), al massimo 25 (oltre: incorporare in due passaggi);
+  la stessa LoRA due volte è permessa, con una nota. (3) Prima di partire la pagina dice che cosa manca o non va:
+  checkpoint, riga senza file, forza non numerica, pesi che non valgono per il checkpoint, una LoRA per più blocchi
+  del checkpoint, una generazione scelta più piccola dei blocchi del file o più grande del checkpoint, cartella del
+  text encoder che non esiste, uscita che esiste già. (4) **Check**, **Start**, comando equivalente, file scritto e
+  file del text encoder (nominati solo se esistono), "Show recipe". (5) **Load recipe** come in Merge: sorgenti
+  cercate per nome, hash confrontati in secondo piano, la generazione torna solo se non era una stima. (6) Ogni
+  campo ha il suo "?" con la scheda `bake.*` (nuova `bake.limit.lora-list`).
 - [ ] **M4.4a, la pagina Merge**: (1) **Semplice / Avanzata**: in Semplice si scelgono i modelli (A il più grande, spiegato),
   uno di tre metodi descritti a parole ("Blend", "Automatic: Model Stock", "Automatic: cosine"), un preset a parole con la
   sua forza (valore alto) e il file di uscita; tutto il resto (modo di dare i pesi, pesi per blocco, seme casuale,
@@ -2939,7 +2951,46 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
     cancellato; screenshot in `~/.cache/anima-merger-dev/m44a/`.
   - Nota: `set_form` (caricamento di una ricetta) non tocca il file di uscita, di proposito: l'uscita è sempre un
     file nuovo scelto dall'utente.
-- Stato: M4.0-M4.3 e M4.4a fatti; M4.4b (Bake LoRA e Converti) da iniziare.
+- M4.4b fatto il 2026-11-17: pagina Bake LoRA (F2) della GUI. La pagina Converti (F8) diventa M4.4c (piano
+  approvato: un commit per pagina; Converti senza Check e senza ricetta, perché `convert` e `remap` non hanno
+  `--check` e non scrivono una ricetta).
+  - Logica senza Qt in `viewmodel/` (copertura 100%): `bake_form.py` (modulo immutabile `BakeForm` con le righe
+    `BakeLoraRow`; ogni LoRA diventa `--lora=` seguito solo dalle sue opzioni non predefinite, nell'ordine
+    dell'elenco; forza, pesi e generazione restano testo finché il comando non si costruisce; al massimo 25 LoRA;
+    la forza accetta solo numeri scritti con il punto, `1_0` è rifiutato), `bake_validation.py` (checkpoint, LoRA
+    vuote o non utilizzabili, forza, pesi letti con la disposizione del checkpoint, generazione: una LoRA per più
+    blocchi del checkpoint è rifiutata e una generazione scelta a mano più piccola dei blocchi del file pure, come
+    fa il core; cartella del text encoder; uscita; la stessa LoRA due volte è solo una nota), `bake_recipe.py`,
+    `bake_hidden.py`, `bake_result.py` (un file del text encoder è nominato solo se esiste davvero). Comune alle due
+    pagine: `form_checks.py` (`FormProblem`, controlli di file, uscita e precisione). Test che gli argomenti sono
+    accettati e riletti dal parser vero di `bake` (1 e 25 LoRA, forze negative e `1e-05`, ogni precisione e opzione).
+  - Interfaccia: `ui/bake_page.py`, `ui/bake_fields.py`, `ui/widgets/lora_list.py` (una riga per LoRA con file,
+    forza, pulsante "Weights..." che apre l'editor dei pesi per blocco con la disposizione del checkpoint,
+    generazione "Made for", e Up / Down / Remove; "Add LoRA" fino a 25). Semplice: checkpoint, LoRA con la sola
+    forza, uscita; Avanzata: pesi e generazione di ogni LoRA, precisione, prefisso, niente hash, cartella del text
+    encoder. Estratte dalla pagina Merge e usate da entrambe: `ui/form_gate.py` (validazione ritardata, problemi,
+    motivo dei pulsanti spenti) e `ui/recipe_session.py` (caricamento della ricetta, confronto degli hash in
+    secondo piano, note; i calcoli di una ricetta precedente sono dimenticati e liberati), `ui/page_texts.py`.
+    Il comportamento di Merge non cambia (i suoi test passano senza modifiche).
+  - Guida: nuova scheda `bake.limit.lora-list` (italiano e inglese, certo); le altre schede `bake.*` esistevano.
+  - Revisione (python-reviewer e code-reviewer): un HIGH (generazione scelta a mano più piccola dei blocchi del
+    file accettata dalla pagina e rifiutata dal core) e i MEDIUM e LOW (codice duplicato con Merge, scheda
+    italiana con i nomi dei pulsanti, forza con `_`, test delle risposte tardive degli hash, percorsi dei file del
+    text encoder, finestra dei pesi distrutta alla chiusura) corretti su decisione dell'utente.
+  - Controlli finali: 9340 test unit, coverage 100%; 315 test e2e per 3 volte di fila (circa 97 s a giro); ruff,
+    format, mypy (963 file) e bandit puliti.
+  - Prova reale offscreen (2026-11-17, limite di 13 GB di RAM, runtime di prova `m33`), modalità Avanzata:
+    `anima_baseV10` con `80FantaStyleAnimaV2LYCO` (forza 0.8, ha la parte del text encoder) e
+    `abd_abbydowse_anima_test1` (forza 0.6, pesi `global=1, blocks.0-9=0.5`), precisione bf16, cartella del text
+    encoder. Check in 2 s ("The check passed. Nothing was written."), bake in 51 s, file scritto e
+    `80FantaStyleAnimaV2LYCO-te.safetensors` nella cartella scelta. `recipe` del file: hash SHA-256 dei tre
+    sorgenti, forze, pesi e bf16 giusti. "Load recipe" con i file già scelti: checkpoint e LoRA ritrovati, forze e
+    pesi tornati, hash uguali (nessun avviso); con il modulo vuoto le sorgenti non si trovano (sono cercate nelle
+    cartelle dei file già scelti e accanto alla ricetta, come in Merge) e la pagina dice di sceglierle a mano. File
+    di prova cancellati; screenshot in `~/.cache/anima-merger-dev/m44b/`.
+  - Aperti: nessuna prova su uno schermo vero; una LoRA con solo la parte del text encoder non ha blocchi e resta
+    "cannot be used yet" nella pagina.
+- Stato: M4.0-M4.3, M4.4a e M4.4b fatti; M4.4c (Converti) da iniziare.
 
 ## M5. Rifinitura e release 0.1 (Fase 5, circa 1-2 giorni)
 

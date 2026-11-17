@@ -126,3 +126,11 @@ what = "Esegue tutti i controlli e si ferma, senza creare niente."
 effect = "Stampa che cosa ha capito e che cosa ha trovato, e lo spazio su disco necessario rispetto a quello libero. --out serve comunque, così viene segnalato anche un problema di destinazione. Codice di uscita 0 se non c'è nessun errore, 1 altrimenti; gli avvisi non cambiano il codice. La stima dello spazio non conta le intestazioni dei file né il sovraccarico del file system: lascia un po' di margine."
 when = "Usala prima di un lavoro lungo, per scoprire subito un problema di spazio o di file."
 reliability = "certo"
+
+[[card]]
+key = "bake.limit.lora-list"
+kind = "limit"
+title = "L'elenco delle LoRA, in parole semplici"
+what = "Ogni riga è una LoRA. Il pulsante «Add LoRA» mette una nuova riga in fondo; «Up» e «Down» spostano una riga; «Remove» la cancella. Le LoRA vengono applicate nell'ordine dell'elenco e in un solo incorporamento ne entrano al massimo 25."
+effect = "Gli aggiornamenti di tutte le LoRA si sommano nel checkpoint e il risultato viene arrotondato una sola volta alla fine. Lo stesso file può comparire due volte nell'elenco (per esempio con pesi per blocco diversi): il controllo si limita a ricordartelo. Al limite, incorpora in due passaggi: il risultato del primo incorporamento è il checkpoint del secondo. Usa una riga per ogni LoRA. La modalità Semplice mostra solo il file e la forza di ogni riga; i pesi per blocco e la generazione della LoRA sono nella modalità Avanzata."
+reliability = "certo"

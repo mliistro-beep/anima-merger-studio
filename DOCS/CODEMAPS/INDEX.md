@@ -1,4 +1,4 @@
-Last updated: 2026-11-16
+Last updated: 2026-11-17
 
 # Codemap index - Anima Merger Studio
 
@@ -7,9 +7,9 @@ under `src/anima_merger/`.
 
 ## What the app is today
 
-A command line tool with twenty commands: `inspect`, `blockmap`, `merge`, `bake`, `lora-merge`, `compat`, `compat-fix`, `lora-resize`, `extract`, `convert`, `remap`, `recipe`, `analyze`, `compare`, `setup`, `models`, `generate`, `grid`, `blocks`, `explore`. There is no GUI yet: `ui/` does
-not exist, and `anima-merger` with no command prints the help and exits with 2. The GUI is
-planned for M4. The core operations are pure Python callables under `core/`, which the CLI calls
+A command line tool with twenty commands: `inspect`, `blockmap`, `merge`, `bake`, `lora-merge`, `compat`, `compat-fix`, `lora-resize`, `extract`, `convert`, `remap`, `recipe`, `analyze`, `compare`, `setup`, `models`, `generate`, `grid`, `blocks`, `explore`. Since M4.2b there is also a GUI
+(`anima-merger gui`, or `anima-merger` alone when a display is available), built page by page in M4: see
+"Planned layout not present yet" below. The core operations are pure Python callables under `core/`, which the CLI calls
 the same way a future GUI would.
 
 Operations available today:
@@ -279,6 +279,20 @@ Since M4.2b: `anima-merger gui` and `anima-merger` alone (with a display, `displ
 `job_worker`, `pages`, `placeholder_page`, `app_icon`, `widgets/`) are the only code that imports Qt and are not
 measured by coverage. Qt-free helpers: `jobs/coalesce.py`, `jobs/display.py`, `runtime/language.py`,
 `runtime/settings_edit.py`; the setting `explanation_language` is in `runtime/settings.py`.
+
+Since M4.3: the Qt-free package `heatmap/` (model, builders, palette, terminal render, `view.py` geometry) and
+`--heatmap` on `analyze`, `compare`, `compat` (`cli_heatmap*.py`); the Qt-free package `viewmodel/` (form logic of
+the pages, 100% coverage); shared widgets in `ui/widgets/` (`help_card`, `model_picker`, `block_weights`,
+`heatmap_view`, `mode_switch`, `path_picker`, `problem_list`, `command_view`, `styles`) and `ui/gc_guard.py`.
+
+Since M4.4a/M4.4b: the Merge and Bake LoRA pages. Qt-free: `viewmodel/merge_*.py` and `viewmodel/bake_*.py` (form,
+command arguments through `jobs.spec.job_args`, validation, recipe loading, hidden-options note, result text) and
+`viewmodel/form_checks.py` (`FormProblem` and the checks both pages share: files, output, precision). Qt:
+`ui/merge_page.py` + `merge_fields.py`, `ui/bake_page.py` + `bake_fields.py`, `ui/widgets/lora_list.py` (LoRA
+rows, up to 25, weights dialog), and the parts every operation page reuses: `ui/job_tracker.py` (jobs of a page),
+`ui/debounced_check.py` and `ui/form_gate.py` (validation off the GUI thread, problems, blocker),
+`ui/recipe_session.py` (recipe load, background hash checks of the sources, notes), `ui/background_call.py`,
+`ui/recipe_dialog.py`, `ui/page_texts.py`. Tests: `tests/unit/test_viewmodel_*.py`, `tests/e2e/test_*_page*.py`.
 
 Compared with the planned tree in `CLAUDE.md`:
 

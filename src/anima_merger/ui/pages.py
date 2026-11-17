@@ -11,6 +11,7 @@ from pathlib import Path
 
 from PySide6.QtWidgets import QWidget
 
+from anima_merger.ui.bake_page import BakePage
 from anima_merger.ui.job_worker import JobWorker
 from anima_merger.ui.merge_page import MergePage
 from anima_merger.ui.placeholder_page import PlaceholderPage
@@ -50,6 +51,10 @@ def _merge_page(context: PageContext) -> QWidget:
     return MergePage(context)
 
 
+def _bake_page(context: PageContext) -> QWidget:
+    return BakePage(context)
+
+
 def _queue_page(context: PageContext) -> QWidget:
     return QueuePage(context.worker)
 
@@ -65,7 +70,12 @@ PAGES: tuple[PageSpec, ...] = (
         "Merge two or more checkpoints into one, with weights per block.",
         _merge_page,
     ),
-    PageSpec("bake", "Bake LoRA", "Apply one or more LoRA into a checkpoint."),
+    PageSpec(
+        "bake",
+        "Bake LoRA",
+        "Apply one or more LoRA into a checkpoint.",
+        _bake_page,
+    ),
     PageSpec("lora-merge", "Merge LoRA", "Combine several LoRA into a single LoRA file."),
     PageSpec("extract", "Extract LoRA", "Make a LoRA from the difference between two checkpoints."),
     PageSpec("analysis", "Analysis", "Look inside a checkpoint or a LoRA, or compare two files."),

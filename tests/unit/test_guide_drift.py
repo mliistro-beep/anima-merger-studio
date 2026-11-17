@@ -52,6 +52,7 @@ EXPECTED_LABELS = {
     "bake.no-hash": "certo",
     "bake.te-dir": "certo",
     "bake.check": "certo",
+    "bake.limit.lora-list": "certo",
     "convert.out": "certo",
     "convert.file": "certo",
     "convert.precision": "da_verificare",

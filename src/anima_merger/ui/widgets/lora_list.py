@@ -1,0 +1,316 @@
+"""The list of LoRAs of the Bake page: one row each, in the order they are applied.
+
+A row has a LoRA picker, the strength, the block weights (a button that opens the block weights
+editor in a window, for the layout of the checkpoint) and the generation the LoRA was made for,
+and buttons to move it up, down or remove it. The strength is always shown; the weights and the
+generation are advanced fields, registered with the mode controller. The list holds at most
+`MAX_LORAS` rows and says why "Add LoRA" is off at the limit. `rows()` gives the rows as
+`BakeLoraRow` values and `set_rows` shows such rows again (a recipe that was loaded).
+"""
+
+from collections.abc import Callable, Sequence
+
+from PySide6.QtCore import Qt, Signal
+from PySide6.QtWidgets import (
+    QComboBox,
+    QDialog,
+    QFrame,
+    QGridLayout,
+    QHBoxLayout,
+    QLineEdit,
+    QPushButton,
+    QVBoxLayout,
+    QWidget,
+)
+
+from anima_merger.core.arch import GENERATIONS
+from anima_merger.ui.widgets.block_weights import BlockWeightsWidget
+from anima_merger.ui.widgets.help_card import HelpButton
+from anima_merger.ui.widgets.labels import plain_label
+from anima_merger.ui.widgets.mode_switch import ModeController
+from anima_merger.ui.widgets.model_picker import ModelPicker
+from anima_merger.viewmodel.bake_form import MAX_LORAS, BakeLoraRow, weights_is_default
+from anima_merger.viewmodel.weights_edit import NEUTRAL_TEXT
+
+_AUTOMATIC = "Automatic"
+_NO_CHECKPOINT = (
+    "Choose a usable checkpoint first: the block weights are written for its number of blocks."
+)
+_AT_LIMIT = (
+    f"A bake takes at most {MAX_LORAS} LoRAs. Remove one, or bake them in two steps (the result "
+    "of the first is the checkpoint of the second)."
+)
+_ADD_TIP = "Add a LoRA at the end of the list: LoRAs are applied in the order of the list."
+_ALL_BLOCKS = "every block fully"
+
+
+class WeightsDialog(QDialog):
+    """The block weights editor of one LoRA, in a window of its own."""
+
+    def __init__(self, block_count: int, text: str, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        self.setWindowTitle("Block weights of the LoRA")
+        self.editor = BlockWeightsWidget(block_count)
+        self.editor.set_text(text or NEUTRAL_TEXT)
+        use_button = QPushButton("Use these weights")
+        use_button.clicked.connect(self.accept)
+        cancel_button = QPushButton("Cancel")
+        cancel_button.clicked.connect(self.reject)
+        buttons = QHBoxLayout()
+        buttons.addStretch(1)
+        buttons.addWidget(cancel_button)
+        buttons.addWidget(use_button)
+        layout = QVBoxLayout(self)
+        layout.addWidget(self.editor)
+        layout.addLayout(buttons)
+
+
+class LoraRow(QFrame):
+    """One LoRA of the list. Qt state: the only mutable part."""
+
+    changed = Signal()
+    move_requested = Signal(object, int)  # this row, -1 up or +1 down
+    remove_requested = Signal(object)
+
+    def __init__(
+        self,
+        language: Callable[[], str],
+        modes: ModeController,
+        row: BakeLoraRow,
+        parent: QWidget | None = None,
+    ) -> None:
+        super().__init__(parent)
+        self.setFrameShape(QFrame.Shape.StyledPanel)
+        self._block_count: int | None = None
+        self._weights = row.weights
+        self.weights_dialog: WeightsDialog | None = None
+        self.title_label = plain_label("LoRA", bold=True)
+        self.picker = ModelPicker("LoRA", "lora")
+        self.strength_edit = QLineEdit(row.strength)
+        self.strength_edit.setPlaceholderText("1")
+        self.strength_edit.setAccessibleName("Strength")
+        self.weights_button = QPushButton("Weights...")
+        self.weights_button.clicked.connect(self.open_weights)
+        self.weights_label = plain_label(wrap=True)
+        self.source_combo = QComboBox()
+        self.source_combo.setAccessibleName("Generation of the LoRA")
+        self.source_combo.addItem(_AUTOMATIC, "")
+        for count in GENERATIONS:
+            self.source_combo.addItem(f"{count} blocks", str(count))
+        self._select_source(row.source_blocks)
+        self.up_button = QPushButton("Up")
+        self.down_button = QPushButton("Down")
+        self.remove_button = QPushButton("Remove")
+        self.up_button.clicked.connect(lambda: self.move_requested.emit(self, -1))
+        self.down_button.clicked.connect(lambda: self.move_requested.emit(self, 1))
+        self.remove_button.clicked.connect(lambda: self.remove_requested.emit(self))
+        self._build(language, modes)
+        self.picker.set_path(row.path)
+        self._show_weights()
+        self.picker.picker.edit.textChanged.connect(lambda _text: self.changed.emit())
+        self.picker.block_count_changed.connect(lambda _count: self.changed.emit())
+        self.picker.cleared.connect(self.changed.emit)
+        self.strength_edit.textChanged.connect(lambda _text: self.changed.emit())
+        self.source_combo.currentIndexChanged.connect(lambda _index: self.changed.emit())
+
+    def _build(self, language: Callable[[], str], modes: ModeController) -> None:
+        grid = QGridLayout(self)
+        grid.setColumnStretch(1, 1)
+        moves = QHBoxLayout()
+        for button in (self.up_button, self.down_button, self.remove_button):
+            moves.addWidget(button)
+        grid.addWidget(self.title_label, 0, 0)
+        grid.addWidget(self.picker, 0, 1)
+        grid.addWidget(HelpButton("bake.lora", language), 0, 2)
+        grid.addLayout(moves, 0, 3)
+        weights_box = QHBoxLayout()
+        weights_box.addWidget(self.weights_button)
+        weights_box.addWidget(self.weights_label, 1)
+        weights_host = QWidget()
+        weights_host.setLayout(weights_box)
+        weights_box.setContentsMargins(0, 0, 0, 0)
+        fields = (
+            ("strength", "Strength", self.strength_edit, "bake.strength", False),
+            ("lora-weights", "Block weights", weights_host, "bake.weights", True),
+            ("lora-source", "Made for", self.source_combo, "bake.source-blocks", True),
+        )
+        for number, (key, text, widget, help_key, advanced) in enumerate(fields, start=1):
+            label, help_button = plain_label(text), HelpButton(help_key, language)
+            grid.addWidget(label, number, 0)
+            grid.addWidget(widget, number, 1)
+            grid.addWidget(help_button, number, 2)
+            modes.register(f"bake.{key}", [label, widget, help_button], advanced=advanced)
+
+    # -- reading and changing ---------------------------------------------------------------
+
+    def row(self) -> BakeLoraRow:
+        return BakeLoraRow(
+            path=self.picker.path(),
+            strength=self.strength_edit.text(),
+            weights=self._weights,
+            source_blocks=str(self.source_combo.currentData()),
+        )
+
+    def number_it(self, number: int, count: int) -> None:
+        """The place in the list: the title, the names for screen readers and the move buttons."""
+        self.title_label.setText(f"LoRA {number}")
+        self.picker.picker.edit.setAccessibleName(f"LoRA {number}")
+        self.up_button.setEnabled(number > 1)
+        self.down_button.setEnabled(number < count)
+
+    def _select_source(self, text: str) -> None:
+        index = self.source_combo.findData(text.strip())
+        self.source_combo.setCurrentIndex(max(index, 0))
+
+    def set_block_count(self, count: int | None) -> None:
+        """The block count of the checkpoint (None: not known): the layout of the weights."""
+        self._block_count = count
+        known = count is not None and count in GENERATIONS
+        self.weights_button.setEnabled(known)
+        self.weights_button.setToolTip("" if known else _NO_CHECKPOINT)
+
+    def _show_weights(self) -> None:
+        text = self._weights.strip()
+        self.weights_label.setText(_ALL_BLOCKS if weights_is_default(text) else text)
+
+    def open_weights(self) -> None:
+        """Open the editor for the weights of this row (the window does not block the app)."""
+        if self._block_count is None or self._block_count not in GENERATIONS:
+            return
+        dialog = WeightsDialog(self._block_count, self._weights, self.window())
+        dialog.accepted.connect(lambda: self._take_weights(dialog))
+        dialog.finished.connect(lambda _result: self._forget_dialog(dialog))
+        self.weights_dialog = dialog
+        dialog.open()
+
+    def _forget_dialog(self, dialog: WeightsDialog) -> None:
+        if self.weights_dialog is dialog:
+            self.weights_dialog = None
+        dialog.deleteLater()
+
+    def _take_weights(self, dialog: WeightsDialog) -> None:
+        text = dialog.editor.text()
+        self._weights = "" if weights_is_default(text) else text
+        self._show_weights()
+        self.changed.emit()
+
+
+class LoraList(QWidget):
+    changed = Signal()  # a row was added, removed, moved or changed
+
+    def __init__(
+        self,
+        language: Callable[[], str],
+        modes: ModeController,
+        parent: QWidget | None = None,
+    ) -> None:
+        super().__init__(parent)
+        self._language = language
+        self._modes = modes
+        self._rows: list[LoraRow] = []
+        self._block_count: int | None = None
+        self._loading = False
+        self.add_button = QPushButton("Add LoRA")
+        self.add_button.clicked.connect(lambda: self.add_row())
+        self.count_label = plain_label(wrap=True)
+        self._column = QVBoxLayout()
+        footer = QHBoxLayout()
+        footer.addWidget(self.add_button)
+        footer.addWidget(HelpButton("bake.limit.lora-list", language))
+        footer.addWidget(self.count_label, 1)
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.addLayout(self._column)
+        outer.addLayout(footer)
+        self._refresh()
+
+    # -- reading ----------------------------------------------------------------------------
+
+    def rows(self) -> tuple[BakeLoraRow, ...]:
+        return tuple(row.row() for row in self._rows)
+
+    def row_widgets(self) -> tuple[LoraRow, ...]:
+        """The rows as widgets, in order (for the page and the tests)."""
+        return tuple(self._rows)
+
+    def pickers(self) -> list[ModelPicker]:
+        return [row.picker for row in self._rows]
+
+    def block_counts(self) -> tuple[int | None, ...]:
+        return tuple(row.picker.block_count() for row in self._rows)
+
+    # -- changing ---------------------------------------------------------------------------
+
+    def set_checkpoint_block_count(self, count: int | None) -> None:
+        self._block_count = count
+        for row in self._rows:
+            row.set_block_count(count)
+
+    def add_row(self, row: BakeLoraRow | None = None) -> bool:
+        """Add a row at the end; False when the list is full."""
+        if len(self._rows) >= MAX_LORAS:
+            return False
+        widget = LoraRow(self._language, self._modes, row or BakeLoraRow(), self)
+        widget.set_block_count(self._block_count)
+        widget.changed.connect(self._notify)
+        widget.move_requested.connect(self._move)
+        widget.remove_requested.connect(self._remove)
+        self._rows.append(widget)
+        self._column.addWidget(widget)
+        self._refresh()
+        self._notify()
+        return True
+
+    def set_rows(self, rows: Sequence[BakeLoraRow]) -> None:
+        """Show exactly `rows` (at most `MAX_LORAS`: the form never holds more). One change is
+        announced at the end."""
+        self._loading = True
+        try:
+            for widget in tuple(self._rows):
+                self._drop(widget)
+            for row in rows[:MAX_LORAS]:
+                self.add_row(row)
+        finally:
+            self._loading = False
+        self._refresh()
+        self.changed.emit()
+
+    def _drop(self, widget: LoraRow) -> None:
+        self._rows.remove(widget)
+        self._column.removeWidget(widget)
+        widget.hide()
+        widget.deleteLater()
+
+    def _remove(self, widget: object) -> None:
+        if isinstance(widget, LoraRow) and widget in self._rows:
+            self._drop(widget)
+            self._refresh()
+            self._notify()
+
+    def _move(self, widget: object, step: int) -> None:
+        if not isinstance(widget, LoraRow) or widget not in self._rows:
+            return
+        index = self._rows.index(widget)
+        target = index + step
+        if not 0 <= target < len(self._rows):
+            return
+        self._rows[index], self._rows[target] = self._rows[target], self._rows[index]
+        for item in self._rows:
+            self._column.removeWidget(item)
+        for item in self._rows:
+            self._column.addWidget(item)
+        self._refresh()
+        self._notify()
+
+    def _notify(self) -> None:
+        if not self._loading:
+            self.changed.emit()
+
+    def _refresh(self) -> None:
+        for number, widget in enumerate(self._rows, start=1):
+            widget.number_it(number, len(self._rows))
+        full = len(self._rows) >= MAX_LORAS
+        self.add_button.setEnabled(not full)
+        self.add_button.setToolTip(_AT_LIMIT if full else _ADD_TIP)
+        self.count_label.setText(f"{len(self._rows)} of {MAX_LORAS} LoRAs, applied in this order.")
