@@ -121,3 +121,40 @@ def test_the_other_statuses_have_a_short_explanation(status: JobStatus, word: st
 def test_a_running_job_needs_no_explanation() -> None:
     assert detail_text(job(JobStatus.RUNNING)) == ""
     assert "stop" in detail_text(job(JobStatus.RUNNING, cancel_requested=True)).lower()
+
+
+def test_a_known_phase_is_shown_in_the_language_of_the_app() -> None:
+    from anima_merger.i18n import set_language
+    from anima_merger.jobs.display import progress_text
+
+    progress = ProgressEvent(phase="merge", done=1, total=2)
+
+    assert progress_text(progress) == "merge: 1 / 2"
+    set_language("it")
+    assert progress_text(progress) == "merge: 1 / 2"
+    assert progress_text(ProgressEvent(phase="remap", done=1, total=2)) == "rimappatura: 1 / 2"
+    assert (
+        progress_text(ProgressEvent(phase="Checking model-x", done=1, total=2))
+        == "Controllo di model-x: 1 / 2"
+    )
+    assert (
+        progress_text(ProgressEvent(phase="Downloading model-x", done=1, total=2))
+        == "Download di model-x: 1 / 2"
+    )
+
+
+def test_an_unknown_phase_stays_as_it_arrives() -> None:
+    from anima_merger.i18n import set_language
+    from anima_merger.jobs.display import progress_text
+
+    set_language("it")
+
+    assert progress_text(ProgressEvent(phase="Some new phase", done=1, total=2)) == (
+        "Some new phase: 1 / 2"
+    )
+
+
+def test_a_failed_job_with_no_error_lines_says_only_that_it_did_not_finish() -> None:
+    text = detail_text(job(JobStatus.FAILED, exit_code=None, error_lines=()))
+
+    assert text == "The job could not run to its end."

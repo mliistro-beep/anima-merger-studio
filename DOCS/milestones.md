@@ -3043,8 +3043,31 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
     matrici up di 280 moduli), la stessa LoRA rimappata a 40 in 2 s; la LoRA rimappata, con "Automatic": il
     selettore dice "already remapped to 40 blocks by this app", 40 è rifiutato e 52 funziona (sorgente presa dal
     timbro 28 -> 40). File di prova cancellati; screenshot in `~/.cache/anima-merger-dev/m44c/`.
-  - Aperti: nessuna prova su uno schermo vero.
-- Stato: M4.0-M4.4 fatti; M4.5 (pagine Merge LoRA ed Extract LoRA) da iniziare.
+  - Aperti: nessuna prova su uno schermo vero (fatta il 2026-11-18, vedi sotto).
+- Prova su uno schermo vero il 2026-11-18, fatta dall'utente con `python3 launcher.py` sul runtime di prova `m33`
+  aggiornato con `setup --reinstall-app`, limite di 13 GB di RAM: apertura della finestra e aspetto delle pagine ok;
+  merge di due checkpoint riuscito, con il file generato usato in Krita senza problemi; Check di Bake LoRA passato;
+  valore impossibile in Convert segnalato; avanzamento, log e annullamento di un job ok; chiusura con un job attivo
+  e Ctrl+C dal terminale ok. Controllato dopo le prove: nessun processo dell'app rimasto, nessun file `.partial`
+  nelle ultime 24 ore, cartella `work` vuota.
+  - Aperti: interfaccia in inglese e schede di spiegazione in italiano nella stessa finestra (risolto da M4.4d). Il
+    runtime non si aggiorna da solo se il codice cambia a parità di versione: durante lo sviluppo serve
+    `setup --reinstall-app` lanciato da `.venv/bin/anima-merger`.
+- M4.4d, prima parte, fatta il 2026-11-18: finestra bilingue, anticipata da M5 per decisione dell'utente.
+  - Decisioni dell'utente: catalogo proprio senza Qt invece di `QTranslator` (`viewmodel/` non può dipendere da Qt);
+    log, errori e avvisi di core e CLI restano in inglese per ora; il cambio di lingua vale dal riavvio dell'app, con
+    un avviso in Impostazioni. Per M4.5: Resize LoRA come pagina propria, `--csv` di resize ed extract nei campi
+    Advanced, schede guida scritte con ogni pagina.
+  - Pacchetto `i18n/` (`t`, `tn`, `N_`), testi italiani in `i18n/texts/it/` (183 voci), `ui/language_setup.py`. Tradotti
+    finestra principale, barra laterale, Coda (fasi note comprese) e Impostazioni con i loro errori. Una sola opzione
+    "Lingua" per interfaccia e spiegazioni; la chiave `explanation_language` del file delle impostazioni non cambia.
+  - Il launcher gira con il Python di sistema senza pydantic: `catalogue.py` si carica solo per una lingua diversa
+    dall'inglese. Provato con il Python 3.14 di sistema.
+  - Controlli: 9477 test unit, coverage 100%; 362 e2e per 3 volte; ruff, format, mypy e bandit puliti.
+  - Aperti: 28 file ancora da convertire (seconda parte: pagine Merge, Bake LoRA, Converti); nessuna prova della
+    finestra italiana su uno schermo vero.
+- Stato: M4.0-M4.4 fatti; M4.4d in corso (seconda parte); M4.5 (pagine Merge LoRA, Resize LoRA ed Extract LoRA) da
+  iniziare.
 
 ## M5. Rifinitura e release 0.1 (Fase 5, circa 1-2 giorni)
 

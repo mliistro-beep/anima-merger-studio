@@ -1,7 +1,10 @@
 import os
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
+
+from anima_merger.i18n import set_language
 
 REAL_MODELS_ENV = "ANIMA_MERGER_TEST_MODELS"
 
@@ -21,3 +24,11 @@ def real_models_dirs() -> tuple[Path, ...]:
     if missing:
         pytest.fail(f"{REAL_MODELS_ENV} names folders that do not exist: {', '.join(missing)}")
     return dirs
+
+
+@pytest.fixture(autouse=True)
+def restore_language() -> Iterator[None]:
+    """The interface language is process-wide state: every test starts and ends in English."""
+    set_language("en")
+    yield
+    set_language("en")

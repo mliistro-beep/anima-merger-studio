@@ -20,6 +20,7 @@ import logging
 from PySide6.QtCore import QObject, QThread, QTimer, Signal
 
 from anima_merger.core.errors import AnimaMergerError
+from anima_merger.i18n import t
 from anima_merger.jobs.coalesce import EventCoalescer
 from anima_merger.jobs.drive import RunFn, run_next
 from anima_merger.jobs.queue import JobQueue, JobSnapshot, JobStatus
@@ -97,8 +98,10 @@ class JobWorker(QObject):
         `shutdown`: nothing is added."""
         if self._closing:
             raise WorkerClosed(
-                "The app is closing, so no new job can start. Wait until the window has "
-                "closed, then start the app again and run the job"
+                t(
+                    "The app is closing, so no new job can start. Wait until the window has "
+                    "closed, then start the app again and run the job"
+                )
             )
         job = self.queue.add(spec)
         self._publish()

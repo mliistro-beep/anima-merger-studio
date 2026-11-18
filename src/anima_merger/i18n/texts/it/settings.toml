@@ -1,0 +1,170 @@
+# Testi italiani della pagina Impostazioni e dei suoi messaggi.
+# La chiave `source` è il testo inglese nel codice: non cambiarla qui.
+
+[[text]]
+source = "Data folder"
+text = "Cartella dei dati"
+
+[[text]]
+source = "Images folder"
+text = "Cartella delle immagini"
+
+[[text]]
+source = "Graphics card"
+text = "Scheda grafica"
+
+[[text]]
+source = "Language"
+text = "Lingua"
+
+[[text]]
+source = "Give the full path of a folder, for example /big/disk/anima-merger-studio"
+text = "Indica il percorso completo di una cartella, per esempio /big/disk/anima-merger-studio"
+
+[[text]]
+source = "Give the full path of a folder, or leave it empty for the default"
+text = "Indica il percorso completo di una cartella, oppure lascia vuoto per usare quella predefinita"
+
+[[text]]
+source = "Use a number between 0 and {max_index}, or choose Automatic"
+text = "Usa un numero tra 0 e {max_index}, oppure scegli Automatica"
+
+[[text]]
+source = "Choose Italian, English or Automatic"
+text = "Scegli Italiano, English o Automatica"
+
+[[text]]
+source = "The file is not the one that was checked. Run 'anima-merger models verify' to check it again"
+text = "Il file non è quello che era stato controllato. Esegui 'anima-merger models verify' per controllarlo di nuovo"
+
+[[text]]
+source = "The file is no longer where it was linked. Link it again with 'anima-merger models link', or download it with 'anima-merger models download'"
+text = "Il file non è più dove era stato collegato. Collegalo di nuovo con 'anima-merger models link', oppure scaricalo con 'anima-merger models download'"
+
+[[text]]
+source = "Not linked yet. The previews need it: link a file you have with 'anima-merger models link', or download it with 'anima-merger models download'"
+text = "Non ancora collegato. Le anteprime ne hanno bisogno: collega un file che hai già con 'anima-merger models link', oppure scaricalo con 'anima-merger models download'"
+
+[[text]]
+source = "In use now: {path} (the default folder)."
+text = "In uso ora: {path} (la cartella predefinita)."
+
+[[text]]
+source = "In use now: {path}, from the variable {variable}. The variable wins over the folder saved here: unset it to use the saved one."
+text = "In uso ora: {path}, dalla variabile {variable}. La variabile ha la precedenza sulla cartella salvata qui: eliminala per usare quella salvata."
+
+[[text]]
+source = "In use now: {path} (from the settings)."
+text = "In uso ora: {path} (dalle impostazioni)."
+
+[[text]]
+source = "Images folder: {path}: this is not a folder, so images cannot be saved in it. Give the full path of a folder, or leave it empty for the default"
+text = "Cartella delle immagini: {path}: non è una cartella, quindi le immagini non ci si possono salvare. Indica il percorso completo di una cartella, oppure lascia vuoto per usare quella predefinita"
+
+[[text]]
+source = "{path}: this is the folder of the settings file, which cannot also be the data folder. Choose another folder, for example a new one"
+text = "{path}: questa è la cartella del file delle impostazioni, che non può essere anche la cartella dei dati. Scegli un'altra cartella, per esempio una nuova"
+
+[[text]]
+source = "{field}: {problem}. {advice}"
+text = "{field}: {problem}. {advice}"
+
+[[text]]
+source = "Fix the value"
+text = "Correggi il valore"
+
+[[text]]
+source = "Automatic"
+text = "Automatica"
+
+[[text]]
+source = "The data folder takes effect the next time the app starts: the app then installs what it needs there, which takes several GB and some time."
+text = "La cartella dei dati ha effetto dal prossimo avvio dell'app: l'app installa allora lì quello che le serve, il che richiede diversi GB e un po' di tempo."
+
+[[text]]
+source = "The new language applies the next time the app starts. Until then the window stays as it is."
+text = "La nuova lingua si applica dal prossimo avvio dell'app. Fino ad allora la finestra resta com'è."
+
+[[text]]
+source = "Ready"
+text = "Pronto"
+
+[[text]]
+source = "Check again"
+text = "Da ricontrollare"
+
+[[text]]
+source = "File not found"
+text = "File non trovato"
+
+[[text]]
+source = "Not linked"
+text = "Non collegato"
+
+[[text]]
+source = "Where the app keeps its Python environment, models and generated files. It can take more than 10 GB, so choose a disk with room. A change takes effect the next time the app starts."
+text = "Dove l'app tiene il suo ambiente Python, i modelli e i file generati. Può occupare più di 10 GB, quindi scegli un disco con abbastanza spazio. Una modifica ha effetto dal prossimo avvio dell'app."
+
+[[text]]
+source = "Where the generated preview images are saved. Leave it empty to use the images folder inside the data folder."
+text = "Dove vengono salvate le immagini di anteprima generate. Lascia vuoto per usare la cartella delle immagini dentro la cartella dei dati."
+
+[[text]]
+source = "Which graphics card makes the previews, when the computer has more than one (0 is the first). Automatic uses the first. Merging and analysis do not use it."
+text = "Quale scheda grafica genera le anteprime, se il computer ne ha più di una (0 è la prima). Automatica usa la prima. Il merge e l'analisi non la usano."
+
+[[text]]
+source = "The language of the window and of the explanations next to each option. Automatic follows the language of the system. A change applies the next time the app starts."
+text = "La lingua della finestra e delle spiegazioni accanto a ogni opzione. Automatica segue la lingua del sistema. Una modifica si applica dal prossimo avvio dell'app."
+
+[[text]]
+source = "Default folder"
+text = "Cartella predefinita"
+
+[[text]]
+source = "Save"
+text = "Salva"
+
+[[text]]
+source = "Reload"
+text = "Ricarica"
+
+[[text]]
+source = "Read the settings file again and drop what you changed here and did not save."
+text = "Rilegge il file delle impostazioni e scarta quello che hai cambiato qui senza salvare."
+
+[[text]]
+source = "Automatic (now: {language})"
+text = "Automatica (ora: {language})"
+
+[[text]]
+source = "Saved."
+text = "Salvato."
+
+[[text]]
+source = "Linked models (the previews need them; read only here)"
+text = "Modelli collegati (servono alle anteprime; qui si possono solo leggere)"
+
+[[text]]
+source = "Model"
+text = "Modello"
+
+[[text]]
+source = "State"
+text = "Stato"
+
+[[text]]
+source = "File"
+text = "File"
+
+[[text]]
+source = "What to do"
+text = "Cosa fare"
+
+[[text]]
+source = "Browse..."
+text = "Sfoglia..."
+
+[[text]]
+source = "Browse for {label}"
+text = "Sfoglia: {label}"

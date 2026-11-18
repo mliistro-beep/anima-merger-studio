@@ -17,7 +17,8 @@ from pathlib import Path
 
 from anima_merger.core.errors import AnimaMergerError
 from anima_merger.core.escape import FORBIDDEN_CATEGORIES
-from anima_merger.core.messages import message
+from anima_merger.core.messages import message_t
+from anima_merger.i18n import N_, t
 
 APP_DIR_NAME = "anima-merger-studio"
 DATA_DIR_ENV = "ANIMA_MERGER_DATA_DIR"
@@ -26,14 +27,14 @@ WINDOW_STATE_FILE_NAME = "window.ini"
 MAX_SETTINGS_BYTES = 1_048_576
 MAX_PATH_CHARS = 4096
 _SAVED_FIELD = "data_dir"
-_FIX_SETTINGS = "Fix the file by hand, or rename it to start again from the default settings"
+_FIX_SETTINGS = N_("Fix the file by hand, or rename it to start again from the default settings")
 
 WINDOWS = "win32"  # as in `sys.platform`
 _MACOS = "darwin"
 
 
-_CHOOSE_ANOTHER = (
-    f"Choose another data folder in the settings file or with the variable {DATA_DIR_ENV}"
+_CHOOSE_ANOTHER = N_(
+    "Choose another data folder in the settings file or with the variable {variable}"
 )
 
 
@@ -81,30 +82,82 @@ def window_state_file(platform: str, env: Mapping[str, str], home: Path) -> Path
     return default_config_dir(platform, env, home) / WINDOW_STATE_FILE_NAME
 
 
-def _full_path(value: str, what: str, otherwise: str) -> Path:
-    """`value` as a normalized folder path; `what` names where it came from in the error."""
+def _too_long_error(settings_path: Path | None) -> DataDirError:
+    if settings_path is None:
+        return DataDirError(
+            t(
+                "The variable {variable} is longer than {limit} characters. Set it to the full "
+                "path of a folder, or unset it to use the default data folder",
+                variable=DATA_DIR_ENV,
+                limit=MAX_PATH_CHARS,
+            )
+        )
+    return DataDirError(
+        t(
+            "data_dir in the settings file {path} is longer than {limit} characters. Set it to "
+            "the full path of a folder, or remove it from the file",
+            path=repr(str(settings_path)),
+            limit=MAX_PATH_CHARS,
+        )
+    )
+
+
+def _hidden_characters_error(value: str, settings_path: Path | None) -> DataDirError:
+    if settings_path is None:
+        return DataDirError(
+            t(
+                "The variable {variable} has control or invisible characters ({value}). Set it "
+                "to the full path of a folder, or unset it to use the default data folder",
+                variable=DATA_DIR_ENV,
+                value=repr(value),
+            )
+        )
+    return DataDirError(
+        t(
+            "data_dir in the settings file {path} has control or invisible characters "
+            "({value}). Set it to the full path of a folder, or remove it from the file",
+            path=repr(str(settings_path)),
+            value=repr(value),
+        )
+    )
+
+
+def _relative_error(value: str, settings_path: Path | None) -> DataDirError:
+    if settings_path is None:
+        return DataDirError(
+            t(
+                "The variable {variable} is not a full path ({value}). Set it to the full path "
+                "of a folder, for example /big/disk/anima-merger-studio, or unset it to use the "
+                "default data folder",
+                variable=DATA_DIR_ENV,
+                value=repr(value),
+            )
+        )
+    return DataDirError(
+        t(
+            "data_dir in the settings file {path} is not a full path ({value}). Set it to the "
+            "full path of a folder, for example /big/disk/anima-merger-studio, or remove it "
+            "from the file",
+            path=repr(str(settings_path)),
+            value=repr(value),
+        )
+    )
+
+
+def _full_path(value: str, settings_path: Path | None) -> Path:
+    """`value` as a normalized folder path; `settings_path` is the settings file it was read
+    from, or None for the variable (the error names where it came from)."""
     if len(value) > MAX_PATH_CHARS:
-        raise DataDirError(
-            f"{what} is longer than {MAX_PATH_CHARS} characters. "
-            f"Set it to the full path of a folder, or {otherwise}"
-        )
+        raise _too_long_error(settings_path)
     if any(unicodedata.category(char) in FORBIDDEN_CATEGORIES for char in value):
-        raise DataDirError(
-            f"{what} has control or invisible characters ({value!r}). "
-            f"Set it to the full path of a folder, or {otherwise}"
-        )
+        raise _hidden_characters_error(value, settings_path)
     if not Path(value).is_absolute():
-        raise DataDirError(
-            f"{what} is not a full path ({value!r}). Set it to the full path of a folder, for "
-            f"example /big/disk/anima-merger-studio, or {otherwise}"
-        )
+        raise _relative_error(value, settings_path)
     return Path(os.path.normpath(value))
 
 
 def _from_variable(value: str) -> Path:
-    return _full_path(
-        value, f"The variable {DATA_DIR_ENV}", "unset it to use the default data folder"
-    )
+    return _full_path(value, None)
 
 
 def read_settings_bytes(path: Path) -> bytes | None:
@@ -128,26 +181,29 @@ def saved_data_dir(path: Path) -> Path | None:
     try:
         raw = read_settings_bytes(path)
     except OSError as exc:
-        problem = f"the settings file could not be read ({type(exc).__name__})"
-        raise DataDirError(message(path, problem, "Check that it is a file you may read")) from exc
+        problem = N_("the settings file could not be read ({reason})")
+        advice = N_("Check that it is a file you may read")
+        raise DataDirError(message_t(path, problem, advice, reason=type(exc).__name__)) from exc
     if raw is None:
         return None
     if len(raw) > MAX_SETTINGS_BYTES:
-        raise DataDirError(message(path, "the settings file is too big to be read", _FIX_SETTINGS))
+        raise DataDirError(
+            message_t(path, N_("the settings file is too big to be read"), _FIX_SETTINGS)
+        )
     try:
         data = json.loads(raw.decode("utf-8"))
     except (ValueError, RecursionError) as exc:
-        problem = f"the settings file is not valid JSON ({type(exc).__name__})"
-        raise DataDirError(message(path, problem, _FIX_SETTINGS)) from exc
+        problem = N_("the settings file is not valid JSON ({reason})")
+        raise DataDirError(
+            message_t(path, problem, _FIX_SETTINGS, reason=type(exc).__name__)
+        ) from exc
     value = data.get(_SAVED_FIELD) if isinstance(data, dict) else None
     if value is None:
         return None
     if not isinstance(value, str):
-        problem = f"{_SAVED_FIELD} in the settings file must be text, the full path of a folder"
-        raise DataDirError(message(path, problem, _FIX_SETTINGS))
-    return _full_path(
-        value, f"{_SAVED_FIELD} in the settings file {str(path)!r}", "remove it from the file"
-    )
+        problem = N_("data_dir in the settings file must be text, the full path of a folder")
+        raise DataDirError(message_t(path, problem, _FIX_SETTINGS))
+    return _full_path(value, path)
 
 
 def chosen_data_dir(env: Mapping[str, str], saved: Path | None, default: Path) -> Path:
@@ -162,7 +218,12 @@ def check_data_dir(data_dir: Path) -> Path:
     """`data_dir` if it is a folder or can be created, else DataDirError. Nothing is created."""
     if data_dir == Path(data_dir.anchor):
         raise DataDirError(
-            message(data_dir, "the root of a disk cannot be the data folder", _CHOOSE_ANOTHER)
+            message_t(
+                data_dir,
+                N_("the root of a disk cannot be the data folder"),
+                _CHOOSE_ANOTHER,
+                variable=DATA_DIR_ENV,
+            )
         )
     try:
         # The nearest part that is there decides: the rest can be created under it. A link that
@@ -173,7 +234,11 @@ def check_data_dir(data_dir: Path) -> Path:
         if existing is None or existing.is_dir():
             return data_dir
     except OSError as exc:
-        problem = f"the data folder could not be checked ({type(exc).__name__})"
-        raise DataDirError(message(data_dir, problem, _CHOOSE_ANOTHER)) from exc
-    problem = "the data folder cannot be here, because this is not a folder"
-    raise DataDirError(message(existing, problem, _CHOOSE_ANOTHER))
+        problem = N_("the data folder could not be checked ({reason})")
+        raise DataDirError(
+            message_t(
+                data_dir, problem, _CHOOSE_ANOTHER, reason=type(exc).__name__, variable=DATA_DIR_ENV
+            )
+        ) from exc
+    problem = N_("the data folder cannot be here, because this is not a folder")
+    raise DataDirError(message_t(existing, problem, _CHOOSE_ANOTHER, variable=DATA_DIR_ENV))

@@ -11,6 +11,7 @@ from pathlib import Path
 
 from PySide6.QtWidgets import QWidget
 
+from anima_merger.i18n import N_, t
 from anima_merger.ui.bake_page import BakePage
 from anima_merger.ui.convert_page import ConvertPage
 from anima_merger.ui.job_worker import JobWorker
@@ -38,13 +39,13 @@ type PageFactory = Callable[[PageContext], QWidget]
 @dataclass(frozen=True)
 class PageSpec:
     key: str  # what is remembered between runs: never change one
-    title: str  # the text of the sidebar
-    summary: str  # one line on what the page does (shown while it is not built)
+    title: str  # the text of the sidebar, an `N_` text: `t` translates it when it is shown
+    summary: str  # one line on what the page does (an `N_` text, shown while it is not built)
     factory: PageFactory | None = None  # None: not built yet
 
     def build(self, context: PageContext) -> QWidget:
         if self.factory is None:
-            return PlaceholderPage(self.title, self.summary)
+            return PlaceholderPage(t(self.title), t(self.summary))
         return self.factory(context)
 
 
@@ -71,36 +72,71 @@ def _settings_page(context: PageContext) -> QWidget:
 PAGES: tuple[PageSpec, ...] = (
     PageSpec(
         "merge",
-        "Merge",
-        "Merge two or more checkpoints into one, with weights per block.",
+        N_("Merge"),
+        N_("Merge two or more checkpoints into one, with weights per block."),
         _merge_page,
     ),
     PageSpec(
         "bake",
-        "Bake LoRA",
-        "Apply one or more LoRA into a checkpoint.",
+        N_("Bake LoRA"),
+        N_("Apply one or more LoRA into a checkpoint."),
         _bake_page,
     ),
-    PageSpec("lora-merge", "Merge LoRA", "Combine several LoRA into a single LoRA file."),
-    PageSpec("extract", "Extract LoRA", "Make a LoRA from the difference between two checkpoints."),
-    PageSpec("analysis", "Analysis", "Look inside a checkpoint or a LoRA, or compare two files."),
+    PageSpec(
+        "lora-merge",
+        N_("Merge LoRA"),
+        N_("Combine several LoRA into a single LoRA file."),
+    ),
+    PageSpec(
+        "extract",
+        N_("Extract LoRA"),
+        N_("Make a LoRA from the difference between two checkpoints."),
+    ),
+    PageSpec(
+        "analysis",
+        N_("Analysis"),
+        N_("Look inside a checkpoint or a LoRA, or compare two files."),
+    ),
     PageSpec(
         "compatibility",
-        "Compatibility",
-        "Check whether LoRA fight each other, and fix the conflicts.",
+        N_("Compatibility"),
+        N_("Check whether LoRA fight each other, and fix the conflicts."),
     ),
-    PageSpec("preview", "Preview", "Generate sample images and grids to see what a change does."),
+    PageSpec(
+        "preview",
+        N_("Preview"),
+        N_("Generate sample images and grids to see what a change does."),
+    ),
     PageSpec(
         "convert",
-        "Convert",
-        "Change the precision, format or prefix of a file, or remap a LoRA to another generation.",
+        N_("Convert"),
+        N_(
+            "Change the precision, format or prefix of a file, or remap a LoRA to another "
+            "generation."
+        ),
         _convert_page,
     ),
     PageSpec(
-        "library", "LoRA Library", "Browse your LoRA with their trigger words, tags and previews."
+        "library",
+        N_("LoRA Library"),
+        N_("Browse your LoRA with their trigger words, tags and previews."),
     ),
-    PageSpec("history", "History", "Find what you made before and bring back its settings."),
-    PageSpec("queue", "Queue", "The jobs that wait, run or ended, with their log.", _queue_page),
-    PageSpec("settings", "Settings", "Folders, graphics card and language.", _settings_page),
+    PageSpec(
+        "history",
+        N_("History"),
+        N_("Find what you made before and bring back its settings."),
+    ),
+    PageSpec(
+        "queue",
+        N_("Queue"),
+        N_("The jobs that wait, run or ended, with their log."),
+        _queue_page,
+    ),
+    PageSpec(
+        "settings",
+        N_("Settings"),
+        N_("Folders, graphics card and language."),
+        _settings_page,
+    ),
 )
 PAGE_KEYS = tuple(page.key for page in PAGES)

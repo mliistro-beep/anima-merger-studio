@@ -25,6 +25,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from anima_merger.i18n import N_, t
 from anima_merger.jobs.display import (
     PERMILLE,
     detail_text,
@@ -41,24 +42,24 @@ from anima_merger.ui.widgets.log_view import MAX_LOG_LINES, LogView
 
 __all__ = ["MAX_LOG_LINES", "QueuePage"]
 
-_COLUMNS = ("#", "Job", "Status", "Progress", "Details")
+_COLUMNS = (N_("#"), N_("Job"), N_("Status"), N_("Progress"), N_("Details"))
 _ID, _LABEL, _STATUS, _PROGRESS, _DETAILS = range(5)
 
-_CANCEL_TIP = (
+_CANCEL_TIP = N_(
     "Stop this job. A running job stops in a moment and leaves no half-written file; a waiting "
     "job is simply taken off the queue."
 )
-_CANCEL_OFF_TIP = "Select a job that is waiting or running to cancel it."
-_REMOVE_TIP = "Take the jobs that are finished, failed or cancelled off the list."
-_REMOVE_OFF_TIP = "No job has ended yet, so there is nothing to remove."
-_COPY_TIP = "Copy the same command for a terminal, to run this job by hand."
-_COPY_NONE_TIP = "Select a job to copy its command."
-_COPY_UNSAFE_TIP = (
+_CANCEL_OFF_TIP = N_("Select a job that is waiting or running to cancel it.")
+_REMOVE_TIP = N_("Take the jobs that are finished, failed or cancelled off the list.")
+_REMOVE_OFF_TIP = N_("No job has ended yet, so there is nothing to remove.")
+_COPY_TIP = N_("Copy the same command for a terminal, to run this job by hand.")
+_COPY_NONE_TIP = N_("Select a job to copy its command.")
+_COPY_UNSAFE_TIP = N_(
     "The command cannot be copied safely: it has characters a terminal could misread, or this "
     "system has no shell to write it for."
 )
 _BAR_FORMAT = "%p%"
-_EMPTY_TEXT = "No jobs yet. The jobs you start from the operation pages appear here."
+_EMPTY_TEXT = N_("No jobs yet. The jobs you start from the operation pages appear here.")
 
 
 class QueuePage(QWidget):
@@ -92,9 +93,9 @@ class QueuePage(QWidget):
         return job_id if isinstance(job_id, int) else None
 
     def _build(self) -> None:
-        self.empty_label = plain_label(_EMPTY_TEXT)
+        self.empty_label = plain_label(t(_EMPTY_TEXT))
         self.table = QTableWidget(0, len(_COLUMNS))
-        self.table.setHorizontalHeaderLabels(list(_COLUMNS))
+        self.table.setHorizontalHeaderLabels([t(_COLUMNS[index]) for index in range(len(_COLUMNS))])
         self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
@@ -104,10 +105,10 @@ class QueuePage(QWidget):
         header.setSectionResizeMode(_DETAILS, QHeaderView.ResizeMode.Stretch)
         self.table.itemSelectionChanged.connect(self._on_selection)
         self.detail_label = plain_label("", wrap=True)
-        self.log_view = LogView("Log of the selected job")
-        self.cancel_button = QPushButton("Cancel")
-        self.remove_button = QPushButton("Remove finished")
-        self.copy_button = QPushButton("Copy command")
+        self.log_view = LogView(t("Log of the selected job"))
+        self.cancel_button = QPushButton(t("Cancel"))
+        self.remove_button = QPushButton(t("Remove finished"))
+        self.copy_button = QPushButton(t("Copy command"))
         self.cancel_button.clicked.connect(self._cancel_selected)
         self.remove_button.clicked.connect(self._worker.remove_finished)
         self.copy_button.clicked.connect(self._copy_command)
@@ -162,7 +163,7 @@ class QueuePage(QWidget):
             self._cell(row, _ID).setData(Qt.ItemDataRole.UserRole, job.job_id)
             bar = QProgressBar()
             bar.setRange(0, PERMILLE)
-            bar.setAccessibleName(f"Progress of job {job.job_id}")
+            bar.setAccessibleName(t("Progress of job {job_id}", job_id=job.job_id))
             self.table.setCellWidget(row, _PROGRESS, bar)
 
     def _select(self, job_id: int | None) -> None:
@@ -218,16 +219,18 @@ class QueuePage(QWidget):
         self.detail_label.setText("" if selected is None else detail_text(selected))
         can_cancel = selected is not None and not selected.ended and not selected.cancel_requested
         self.cancel_button.setEnabled(can_cancel)
-        self.cancel_button.setToolTip(_CANCEL_TIP if can_cancel else _CANCEL_OFF_TIP)
+        self.cancel_button.setToolTip(t(_CANCEL_TIP) if can_cancel else t(_CANCEL_OFF_TIP))
         any_ended = any(job.ended for job in self._snapshots)
         self.remove_button.setEnabled(any_ended)
-        self.remove_button.setToolTip(_REMOVE_TIP if any_ended else _REMOVE_OFF_TIP)
+        self.remove_button.setToolTip(t(_REMOVE_TIP) if any_ended else t(_REMOVE_OFF_TIP))
         command = None if selected is None else copyable_command(selected.args)
         self.copy_button.setEnabled(command is not None)
         if selected is None:
-            self.copy_button.setToolTip(_COPY_NONE_TIP)
+            self.copy_button.setToolTip(t(_COPY_NONE_TIP))
         else:
-            self.copy_button.setToolTip(_COPY_TIP if command is not None else _COPY_UNSAFE_TIP)
+            self.copy_button.setToolTip(
+                t(_COPY_TIP) if command is not None else t(_COPY_UNSAFE_TIP)
+            )
 
     def _cancel_selected(self) -> None:
         selected = self.selected_job()

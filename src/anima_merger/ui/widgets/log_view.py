@@ -16,6 +16,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from anima_merger.i18n import t
 from anima_merger.ui.widgets.labels import plain_label
 
 MAX_LOG_LINES = 5000
@@ -32,9 +33,9 @@ class LogView(QWidget):
         self.text_edit.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
         self.text_edit.setFont(QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont))
         self.text_edit.setAccessibleName(title)
-        self.copy_button = QPushButton("Copy")
-        self.copy_button.setAccessibleName(f"Copy {title}")
-        self.copy_button.setToolTip("Copy the whole log to the clipboard.")
+        self.copy_button = QPushButton(t("Copy"))
+        self.copy_button.setAccessibleName(t("Copy {title}", title=title))
+        self.copy_button.setToolTip(t("Copy the whole log to the clipboard."))
         self.copy_button.clicked.connect(self.copy_to_clipboard)
         header = QHBoxLayout()
         header.addWidget(plain_label(title, bold=True))

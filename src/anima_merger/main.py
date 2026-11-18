@@ -9,7 +9,7 @@ import os
 import sys
 from pathlib import Path
 
-from PySide6.QtCore import QSettings
+from PySide6.QtCore import QLocale, QSettings
 from PySide6.QtWidgets import QApplication
 
 from anima_merger.runtime.data_dir import settings_file, window_state_file
@@ -17,6 +17,7 @@ from anima_merger.ui.app_icon import app_icon
 from anima_merger.ui.gc_guard import install_main_thread_gc
 from anima_merger.ui.interrupt import install_interrupt_handler
 from anima_merger.ui.job_worker import JobWorker
+from anima_merger.ui.language_setup import setup_language
 from anima_merger.ui.main_window import APP_NAME, MainWindow
 
 ORGANISATION = "AnimaMergerStudio"
@@ -75,6 +76,8 @@ def start_gui() -> int:
     except RuntimeError as exc:
         sys.stderr.write(_NO_DISPLAY.format(reason=exc) + "\n")
         return 1
+    settings_path = settings_file(sys.platform, os.environ, Path.home())
+    setup_language(app, settings_path, QLocale().name())  # before any text of the window exists
     window = create_window()
     stop_jobs_on_quit(app, window.worker)
     interrupt_timer = install_interrupt_handler(app.quit)  # kept alive while the loop runs

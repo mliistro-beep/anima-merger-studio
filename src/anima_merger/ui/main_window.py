@@ -23,7 +23,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from anima_merger.runtime.language import language_of_settings_file
+from anima_merger.i18n import N_, current_language, t
 from anima_merger.ui.background_call import wait_for_calls
 from anima_merger.ui.job_worker import JobWorker
 from anima_merger.ui.pages import PAGES, PageContext, PageSpec
@@ -42,8 +42,8 @@ _SIDEBAR_WIDTH = 190
 _CALLS_WAIT_MS = 2000  # how long closing waits for the background calls (never for ever)
 
 
-STOPPING_TEXT = "Stopping jobs..."
-STILL_STOPPING_TEXT = (
+STOPPING_TEXT = N_("Stopping jobs...")
+STILL_STOPPING_TEXT = N_(
     "A job is still stopping, so the window stays open: closing it now could leave a program "
     "running or a half-written file behind. Wait a minute, then close the window again. If the "
     "job never stops, end the 'anima-merger' process from your task manager; a file that ends "
@@ -53,10 +53,11 @@ STILL_STOPPING_TEXT = (
 
 def close_question_text(running: int) -> str:
     """The question asked when the window closes with jobs running or waiting."""
-    return (
-        f"Closing the window cancels the jobs that are still running or waiting ({running} now). "
+    return t(
+        "Closing the window cancels the jobs that are still running or waiting ({running} now). "
         "A file being written is removed, so nothing half-written is kept.\n\n"
-        "Close the window and cancel them?"
+        "Close the window and cancel them?",
+        running=running,
     )
 
 
@@ -94,7 +95,7 @@ class MainWindow(QWidget):
         self.setWindowTitle(APP_NAME)
         self.sidebar = QListWidget()
         self.sidebar.setFixedWidth(_SIDEBAR_WIDTH)
-        self.sidebar.setAccessibleName("Pages")
+        self.sidebar.setAccessibleName(t("Pages"))
         self.stack = QStackedWidget()
         self.status_label = plain_label("", wrap=True)
         self.modes = ModeController(mode_from_setting(store.value(_MODE_KEY)), self)
@@ -103,22 +104,24 @@ class MainWindow(QWidget):
             settings_path,
             locale_name,
             self.modes,
-            lambda: language_of_settings_file(settings_path, locale_name()),
+            current_language,  # the language of the labels: the cards never get ahead of them
         )
         self._pages: dict[str, QWidget] = {}
         for spec in specs:
             self._pages[spec.key] = spec.build(context)
-            self.sidebar.addItem(spec.title)
+            self.sidebar.addItem(t(spec.title))
             self.stack.addWidget(self._pages[spec.key])
         self.sidebar.currentRowChanged.connect(self.stack.setCurrentIndex)
         body = QHBoxLayout()
         body.addWidget(self.sidebar)
         body.addWidget(self.stack, 1)
         layout = QVBoxLayout(self)
-        self.advanced_check = QCheckBox("Advanced mode")
+        self.advanced_check = QCheckBox(t("Advanced mode"))
         self.advanced_check.setToolTip(
-            "Off (Simple): only the options most people need. On (Advanced): every option. "
-            "Switching never loses what you typed."
+            t(
+                "Off (Simple): only the options most people need. On (Advanced): every option. "
+                "Switching never loses what you typed."
+            )
         )
         self.advanced_check.setChecked(self.modes.mode() is UiMode.ADVANCED)
         self.advanced_check.toggled.connect(self._on_advanced_toggled)
@@ -144,7 +147,7 @@ class MainWindow(QWidget):
         self.sidebar.setCurrentRow(self._keys.index(key))
 
     def current_page_title(self) -> str:
-        return self._specs[self.sidebar.currentRow()].title
+        return t(self._specs[self.sidebar.currentRow()].title)
 
     def closeEvent(self, event: QCloseEvent) -> None:  # noqa: N802 - Qt's name
         running = self.worker.running_count()
@@ -153,7 +156,7 @@ class MainWindow(QWidget):
             return
         if not self._stop_jobs():
             event.ignore()
-            self._notify(STILL_STOPPING_TEXT)
+            self._notify(t(STILL_STOPPING_TEXT))
             return
         wait_for_calls(_CALLS_WAIT_MS)  # a call stuck on a dead disk is left to the daemon thread
         self._remember()
@@ -164,14 +167,14 @@ class MainWindow(QWidget):
         shows the wait cursor and says what it does."""
         if not self.worker.is_busy():
             return self.worker.shutdown()
-        self.status_label.setText(STOPPING_TEXT)
+        self.status_label.setText(t(STOPPING_TEXT))
         self.status_label.repaint()
         QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
         try:
             stopped = self.worker.shutdown()
         finally:
             QApplication.restoreOverrideCursor()
-        self.status_label.setText("" if stopped else STILL_STOPPING_TEXT)
+        self.status_label.setText("" if stopped else t(STILL_STOPPING_TEXT))
         return stopped
 
     def _restore(self) -> None:

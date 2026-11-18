@@ -5,6 +5,8 @@ from typing import Literal
 from PySide6.QtCore import Signal
 from PySide6.QtWidgets import QFileDialog, QHBoxLayout, QLineEdit, QPushButton, QWidget
 
+from anima_merger.i18n import t
+
 PickerMode = Literal["folder", "file", "save"]  # save: a file that does not exist yet
 
 
@@ -27,8 +29,8 @@ class PathPicker(QWidget):
         self.edit.setPlaceholderText(placeholder)
         self.edit.setAccessibleName(label)
         self.edit.editingFinished.connect(lambda: self.path_changed.emit(self.path()))
-        self.browse_button = QPushButton("Browse...")
-        self.browse_button.setAccessibleName(f"Browse for {label}")
+        self.browse_button = QPushButton(t("Browse..."))
+        self.browse_button.setAccessibleName(t("Browse for {label}", label=label))
         self.browse_button.clicked.connect(self._browse)
         layout = QHBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)

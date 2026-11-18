@@ -199,7 +199,7 @@ Se il processo viene interrotto, al riavvio si riprende da dove si era fermato. 
 - **Storico**: tutti i merge e le operazioni, ricercabili, con richiamo delle impostazioni; import delle ricette di altri strumenti (metadati di SuperMerger, workflow ComfyUI) dove il formato lo permette
 - **Widget pesi per blocco**: slider nell'ordine del profilo (28, 40 o 52 blocchi), con preset, import ed export come stringa compatta e "applica analisi", che propone i pesi a partire dalla differenza per blocco
 - **Coda dei job**: più operazioni e griglie in sequenza, con progresso, log e cancellazione
-- **i18n**: italiano e inglese fin dall'inizio (`QTranslator`), testi delle spiegazioni compresi
+- **i18n**: italiano e inglese con un catalogo proprio senza Qt (`i18n/`, deciso in M4.4d al posto di `QTranslator`, usato solo per i testi standard di Qt), testi delle spiegazioni compresi
 
 ## 6. Fasi
 

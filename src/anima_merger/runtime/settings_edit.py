@@ -11,7 +11,7 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
-from anima_merger.core.messages import message
+from anima_merger.i18n import N_, t
 from anima_merger.runtime.data_dir import (
     DATA_DIR_ENV,
     DataDirError,
@@ -32,28 +32,28 @@ from anima_merger.runtime.settings import (
 )
 
 _LABELS = {
-    "data_dir": "Data folder",
-    "images_dir": "Images folder",
-    "gpu_index": "Graphics card",
-    "explanation_language": "Language of the explanations",
+    "data_dir": N_("Data folder"),
+    "images_dir": N_("Images folder"),
+    "gpu_index": N_("Graphics card"),
+    "explanation_language": N_("Language"),
 }
 _ADVICE = {
-    "data_dir": "Give the full path of a folder, for example /big/disk/anima-merger-studio",
-    "images_dir": "Give the full path of a folder, or leave it empty for the default",
-    "gpu_index": f"Use a number between 0 and {MAX_GPU_INDEX}, or choose Automatic",
-    "explanation_language": "Choose Italian, English or Automatic",
+    "data_dir": N_("Give the full path of a folder, for example /big/disk/anima-merger-studio"),
+    "images_dir": N_("Give the full path of a folder, or leave it empty for the default"),
+    "gpu_index": N_("Use a number between 0 and {max_index}, or choose Automatic"),
+    "explanation_language": N_("Choose Italian, English or Automatic"),
 }
 _MODEL_ADVICE = {
     ModelState.READY: "",
-    ModelState.RECHECK: (
+    ModelState.RECHECK: N_(
         "The file is not the one that was checked. Run 'anima-merger models verify' to "
         "check it again"
     ),
-    ModelState.FILE_GONE: (
+    ModelState.FILE_GONE: N_(
         "The file is no longer where it was linked. Link it again with "
         "'anima-merger models link', or download it with 'anima-merger models download'"
     ),
-    ModelState.MISSING: (
+    ModelState.MISSING: N_(
         "Not linked yet. The previews need it: link a file you have with "
         "'anima-merger models link', or download it with 'anima-merger models download'"
     ),
@@ -96,15 +96,24 @@ def edit_settings(
         field = str(first["loc"][0])
         problem = str(first["msg"]).removeprefix("Value error, ")
         raise SettingsError(
-            f"{_LABELS.get(field, field)}: {problem}. {_ADVICE.get(field, 'Fix the value')}"
+            t(
+                "{field}: {problem}. {advice}",
+                field=t(_LABELS[field]) if field in _LABELS else field,
+                problem=problem,
+                advice=t(_ADVICE[field], max_index=MAX_GPU_INDEX)
+                if field in _ADVICE
+                else t("Fix the value"),
+            )
         ) from exc
     if edited.data_dir is not None and edited.data_dir != settings.data_dir:
         check_data_dir(edited.data_dir)
     if edited.images_dir is not None and _exists_but_not_folder(edited.images_dir):
-        problem = "this is not a folder, so images cannot be saved in it"
         raise SettingsError(
-            f"{_LABELS['images_dir']}: "
-            + message(edited.images_dir, problem, _ADVICE["images_dir"])
+            t(
+                "Images folder: {path}: this is not a folder, so images cannot be saved in it. "
+                "Give the full path of a folder, or leave it empty for the default",
+                path=repr(str(edited.images_dir)),
+            )
         )
     return edited
 
@@ -156,9 +165,12 @@ def settings_warnings(settings_path: Path) -> tuple[str, ...]:
 
 def _check_new_data_dir(data_dir: Path, settings_path: Path) -> tuple[str, ...]:
     if data_dir == settings_path.parent:
-        problem = "this is the folder of the settings file, which cannot also be the data folder"
         raise DataDirError(
-            message(data_dir, problem, "Choose another folder, for example a new one")
+            t(
+                "{path}: this is the folder of the settings file, which cannot also be the data "
+                "folder. Choose another folder, for example a new one",
+                path=repr(str(data_dir)),
+            )
         )
     # The folder itself may be a link, as with `setup --data-dir`: what the app runs inside it
     # (venv, sd-scripts, markers, logs) must not be, and check_data_dir_access refuses that.
@@ -176,8 +188,12 @@ def linked_model_rows(
         facts = None if link is None else file_facts(link.path)
         state = model_state(model, link, facts)
         path = None if link is None else link.path
-        rows.append(ModelRow(model.key, model.label, state, path, _MODEL_ADVICE[state]))
+        rows.append(ModelRow(model.key, model.label, state, path, _advice_text(state)))
     return tuple(rows)
+
+
+def _advice_text(state: ModelState) -> str:
+    return t(_MODEL_ADVICE[state])  # nothing to say (an empty text) stays empty
 
 
 def _path_or_none(text: str) -> str | None:
@@ -199,9 +215,12 @@ def describe_data_dir(
     except DataDirError as exc:
         return str(exc)
     if environment.get(DATA_DIR_ENV):
-        return (
-            f"In use now: {str(chosen)!r}, from the variable {DATA_DIR_ENV}. The variable wins "
-            "over the folder saved here: unset it to use the saved one."
+        return t(
+            "In use now: {path}, from the variable {variable}. The variable wins "
+            "over the folder saved here: unset it to use the saved one.",
+            path=repr(str(chosen)),
+            variable=DATA_DIR_ENV,
         )
-    source = "from the settings" if settings.data_dir is not None else "the default folder"
-    return f"In use now: {str(chosen)!r} ({source})."
+    if settings.data_dir is not None:
+        return t("In use now: {path} (from the settings).", path=repr(str(chosen)))
+    return t("In use now: {path} (the default folder).", path=repr(str(chosen)))

@@ -27,10 +27,12 @@ from PySide6.QtWidgets import (
 )
 
 from anima_merger.core.errors import AnimaMergerError
+from anima_merger.i18n import N_, current_language, t
 from anima_merger.runtime.language import effective_language
 from anima_merger.runtime.model_check import ModelState
 from anima_merger.runtime.settings import MAX_GPU_INDEX, Settings, load_settings
 from anima_merger.runtime.settings_edit import (
+    SavedEdits,
     describe_data_dir,
     linked_model_rows,
     save_edits,
@@ -39,36 +41,39 @@ from anima_merger.runtime.settings_edit import (
 from anima_merger.ui.widgets.labels import plain_label
 from anima_merger.ui.widgets.path_picker import PathPicker
 
-_AUTOMATIC = "Automatic"
+_AUTOMATIC = N_("Automatic")
 _LANGUAGE_NAMES = {"it": "Italiano", "en": "English"}
 _STATE_WORDS = {
-    ModelState.READY: "Ready",
-    ModelState.RECHECK: "Check again",
-    ModelState.FILE_GONE: "File not found",
-    ModelState.MISSING: "Not linked",
+    ModelState.READY: N_("Ready"),
+    ModelState.RECHECK: N_("Check again"),
+    ModelState.FILE_GONE: N_("File not found"),
+    ModelState.MISSING: N_("Not linked"),
 }
 _ERROR_STYLE = "color: #b00020;"
-_RESTART_NOTE = (
-    " The data folder takes effect the next time the app starts: the app then installs what it "
+_DATA_DIR_NOTE = N_(
+    "The data folder takes effect the next time the app starts: the app then installs what it "
     "needs there, which takes several GB and some time."
 )
+_LANGUAGE_NOTE = N_(
+    "The new language applies the next time the app starts. Until then the window stays as it is."
+)
 _TIPS = {
-    "data": (
+    "data": N_(
         "Where the app keeps its Python environment, models and generated files. It can take "
         "more than 10 GB, so choose a disk with room. A change takes effect the next time the "
         "app starts."
     ),
-    "images": (
+    "images": N_(
         "Where the generated preview images are saved. Leave it empty to use the images "
         "folder inside the data folder."
     ),
-    "gpu": (
+    "gpu": N_(
         "Which graphics card makes the previews, when the computer has more than one "
         "(0 is the first). Automatic uses the first. Merging and analysis do not use it."
     ),
-    "language": (
-        "The language of the explanations next to each option. Automatic follows the "
-        "language of the system."
+    "language": N_(
+        "The language of the window and of the explanations next to each option. Automatic "
+        "follows the language of the system. A change applies the next time the app starts."
     ),
 }
 
@@ -108,35 +113,35 @@ class SettingsPage(QWidget):
         self._show_warnings(())
 
     def _build(self) -> None:
-        self.data_dir_picker = PathPicker("Data folder", "folder", "Default folder")
-        self.images_dir_picker = PathPicker("Images folder", "folder", "Default folder")
+        self.data_dir_picker = PathPicker(t("Data folder"), "folder", t("Default folder"))
+        self.images_dir_picker = PathPicker(t("Images folder"), "folder", t("Default folder"))
         self.data_dir_note = plain_label(wrap=True)
         self.gpu_spin = QSpinBox()
         self.gpu_spin.setRange(-1, MAX_GPU_INDEX)
-        self.gpu_spin.setSpecialValueText(_AUTOMATIC)
-        self.gpu_spin.setAccessibleName("Graphics card")
+        self.gpu_spin.setSpecialValueText(t(_AUTOMATIC))
+        self.gpu_spin.setAccessibleName(t("Graphics card"))
         self.language_combo = QComboBox()
-        self.language_combo.setAccessibleName("Language of the explanations")
+        self.language_combo.setAccessibleName(t("Language"))
         self.message_label = plain_label(wrap=True)
         self.warning_label = plain_label(wrap=True)
-        self.save_button = QPushButton("Save")
-        self.reload_button = QPushButton("Reload")
+        self.save_button = QPushButton(t("Save"))
+        self.reload_button = QPushButton(t("Reload"))
         self.reload_button.setToolTip(
-            "Read the settings file again and drop what you changed here and did not save."
+            t("Read the settings file again and drop what you changed here and did not save.")
         )
         self.save_button.clicked.connect(self._save)
         self.reload_button.clicked.connect(self.reload)
-        self.data_dir_picker.setToolTip(_TIPS["data"])
-        self.images_dir_picker.setToolTip(_TIPS["images"])
-        self.gpu_spin.setToolTip(_TIPS["gpu"])
-        self.language_combo.setToolTip(_TIPS["language"])
+        self.data_dir_picker.setToolTip(t(_TIPS["data"]))
+        self.images_dir_picker.setToolTip(t(_TIPS["images"]))
+        self.gpu_spin.setToolTip(t(_TIPS["gpu"]))
+        self.language_combo.setToolTip(t(_TIPS["language"]))
         self.models_table = self._build_models_table()
         form = QFormLayout()
-        form.addRow(plain_label("Data folder"), self.data_dir_picker)
+        form.addRow(plain_label(t("Data folder")), self.data_dir_picker)
         form.addRow("", self.data_dir_note)
-        form.addRow(plain_label("Images folder"), self.images_dir_picker)
-        form.addRow(plain_label("Graphics card"), self.gpu_spin)
-        form.addRow(plain_label("Language of the explanations"), self.language_combo)
+        form.addRow(plain_label(t("Images folder")), self.images_dir_picker)
+        form.addRow(plain_label(t("Graphics card")), self.gpu_spin)
+        form.addRow(plain_label(t("Language")), self.language_combo)
         buttons = QHBoxLayout()
         buttons.addWidget(self.save_button)
         buttons.addWidget(self.reload_button)
@@ -147,13 +152,13 @@ class SettingsPage(QWidget):
         layout.addWidget(self.message_label)
         layout.addWidget(self.warning_label)
         layout.addWidget(
-            plain_label("Linked models (the previews need them; read only here)", bold=True)
+            plain_label(t("Linked models (the previews need them; read only here)"), bold=True)
         )
         layout.addWidget(self.models_table, 1)
 
     def _build_models_table(self) -> QTableWidget:
         table = QTableWidget(0, 4)
-        table.setHorizontalHeaderLabels(["Model", "State", "File", "What to do"])
+        table.setHorizontalHeaderLabels([t("Model"), t("State"), t("File"), t("What to do")])
         table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         table.setSelectionMode(QAbstractItemView.SelectionMode.NoSelection)
         table.verticalHeader().setVisible(False)
@@ -187,7 +192,9 @@ class SettingsPage(QWidget):
     def _fill_languages(self, settings: Settings) -> None:
         system = effective_language(Settings(), self._locale_name())
         self.language_combo.clear()
-        self.language_combo.addItem(f"{_AUTOMATIC} (now: {_LANGUAGE_NAMES[system]})", None)
+        self.language_combo.addItem(
+            t("Automatic (now: {language})", language=_LANGUAGE_NAMES[system]), None
+        )
         for code, name in _LANGUAGE_NAMES.items():
             self.language_combo.addItem(name, code)
         self.language_combo.setCurrentIndex(
@@ -200,7 +207,7 @@ class SettingsPage(QWidget):
         for index, row in enumerate(rows):
             texts = (
                 row.label,
-                _STATE_WORDS[row.state],
+                t(_STATE_WORDS[row.state]),
                 "" if row.path is None else str(row.path),
                 row.advice,
             )
@@ -223,9 +230,18 @@ class SettingsPage(QWidget):
             self._show_error(str(exc))
             return
         self.reload()
-        self.message_label.setText("Saved." + (_RESTART_NOTE if saved.data_dir_changed else ""))
+        self.message_label.setText(self._saved_text(saved))
         self._show_warnings(saved.warnings)
         self.settings_saved.emit(saved.settings)
+
+    def _saved_text(self, saved: SavedEdits) -> str:
+        """`Saved.` and, in whole sentences, what only applies at the next start of the app."""
+        sentences = [t("Saved.")]
+        if saved.data_dir_changed:
+            sentences.append(t(_DATA_DIR_NOTE))
+        if effective_language(saved.settings, self._locale_name()) != current_language():
+            sentences.append(t(_LANGUAGE_NOTE))
+        return " ".join(sentences)
 
     def _show_warnings(self, extra: tuple[str, ...]) -> None:
         """What the user should know but which does not stop anything: the folder of the

@@ -5,6 +5,7 @@ from PySide6.QtCore import QSettings
 from PySide6.QtWidgets import QApplication, QDoubleSpinBox, QLabel, QVBoxLayout, QWidget
 from pytestqt.qtbot import QtBot
 
+from anima_merger.i18n import set_language
 from anima_merger.ui.main_window import MainWindow
 from anima_merger.ui.widgets.mode_switch import ModeController
 from anima_merger.viewmodel.modes import UiMode
@@ -277,7 +278,9 @@ def test_pages_get_the_controller_and_the_language_from_the_window(
         seen.append(context)
         return QWidget()
 
-    window = make_window(specs=(PageSpec("x", "X", "One.", build),), locale_name="it_IT")
+    set_language("it")  # the app sets it once at start; the cards follow the window's language
+
+    window = make_window(specs=(PageSpec("x", "X", "One.", build),), locale_name="en_US")
 
     assert seen[0].modes is window.modes
     assert seen[0].language() == "it"

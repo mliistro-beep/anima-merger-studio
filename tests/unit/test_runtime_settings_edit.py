@@ -118,7 +118,7 @@ def test_a_gpu_out_of_range_is_explained(gpu: int) -> None:
 
 
 def test_an_unknown_language_is_explained() -> None:
-    with pytest.raises(SettingsError, match="Language of the explanations"):
+    with pytest.raises(SettingsError, match="Language: "):
         edit(explanation_language="fr")
 
 
