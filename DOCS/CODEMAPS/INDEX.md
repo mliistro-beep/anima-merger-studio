@@ -313,6 +313,10 @@ recipe,result}.py`; shared with Bake: `viewmodel/lora_row_checks.py` (row checks
 `viewmodel/hidden_note.py`. Qt: `ui/lora_merge_page.py` + `lora_merge_fields.py`; `ui/widgets/lora_list.py` takes a
 `LoraListSettings`. Block weights of every row are written for the target generation, the largest among the LoRAs.
 
+`ui/operation_page.py`: `OperationPage` and `OperationFields`, the base of the pages with Check, Start and a recipe
+(Bake LoRA and Merge LoRA): buttons, results, form gate, job tracker, recipe session; each page keeps its fields, texts,
+jobs and recipe through small hooks. `ui/merge_page.py` and `ui/convert_page.py` do not use it.
+
 Compared with the planned tree in `CLAUDE.md`:
 
 - Missing top-level files: none.

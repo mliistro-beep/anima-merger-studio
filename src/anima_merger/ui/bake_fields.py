@@ -10,10 +10,10 @@ advanced values that are not at their default while Simple mode hides them.
 
 from typing import TYPE_CHECKING
 
-from PySide6.QtCore import Signal
 from PySide6.QtWidgets import QCheckBox, QComboBox, QGridLayout, QLabel, QWidget
 
 from anima_merger.i18n import N_, t
+from anima_merger.ui.operation_page import OperationFields
 from anima_merger.ui.widgets.help_card import HelpButton
 from anima_merger.ui.widgets.labels import plain_label
 from anima_merger.ui.widgets.lora_list import LoraList, LoraListSettings
@@ -52,9 +52,7 @@ def _list_settings() -> LoraListSettings:
     )
 
 
-class BakeFields(QWidget):
-    changed = Signal()  # any value or any block count of a file changed
-
+class BakeFields(OperationFields):
     def __init__(self, context: "PageContext", parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._context = context

@@ -15,10 +15,10 @@ are not sent. Nothing is ever changed on the user's behalf.
 
 from typing import TYPE_CHECKING, Final
 
-from PySide6.QtCore import Signal
 from PySide6.QtWidgets import QCheckBox, QGridLayout, QLabel, QLineEdit, QWidget
 
 from anima_merger.i18n import N_, t
+from anima_merger.ui.operation_page import OperationFields
 from anima_merger.ui.widgets.choice_combo import ChoiceCombo
 from anima_merger.ui.widgets.help_card import HelpButton
 from anima_merger.ui.widgets.labels import plain_label
@@ -90,9 +90,7 @@ def _items(values: tuple[str, ...]) -> list[tuple[str, str]]:
     return [(value, value) for value in values]
 
 
-class LoraMergeFields(QWidget):
-    changed = Signal()  # any value, or the block count of a file, changed
-
+class LoraMergeFields(OperationFields):
     def __init__(self, context: "PageContext", parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._context = context

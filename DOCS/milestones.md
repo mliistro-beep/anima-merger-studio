@@ -3100,7 +3100,11 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
     passa; tutte le forze a 0: Avvia resta spento con il motivo. Uscite e catture in `~/.cache/anima-merger-dev/m45a/out/`.
   - Aperti: nessuna immagine generata con le LoRA unite; nessuna prova su uno schermo vero. Misurare la perdita di `svd`
     già in Controlla è un'idea per un passo separato.
-- Stato: M4.0-M4.4, M4.4d e M4.5a fatti; da fare in M4.5 il codice comune delle pagine, Resize LoRA ed Extract LoRA.
+- Codice comune delle pagine, fatto il 2026-11-18: `ui/operation_page.py` raccoglie ciò che Bake LoRA e Merge LoRA
+  avevano in doppio (pulsanti, risultati, controllo del modulo, lavori, ricetta); le due pagine scendono da circa 300 a
+  circa 130 righe. Comportamento invariato: nessun test modificato, 9622 test unit con coverage 100%, 416 e2e per 3
+  volte, ruff, format, mypy e bandit puliti.
+- Stato: M4.0-M4.4, M4.4d, M4.5a e il codice comune delle pagine fatti; da fare in M4.5 Resize LoRA ed Extract LoRA.
 
 ## M5. Rifinitura e release 0.1 (Fase 5, circa 1-2 giorni)
 
