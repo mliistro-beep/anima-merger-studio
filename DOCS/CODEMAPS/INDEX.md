@@ -300,6 +300,14 @@ blocks, prefix, tensor types, LoRA format, text encoder part, remap stamp read b
 `ui/convert_page.py` + `convert_fields.py`, `ui/widgets/choice_combo.py` (items switched off with the reason);
 `ModelPicker.facts()`/`facts_changed`, `HelpButton.set_key`.
 
+Since M4.4d: the bilingual window. `src/anima_merger/i18n/` (no Qt): `t`, `tn`, `N_`, `set_language`,
+`current_language` in `__init__.py`; `model.py` (light, no pydantic: the launcher path imports it), `catalogue.py`
+(TOML read and checked with pydantic, imported only for a language other than English), `plurals.py`, `errors.py`;
+texts in `i18n/texts/<language>/<domain>.toml`, English is the source. `ui/language_setup.py` sets the language once
+at the start and installs Qt's `qtbase_<language>.qm`. `core/messages.message_t` builds translated messages.
+`tests/unit/test_i18n_catalogue.py` is the guard: missing or orphan texts, placeholders, raw text in converted files,
+and the exact list `NOT_YET_CONVERTED`.
+
 Compared with the planned tree in `CLAUDE.md`:
 
 - Missing top-level files: none.
