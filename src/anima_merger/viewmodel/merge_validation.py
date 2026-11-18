@@ -17,6 +17,7 @@ from anima_merger.core.io import short_text
 from anima_merger.core.methods_registry import METHODS
 from anima_merger.core.weights_errors import WeightsError
 from anima_merger.core.weights_presets import PRESETS
+from anima_merger.i18n import t, tn
 from anima_merger.viewmodel.form_checks import (
     FormProblem,
     capital,
@@ -43,6 +44,28 @@ def _count_of(counts: Sequence[int | None], index: int) -> int | None:
     return counts[index] if index < len(counts) else None
 
 
+def _missing_text(role: str, label: str, low: int) -> str:
+    return tn(
+        "Choose model {role}: {label} needs {count} model.",
+        "Choose model {role}: {label} needs {count} models.",
+        low,
+        role=role,
+        label=label,
+    )
+
+
+def _unused_text(role: str, label: str, high: int) -> str:
+    return tn(
+        "Clear model {role}: {label} takes {count} model, so it would not be used. Or choose a "
+        "method that takes more models.",
+        "Clear model {role}: {label} takes {count} models, so it would not be used. Or choose a "
+        "method that takes more models.",
+        high,
+        role=role,
+        label=label,
+    )
+
+
 def _model_problems(form: MergeForm, counts: Sequence[int | None]) -> list[FormProblem]:
     low, high = models_range(form.method)
     label = method_label(form.method)
@@ -51,24 +74,26 @@ def _model_problems(form: MergeForm, counts: Sequence[int | None]) -> list[FormP
         text, field, role = raw.strip(), _SLOT_FIELDS[index], role_text(form.method, index)
         if not text:
             if index < low:
-                problems.append(
-                    FormProblem(field, f"Choose model {role}: {label} needs {low} models.")
-                )
+                problems.append(FormProblem(field, _missing_text(role, label, low)))
         elif index >= high:
-            problems.append(
-                FormProblem(
-                    field,
-                    f"Clear model {role}: {label} takes {high} models, so it would not be used. "
-                    "Or choose a method that takes more models.",
-                )
-            )
+            problems.append(FormProblem(field, _unused_text(role, label, high)))
         else:
             problems.extend(_one_model_problem(text, field, role, _count_of(counts, index)))
     return problems
 
 
 def _one_model_problem(text: str, field: str, role: str, count: int | None) -> list[FormProblem]:
-    return file_problems(field, f"Model {role}", text, count)
+    return file_problems(
+        field,
+        text,
+        count,
+        unusable=lambda problem: t("Model {role}: {problem}", role=role, problem=problem),
+        not_ready=t(
+            "Model {role} cannot be used yet. If its file is still being read, wait a moment; "
+            "otherwise read the message under the field and choose another file.",
+            role=role,
+        ),
+    )
 
 
 def _order_problems(form: MergeForm, counts: Sequence[int | None]) -> list[FormProblem]:
@@ -89,10 +114,15 @@ def _order_problems(form: MergeForm, counts: Sequence[int | None]) -> list[FormP
     return [
         FormProblem(
             "models",
-            f"Put the largest model first: model A has {first} blocks but model "
-            f"{chr(ord('A') + index)} has {biggest}. A smaller model first is refused, so that "
-            "the extra blocks of the larger one are not lost. Swap them so that the model with "
-            "the most blocks is A.",
+            t(
+                "Put the largest model first: model A has {first} blocks but model {letter} "
+                "has {biggest}. A smaller model first is refused, so that the extra blocks of "
+                "the larger one are not lost. Swap them so that the model with the most blocks "
+                "is A.",
+                first=first,
+                letter=chr(ord("A") + index),
+                biggest=biggest,
+            ),
         )
     ]
 
@@ -108,9 +138,9 @@ def _parse_problems(form: MergeForm) -> list[FormProblem]:
         checks.append(lambda: parse_seed(form.seed))
     state = bounds_state(form)
     if state.low_enabled:
-        checks.append(lambda: parse_bound(form.low, "the lower value", "low"))
+        checks.append(lambda: parse_bound(form.low, "low"))
     if state.high_enabled:
-        checks.append(lambda: parse_bound(form.high, "the upper value", "high"))
+        checks.append(lambda: parse_bound(form.high, "high"))
     problems: list[FormProblem] = []
     for check in checks:
         try:
@@ -125,13 +155,16 @@ def _source_problem(form: MergeForm) -> FormProblem | None:
     if form.source is WeightsSource.RANDOM and not form.seed.strip() and needs_seed:
         return FormProblem(
             "seed",
-            "Type a seed for the random weights: a whole number such as 42. The same seed "
-            "always gives the same weights.",
+            t(
+                "Type a seed for the random weights: a whole number such as 42. The same seed "
+                "always gives the same weights."
+            ),
         )
     name = form.preset.strip()
     if form.source is WeightsSource.PRESET and name and name not in PRESETS:
         return FormProblem(
-            "preset", f"{short_text(name)} is not a preset. Choose one from the list."
+            "preset",
+            t("{name} is not a preset. Choose one from the list.", name=short_text(name)),
         )
     return None
 
@@ -149,9 +182,12 @@ def _weights_problems(form: MergeForm, block_count: int | None) -> list[FormProb
             return [
                 FormProblem(
                     "weights",
-                    f"{method_label(form.method)} needs weights, and none are given: a silent "
-                    "default would be a guess. Choose a preset, write the weights in Advanced "
-                    "mode (for example global=0.5 for half of B), or use random weights.",
+                    t(
+                        "{method} needs weights, and none are given: a silent default would be "
+                        "a guess. Choose a preset, write the weights in Advanced mode (for "
+                        "example global=0.5 for half of B), or use random weights.",
+                        method=method_label(form.method),
+                    ),
                 )
             ]
         return []
@@ -170,8 +206,10 @@ def _choice_problems(form: MergeForm) -> list[FormProblem]:
         problems.append(
             FormProblem(
                 "new_blocks",
-                f"{short_text(form.new_blocks)} is not a way of filling the new blocks. Choose "
-                "one from the list.",
+                t(
+                    "{value} is not a way of filling the new blocks. Choose one from the list.",
+                    value=short_text(form.new_blocks),
+                ),
             )
         )
     return problems
@@ -184,7 +222,11 @@ def validate_form(form: MergeForm, block_counts: Sequence[int | None]) -> tuple[
         return (
             FormProblem(
                 "method",
-                f"{short_text(form.method)} is not a method. Choose one of: {', '.join(METHODS)}.",
+                t(
+                    "{value} is not a method. Choose one of: {methods}.",
+                    value=short_text(form.method),
+                    methods=", ".join(METHODS),
+                ),
             ),
             *_choice_problems(form),
         )

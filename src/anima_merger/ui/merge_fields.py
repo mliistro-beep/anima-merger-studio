@@ -23,6 +23,7 @@ from PySide6.QtWidgets import (
 from anima_merger.core.methods_registry import method_info
 from anima_merger.core.weights_presets import PRESETS
 from anima_merger.guide.labels import from_core_reliability, reliability_text
+from anima_merger.i18n import N_, t
 from anima_merger.ui.widgets.block_weights import BlockWeightsWidget
 from anima_merger.ui.widgets.help_card import HelpButton
 from anima_merger.ui.widgets.labels import plain_label
@@ -34,6 +35,7 @@ from anima_merger.viewmodel.merge_choices import (
     method_names,
     method_words,
     models_range,
+    preset_description,
     preset_words,
     role_text,
 )
@@ -52,15 +54,14 @@ from anima_merger.viewmodel.modes import UiMode
 if TYPE_CHECKING:
     from anima_merger.ui.pages import PageContext
 
-OUTPUT_FILTER = "Safetensors models (*.safetensors)"
-_NO_PRESET = "No preset"
+_NO_PRESET = N_("No preset")
 _SOURCE_WORDS = {
-    WeightsSource.PRESET: "A preset: a shape over the blocks",
-    WeightsSource.MANUAL: "By block: boxes and text",
-    WeightsSource.RANDOM: "Random: repeatable, from a seed",
+    WeightsSource.PRESET: N_("A preset: a shape over the blocks"),
+    WeightsSource.MANUAL: N_("By block: boxes and text"),
+    WeightsSource.RANDOM: N_("Random: repeatable, from a seed"),
 }
-_LARGEST_FIRST = "Put the largest model (the one with the most blocks) first, as A."
-_USE_PRESET = "Use a preset instead"
+_LARGEST_FIRST = N_("Put the largest model (the one with the most blocks) first, as A.")
+_USE_PRESET = N_("Use a preset instead")
 
 
 class MergeFields(QWidget):
@@ -189,7 +190,7 @@ class MergeFields(QWidget):
 
     def _build_models(self) -> None:
         self.pickers = [
-            ModelPicker(f"Model {chr(ord('A') + index)}", "checkpoint")
+            ModelPicker(t("Model {letter}", letter=chr(ord("A") + index)), "checkpoint")
             for index in range(MODEL_SLOTS)
         ]
         for index, picker in enumerate(self.pickers):
@@ -200,7 +201,7 @@ class MergeFields(QWidget):
         self.pickers[0].block_count_changed.connect(
             lambda count: self.weights.set_block_count(count)
         )
-        self.largest_first_label = plain_label(_LARGEST_FIRST, wrap=True)
+        self.largest_first_label = plain_label(t(_LARGEST_FIRST), wrap=True)
         self._row(
             "largest-first",
             "",
@@ -211,38 +212,40 @@ class MergeFields(QWidget):
 
     def _build_method(self) -> None:
         self.method_combo = QComboBox()
-        self.method_combo.setAccessibleName("Method")
+        self.method_combo.setAccessibleName(t("Method"))
         self.method_combo.currentIndexChanged.connect(self._on_method_changed)
-        self._row("method", "Method", self.method_combo, "merge.method", advanced=False)
+        self._row("method", t("Method"), self.method_combo, "merge.method", advanced=False)
         self.method_words_label = self._note("method-words")
 
     def _build_weights(self) -> None:
         self.source_combo = QComboBox()
-        self.source_combo.setAccessibleName("How the weights are given")
-        for source, words in _SOURCE_WORDS.items():
-            self.source_combo.addItem(words, source.value)
+        self.source_combo.setAccessibleName(t("How the weights are given"))
+        for source in _SOURCE_WORDS:
+            self.source_combo.addItem(t(_SOURCE_WORDS[source]), source.value)
         self.source_combo.currentIndexChanged.connect(self._on_change)
-        self._row("weights-source", "Weights", self.source_combo, "merge.weights", advanced=True)
+        self._row("weights-source", t("Weights"), self.source_combo, "merge.weights", advanced=True)
         self.preset_combo = QComboBox()
-        self.preset_combo.setAccessibleName("Weights preset")
-        self.preset_combo.addItem(_NO_PRESET, "")
-        for name, preset in PRESETS.items():
+        self.preset_combo.setAccessibleName(t("Weights preset"))
+        self.preset_combo.addItem(t(_NO_PRESET), "")
+        for name in PRESETS:
             self.preset_combo.addItem(name, name)
             self.preset_combo.setItemData(
-                self.preset_combo.count() - 1, preset.description, Qt.ItemDataRole.ToolTipRole
+                self.preset_combo.count() - 1,
+                preset_description(name),
+                Qt.ItemDataRole.ToolTipRole,
             )
         self.preset_combo.currentIndexChanged.connect(self._on_change)
-        self._row("preset", "Preset", self.preset_combo, "merge.preset", advanced=False)
+        self._row("preset", t("Preset"), self.preset_combo, "merge.preset", advanced=False)
         self.preset_words_label = self._note("preset-words")
         self.weights = BlockWeightsWidget(28)
         self.weights.weights_changed.connect(lambda _weights: self._on_change())
-        self._row("weights", "Block weights", self.weights, "merge.weights", advanced=True)
-        self.seed_edit = self._text_row("seed", "Random seed", "merge.random-seed", "42", True)
-        self.low_edit = self._text_row("low", "Lower value", "merge.low", "0", True)
-        self.high_edit = self._text_row("high", "Upper value", "merge.high", "1", False)
+        self._row("weights", t("Block weights"), self.weights, "merge.weights", advanced=True)
+        self.seed_edit = self._text_row("seed", t("Random seed"), "merge.random-seed", "42", True)
+        self.low_edit = self._text_row("low", t("Lower value"), "merge.low", "0", True)
+        self.high_edit = self._text_row("high", t("Upper value"), "merge.high", "1", False)
         self.bounds_note = self._note("bounds-note")
         self.hidden_note = self._note("hidden-note")
-        self.use_preset_button = QPushButton(_USE_PRESET)
+        self.use_preset_button = QPushButton(t(_USE_PRESET))
         self.use_preset_button.clicked.connect(self._use_preset)
         self._grid.addWidget(self.use_preset_button, self._grid.rowCount(), 1)
         self._rows["use-preset"] = [self.use_preset_button]
@@ -258,32 +261,37 @@ class MergeFields(QWidget):
 
     def _build_options(self) -> None:
         self.precision_combo = QComboBox()
-        self.precision_combo.setAccessibleName("Output precision")
+        self.precision_combo.setAccessibleName(t("Output precision"))
         for name in (KEEP_PRECISION, *PRECISIONS):
             self.precision_combo.addItem(name, name)
         self.new_blocks_combo = QComboBox()
-        self.new_blocks_combo.setAccessibleName("New blocks")
+        self.new_blocks_combo.setAccessibleName(t("New blocks"))
         for name in NEW_BLOCKS_MODES:
             self.new_blocks_combo.addItem(name, name)
-        self.keep_prefix_check = QCheckBox("Keep the key prefix of A")
-        self.no_hash_check = QCheckBox("Do not compute the hashes of the sources")
+        self.keep_prefix_check = QCheckBox(t("Keep the key prefix of A"))
+        self.no_hash_check = QCheckBox(t("Do not compute the hashes of the sources"))
         for combo in (self.precision_combo, self.new_blocks_combo):
             combo.currentIndexChanged.connect(self._on_change)
         for check in (self.keep_prefix_check, self.no_hash_check):
             check.toggled.connect(self._on_change)
-        self._row("precision", "Precision", self.precision_combo, "merge.precision", advanced=True)
+        self._row(
+            "precision", t("Precision"), self.precision_combo, "merge.precision", advanced=True
+        )
         self._row("keep-prefix", "", self.keep_prefix_check, "merge.keep-prefix", advanced=True)
         self._row(
-            "new-blocks", "New blocks", self.new_blocks_combo, "merge.new-blocks", advanced=True
+            "new-blocks", t("New blocks"), self.new_blocks_combo, "merge.new-blocks", advanced=True
         )
         self._row("no-hash", "", self.no_hash_check, "merge.no-hash", advanced=True)
 
     def _build_output(self) -> None:
         self.output = PathPicker(
-            "Output file", "save", "Where to save the merged model (.safetensors)", OUTPUT_FILTER
+            t("Output file"),
+            "save",
+            t("Where to save the merged model (.safetensors)"),
+            t("Safetensors models (*.safetensors)"),
         )
         self.output.edit.textChanged.connect(self._on_change)
-        self._row("out", "Output file", self.output, "merge.out", advanced=False)
+        self._row("out", t("Output file"), self.output, "merge.out", advanced=False)
 
     # -- reacting -----------------------------------------------------------------------------
 
@@ -324,13 +332,17 @@ class MergeFields(QWidget):
         method = self._method()
         low, high = models_range(method)
         for index in range(MODEL_SLOTS):
-            self._labels[f"model-{index}"].setText(f"Model {role_text(method, index)}")
+            self._labels[f"model-{index}"].setText(t("Model {role}", role=role_text(method, index)))
         self._want("model-2", high >= MODEL_SLOTS)
         info = method_info(method)
         language = self._context.language()
         reliability = reliability_text(language, from_core_reliability(info.reliability))
         self.method_words_label.setText(
-            f"{method_words(language, method)} Reliability: {reliability}."
+            t(
+                "{words} Reliability: {reliability}.",
+                words=method_words(language, method),
+                reliability=reliability,
+            )
         )
         form = self.current_form()
         source = form.source

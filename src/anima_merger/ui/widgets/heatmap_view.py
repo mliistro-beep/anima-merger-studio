@@ -29,12 +29,13 @@ from anima_merger.heatmap.view import (
     tooltip_html,
     tooltip_text,
 )
+from anima_merger.i18n import N_, t
 
 _MARGIN = 6
 _GAP = 6
 _MIN_CELL_FOR_TEXT = 14  # a cell this wide or more may hold the "no data" mark
 _PREFERRED_CELL = 18
-_EMPTY_TEXT = "No map to show yet."
+_EMPTY_TEXT = N_("No map to show yet.")
 _LABEL_SHARE = 3  # the labels of the rows take at most this fraction of the width
 _SWATCH = 14
 _NUMBER_WIDTH_PX = 18.0
@@ -58,7 +59,7 @@ class HeatmapView(QWidget):
         self._heatmap: Heatmap | None = None
         self._cache: tuple[tuple[int, int, QFont], _Frame] | None = None  # for one size and map
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
-        self.setAccessibleName("Heat map per block")
+        self.setAccessibleName(t("Heat map per block"))
 
     def heatmap(self) -> Heatmap | None:
         return self._heatmap
@@ -157,7 +158,7 @@ class HeatmapView(QWidget):
 
     @staticmethod
     def _label(part: str | None) -> str:
-        return "all" if part is None else plain(part)
+        return t("all") if part is None else plain(part)
 
     @staticmethod
     def label_room(layout: GridLayout) -> int:
@@ -204,7 +205,7 @@ class HeatmapView(QWidget):
             frame = self._frame()
             if frame is None or self._heatmap is None:
                 painter.setPen(self.palette().windowText().color())
-                painter.drawText(self.rect(), int(Qt.AlignmentFlag.AlignCenter), _EMPTY_TEXT)
+                painter.drawText(self.rect(), int(Qt.AlignmentFlag.AlignCenter), t(_EMPTY_TEXT))
                 return
             self._paint_title(painter, frame, self._heatmap)
             self._paint_grid(painter, frame.grid, self._heatmap)

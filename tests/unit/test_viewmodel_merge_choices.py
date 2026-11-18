@@ -5,12 +5,14 @@ import pytest
 from anima_merger.core.methods_registry import METHODS
 from anima_merger.core.weights_presets import PRESETS
 from anima_merger.guide import load_guide
+from anima_merger.i18n import set_language
 from anima_merger.viewmodel.merge_choices import (
     SIMPLE_METHODS,
     method_label,
     method_names,
     method_words,
     models_range,
+    preset_description,
     preset_words,
     role_text,
 )
@@ -47,6 +49,7 @@ def test_the_words_say_how_many_models_are_needed(name: str, language: str) -> N
 
 def test_the_words_come_from_the_guide_in_the_language_asked() -> None:
     english = method_words("en", "weighted_sum")
+    set_language("it")  # the count follows the language of the app, the card the one asked
     italian = method_words("it", "weighted_sum")
 
     assert english.startswith(load_guide("en").card("merge.limit.method-weighted-sum").what)
@@ -93,3 +96,42 @@ def test_no_preset_has_words_too_in_both_languages() -> None:
     assert "automatic" in preset_words("", "en").lower()
     assert "automatici" in preset_words("", "it").lower()
     assert preset_words("", "en") == load_guide("en").card("merge.limit.no-preset").what
+
+
+def test_every_preset_is_described_in_the_language_of_the_app() -> None:
+    english = [preset_description(name) for name in PRESETS]
+    set_language("it")
+    italian = [preset_description(name) for name in PRESETS]
+
+    assert english == [preset.description for preset in PRESETS.values()]
+    assert all(text and text != plain for text, plain in zip(italian, english, strict=True))
+
+
+def test_every_role_the_core_names_with_a_word_has_a_translation() -> None:
+    words = {role for info in METHODS.values() for role in info.roles if len(role) > 1}
+    set_language("it")
+
+    assert words == {"anchor", "other"}
+    assert role_text("model_stock", 0) == "A (àncora)"
+    assert role_text("model_stock", 2) == "C (altro)"
+    assert role_text("weighted_sum", 2) == "C (B)"  # a field the method does not use
+
+
+def test_the_methods_and_their_count_are_worded_in_italian() -> None:
+    set_language("it")
+
+    assert method_label("weighted_sum") == "Miscela (weighted_sum)"
+    assert "Richiede 2 modelli." in method_words("it", "weighted_sum")
+    assert method_words("it", "model_stock").endswith("Richiede 3 modelli.")
+
+
+def test_a_method_that_takes_a_range_of_models_says_from_and_to(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from anima_merger.viewmodel import merge_choices
+
+    monkeypatch.setattr(merge_choices, "models_range", lambda name: (2, 3))
+
+    assert method_words("en", "slerp").endswith("It takes 2 to 3 models.")
+    set_language("it")
+    assert method_words("it", "slerp").endswith("Richiede da 2 a 3 modelli.")

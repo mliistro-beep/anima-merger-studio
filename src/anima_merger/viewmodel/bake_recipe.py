@@ -19,13 +19,16 @@ from anima_merger.core.io import short_text
 from anima_merger.core.recipe_bake import BakeRecipe
 from anima_merger.core.weights_errors import WeightsError
 from anima_merger.core.weights_text import format_weights
+from anima_merger.i18n import t, tn
 from anima_merger.viewmodel.bake_form import BakeForm, BakeLoraRow, weights_is_default
 from anima_merger.viewmodel.merge_recipe import (
     DEFAULT_OUTPUT_PREFIX,
     RecipeLoadError,
     SourceRef,
     find_source,
+    no_recipe_error,
     read_recipe_file,
+    source_notes,
 )
 
 
@@ -64,12 +67,28 @@ def _lora_weights(recipe: BakeRecipe, index: int, path: Path) -> str:
         )
     except WeightsError as problem:
         raise RecipeLoadError(
-            f"The weights of LoRA {index + 1} stored in {short_text(path.name)} do not fit the "
-            f"layout of the checkpoint ({problem}). The model itself is not affected; write the "
-            "weights by hand."
+            t(
+                "The weights of LoRA {number} stored in {name} do not fit the layout of the "
+                "checkpoint ({problem}). The model itself is not affected; write the weights "
+                "by hand.",
+                number=index + 1,
+                name=short_text(path.name),
+                problem=problem,
+            )
         ) from problem
     text = format_weights(weights)
     return "" if weights_is_default(text) else text
+
+
+def _not_a_bake_error(path: Path) -> RecipeLoadError:
+    return RecipeLoadError(
+        t(
+            "The recipe of {name} is not a bake (it is a checkpoint merge, a LoRA merge, a LoRA "
+            "extraction or a conflict fix), so the Bake page cannot load it. Open the page that "
+            "made the file.",
+            name=short_text(path.name),
+        )
+    )
 
 
 def load_recipe(path_text: str, search_dirs: Sequence[Path] = ()) -> LoadedBakeRecipe:
@@ -77,17 +96,9 @@ def load_recipe(path_text: str, search_dirs: Sequence[Path] = ()) -> LoadedBakeR
     `search_dirs` first and then beside it."""
     path, recipe = read_recipe_file(path_text)
     if recipe is None:
-        raise RecipeLoadError(
-            f"{short_text(path.name)} has no recipe. Only files made by Anima Merger Studio carry "
-            "one: this file was made by another tool, or the recipe was removed. Choose a file "
-            "made by this app, or fill the form by hand."
-        )
+        raise no_recipe_error(path)
     if not isinstance(recipe, BakeRecipe):
-        raise RecipeLoadError(
-            f"The recipe of {short_text(path.name)} is not a bake (it is a checkpoint merge, a "
-            "LoRA merge, a LoRA extraction or a conflict fix), so the Bake page cannot load it. "
-            "Open the page that made the file."
-        )
+        raise _not_a_bake_error(path)
     folders = (*search_dirs, path.parent)
     checkpoint = recipe.checkpoint
     loras = tuple(
@@ -148,26 +159,27 @@ def recipe_message(loaded: LoadedBakeRecipe, extra: Sequence[str] = ()) -> str:
     """What was loaded and what the user has to look at, in plain words; `extra` are the lines
     the page adds later (a hash that differs, another block count)."""
     lines = [
-        f"Loaded the recipe of {short_text(loaded.file.name)}: the checkpoint and "
-        f"{len(loaded.loras)} {'LoRA' if len(loaded.loras) == 1 else 'LoRAs'}, in the order they "
-        "were applied. The weights are loaded exactly as text."
+        tn(
+            "Loaded the recipe of {name}: the checkpoint and {count} LoRA, in the order they "
+            "were applied. The weights are loaded exactly as text.",
+            "Loaded the recipe of {name}: the checkpoint and {count} LoRAs, in the order they "
+            "were applied. The weights are loaded exactly as text.",
+            len(loaded.loras),
+            name=short_text(loaded.file.name),
+        )
     ]
-    sources = loaded.sources()
-    missing = [s.file_name for s in sources if s.path is None]
-    if missing:
-        names = ", ".join(short_text(name) for name in missing)
-        lines.append(
-            f"Not found: {names}. Choose those files by hand; the recipe stores only file names."
+    lines.extend(
+        source_notes(
+            loaded.sources(),
+            by_name_hashes=t(
+                "The files were found by name only: their hashes are being compared with the "
+                "recipe in the background, and a file that differs is told here and next to "
+                "its field."
+            ),
+            by_name_only=t(
+                "The files were found by name only, and the recipe holds no hashes, so nothing "
+                "proves that they are the same files."
+            ),
         )
-    found = [s for s in sources if s.path is not None]
-    if found and any(s.sha256 is not None for s in found):
-        lines.append(
-            "The files were found by name only: their hashes are being compared with the recipe "
-            "in the background, and a file that differs is told here and next to its field."
-        )
-    elif found:
-        lines.append(
-            "The files were found by name only, and the recipe holds no hashes, so nothing "
-            "proves that they are the same files."
-        )
+    )
     return " ".join([*lines, *extra])

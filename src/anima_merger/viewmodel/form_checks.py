@@ -3,13 +3,14 @@ and the precision. Each returns the problems as `FormProblem` values with a mess
 is wrong and what to do.
 """
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
 from anima_merger.core.atomic_file import SafeWriteError
 from anima_merger.core.io import short_text
 from anima_merger.core.output_destination import check_output_destination
+from anima_merger.i18n import t
 from anima_merger.viewmodel.merge_form import KEEP_PRECISION, PRECISIONS
 from anima_merger.viewmodel.model_summary import ModelPathError, check_model_path
 
@@ -21,24 +22,29 @@ class FormProblem:
 
 
 def capital(text: str) -> str:
+    """The text with its first letter in capitals: for the lower-case message of the core, which
+    is shown as it is (a sentence of the window is written whole, never built from pieces)."""
     return text[:1].upper() + text[1:]
 
 
-def file_problems(field: str, name: str, text: str, count: int | None) -> list[FormProblem]:
-    """The problems of the model file at `text` that `name` ("Model A", "LoRA 2") stands for:
-    not a usable path, or a file whose block count (`count`) is not known yet."""
+def file_problems(
+    field: str,
+    text: str,
+    count: int | None,
+    *,
+    unusable: Callable[[str], str],
+    not_ready: str,
+) -> list[FormProblem]:
+    """The problems of the model file at `text`: not a usable path (`unusable` makes the whole
+    sentence from the message about the path), or a file whose block count (`count`) is not
+    known yet (`not_ready`, a whole sentence). The caller words both for the file it means
+    ("Model A", "LoRA 2"), so each language keeps its own word order."""
     try:
         check_model_path(text)
     except ModelPathError as problem:
-        return [FormProblem(field, f"{name}: {problem}")]
+        return [FormProblem(field, unusable(str(problem)))]
     if count is None:
-        return [
-            FormProblem(
-                field,
-                f"{name} cannot be used yet. If its file is still being read, wait a "
-                "moment; otherwise read the message under the field and choose another file.",
-            )
-        ]
+        return [FormProblem(field, not_ready)]
     return []
 
 
@@ -47,11 +53,16 @@ def output_problems(out: str, sources: Sequence[Path]) -> list[FormProblem]:
     same one `--check` runs)."""
     text = out.strip()
     if not text:
-        return [FormProblem("out", "Choose where to save the result: a new .safetensors file.")]
+        return [FormProblem("out", t("Choose where to save the result: a new .safetensors file."))]
     try:
         check_output_destination(sources, text)
     except SafeWriteError as problem:
-        return [FormProblem("out", f"The output file cannot be used. {capital(str(problem))}")]
+        return [
+            FormProblem(
+                "out",
+                t("The output file cannot be used. {problem}", problem=capital(str(problem))),
+            )
+        ]
     return []
 
 
@@ -60,6 +71,10 @@ def precision_problems(precision: str) -> list[FormProblem]:
         return []
     return [
         FormProblem(
-            "precision", f"{short_text(precision)} is not a precision. Choose one from the list."
+            "precision",
+            t(
+                "{value} is not a precision. Choose one from the list.",
+                value=short_text(precision),
+            ),
         )
     ]

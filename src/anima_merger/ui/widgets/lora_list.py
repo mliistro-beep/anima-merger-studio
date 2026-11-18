@@ -24,6 +24,7 @@ from PySide6.QtWidgets import (
 )
 
 from anima_merger.core.arch import GENERATIONS
+from anima_merger.i18n import N_, t
 from anima_merger.ui.widgets.block_weights import BlockWeightsWidget
 from anima_merger.ui.widgets.help_card import HelpButton
 from anima_merger.ui.widgets.labels import plain_label
@@ -32,16 +33,16 @@ from anima_merger.ui.widgets.model_picker import ModelPicker
 from anima_merger.viewmodel.bake_form import MAX_LORAS, BakeLoraRow, weights_is_default
 from anima_merger.viewmodel.weights_edit import NEUTRAL_TEXT
 
-_AUTOMATIC = "Automatic"
-_NO_CHECKPOINT = (
+_AUTOMATIC = N_("Automatic")
+_NO_CHECKPOINT = N_(
     "Choose a usable checkpoint first: the block weights are written for its number of blocks."
 )
-_AT_LIMIT = (
-    f"A bake takes at most {MAX_LORAS} LoRAs. Remove one, or bake them in two steps (the result "
+_AT_LIMIT = N_(
+    "A bake takes at most {maximum} LoRAs. Remove one, or bake them in two steps (the result "
     "of the first is the checkpoint of the second)."
 )
-_ADD_TIP = "Add a LoRA at the end of the list: LoRAs are applied in the order of the list."
-_ALL_BLOCKS = "every block fully"
+_ADD_TIP = N_("Add a LoRA at the end of the list: LoRAs are applied in the order of the list.")
+_ALL_BLOCKS = N_("every block fully")
 
 
 class WeightsDialog(QDialog):
@@ -50,12 +51,12 @@ class WeightsDialog(QDialog):
     def __init__(self, block_count: int, text: str, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
-        self.setWindowTitle("Block weights of the LoRA")
+        self.setWindowTitle(t("Block weights of the LoRA"))
         self.editor = BlockWeightsWidget(block_count)
         self.editor.set_text(text or NEUTRAL_TEXT)
-        use_button = QPushButton("Use these weights")
+        use_button = QPushButton(t("Use these weights"))
         use_button.clicked.connect(self.accept)
-        cancel_button = QPushButton("Cancel")
+        cancel_button = QPushButton(t("Cancel"))
         cancel_button.clicked.connect(self.reject)
         buttons = QHBoxLayout()
         buttons.addStretch(1)
@@ -85,23 +86,23 @@ class LoraRow(QFrame):
         self._block_count: int | None = None
         self._weights = row.weights
         self.weights_dialog: WeightsDialog | None = None
-        self.title_label = plain_label("LoRA", bold=True)
-        self.picker = ModelPicker("LoRA", "lora")
+        self.title_label = plain_label(t("LoRA"), bold=True)
+        self.picker = ModelPicker(t("LoRA"), "lora")
         self.strength_edit = QLineEdit(row.strength)
         self.strength_edit.setPlaceholderText("1")
-        self.strength_edit.setAccessibleName("Strength")
-        self.weights_button = QPushButton("Weights...")
+        self.strength_edit.setAccessibleName(t("Strength"))
+        self.weights_button = QPushButton(t("Weights..."))
         self.weights_button.clicked.connect(self.open_weights)
         self.weights_label = plain_label(wrap=True)
         self.source_combo = QComboBox()
-        self.source_combo.setAccessibleName("Generation of the LoRA")
-        self.source_combo.addItem(_AUTOMATIC, "")
+        self.source_combo.setAccessibleName(t("Generation of the LoRA"))
+        self.source_combo.addItem(t(_AUTOMATIC), "")
         for count in GENERATIONS:
-            self.source_combo.addItem(f"{count} blocks", str(count))
+            self.source_combo.addItem(t("{blocks} blocks", blocks=count), str(count))
         self._select_source(row.source_blocks)
-        self.up_button = QPushButton("Up")
-        self.down_button = QPushButton("Down")
-        self.remove_button = QPushButton("Remove")
+        self.up_button = QPushButton(t("Up"))
+        self.down_button = QPushButton(t("Down"))
+        self.remove_button = QPushButton(t("Remove"))
         self.up_button.clicked.connect(lambda: self.move_requested.emit(self, -1))
         self.down_button.clicked.connect(lambda: self.move_requested.emit(self, 1))
         self.remove_button.clicked.connect(lambda: self.remove_requested.emit(self))
@@ -131,9 +132,9 @@ class LoraRow(QFrame):
         weights_host.setLayout(weights_box)
         weights_box.setContentsMargins(0, 0, 0, 0)
         fields = (
-            ("strength", "Strength", self.strength_edit, "bake.strength", False),
-            ("lora-weights", "Block weights", weights_host, "bake.weights", True),
-            ("lora-source", "Made for", self.source_combo, "bake.source-blocks", True),
+            ("strength", t("Strength"), self.strength_edit, "bake.strength", False),
+            ("lora-weights", t("Block weights"), weights_host, "bake.weights", True),
+            ("lora-source", t("Made for"), self.source_combo, "bake.source-blocks", True),
         )
         for number, (key, text, widget, help_key, advanced) in enumerate(fields, start=1):
             label, help_button = plain_label(text), HelpButton(help_key, language)
@@ -154,8 +155,8 @@ class LoraRow(QFrame):
 
     def number_it(self, number: int, count: int) -> None:
         """The place in the list: the title, the names for screen readers and the move buttons."""
-        self.title_label.setText(f"LoRA {number}")
-        self.picker.picker.edit.setAccessibleName(f"LoRA {number}")
+        self.title_label.setText(t("LoRA {number}", number=number))
+        self.picker.picker.edit.setAccessibleName(t("LoRA {number}", number=number))
         self.up_button.setEnabled(number > 1)
         self.down_button.setEnabled(number < count)
 
@@ -168,11 +169,11 @@ class LoraRow(QFrame):
         self._block_count = count
         known = count is not None and count in GENERATIONS
         self.weights_button.setEnabled(known)
-        self.weights_button.setToolTip("" if known else _NO_CHECKPOINT)
+        self.weights_button.setToolTip("" if known else t(_NO_CHECKPOINT))
 
     def _show_weights(self) -> None:
         text = self._weights.strip()
-        self.weights_label.setText(_ALL_BLOCKS if weights_is_default(text) else text)
+        self.weights_label.setText(t(_ALL_BLOCKS) if weights_is_default(text) else text)
 
     def open_weights(self) -> None:
         """Open the editor for the weights of this row (the window does not block the app)."""
@@ -211,7 +212,7 @@ class LoraList(QWidget):
         self._rows: list[LoraRow] = []
         self._block_count: int | None = None
         self._loading = False
-        self.add_button = QPushButton("Add LoRA")
+        self.add_button = QPushButton(t("Add LoRA"))
         self.add_button.clicked.connect(lambda: self.add_row())
         self.count_label = plain_label(wrap=True)
         self._column = QVBoxLayout()
@@ -312,5 +313,11 @@ class LoraList(QWidget):
             widget.number_it(number, len(self._rows))
         full = len(self._rows) >= MAX_LORAS
         self.add_button.setEnabled(not full)
-        self.add_button.setToolTip(_AT_LIMIT if full else _ADD_TIP)
-        self.count_label.setText(f"{len(self._rows)} of {MAX_LORAS} LoRAs, applied in this order.")
+        self.add_button.setToolTip(t(_AT_LIMIT, maximum=MAX_LORAS) if full else t(_ADD_TIP))
+        self.count_label.setText(
+            t(
+                "{count} of {maximum} LoRAs, applied in this order.",
+                count=len(self._rows),
+                maximum=MAX_LORAS,
+            )
+        )

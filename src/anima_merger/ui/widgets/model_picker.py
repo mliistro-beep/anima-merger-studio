@@ -14,6 +14,7 @@ from PySide6.QtWidgets import QVBoxLayout, QWidget
 
 from anima_merger.core.errors import AnimaMergerError
 from anima_merger.core.inspect import FileReport, inspect_file
+from anima_merger.i18n import N_, t
 from anima_merger.ui.background_call import BackgroundCall
 from anima_merger.ui.widgets.labels import plain_label
 from anima_merger.ui.widgets.path_picker import PathPicker
@@ -28,21 +29,22 @@ from anima_merger.viewmodel.model_summary import (
     summarize,
 )
 
-FILE_FILTER = "Safetensors models (*.safetensors)"
-_READING_TEXT = "Reading the file header..."
-_READ_FAILED = (
+FILE_FILTER = N_("Safetensors models (*.safetensors)")
+_READING_TEXT = N_("Reading the file header...")
+_READ_FAILED = N_(
     "The file could not be read ({problem}). Check that it is still there and that you may "
     "open it, then choose it again."
 )
-_NO_ANSWER = "the read ended without an answer"
+_READ_NO_ANSWER = N_(
+    "The file could not be read (the read ended without an answer). Check that it is still "
+    "there and that you may open it, then choose it again."
+)
 
 
-def _describe(failure: object) -> str:
+def _describe(failure: BaseException) -> str:
     """What went wrong in words: the kind of exception and its text when it has one."""
     if isinstance(failure, AnimaMergerError):
         return str(failure)
-    if not isinstance(failure, BaseException):
-        return _NO_ANSWER
     detail = (failure.strerror if isinstance(failure, OSError) else None) or str(failure)
     name = type(failure).__name__
     return f"{name}: {detail}" if detail else name
@@ -59,7 +61,7 @@ class ModelPicker(QWidget):
         self._expect: Expect = expect
         self._block_count: int | None = None
         self._facts: FileFacts | None = None
-        self.picker = PathPicker(label, "file", "Choose a .safetensors file", FILE_FILTER)
+        self.picker = PathPicker(label, "file", t("Choose a .safetensors file"), t(FILE_FILTER))
         self.summary_label = plain_label(wrap=True)
         self.warning_label = plain_label(wrap=True)
         self.warning_label.setStyleSheet(WARNING_STYLE)
@@ -115,7 +117,7 @@ class ModelPicker(QWidget):
             self._show(None, str(problem), error=True)
             return
         self.summary_label.setStyleSheet("")
-        self.summary_label.setText(_READING_TEXT)
+        self.summary_label.setText(t(_READING_TEXT))
         self._call.start(lambda: inspect_file(str(path)))
 
     def _on_text_edited(self, text: str) -> None:
@@ -138,7 +140,11 @@ class ModelPicker(QWidget):
 
     def _on_read(self, result: object) -> None:
         if not isinstance(result, FileReport):
-            self._show(None, _READ_FAILED.format(problem=_describe(result)), error=True)
+            if isinstance(result, BaseException):
+                text = t(_READ_FAILED, problem=_describe(result))
+            else:
+                text = t(_READ_NO_ANSWER)
+            self._show(None, text, error=True)
             return
         summary = summarize(result, self._expect)
         facts = file_facts(result) if summary.ok else None

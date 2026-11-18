@@ -23,6 +23,7 @@ from anima_merger.core.recipe import Recipe, RecipeError, read_any_recipe
 from anima_merger.core.recipe_lora_merge import AnyRecipe
 from anima_merger.core.weights_errors import WeightsError
 from anima_merger.core.weights_text import format_weights
+from anima_merger.i18n import t, tn
 from anima_merger.viewmodel.merge_form import MODEL_SLOTS, MergeForm, WeightsSource
 from anima_merger.viewmodel.model_summary import ModelPathError, check_model_path
 
@@ -70,17 +71,29 @@ def read_recipe_file(path_text: str) -> tuple[Path, AnyRecipe | None]:
         return path, read_any_recipe(read_header(path))
     except RecipeError as problem:
         raise _problem(
-            f"The recipe in {short_text(path.name)} is damaged or cannot be read: {problem}."
+            t(
+                "The recipe in {name} is damaged or cannot be read: {problem}.",
+                name=short_text(path.name),
+                problem=problem,
+            )
         ) from problem
     except AnimaMergerError as problem:
         raise _problem(
-            f"The file {short_text(path.name)} could not be read as a safetensors file "
-            f"({problem}). Check that it is complete, or choose another file."
+            t(
+                "The file {name} could not be read as a safetensors file ({problem}). Check "
+                "that it is complete, or choose another file.",
+                name=short_text(path.name),
+                problem=problem,
+            )
         ) from problem
     except OSError as problem:
         raise _problem(
-            f"The file {short_text(path.name)} could not be read ({problem.strerror or problem}). "
-            "Check that it is still there and that you may open it."
+            t(
+                "The file {name} could not be read ({reason}). Check that it is still there "
+                "and that you may open it.",
+                name=short_text(path.name),
+                reason=problem.strerror or problem,
+            )
         ) from problem
 
 
@@ -97,31 +110,54 @@ def find_source(file_name: str, folders: Sequence[Path]) -> Path | None:
     return None
 
 
+def no_recipe_error(path: Path) -> RecipeLoadError:
+    """The file has no recipe (shared with the Bake page)."""
+    return _problem(
+        t(
+            "{name} has no recipe. Only files made by Anima Merger Studio carry one: this "
+            "file was made by another tool, or the recipe was removed. Choose a file made "
+            "by this app, or fill the form by hand.",
+            name=short_text(path.name),
+        )
+    )
+
+
+def _not_a_merge_error(path: Path) -> RecipeLoadError:
+    return _problem(
+        t(
+            "The recipe of {name} is not a checkpoint merge (it is a bake, a LoRA merge, a "
+            "LoRA extraction or a conflict fix), so the Merge page cannot load it. Open the "
+            "page that made the file.",
+            name=short_text(path.name),
+        )
+    )
+
+
+def _weights_error(path: Path, problem: WeightsError) -> RecipeLoadError:
+    return _problem(
+        t(
+            "The weights stored in {name} do not fit the layout of model A ({problem}). The "
+            "model itself is not affected; write the weights by hand.",
+            name=short_text(path.name),
+            problem=problem,
+        )
+    )
+
+
 def load_recipe(path_text: str, search_dirs: Sequence[Path] = ()) -> LoadedRecipe:
     """The recipe of the merged model at `path_text`, with its sources looked for in
     `search_dirs` first and then beside it."""
     path, recipe = read_recipe_file(path_text)
     if recipe is None:
-        raise _problem(
-            f"{short_text(path.name)} has no recipe. Only files made by Anima Merger Studio carry "
-            "one: this file was made by another tool, or the recipe was removed. Choose a file "
-            "made by this app, or fill the form by hand."
-        )
+        raise no_recipe_error(path)
     if not isinstance(recipe, Recipe):
-        raise _problem(
-            f"The recipe of {short_text(path.name)} is not a checkpoint merge (it is a bake, a "
-            "LoRA merge, a LoRA extraction or a conflict fix), so the Merge page cannot load "
-            "it. Open the page that made the file."
-        )
+        raise _not_a_merge_error(path)
     folders = (*search_dirs, path.parent)
     block_count = recipe.sources[0].block_count
     try:
         weights = recipe.block_weights(build_profile(GENERATIONS[block_count]))
     except WeightsError as problem:
-        raise _problem(
-            f"The weights stored in {short_text(path.name)} do not fit the layout of model A "
-            f"({problem}). The model itself is not affected; write the weights by hand."
-        ) from problem
+        raise _weights_error(path, problem) from problem
     return LoadedRecipe(
         file=path,
         method=recipe.method,
@@ -166,44 +202,80 @@ def apply_recipe(form: MergeForm, loaded: LoadedRecipe) -> MergeForm:
     )
 
 
+def source_notes(
+    sources: Sequence[SourceRef], *, by_name_hashes: str, by_name_only: str
+) -> list[str]:
+    """What to tell about the files found for a recipe (the page that shows the message words
+    `by_name_hashes` and `by_name_only` for its own kind of file): the ones not found, and that
+    the ones found were found by name only."""
+    notes: list[str] = []
+    missing = [s.file_name for s in sources if s.path is None]
+    if missing:
+        names = ", ".join(short_text(name) for name in missing)
+        notes.append(
+            t(
+                "Not found: {names}. Choose those files by hand; the recipe stores only file "
+                "names.",
+                names=names,
+            )
+        )
+    found = [s for s in sources if s.path is not None]
+    if found and any(s.sha256 is not None for s in found):
+        notes.append(by_name_hashes)
+    elif found:
+        notes.append(by_name_only)
+    return notes
+
+
+def _extra_notes(loaded: LoadedRecipe) -> list[str]:
+    notes: list[str] = []
+    if len(loaded.sources) > MODEL_SLOTS:
+        notes.append(
+            t(
+                "The recipe has {count} models but this page holds {slots}: only the first "
+                "three were filled, so this is not the same merge.",
+                count=len(loaded.sources),
+                slots=MODEL_SLOTS,
+            )
+        )
+    if loaded.seed is not None:
+        notes.append(
+            t(
+                "The recipe has random seed {seed}. It is shown in the seed field but it is "
+                "not used unless you choose random weights; the recipe does not store the "
+                "lower and upper values (bounds), so random weights from this seed may not be "
+                "the same. The weights the merge used are loaded as text.",
+                seed=loaded.seed,
+            )
+        )
+    return notes
+
+
 def recipe_message(loaded: LoadedRecipe, extra: Sequence[str] = ()) -> str:
     """What was loaded and what the user has to look at, in plain words; `extra` are the lines
     the page adds later (a hash that differs, another block count)."""
-    lines = [
-        f"Loaded the recipe of {short_text(loaded.file.name)}: method {loaded.method}, "
-        f"{len(loaded.sources)} models. The weights are loaded exactly as text."
-    ]
-    shown = loaded.sources[:MODEL_SLOTS]
-    missing = [s.file_name for s in shown if s.path is None]
-    if missing:
-        names = ", ".join(short_text(name) for name in missing)
-        lines.append(
-            f"Not found: {names}. Choose those files by hand; the recipe stores only file names."
-        )
-    found = [s for s in shown if s.path is not None]
-    if found and any(s.sha256 is not None for s in found):
-        lines.append(
+    header = tn(
+        "Loaded the recipe of {name}: method {method}, {count} model. The weights are loaded "
+        "exactly as text.",
+        "Loaded the recipe of {name}: method {method}, {count} models. The weights are loaded "
+        "exactly as text.",
+        len(loaded.sources),
+        name=short_text(loaded.file.name),
+        method=loaded.method,
+    )
+    notes = source_notes(
+        loaded.sources[:MODEL_SLOTS],
+        by_name_hashes=t(
             "The models were found by name only: their hashes are being compared with the "
-            "recipe in the background, and a file that differs is told here and next to its field."
-        )
-    elif found:
-        lines.append(
+            "recipe in the background, and a file that differs is told here and next to its "
+            "field."
+        ),
+        by_name_only=t(
             "The models were found by name only, and the recipe holds no hashes, so nothing "
             "proves that they are the same files."
-        )
-    if len(loaded.sources) > MODEL_SLOTS:
-        lines.append(
-            f"The recipe has {len(loaded.sources)} models but this page holds {MODEL_SLOTS}: "
-            "only the first three were filled, so this is not the same merge."
-        )
-    if loaded.seed is not None:
-        lines.append(
-            f"The recipe has random seed {loaded.seed}. It is shown in the seed field but it is "
-            "not used unless you choose random weights; the recipe does not store the lower and "
-            "upper values (bounds), so random weights from this seed may not be the same. The "
-            "weights the merge used are loaded as text."
-        )
-    return " ".join([*lines, *extra])
+        ),
+    )
+    return " ".join([header, *notes, *_extra_notes(loaded), *extra])
 
 
 def hash_warning(ref: SourceRef, actual: str) -> str | None:
@@ -211,20 +283,28 @@ def hash_warning(ref: SourceRef, actual: str) -> str | None:
     same (or the recipe holds no hash)."""
     if ref.sha256 is None or actual.lower() == ref.sha256.lower():
         return None
-    return (
-        f"{short_text(ref.file_name)} has the same name as the source of the recipe but a "
-        "different hash: same name, different file. The merge would not be the same. Look for "
-        "the right file, or go on if you know that this one is fine."
+    return t(
+        "{name} has the same name as the source of the recipe but a different hash: same "
+        "name, different file. The merge would not be the same. Look for the right file, or "
+        "go on if you know that this one is fine.",
+        name=short_text(ref.file_name),
     )
 
 
 def hash_failed_text(ref: SourceRef, problem: BaseException) -> str:
     """What to say when the hash of a found source could not be computed."""
     detail = (problem.strerror if isinstance(problem, OSError) else None) or str(problem)
-    reason = f" ({detail})" if detail else ""
-    return (
-        f"The hash of {short_text(ref.file_name)} could not be computed{reason}, so it is not "
-        "proved to be the same file as the one of the recipe. Check that the file is readable."
+    if detail:
+        return t(
+            "The hash of {name} could not be computed ({detail}), so it is not proved to be "
+            "the same file as the one of the recipe. Check that the file is readable.",
+            name=short_text(ref.file_name),
+            detail=detail,
+        )
+    return t(
+        "The hash of {name} could not be computed, so it is not proved to be the same file as "
+        "the one of the recipe. Check that the file is readable.",
+        name=short_text(ref.file_name),
     )
 
 
@@ -232,10 +312,13 @@ def block_count_warning(ref: SourceRef, actual: int) -> str | None:
     """The warning for a source found with another block count than the recipe read, or None."""
     if ref.block_count is None or ref.block_count == actual:
         return None
-    return (
-        f"{short_text(ref.file_name)} has {actual} blocks but the recipe read {ref.block_count} "
-        "in it: it is not the same file. The weights are shown for the file you have, so they "
-        "may not mean the same as in the recipe. Check them before you go on."
+    return t(
+        "{name} has {actual} blocks but the recipe read {recorded} in it: it is not the same "
+        "file. The weights are shown for the file you have, so they may not mean the same as "
+        "in the recipe. Check them before you go on.",
+        name=short_text(ref.file_name),
+        actual=actual,
+        recorded=ref.block_count,
     )
 
 
@@ -261,4 +344,6 @@ __all__ = [
     "read_recipe_file",
     "recipe_message",
     "recipe_report",
+    "no_recipe_error",
+    "source_notes",
 ]

@@ -1,0 +1,294 @@
+# Testi italiani della pagina Converti: campi, motivi per cui un valore è spento, controlli ed esito del lavoro.
+# La chiave `source` è il testo inglese nel codice: non cambiarla qui.
+
+[[text]]
+source = "Not available for this file:"
+text = "Non disponibile per questo file:"
+
+[[text]]
+source = "File to convert"
+text = "File da convertire"
+
+[[text]]
+source = "Operation"
+text = "Operazione"
+
+[[text]]
+source = "New precision"
+text = "Nuova precisione"
+
+[[text]]
+source = "New LoRA format"
+text = "Nuovo formato della LoRA"
+
+[[text]]
+source = "New key prefix"
+text = "Nuovo prefisso delle chiavi"
+
+[[text]]
+source = "Target generation"
+text = "Generazione di arrivo"
+
+[[text]]
+source = "Generation the LoRA was made for"
+text = "Generazione per cui la LoRA è stata fatta"
+
+[[text]]
+source = "Format"
+text = "Formato"
+
+[[text]]
+source = "Key prefix"
+text = "Prefisso delle chiavi"
+
+[[text]]
+source = "Go to"
+text = "Vai a"
+
+[[text]]
+source = "Where to save the new file (.safetensors)"
+text = "Dove salvare il nuovo file (.safetensors)"
+
+[[text]]
+source = "Queue the job. It runs in the background: follow it in the Queue page."
+text = "Mette il lavoro in coda. Gira in secondo piano: seguilo nella pagina Coda."
+
+[[text]]
+source = "The file is being read. Wait a moment."
+text = "Il file è in lettura. Aspetta un momento."
+
+[[text]]
+source = "Before you can start:"
+text = "Prima di poter avviare:"
+
+[[text]]
+source = "What the command printed"
+text = "Che cosa ha scritto il comando"
+
+[[text]]
+source = "{blocks} blocks is not larger than the generation the LoRA is made for ({source} blocks): a remap only goes to a larger one. Choose a larger target."
+text = "{blocks} blocchi non sono più dei blocchi della generazione per cui la LoRA è fatta ({source} blocchi): una rimappatura va solo verso una generazione più grande. Scegli una generazione di arrivo più grande."
+
+[[text]]
+source = "{blocks} blocks is not larger than {source} blocks, the generation this LoRA was already remapped to: a remap only goes to a larger one. Choose a larger target, or, if that stamp is wrong, set \"Made for\" in Advanced mode."
+text = "{blocks} blocchi non sono più di {source} blocchi, la generazione su cui questa LoRA è già stata rimappata: una rimappatura va solo verso una generazione più grande. Scegli una generazione di arrivo più grande oppure, se quel segno è sbagliato, imposta «Fatta per» in modalità avanzata."
+
+[[text]]
+source = "A checkpoint is not remapped on its own: its new blocks would only be copies of old ones, and a model with copies is not a real larger model. To get a larger checkpoint, merge it with a larger one in the Merge page, with the larger one as model A."
+text = "Un checkpoint non si rimappa da solo: i suoi blocchi nuovi sarebbero solo copie di quelli vecchi, e un modello con delle copie non è un vero modello più grande. Per avere un checkpoint più grande, fai un merge con uno più grande nella pagina Merge, con quello più grande come modello A."
+
+[[text]]
+source = "The blocks of this LoRA could not be worked out (it has no transformer part), so it cannot be moved to another generation. Choose a LoRA that has them."
+text = "Non è stato possibile ricavare i blocchi di questa LoRA (non ha una parte transformer), quindi non si può spostare su un'altra generazione. Scegli una LoRA che li abbia."
+
+[[text]]
+source = "This LoRA already reaches the largest generation ({largest} blocks), so there is no larger one to move it to."
+text = "Questa LoRA arriva già alla generazione più grande ({largest} blocchi), quindi non c'è una generazione più grande su cui spostarla."
+
+[[text]]
+source = "No format is left to convert to."
+text = "Non è rimasto nessun formato in cui convertire."
+
+[[text]]
+source = "Changing the format is only for LoRA files, and this file is a checkpoint. Choose another operation."
+text = "Cambiare il formato vale solo per i file LoRA, e questo file è un checkpoint. Scegli un'altra operazione."
+
+[[text]]
+source = "The key prefix is about checkpoints, and this file is a LoRA. Choose another operation."
+text = "Il prefisso delle chiavi riguarda i checkpoint, e questo file è una LoRA. Scegli un'altra operazione."
+
+[[text]]
+source = "fp8 is only for checkpoints: the values of a LoRA are small, and fp8 would turn many of them into zero. Choose bf16, fp16 or fp32."
+text = "fp8 è solo per i checkpoint: i valori di una LoRA sono piccoli e fp8 ne porterebbe molti a zero. Scegli bf16, fp16 o fp32."
+
+[[text]]
+source = "This checkpoint already uses the prefix {name} Choose the other prefix."
+text = "Questo checkpoint usa già il prefisso {name} Scegli l'altro prefisso."
+
+[[text]]
+source = "This LoRA has modules in blocks that only a generation of {floor} blocks or more has, so it cannot be made for {blocks}. Choose {floor} or more, or Automatic."
+text = "Questa LoRA ha moduli in blocchi che esistono solo da una generazione di {floor} blocchi in su, quindi non può essere fatta per {blocks}. Scegli {floor} o più, oppure Automatica."
+
+[[text]]
+source = "This checkpoint is already stored in {name}, so there is nothing to change. Choose another precision."
+text = "Questo checkpoint è già salvato in {name}, quindi non c'è niente da cambiare. Scegli un'altra precisione."
+
+[[text]]
+source = "This LoRA is already in the {name} format. Choose the other format."
+text = "Questa LoRA è già nel formato {name}. Scegli l'altro formato."
+
+[[text]]
+source = "This LoRA has a text encoder part, and a PEFT file cannot hold it: converting would drop it and silently change what the LoRA does. Keep it in the kohya format."
+text = "Questa LoRA ha una parte text encoder e un file PEFT non può contenerla: convertendo andrebbe persa e cambierebbe in silenzio quello che la LoRA fa. Tienila nel formato kohya."
+
+[[text]]
+source = "{value} is not a precision. Choose one from the list: {allowed}"
+text = "{value} non è una precisione. Scegline una dall'elenco: {allowed}"
+
+[[text]]
+source = "{value} is not a LoRA format. Choose one from the list: {allowed}"
+text = "{value} non è un formato di LoRA. Scegline uno dall'elenco: {allowed}"
+
+[[text]]
+source = "{value} is not a key prefix. Choose one from the list: {allowed}"
+text = "{value} non è un prefisso delle chiavi. Scegline uno dall'elenco: {allowed}"
+
+[[text]]
+source = "Change the precision"
+text = "Cambia la precisione"
+
+[[text]]
+source = "Change the LoRA format"
+text = "Cambia il formato della LoRA"
+
+[[text]]
+source = "Change the key prefix"
+text = "Cambia il prefisso delle chiavi"
+
+[[text]]
+source = "Remap a LoRA to a larger generation"
+text = "Rimappa una LoRA su una generazione più grande"
+
+[[text]]
+source = "Remap {name} to {blocks} blocks"
+text = "Rimappatura di {name} su {blocks} blocchi"
+
+[[text]]
+source = "The generation the LoRA was made for must be {sizes} blocks, or Automatic, and {value} is not. Choose one from the list"
+text = "La generazione per cui la LoRA è stata fatta deve essere {sizes} blocchi, oppure Automatica, e {value} non lo è. Scegline una dall'elenco"
+
+[[text]]
+source = "The target generation must be {sizes} blocks, and {value} is not. Choose one from the list"
+text = "La generazione di arrivo deve essere {sizes} blocchi, e {value} non lo è. Scegline una dall'elenco"
+
+[[text]]
+source = "Convert {name} to {precision}"
+text = "Conversione di {name} in {precision}"
+
+[[text]]
+source = "Convert {name} to the {format} format"
+text = "Conversione di {name} nel formato {format}"
+
+[[text]]
+source = "Change the key prefix of {name} to {prefix}"
+text = "Cambio del prefisso delle chiavi di {name} in {prefix}"
+
+[[text]]
+source = "There is no file. Choose the file to work on"
+text = "Manca il file. Scegli il file su cui lavorare"
+
+[[text]]
+source = "There is no output file. Choose where to save the new file"
+text = "Manca il file di uscita. Scegli dove salvare il nuovo file"
+
+[[text]]
+source = "the LoRA is taken as made for {blocks} blocks"
+text = "la LoRA è considerata fatta per {blocks} blocchi"
+
+[[text]]
+source = "The precision change is queued. Follow it in the Queue page."
+text = "Il cambio di precisione è in coda. Seguilo nella pagina Coda."
+
+[[text]]
+source = "The format conversion is queued. Follow it in the Queue page."
+text = "La conversione del formato è in coda. Seguila nella pagina Coda."
+
+[[text]]
+source = "The prefix change is queued. Follow it in the Queue page."
+text = "Il cambio di prefisso è in coda. Seguilo nella pagina Coda."
+
+[[text]]
+source = "The remap is queued. Follow it in the Queue page."
+text = "La rimappatura è in coda. Seguila nella pagina Coda."
+
+[[text]]
+source = "The precision change finished. Look at the log in the Queue page for the file."
+text = "Il cambio di precisione è terminato. Guarda il registro nella pagina Coda per il file."
+
+[[text]]
+source = "The format conversion finished. Look at the log in the Queue page for the file."
+text = "La conversione del formato è terminata. Guarda il registro nella pagina Coda per il file."
+
+[[text]]
+source = "The prefix change finished. Look at the log in the Queue page for the file."
+text = "Il cambio di prefisso è terminato. Guarda il registro nella pagina Coda per il file."
+
+[[text]]
+source = "The remap finished. Look at the log in the Queue page for the file."
+text = "La rimappatura è terminata. Guarda il registro nella pagina Coda per il file."
+
+[[text]]
+source = "The precision change finished. File written: {path}"
+text = "Il cambio di precisione è terminato. File scritto: {path}"
+
+[[text]]
+source = "The format conversion finished. File written: {path}"
+text = "La conversione del formato è terminata. File scritto: {path}"
+
+[[text]]
+source = "The prefix change finished. File written: {path}"
+text = "Il cambio di prefisso è terminato. File scritto: {path}"
+
+[[text]]
+source = "The remap finished. File written: {path}"
+text = "La rimappatura è terminata. File scritto: {path}"
+
+[[text]]
+source = "The precision change was cancelled; no file was kept."
+text = "Il cambio di precisione è stato annullato; nessun file è stato conservato."
+
+[[text]]
+source = "The format conversion was cancelled; no file was kept."
+text = "La conversione del formato è stata annullata; nessun file è stato conservato."
+
+[[text]]
+source = "The prefix change was cancelled; no file was kept."
+text = "Il cambio di prefisso è stato annullato; nessun file è stato conservato."
+
+[[text]]
+source = "The remap was cancelled; no file was kept."
+text = "La rimappatura è stata annullata; nessun file è stato conservato."
+
+[[text]]
+source = "The precision change failed, and no finished file was kept (a file ending in .partial is unfinished and can be deleted). Read the lines below, or the log in the Queue page, fix what they say and start again."
+text = "Il cambio di precisione non è riuscito e non è stato conservato nessun file finito (un file che finisce in .partial è incompleto e si può cancellare). Leggi le righe qui sotto, oppure il registro nella pagina Coda, correggi quello che dicono e avvia di nuovo."
+
+[[text]]
+source = "The format conversion failed, and no finished file was kept (a file ending in .partial is unfinished and can be deleted). Read the lines below, or the log in the Queue page, fix what they say and start again."
+text = "La conversione del formato non è riuscita e non è stato conservato nessun file finito (un file che finisce in .partial è incompleto e si può cancellare). Leggi le righe qui sotto, oppure il registro nella pagina Coda, correggi quello che dicono e avvia di nuovo."
+
+[[text]]
+source = "The prefix change failed, and no finished file was kept (a file ending in .partial is unfinished and can be deleted). Read the lines below, or the log in the Queue page, fix what they say and start again."
+text = "Il cambio di prefisso non è riuscito e non è stato conservato nessun file finito (un file che finisce in .partial è incompleto e si può cancellare). Leggi le righe qui sotto, oppure il registro nella pagina Coda, correggi quello che dicono e avvia di nuovo."
+
+[[text]]
+source = "The remap failed, and no finished file was kept (a file ending in .partial is unfinished and can be deleted). Read the lines below, or the log in the Queue page, fix what they say and start again."
+text = "La rimappatura non è riuscita e non è stato conservato nessun file finito (un file che finisce in .partial è incompleto e si può cancellare). Leggi le righe qui sotto, oppure il registro nella pagina Coda, correggi quello che dicono e avvia di nuovo."
+
+[[text]]
+source = "Choose an operation."
+text = "Scegli un'operazione."
+
+[[text]]
+source = "Choose the precision from the list."
+text = "Scegli la precisione dall'elenco."
+
+[[text]]
+source = "Choose the format from the list."
+text = "Scegli il formato dall'elenco."
+
+[[text]]
+source = "Choose the prefix from the list."
+text = "Scegli il prefisso dall'elenco."
+
+[[text]]
+source = "Choose the file to work on: a checkpoint or a LoRA."
+text = "Scegli il file su cui lavorare: un checkpoint o una LoRA."
+
+[[text]]
+source = "The file cannot be used yet. If its file is still being read, wait a moment; otherwise read the message under the field and choose another file."
+text = "Il file non si può ancora usare. Se il suo file è ancora in lettura, aspetta un momento; altrimenti leggi il messaggio sotto il campo e scegli un altro file."
+
+[[text]]
+source = "File: {problem}"
+text = "File: {problem}"

@@ -36,6 +36,7 @@ from anima_merger.core.child_output import (
     stop_process,
 )
 from anima_merger.core.jobs import CancelFn
+from anima_merger.i18n import t
 from anima_merger.jobs.events import (
     ExitEvent,
     JobEvent,
@@ -117,9 +118,11 @@ def run_command(
             start_new_session=_POSIX,
         )
     except OSError as exc:
-        text = (
-            f"The command could not be started ({type(exc).__name__}: {exc}). Check that the "
-            "Python the app runs with is still installed where it was, then try again"
+        text = t(
+            "The command could not be started ({error}: {details}). Check that the Python the "
+            "app runs with is still installed where it was, then try again",
+            error=type(exc).__name__,
+            details=exc,
         )
         return JobResult(JobOutcome.FAILED, None, (text,))
     errors: deque[str] = deque(maxlen=ERROR_LINES_KEPT)

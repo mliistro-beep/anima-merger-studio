@@ -23,6 +23,7 @@ from PySide6.QtWidgets import (
 )
 
 from anima_merger.core.hashing import sha256_of_file
+from anima_merger.i18n import N_, t
 from anima_merger.jobs.queue import JobStatus
 from anima_merger.ui.background_call import BackgroundCall
 from anima_merger.ui.form_gate import FormGate
@@ -30,9 +31,9 @@ from anima_merger.ui.job_tracker import JobEnd, JobTracker, RunButton, set_run_s
 from anima_merger.ui.job_worker import WorkerClosed
 from anima_merger.ui.merge_fields import MergeFields
 from anima_merger.ui.page_texts import (
-    RECIPE_FILTER,
-    RECIPE_TIP,
     problem_text,
+    recipe_tip,
+    unexpected_reading_text,
 )
 from anima_merger.ui.recipe_dialog import RecipeDialog
 from anima_merger.ui.recipe_session import RecipeKind, RecipeSession
@@ -62,11 +63,11 @@ from anima_merger.viewmodel.model_summary import ModelPathError, check_model_pat
 if TYPE_CHECKING:
     from anima_merger.ui.pages import PageContext
 
-_CHECK_TIP = (
+_CHECK_TIP = N_(
     "Run all the safety checks and show what they find, with the size estimate and the disk "
     "space. Nothing is written."
 )
-_START_TIP = "Queue the merge. It runs in the background: follow it in the Queue page."
+_START_TIP = N_("Queue the merge. It runs in the background: follow it in the Queue page.")
 
 type Snapshot = tuple[MergeForm, tuple[int | None, ...]]
 
@@ -111,18 +112,21 @@ class MergePage(QWidget):
 
     def _build(self) -> None:
         self.todo_label = ProblemList()
-        self.load_button = QPushButton("Load recipe...")
+        self.load_button = QPushButton(t("Load recipe..."))
         self.load_button.setToolTip(
-            "Choose a model made by this app: its method, weights and options are put in the form."
+            t(
+                "Choose a model made by this app: its method, weights and options are put in "
+                "the form."
+            )
         )
         self.load_button.clicked.connect(self._choose_recipe)
-        self.check_button = QPushButton("Check")
+        self.check_button = QPushButton(t("Check"))
         self.check_button.clicked.connect(lambda: self._submit("check"))
-        self.start_button = QPushButton("Start")
+        self.start_button = QPushButton(t("Start"))
         self.start_button.clicked.connect(lambda: self._submit("start"))
         self._run_buttons = (
-            RunButton(self.check_button, _CHECK_TIP),
-            RunButton(self.start_button, _START_TIP),
+            RunButton(self.check_button, t(_CHECK_TIP)),
+            RunButton(self.start_button, t(_START_TIP)),
         )
         buttons = QHBoxLayout()
         buttons.addWidget(self.load_button)
@@ -134,15 +138,15 @@ class MergePage(QWidget):
         self.check_headline_label = plain_label(wrap=True, bold=True)
         self.check_view = QPlainTextEdit()
         self.check_view.setReadOnly(True)
-        self.check_view.setAccessibleName("Result of the check")
+        self.check_view.setAccessibleName(t("Result of the check"))
         self.check_view.setMaximumHeight(180)
         self.result_label = plain_label(wrap=True, bold=True)
         self.command_view = CommandView()
-        self.show_recipe_button = QPushButton("Show recipe")
+        self.show_recipe_button = QPushButton(t("Show recipe"))
         self.show_recipe_button.clicked.connect(self._show_recipe)
         body = QWidget()
         column = QVBoxLayout(body)
-        column.addWidget(plain_label("Merge", bold=True))
+        column.addWidget(plain_label(t("Merge"), bold=True))
         column.addWidget(self.fields)
         column.addWidget(self.todo_label)
         column.addLayout(buttons)
@@ -183,7 +187,7 @@ class MergePage(QWidget):
 
     def _blocker(self) -> str | None:
         """Why the buttons are off apart from a running job, or None."""
-        return RECIPE_TIP if self.recipe.is_loading() else self.gate.blocker()
+        return recipe_tip() if self.recipe.is_loading() else self.gate.blocker()
 
     def _refresh(self) -> None:
         set_run_state(self._run_buttons, busy=self.tracker.is_busy(), blocker=self._blocker())
@@ -205,13 +209,13 @@ class MergePage(QWidget):
             self._fail(str(problem))
             return
         if kind == "check":
-            self.check_headline_label.setText("Checking... nothing is written.")
+            self.check_headline_label.setText(t("Checking... nothing is written."))
             self.check_view.clear()
             for widget in (self.check_headline_label, self.check_view):
                 widget.setVisible(True)
         else:
             self._written = None
-            self.result_label.setText("The merge is queued. Follow it in the Queue page.")
+            self.result_label.setText(t("The merge is queued. Follow it in the Queue page."))
             self.command_view.show_command(spec.args)
             self.show_recipe_button.setVisible(False)
         self._refresh()
@@ -236,7 +240,7 @@ class MergePage(QWidget):
 
     def _choose_recipe(self) -> None:
         chosen, _ = QFileDialog.getOpenFileName(
-            self, "Load the recipe of a model", "", RECIPE_FILTER
+            self, t("Load the recipe of a model"), "", t("Safetensors models (*.safetensors)")
         )
         if chosen:
             self.load_recipe(chosen)
@@ -281,7 +285,7 @@ class MergePage(QWidget):
     def _on_report(self, result: object) -> None:
         self.show_recipe_button.setEnabled(True)
         if not isinstance(result, str):
-            self._fail(problem_text(result, "reading the recipe"))
+            self._fail(problem_text(result, unexpected_reading_text()))
             return
         if self.recipe_dialog is not None:
             self.recipe_dialog.close()

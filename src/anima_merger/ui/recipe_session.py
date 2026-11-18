@@ -22,8 +22,9 @@ from typing import Generic, TypeVar, cast
 
 from PySide6.QtCore import QObject, Signal
 
+from anima_merger.i18n import t
 from anima_merger.ui.background_call import BackgroundCall
-from anima_merger.ui.page_texts import problem_text
+from anima_merger.ui.page_texts import problem_text, unexpected_loading_text
 from anima_merger.ui.widgets.model_picker import ModelPicker
 from anima_merger.viewmodel.merge_recipe import (
     SourceRef,
@@ -82,7 +83,7 @@ class RecipeSession(QObject, Generic[R]):  # noqa: UP046
         """Read the recipe of the file at `path` in a thread, then fill the form."""
         folders = self._folders()
         self._forget()
-        self.message_changed.emit("Reading the recipe...", False)
+        self.message_changed.emit(t("Reading the recipe..."), False)
         self.loading_changed.emit(True)
         self._load_call.start(lambda: self._kind.load(path, folders))
 
@@ -97,7 +98,7 @@ class RecipeSession(QObject, Generic[R]):  # noqa: UP046
     def _on_loaded(self, result: object) -> None:
         self.loading_changed.emit(False)
         if not self._kind.accepts(result):
-            self.message_changed.emit(problem_text(result, "loading the recipe"), True)
+            self.message_changed.emit(problem_text(result, unexpected_loading_text()), True)
             return
         recipe = cast("R", result)
         self._recipe = recipe

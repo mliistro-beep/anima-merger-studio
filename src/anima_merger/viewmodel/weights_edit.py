@@ -15,13 +15,14 @@ from anima_merger.core.weights import MAX_WEIGHT, BlockWeights, WeightsError
 from anima_merger.core.weights_options import DEFAULT_GLOBAL_WEIGHT
 from anima_merger.core.weights_presets import preset_weights
 from anima_merger.core.weights_text import format_weights, parse_weights
+from anima_merger.i18n import N_, t
 
 NEUTRAL_TEXT: Final = DEFAULT_GLOBAL_WEIGHT
 SLIDER_MIN: Final = -MAX_WEIGHT  # the same limits as the command line
 SLIDER_MAX: Final = MAX_WEIGHT
 SLIDER_STEP: Final = 0.05
 SLIDER_DECIMALS: Final = 3
-REPLACED_NOTE: Final = (
+REPLACED_NOTE: Final = N_(
     "The text was replaced by the last valid weights, so what you see is what is used."
 )
 _BLOCK_PREFIX: Final = "blocks."
@@ -77,7 +78,7 @@ class WeightsEdit:
         new = self.with_text(text)
         if new.message is None:
             return new
-        return replace(new, message=f"{new.message} {REPLACED_NOTE}")
+        return replace(new, message=f"{new.message} {t(REPLACED_NOTE)}")
 
     def with_preset(self, name: str, *, low: float = 0.0, high: float = 1.0) -> "WeightsEdit":
         """Every slider set by a preset between `low` and `high`."""
@@ -97,10 +98,11 @@ class WeightsEdit:
             neutral = WeightsEdit.initial(profile)
             return replace(
                 neutral,
-                message=(
-                    f"The weights were reset to {NEUTRAL_TEXT} because the text did not fit "
-                    f"the model with {profile.block_count} blocks. Write them again if you "
-                    "still need them."
+                message=t(
+                    "The weights were reset to {neutral} because the text did not fit the "
+                    "model with {blocks} blocks. Write them again if you still need them.",
+                    neutral=NEUTRAL_TEXT,
+                    blocks=profile.block_count,
                 ),
             )
 

@@ -11,6 +11,7 @@ from anima_merger.core.errors import AnimaMergerError
 from anima_merger.core.io import short_text
 from anima_merger.core.safe_write import write_text_file
 from anima_merger.core.weights_text import MAX_TEXT_CHARS
+from anima_merger.i18n import t
 
 SUFFIX: Final = ".txt"
 _MAX_BYTES: Final = MAX_TEXT_CHARS * 4  # UTF-8 takes at most four bytes a character
@@ -22,15 +23,22 @@ class WeightsFileError(AnimaMergerError):
 
 def _not_a_file(path: Path) -> WeightsFileError:
     return WeightsFileError(
-        f"{short_text(str(path))} is not a file that can be read. Choose a small text "
-        "file that holds the weights, such as global=0.5, blocks.0-13=0.2"
+        t(
+            "{path} is not a file that can be read. Choose a small text file that holds the "
+            "weights, such as global=0.5, blocks.0-13=0.2",
+            path=short_text(str(path)),
+        )
     )
 
 
 def _too_big(path: Path) -> WeightsFileError:
     return WeightsFileError(
-        f"{short_text(path.name)} is too big to be a weights text (more than "
-        f"{MAX_TEXT_CHARS} characters). Choose the file you saved from this page"
+        t(
+            "{name} is too big to be a weights text (more than {maximum} characters). Choose "
+            "the file you saved from this page",
+            name=short_text(path.name),
+            maximum=MAX_TEXT_CHARS,
+        )
     )
 
 
@@ -60,8 +68,11 @@ def read_weights_file(path: Path) -> str:
         raise _not_a_file(path) from None
     except OSError as problem:
         raise WeightsFileError(
-            f"{short_text(path.name)} cannot be read ({problem.strerror or problem}). "
-            "Check the file and its permissions"
+            t(
+                "{name} cannot be read ({reason}). Check the file and its permissions",
+                name=short_text(path.name),
+                reason=problem.strerror or problem,
+            )
         ) from None
     if len(data) > _MAX_BYTES:
         raise _too_big(path)
@@ -69,8 +80,10 @@ def read_weights_file(path: Path) -> str:
         return data.decode("utf-8").strip()
     except UnicodeDecodeError:
         raise WeightsFileError(
-            f"{short_text(path.name)} is not text in UTF-8. Choose the text file you saved "
-            "from this page"
+            t(
+                "{name} is not text in UTF-8. Choose the text file you saved from this page",
+                name=short_text(path.name),
+            )
         ) from None
 
 
@@ -97,8 +110,10 @@ def save_weights_file(
     target = final_weights_path(dest)
     if not target.parent.is_dir():
         raise WeightsFileError(
-            f"the folder {short_text(str(target.parent))} does not exist. Choose a folder "
-            "that exists"
+            t(
+                "the folder {folder} does not exist. Choose a folder that exists",
+                folder=short_text(str(target.parent)),
+            )
         )
     overwrite = False
     if target.exists():

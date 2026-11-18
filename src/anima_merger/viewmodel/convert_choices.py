@@ -15,6 +15,7 @@ refuses when the job runs, and its message (what to do first) is shown in the re
 from dataclasses import dataclass
 from typing import Final
 
+from anima_merger.i18n import t
 from anima_merger.viewmodel.convert_form import (
     AUTOMATIC,
     LORA_FORMATS,
@@ -60,16 +61,21 @@ def precision_choices(facts: FileFacts | None) -> tuple[Choice, ...]:
             found.append(
                 _no(
                     name,
-                    "fp8 is only for checkpoints: the values of a LoRA are small, and fp8 would "
-                    "turn many of them into zero. Choose bf16, fp16 or fp32.",
+                    t(
+                        "fp8 is only for checkpoints: the values of a LoRA are small, and fp8 "
+                        "would turn many of them into zero. Choose bf16, fp16 or fp32."
+                    ),
                 )
             )
         elif facts is not None and facts.float_dtypes == (_DTYPE_OF[name],):
             found.append(
                 _no(
                     name,
-                    f"This checkpoint is already stored in {name}, so there is nothing to "
-                    "change. Choose another precision.",
+                    t(
+                        "This checkpoint is already stored in {name}, so there is nothing to "
+                        "change. Choose another precision.",
+                        name=name,
+                    ),
                 )
             )
         else:
@@ -86,15 +92,23 @@ def format_choices(facts: FileFacts | None) -> tuple[Choice, ...]:
             found.append(Choice(name))
         elif facts.lora_format == name:
             found.append(
-                _no(name, f"This LoRA is already in the {name} format. Choose the other format.")
+                _no(
+                    name,
+                    t(
+                        "This LoRA is already in the {name} format. Choose the other format.",
+                        name=name,
+                    ),
+                )
             )
         elif name == "peft" and facts.has_text_encoder:
             found.append(
                 _no(
                     name,
-                    "This LoRA has a text encoder part, and a PEFT file cannot hold it: "
-                    "converting would drop it and silently change what the LoRA does. Keep it "
-                    "in the kohya format.",
+                    t(
+                        "This LoRA has a text encoder part, and a PEFT file cannot hold it: "
+                        "converting would drop it and silently change what the LoRA does. Keep "
+                        "it in the kohya format."
+                    ),
                 )
             )
         else:
@@ -105,7 +119,14 @@ def format_choices(facts: FileFacts | None) -> tuple[Choice, ...]:
 def prefix_choices(facts: FileFacts | None) -> tuple[Choice, ...]:
     """The key prefixes: not the one the checkpoint already has (nothing to do)."""
     return tuple(
-        _no(name, f"This checkpoint already uses the prefix {name} Choose the other prefix.")
+        _no(
+            name,
+            # No full stop after {name}: every prefix ends with one ("net.").
+            t(
+                "This checkpoint already uses the prefix {name} Choose the other prefix.",
+                name=name,
+            ),
+        )
         if facts is not None and facts.prefix == name
         else Choice(name)
         for name in PREFIXES
@@ -121,9 +142,13 @@ def source_choices(facts: FileFacts | None) -> tuple[Choice, ...]:
             found.append(
                 _no(
                     str(blocks),
-                    f"This LoRA has modules in blocks that only a generation of {floor} blocks "
-                    f"or more has, so it cannot be made for {blocks}. Choose {floor} or more, "
-                    "or Automatic.",
+                    t(
+                        "This LoRA has modules in blocks that only a generation of {floor} "
+                        "blocks or more has, so it cannot be made for {blocks}. Choose {floor} "
+                        "or more, or Automatic.",
+                        floor=floor,
+                        blocks=blocks,
+                    ),
                 )
             )
         else:
@@ -137,7 +162,7 @@ def _source_of(facts: FileFacts | None, source_blocks: str) -> tuple[int | None,
     is not below what the blocks of the file need, else the smallest generation that holds them.
     (None, False) when it is not known or the text is not a generation (the form check says it)."""
     try:
-        chosen = parse_generation(source_blocks, "source-blocks", "", automatic_ok=True)
+        chosen = parse_generation(source_blocks, "source-blocks", automatic_ok=True)
     except InvalidConvertForm:
         return None, False
     if chosen is not None:
@@ -153,46 +178,54 @@ def _source_of(facts: FileFacts | None, source_blocks: str) -> tuple[int | None,
 def blocks_choices(facts: FileFacts | None, source_blocks: str) -> tuple[Choice, ...]:
     """The generations to go to: larger than the source."""
     source, stamped = _source_of(facts, source_blocks)
-    if stamped:
-        why = (
-            f"{{blocks}} blocks is not larger than {source} blocks, the generation this LoRA was "
-            "already remapped to: a remap only goes to a larger one. Choose a larger target, or, "
-            'if that stamp is wrong, set "Made for" in Advanced mode.'
-        )
-    else:
-        why = (
-            f"{{blocks}} blocks is not larger than the generation the LoRA is made for ({source} "
-            "blocks): a remap only goes to a larger one. Choose a larger target."
-        )
     return tuple(
-        _no(str(blocks), why.format(blocks=blocks))
+        _no(str(blocks), _not_larger(blocks, source, stamped=stamped))
         if source is not None and blocks <= source
         else Choice(str(blocks))
         for blocks in TARGET_BLOCKS
     )
 
 
-def _nothing_left(what: str, choices: tuple[Choice, ...]) -> str:
-    return " ".join([what, *(choice.reason for choice in choices)])
+def _not_larger(blocks: int, source: int, *, stamped: bool) -> str:
+    """Why a target generation is refused: it is not larger than the source."""
+    if stamped:
+        return t(
+            "{blocks} blocks is not larger than {source} blocks, the generation this LoRA was "
+            "already remapped to: a remap only goes to a larger one. Choose a larger target, "
+            'or, if that stamp is wrong, set "Made for" in Advanced mode.',
+            blocks=blocks,
+            source=source,
+        )
+    return t(
+        "{blocks} blocks is not larger than the generation the LoRA is made for ({source} "
+        "blocks): a remap only goes to a larger one. Choose a larger target.",
+        blocks=blocks,
+        source=source,
+    )
+
+
+def _nothing_left(choices: tuple[Choice, ...]) -> str:
+    return " ".join([t("No format is left to convert to."), *(choice.reason for choice in choices)])
 
 
 def _remap_reason(facts: FileFacts) -> str | None:
     if not facts.is_lora:
-        return (
+        return t(
             "A checkpoint is not remapped on its own: its new blocks would only be copies of "
             "old ones, and a model with copies is not a real larger model. To get a larger "
             "checkpoint, merge it with a larger one in the Merge page, with the larger one as "
             "model A."
         )
     if facts.block_count is None:
-        return (
+        return t(
             "The blocks of this LoRA could not be worked out (it has no transformer part), so "
             "it cannot be moved to another generation. Choose a LoRA that has them."
         )
     if facts.block_count >= _LARGEST:
-        return (
-            f"This LoRA already reaches the largest generation ({_LARGEST} blocks), so there "
-            "is no larger one to move it to."
+        return t(
+            "This LoRA already reaches the largest generation ({largest} blocks), so there is "
+            "no larger one to move it to.",
+            largest=_LARGEST,
         )
     return None
 
@@ -206,8 +239,10 @@ def operation_choices(facts: FileFacts | None) -> tuple[Choice, ...]:
         found.append(
             _no(
                 ConvertOperation.LORA_FORMAT.value,
-                "Changing the format is only for LoRA files, and this file is a checkpoint. "
-                "Choose another operation.",
+                t(
+                    "Changing the format is only for LoRA files, and this file is a checkpoint. "
+                    "Choose another operation."
+                ),
             )
         )
     else:
@@ -217,15 +252,17 @@ def operation_choices(facts: FileFacts | None) -> tuple[Choice, ...]:
             if allowed_values(formats)
             else _no(
                 ConvertOperation.LORA_FORMAT.value,
-                _nothing_left("No format is left to convert to.", formats),
+                _nothing_left(formats),
             )
         )
     if facts.is_lora:
         found.append(
             _no(
                 ConvertOperation.PREFIX.value,
-                "The key prefix is about checkpoints, and this file is a LoRA. Choose another "
-                "operation.",
+                t(
+                    "The key prefix is about checkpoints, and this file is a LoRA. Choose "
+                    "another operation."
+                ),
             )
         )
     else:

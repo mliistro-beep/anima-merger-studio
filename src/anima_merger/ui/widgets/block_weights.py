@@ -32,7 +32,10 @@ from anima_merger.core.errors import AnimaMergerError
 from anima_merger.core.io import short_text
 from anima_merger.core.weights import BlockWeights
 from anima_merger.core.weights_presets import PRESETS
+from anima_merger.i18n import N_, t
 from anima_merger.ui.widgets.labels import plain_label
+from anima_merger.ui.widgets.styles import ERROR_STYLE
+from anima_merger.viewmodel.merge_choices import preset_description
 from anima_merger.viewmodel.weights_edit import (
     SLIDER_DECIMALS,
     SLIDER_MAX,
@@ -45,24 +48,23 @@ from anima_merger.viewmodel.weights_file import read_weights_file, save_weights_
 
 _COLUMNS = 14
 _SCROLL_HEIGHT = 190
-_ERROR_STYLE = "color: #b00020;"
-_COMPONENT_NOTE = (
+_COMPONENT_NOTE = N_(
     "These are the weights of whole blocks. Weights of one component (self_attn, cross_attn, "
     "mlp, adaln) or of a single tensor are written in the text field only, for example "
     "mlp=0.8."
 )
-_TEXT_TIP = (
+_TEXT_TIP = N_(
     "The same weights as text, the syntax of --weights on the command line: global=0.5, "
     "blocks.0-13=0.2. Per-component weights (mlp=0.8) are written here only. Numbers use a "
     "point. Changing the text moves the boxes and the other way round."
 )
-_PRESET_TIP = (
+_PRESET_TIP = N_(
     "A shape of weights over the position of the blocks. Only the position is used: what each "
     "block does on Anima is not verified."
 )
-_FILE_FILTER = "Text files (*.txt)"
-_CHOOSE_PRESET = "Choose a preset..."
-_NOT_SAVED = "Not saved: the file that was there is unchanged. Choose another name to save."
+_FILE_FILTER = N_("Text files (*.txt)")
+_CHOOSE_PRESET = N_("Choose a preset...")
+_NOT_SAVED = N_("Not saved: the file that was there is unchanged. Choose another name to save.")
 
 
 class BlockWeightsWidget(QWidget):
@@ -73,7 +75,7 @@ class BlockWeightsWidget(QWidget):
         self._edit = WeightsEdit.initial(build_profile(GENERATIONS[block_count]))
         self._syncing = False
         self.spins: list[QDoubleSpinBox] = []
-        self.setToolTip(_COMPONENT_NOTE)
+        self.setToolTip(t(_COMPONENT_NOTE))
         self._build()
         self._rebuild_spins()
         self._show(self._edit)
@@ -98,8 +100,12 @@ class BlockWeightsWidget(QWidget):
         spec = GENERATIONS.get(block_count)
         if spec is None:
             self._set_message(
-                f"A model with {block_count} blocks is not known: the weights stay as they were. "
-                f"Known sizes: {', '.join(str(n) for n in GENERATIONS)} blocks."
+                t(
+                    "A model with {blocks} blocks is not known: the weights stay as they were. "
+                    "Known sizes: {sizes} blocks.",
+                    blocks=block_count,
+                    sizes=", ".join(str(n) for n in GENERATIONS),
+                )
             )
             return
         profile = build_profile(spec)
@@ -135,16 +141,19 @@ class BlockWeightsWidget(QWidget):
             self._set_message(str(problem))
             return
         if written is None:
-            self._set_message(_NOT_SAVED)
+            self._set_message(t(_NOT_SAVED))
             return
         self._set_message("")
 
     def _ask_replace(self, target: Path) -> bool:
         answer = QMessageBox.question(
             self,
-            "Replace file?",
-            f"The file {short_text(target.name)} already exists in that folder. Replace it with "
-            "these weights? Choose No to keep the old file; nothing is written then.",
+            t("Replace file?"),
+            t(
+                "The file {name} already exists in that folder. Replace it with these weights? "
+                "Choose No to keep the old file; nothing is written then.",
+                name=short_text(target.name),
+            ),
         )
         return answer == QMessageBox.StandardButton.Yes
 
@@ -152,25 +161,27 @@ class BlockWeightsWidget(QWidget):
 
     def _build(self) -> None:
         self.preset_combo = QComboBox()
-        self.preset_combo.setAccessibleName("Preset of weights")
-        self.preset_combo.setToolTip(_PRESET_TIP)
-        self.preset_combo.addItem(_CHOOSE_PRESET, None)
-        for name, preset in PRESETS.items():
+        self.preset_combo.setAccessibleName(t("Preset of weights"))
+        self.preset_combo.setToolTip(t(_PRESET_TIP))
+        self.preset_combo.addItem(t(_CHOOSE_PRESET), None)
+        for name in PRESETS:
             self.preset_combo.addItem(name, name)
             self.preset_combo.setItemData(
-                self.preset_combo.count() - 1, preset.description, Qt.ItemDataRole.ToolTipRole
+                self.preset_combo.count() - 1,
+                preset_description(name),
+                Qt.ItemDataRole.ToolTipRole,
             )
-        self.low_spin = self._bound_spin("Value of the preset where its curve is 0", 0.0)
-        self.high_spin = self._bound_spin("Value of the preset where its curve is 1", 1.0)
-        self.apply_button = QPushButton("Apply preset")
+        self.low_spin = self._bound_spin(t("Value of the preset where its curve is 0"), 0.0)
+        self.high_spin = self._bound_spin(t("Value of the preset where its curve is 1"), 1.0)
+        self.apply_button = QPushButton(t("Apply preset"))
         self.apply_button.clicked.connect(self._apply_preset)
         presets = QHBoxLayout()
         for widget in (
-            plain_label("Preset"),
+            plain_label(t("Preset")),
             self.preset_combo,
-            plain_label("low"),
+            plain_label(t("low")),
             self.low_spin,
-            plain_label("high"),
+            plain_label(t("high")),
             self.high_spin,
             self.apply_button,
         ):
@@ -185,14 +196,14 @@ class BlockWeightsWidget(QWidget):
         scroll.setFixedHeight(_SCROLL_HEIGHT)
         scroll.setWidget(self.grid_host)
         self.text_edit = QLineEdit()
-        self.text_edit.setAccessibleName("Weights as text")
-        self.text_edit.setToolTip(_TEXT_TIP)
+        self.text_edit.setAccessibleName(t("Weights as text"))
+        self.text_edit.setToolTip(t(_TEXT_TIP))
         self.text_edit.textEdited.connect(self._on_text_edited)
         self.text_edit.editingFinished.connect(self._on_text_finished)
-        self.copy_button = QPushButton("Copy")
-        self.paste_button = QPushButton("Paste")
-        self.load_button = QPushButton("Load file...")
-        self.save_button = QPushButton("Save file...")
+        self.copy_button = QPushButton(t("Copy"))
+        self.paste_button = QPushButton(t("Paste"))
+        self.load_button = QPushButton(t("Load file..."))
+        self.save_button = QPushButton(t("Save file..."))
         self.copy_button.clicked.connect(self._copy)
         self.paste_button.clicked.connect(self._paste)
         self.load_button.clicked.connect(self._load)
@@ -231,8 +242,10 @@ class BlockWeightsWidget(QWidget):
         self.spins = []
         profile = self._edit.profile
         for index, name in enumerate(profile.block_order):
-            spin = self._bound_spin(f"Weight of {name}. {_COMPONENT_NOTE}", 1.0)
-            spin.setAccessibleName(f"Weight of {name}")
+            spin = self._bound_spin(
+                t("Weight of {name}. {note}", name=name, note=t(_COMPONENT_NOTE)), 1.0
+            )
+            spin.setAccessibleName(t("Weight of {name}", name=name))
             spin.valueChanged.connect(lambda value, i=index: self._on_spin(i, value))
             row, column = divmod(index, _COLUMNS)
             self.grid.addWidget(plain_label(slider_label(profile, name)), row * 2, column)
@@ -254,7 +267,7 @@ class BlockWeightsWidget(QWidget):
 
     def _set_message(self, text: str) -> None:
         self.message_label.setText(text)
-        self.message_label.setStyleSheet(_ERROR_STYLE if text else "")
+        self.message_label.setStyleSheet(ERROR_STYLE if text else "")
 
     def _apply(self, new: WeightsEdit, *, text_is_typed: bool) -> bool:
         """Take a new state; one with a message was refused and changes nothing but the message."""
@@ -321,11 +334,13 @@ class BlockWeightsWidget(QWidget):
         self.set_text(QApplication.clipboard().text().strip())
 
     def _load(self) -> None:
-        chosen, _ = QFileDialog.getOpenFileName(self, "Load weights", "", _FILE_FILTER)
+        chosen, _ = QFileDialog.getOpenFileName(self, t("Load weights"), "", t(_FILE_FILTER))
         if chosen:
             self.import_file(Path(chosen))
 
     def _save(self) -> None:
-        chosen, _ = QFileDialog.getSaveFileName(self, "Save weights", "weights.txt", _FILE_FILTER)
+        chosen, _ = QFileDialog.getSaveFileName(
+            self, t("Save weights"), "weights.txt", t(_FILE_FILTER)
+        )
         if chosen:
             self.export_file(Path(chosen))

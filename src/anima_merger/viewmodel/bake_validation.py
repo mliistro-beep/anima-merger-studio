@@ -18,6 +18,7 @@ from anima_merger.core.arch import GENERATIONS, build_profile
 from anima_merger.core.io import short_text
 from anima_merger.core.weights_errors import WeightsError
 from anima_merger.core.weights_text import parse_weights
+from anima_merger.i18n import t
 from anima_merger.viewmodel.bake_form import (
     MAX_LORAS,
     BakeForm,
@@ -39,8 +40,17 @@ from anima_merger.viewmodel.form_checks import (
 def _checkpoint_problems(form: BakeForm, count: int | None) -> list[FormProblem]:
     text = form.checkpoint.strip()
     if not text:
-        return [FormProblem("checkpoint", "Choose the checkpoint to bake the LoRAs into.")]
-    return file_problems("checkpoint", "Checkpoint", text, count)
+        return [FormProblem("checkpoint", t("Choose the checkpoint to bake the LoRAs into."))]
+    return file_problems(
+        "checkpoint",
+        text,
+        count,
+        unusable=lambda problem: t("Checkpoint: {problem}", problem=problem),
+        not_ready=t(
+            "The checkpoint cannot be used yet. If its file is still being read, wait a "
+            "moment; otherwise read the message under the field and choose another file."
+        ),
+    )
 
 
 def _generation_problems(
@@ -55,34 +65,46 @@ def _generation_problems(
     except InvalidBakeForm as problem:
         return [FormProblem(field, str(problem))]
     if chosen is not None and chosen < found:
-        return [
-            FormProblem(
-                field,
-                f"LoRA {number} holds at least {found} blocks, so it cannot be set as made for "
-                f"{chosen}. Choose {found} or more, or Automatic.",
-            )
-        ]
+        return [FormProblem(field, _below_floor_text(number, found, chosen))]
     if checkpoint_count is None:
         return []
     if chosen is None and found > checkpoint_count:
-        return [
-            FormProblem(
-                f"lora-{index}",
-                f"LoRA {number} holds at least {found} blocks but the checkpoint has "
-                f"{checkpoint_count}: a LoRA for more blocks than the checkpoint is refused. "
-                "Choose a checkpoint with enough blocks, or another LoRA.",
-            )
-        ]
+        return [FormProblem(f"lora-{index}", _too_large_text(number, found, checkpoint_count))]
     if chosen is not None and chosen > checkpoint_count:
-        return [
-            FormProblem(
-                field,
-                f"LoRA {number} is set as made for {chosen} blocks, which is more blocks than "
-                f"the checkpoint ({checkpoint_count}): that is refused. Choose the generation "
-                "the LoRA was really made for, Automatic, or a larger checkpoint.",
-            )
-        ]
+        return [FormProblem(field, _set_too_large_text(number, chosen, checkpoint_count))]
     return []
+
+
+def _below_floor_text(number: int, found: int, chosen: int) -> str:
+    return t(
+        "LoRA {number} holds at least {found} blocks, so it cannot be set as made for {chosen}. "
+        "Choose {found} or more, or Automatic.",
+        number=number,
+        found=found,
+        chosen=chosen,
+    )
+
+
+def _too_large_text(number: int, found: int, checkpoint_count: int) -> str:
+    return t(
+        "LoRA {number} holds at least {found} blocks but the checkpoint has {checkpoint}: a "
+        "LoRA for more blocks than the checkpoint is refused. Choose a checkpoint with enough "
+        "blocks, or another LoRA.",
+        number=number,
+        found=found,
+        checkpoint=checkpoint_count,
+    )
+
+
+def _set_too_large_text(number: int, chosen: int, checkpoint_count: int) -> str:
+    return t(
+        "LoRA {number} is set as made for {chosen} blocks, which is more blocks than the "
+        "checkpoint ({checkpoint}): that is refused. Choose the generation the LoRA was really "
+        "made for, Automatic, or a larger checkpoint.",
+        number=number,
+        chosen=chosen,
+        checkpoint=checkpoint_count,
+    )
 
 
 def _option_problems(
@@ -102,7 +124,9 @@ def _option_problems(
         try:
             parse_weights(build_profile(GENERATIONS[checkpoint_count]), row.weights)
         except WeightsError as problem:
-            text = f"LoRA {number}, weights: {capital(str(problem))}"
+            text = t(
+                "LoRA {number}, weights: {problem}", number=number, problem=capital(str(problem))
+            )
             problems.append(FormProblem(f"lora-{index}-weights", text))
     return problems
 
@@ -113,8 +137,22 @@ def _one_lora_problems(
     number, field = index + 1, f"lora-{index}"
     text = row.path.strip()
     if not text:
-        return [FormProblem(field, f"Choose the file of LoRA {number}, or remove the row.")]
-    unusable = file_problems(field, f"LoRA {number}", text, count)
+        return [
+            FormProblem(
+                field, t("Choose the file of LoRA {number}, or remove the row.", number=number)
+            )
+        ]
+    unusable = file_problems(
+        field,
+        text,
+        count,
+        unusable=lambda problem: t("LoRA {number}: {problem}", number=number, problem=problem),
+        not_ready=t(
+            "LoRA {number} cannot be used yet. If its file is still being read, wait a "
+            "moment; otherwise read the message under the field and choose another file.",
+            number=number,
+        ),
+    )
     if unusable or count is None:
         return unusable
     return [
@@ -127,14 +165,18 @@ def _lora_problems(
     form: BakeForm, checkpoint_count: int | None, counts: Sequence[int | None]
 ) -> list[FormProblem]:
     if not form.loras:
-        return [FormProblem("loras", "Add at least one LoRA to bake in.")]
+        return [FormProblem("loras", t("Add at least one LoRA to bake in."))]
     if len(form.loras) > MAX_LORAS:
         return [
             FormProblem(
                 "loras",
-                f"{len(form.loras)} LoRAs are in the list, but a bake takes at most "
-                f"{MAX_LORAS}. Remove some, or bake them in two steps (the result of the first "
-                "is the checkpoint of the second).",
+                t(
+                    "{count} LoRAs are in the list, but a bake takes at most {maximum}. Remove "
+                    "some, or bake them in two steps (the result of the first is the checkpoint "
+                    "of the second).",
+                    count=len(form.loras),
+                    maximum=MAX_LORAS,
+                ),
             )
         ]
     problems: list[FormProblem] = []
@@ -150,8 +192,11 @@ def _folder_problems(form: BakeForm) -> list[FormProblem]:
         return [
             FormProblem(
                 "te-dir",
-                f"The folder for the text encoder files, {short_text(text)}, is not an existing "
-                "folder. Create it, choose another one, or clear the field.",
+                t(
+                    "The folder for the text encoder files, {folder}, is not an existing "
+                    "folder. Create it, choose another one, or clear the field.",
+                    folder=short_text(text),
+                ),
             )
         ]
     return []
@@ -182,8 +227,10 @@ def validate_form(
 
 
 def _names(numbers: list[int]) -> str:
-    labels = [f"LoRA {n}" for n in numbers]
-    return f"{', '.join(labels[:-1])} and {labels[-1]}"
+    """`LoRA 1 and LoRA 2`, or `LoRA 1, LoRA 2 and LoRA 3`: each name and the joining word are
+    their own texts, so a language can word the list its own way."""
+    labels = [t("LoRA {number}", number=n) for n in numbers]
+    return t("{head} and {last}", head=", ".join(labels[:-1]), last=labels[-1])
 
 
 def duplicate_notes(form: BakeForm) -> tuple[str, ...]:
@@ -193,8 +240,11 @@ def duplicate_notes(form: BakeForm) -> tuple[str, ...]:
         if row.path.strip():
             places[os.path.abspath(row.path.strip())].append(number)
     return tuple(
-        f"{_names(numbers)} are the same file. That is allowed (for example with different "
-        "block weights); the check will warn about it as a reminder."
+        t(
+            "{names} are the same file. That is allowed (for example with different block "
+            "weights); the check will warn about it as a reminder.",
+            names=_names(numbers),
+        )
         for numbers in places.values()
         if len(numbers) > 1
     )

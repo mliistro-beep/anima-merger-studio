@@ -2,7 +2,8 @@
 hold must agree, and the files already converted must not show a raw literal in the window.
 
 The code is read with `ast` (nothing is imported), so the check also sees texts on paths no test
-runs. Phase 2 of M4.4d empties `NOT_YET_CONVERTED`.
+runs. Every scanned file is held to it: no raw literal reaches a Qt text call and no module
+constant with words is left outside `N_`.
 """
 
 import ast
@@ -30,42 +31,6 @@ SCANNED_FILES = (
     "core/messages.py",
 )
 TRANSLATED_LANGUAGES = tuple(language for language in LANGUAGES if language != SOURCE_LANGUAGE)
-
-# Files that still show raw English: a literal given to a Qt text call, or a module constant with
-# words that is not wrapped in `N_`. Each one leaves this list when it is converted (the test
-# below fails for a file that is clean but still listed), so phase 2 has one exact list.
-NOT_YET_CONVERTED = frozenset(
-    {
-        "ui/bake_fields.py",
-        "ui/bake_page.py",
-        "ui/convert_fields.py",
-        "ui/convert_page.py",
-        "ui/job_tracker.py",
-        "ui/merge_fields.py",
-        "ui/merge_page.py",
-        "ui/page_texts.py",
-        "ui/recipe_dialog.py",
-        "ui/widgets/block_weights.py",
-        "ui/widgets/command_view.py",
-        "ui/widgets/heatmap_view.py",
-        "ui/widgets/help_card.py",
-        "ui/widgets/lora_list.py",
-        "ui/widgets/model_picker.py",
-        "ui/widgets/problem_list.py",
-        "ui/widgets/styles.py",
-        "viewmodel/bake_hidden.py",
-        "viewmodel/bake_result.py",
-        "viewmodel/convert_form.py",
-        "viewmodel/convert_hidden.py",
-        "viewmodel/convert_result.py",
-        "viewmodel/merge_bounds.py",
-        "viewmodel/merge_choices.py",
-        "viewmodel/merge_hidden.py",
-        "viewmodel/merge_result.py",
-        "viewmodel/model_summary.py",
-        "viewmodel/weights_edit.py",
-    }
-)
 
 # The positions of the arguments the user reads, by the name of the call. A qualified name
 # (`QMessageBox.question`) is for a static call.
@@ -97,6 +62,14 @@ TEXT_ARGUMENTS: dict[str, tuple[int, ...]] = {
         )
     },
     "addTab": (1,),
+    # What the user reads in a problem, an error and a job: not the field id of a `FormProblem`.
+    "FormProblem": (1,),
+    "InvalidMergeForm": (0,),
+    "InvalidBakeForm": (0,),
+    "InvalidConvertForm": (0,),
+    "ModelPathError": (0,),
+    "WeightsFileError": (0,),
+    "JobSpec": (0,),
     "PathPicker": (0, 2),
     **{
         f"QMessageBox.{name}": (1, 2)
@@ -108,7 +81,17 @@ TEXT_ARGUMENTS: dict[str, tuple[int, ...]] = {
     "QFileDialog.getSaveFileName": (1, 3),
 }
 TEXT_KEYWORDS = frozenset(
-    {"text", "title", "caption", "filter", "label", "placeholder", "toolTip", "windowTitle"}
+    {
+        "text",
+        "title",
+        "caption",
+        "filter",
+        "label",
+        "message",
+        "placeholder",
+        "toolTip",
+        "windowTitle",
+    }
 )
 MARKERS = frozenset({"t", "tn", "N_"})
 # Calls that take the problem and the advice as `N_` texts and fill them with their keywords.
@@ -119,11 +102,20 @@ CONSTANT_ALLOWLIST = frozenset(
         ("ui/main_window.py", "APP_NAME"),  # the name of the app, the same in every language
         ("ui/settings_page.py", "_ERROR_STYLE"),  # a style sheet
         ("ui/settings_page.py", "_LANGUAGE_NAMES"),  # each language in its own name
+        ("viewmodel/bake_result.py", "_TE_SAVED"),  # reads a line of the command (English)
+        ("viewmodel/merge_result.py", "_WRITTEN"),  # reads a line of the command (English)
+        ("ui/widgets/styles.py", "ERROR_STYLE"),  # a style sheet
+        ("ui/widgets/styles.py", "WARNING_STYLE"),  # a style sheet
     }
 )
 # `t(problem)` and `t(advice)` in `message_t`: its parameters are the `N_` texts of its callers
 # (the guard checks those callers: see test_the_texts_given_to_a_message_are_marked_and_filled).
-PASS_THROUGH = frozenset({("core/messages.py", "problem"), ("core/messages.py", "advice")})
+PASS_THROUGH = frozenset(
+    {
+        ("core/messages.py", "problem"),
+        ("core/messages.py", "advice"),
+    }
+)
 # `t(x.title)` and `t(x.summary)`: the `PageSpec` fields, which hold `N_` texts (pages.py).
 ATTRIBUTE_ALLOWLIST = frozenset({"title", "summary"})
 
@@ -429,7 +421,7 @@ def test_italian_texts_have_accents_where_italian_needs_them(language: Language)
     assert found == []
 
 
-# -- raw literals in the converted files -----------------------------------------------------
+# -- raw literals in the scanned files -----------------------------------------------------
 
 
 def is_raw_text(node: ast.expr) -> bool:
@@ -497,23 +489,17 @@ def raw_constants(path: Path) -> list[str]:
     return found
 
 
-def raw_english(path: Path) -> list[str]:
-    return [*raw_text_calls(path), *raw_constants(path)]
-
-
-def test_converted_files_pass_no_raw_literal_to_a_text_setter() -> None:
+def test_no_file_passes_a_raw_literal_to_a_text_setter() -> None:
     problems = []
     for path in source_files():
-        if relative(path) not in NOT_YET_CONVERTED:
-            problems.extend(raw_text_calls(path))
+        problems.extend(raw_text_calls(path))
     assert problems == []
 
 
-def test_converted_files_hold_no_unmarked_text_constant() -> None:
+def test_no_file_holds_an_unmarked_text_constant() -> None:
     problems = []
     for path in source_files():
-        if relative(path) not in NOT_YET_CONVERTED:
-            problems.extend(raw_constants(path))
+        problems.extend(raw_constants(path))
     assert problems == []
 
 
@@ -544,12 +530,32 @@ def test_the_raw_checks_see_what_they_should() -> None:
     ]
 
 
-def test_the_not_yet_converted_list_is_exact() -> None:
-    """A file listed must exist and still hold raw English (else it is converted: remove it)."""
-    files = {relative(path): path for path in source_files()}
+def test_a_raw_literal_in_a_problem_or_an_error_is_flagged_and_a_wrapped_one_is_not() -> None:
+    source = (
+        "FormProblem('out', 'Choose a file now')\n"
+        "FormProblem('out', t('Choose a file now'))\n"
+        "FormProblem(field='out', text='Choose a file now')\n"
+        "InvalidMergeForm('Not a number here', 'seed')\n"
+        "InvalidBakeForm(f'LoRA {n} has no file')\n"
+        "InvalidConvertForm(t('There is no file'), 'file')\n"
+        "ModelPathError('The path is empty')\n"
+        "WeightsFileError(t('Cannot read it'))\n"
+        "JobSpec('Merge into x', args)\n"
+        "JobSpec(label=t('Merge into {name}', name=n), args=args)\n"
+        "FormProblem('some-field-id', t('x y'))\n"
+    )
+    probe = ROOT / "ui" / "_probe_for_the_problem_guard.py"
+    probe.write_text(source, encoding="utf-8")
+    try:
+        found = raw_text_calls(probe)
+    finally:
+        probe.unlink()
 
-    unknown = sorted(NOT_YET_CONVERTED - set(files))
-    clean = sorted(name for name in NOT_YET_CONVERTED if not raw_english(files[name]))
-
-    assert unknown == []
-    assert clean == []
+    assert [line.split(": ")[0].rsplit(":", 1)[1] for line in found] == [
+        "1",
+        "3",
+        "4",
+        "5",
+        "7",
+        "9",
+    ]

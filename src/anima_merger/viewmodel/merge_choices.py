@@ -10,25 +10,60 @@ keeps the labels, the order of the roles and the number of models.
 from typing import Final
 
 from anima_merger.core.methods_registry import METHODS, method_info
-from anima_merger.core.weights_presets import PRESETS
 from anima_merger.guide.present import card_words
+from anima_merger.i18n import N_, t, tn
 from anima_merger.viewmodel.merge_form import MODEL_SLOTS
 
 SIMPLE_METHODS: Final = ("weighted_sum", "model_stock", "cosine_a")
 
 _LABELS: Final = {
-    "weighted_sum": "Blend",
-    "add_difference": "Add what B learned over C",
-    "slerp": "Blend along an arc",
-    "model_stock": "Automatic: Model Stock",
-    "cosine_a": "Automatic: cosine, A as reference",
-    "cosine_b": "Automatic: cosine, B as reference",
+    "weighted_sum": N_("Blend"),
+    "add_difference": N_("Add what B learned over C"),
+    "slerp": N_("Blend along an arc"),
+    "model_stock": N_("Automatic: Model Stock"),
+    "cosine_a": N_("Automatic: cosine, A as reference"),
+    "cosine_b": N_("Automatic: cosine, B as reference"),
 }
-_TAKES: Final = {
-    "en": "It takes {count} models.",
-    "it": "Richiede {count} modelli.",
+# The roles the core names with a word (`MethodInfo.roles`; the others are the letters of the
+# fields, shown as they are). A test keeps this table covering every word of the core.
+_ROLES: Final = {
+    "anchor": N_("anchor"),
+    "other": N_("other"),
 }
-_DEFAULT_LANGUAGE: Final = "en"
+# What each preset does, in the words of the core (`Preset.description`: a test keeps them equal).
+_PRESET_WORDS: Final = {
+    "flat": N_("The same value everywhere: it does not depend on the position of the block."),
+    "initial_blocks": N_(
+        "High on the first third of the blocks by position, low on the rest. Only the position "
+        "of the block is used: what the blocks do on Anima is not verified. The llm_adapter "
+        "group is set by position like the others, independently of the cross-attention (to "
+        "verify on Anima: see the open hypothesis in DOCS/anima-format.md)."
+    ),
+    "central_blocks": N_(
+        "High on the middle third of the blocks by position, low on the rest. Only the position "
+        "of the block is used: what the blocks do on Anima is not verified. The llm_adapter "
+        "group is set by position like the others, independently of the cross-attention (to "
+        "verify on Anima: see the open hypothesis in DOCS/anima-format.md)."
+    ),
+    "final_blocks": N_(
+        "High on the last third of the blocks by position, low on the rest. Only the position "
+        "of the block is used: what the blocks do on Anima is not verified. The llm_adapter "
+        "group is set by position like the others, independently of the cross-attention (to "
+        "verify on Anima: see the open hypothesis in DOCS/anima-format.md)."
+    ),
+    "ramp_up": N_(
+        "Rises in a straight line from low at the first block to high at the last. Only the "
+        "position of the block is used: what the blocks do on Anima is not verified. The "
+        "llm_adapter group is set by position like the others, independently of the "
+        "cross-attention (to verify on Anima: see the open hypothesis in DOCS/anima-format.md)."
+    ),
+    "ramp_down": N_(
+        "Falls in a straight line from high at the first block to low at the last. Only the "
+        "position of the block is used: what the blocks do on Anima is not verified. The "
+        "llm_adapter group is set by position like the others, independently of the "
+        "cross-attention (to verify on Anima: see the open hypothesis in DOCS/anima-format.md)."
+    ),
+}
 _NO_PRESET_KEY: Final = "merge.limit.no-preset"
 
 
@@ -38,7 +73,7 @@ def _words_key(method: str) -> str:
 
 def method_label(name: str) -> str:
     """`Blend (weighted_sum)`: the words first, the name the command line knows after them."""
-    return f"{_LABELS[name]} ({name})"
+    return f"{t(_LABELS[name])} ({name})"
 
 
 def models_range(name: str) -> tuple[int, int]:
@@ -50,8 +85,10 @@ def models_range(name: str) -> tuple[int, int]:
 def method_words(language: str, name: str) -> str:
     """What the method does in plain words (a guide card), and how many models it takes."""
     low, high = models_range(name)
-    count = f"{low}" if low == high else f"{low} to {high}"
-    takes = _TAKES.get(language, _TAKES[_DEFAULT_LANGUAGE]).format(count=count)
+    if low == high:
+        takes = tn("It takes {count} model.", "It takes {count} models.", low)
+    else:
+        takes = t("It takes {low} to {high} models.", low=low, high=high)
     return f"{card_words(language, _words_key(name))} {takes}"
 
 
@@ -68,9 +105,16 @@ def role_text(method: str, index: int) -> str:
     letter = chr(ord("A") + index)
     roles = method_info(method).roles
     role = roles[min(index, len(roles) - 1)]
-    return letter if role == letter else f"{letter} ({role})"
+    if role == letter:
+        return letter
+    return f"{letter} ({t(_ROLES[role]) if role in _ROLES else role})"
+
+
+def preset_description(name: str) -> str:
+    """What the preset `name` does, in the language of the app (a tooltip)."""
+    return t(_PRESET_WORDS[name])
 
 
 def preset_words(name: str, language: str) -> str:
     """What a preset does (the empty name is no preset: the words of a guide card)."""
-    return PRESETS[name].description if name else card_words(language, _NO_PRESET_KEY)
+    return preset_description(name) if name else card_words(language, _NO_PRESET_KEY)

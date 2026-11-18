@@ -12,7 +12,7 @@ from typing import cast
 from PySide6.QtCore import QObject, Signal
 
 from anima_merger.ui.debounced_check import DebouncedCheck
-from anima_merger.ui.page_texts import CHECKING_TIP, FIX_TIP, FORM_UNCHECKED
+from anima_merger.ui.page_texts import checking_tip, fix_tip, form_unchecked_text
 from anima_merger.ui.widgets.problem_list import ProblemList
 from anima_merger.viewmodel.form_checks import FormProblem
 
@@ -47,10 +47,10 @@ class FormGate(QObject):
     def blocker(self) -> str | None:
         """Why the buttons are off apart from a running job, or None."""
         if self._failed:
-            return FIX_TIP
+            return fix_tip()
         if not self._check.ready():
-            return CHECKING_TIP
-        return FIX_TIP if self._problems else None
+            return checking_tip()
+        return fix_tip() if self._problems else None
 
     def _on_answered(self, problems: object) -> None:
         self._problems = cast(tuple[FormProblem, ...], problems)
@@ -59,5 +59,5 @@ class FormGate(QObject):
 
     def _on_failed(self, _problem: object) -> None:
         self._failed = True
-        self._todo.set_problems([FORM_UNCHECKED])
+        self._todo.set_problems([form_unchecked_text()])
         self.changed.emit()

@@ -3064,10 +3064,26 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
   - Il launcher gira con il Python di sistema senza pydantic: `catalogue.py` si carica solo per una lingua diversa
     dall'inglese. Provato con il Python 3.14 di sistema.
   - Controlli: 9477 test unit, coverage 100%; 362 e2e per 3 volte; ruff, format, mypy e bandit puliti.
-  - Aperti: 28 file ancora da convertire (seconda parte: pagine Merge, Bake LoRA, Converti); nessuna prova della
-    finestra italiana su uno schermo vero.
-- Stato: M4.0-M4.4 fatti; M4.4d in corso (seconda parte); M4.5 (pagine Merge LoRA, Resize LoRA ed Extract LoRA) da
-  iniziare.
+  - Aperti: 28 file ancora da convertire (seconda parte: pagine Merge, Bake LoRA, Converti).
+- M4.4d, seconda parte, fatta il 2026-11-18: pagine Merge, Bake LoRA e Converti in italiano e in inglese; con questa
+  M4.4d è completa.
+  - Convertiti `ui/`, `viewmodel/` e i testi di `jobs/` che arrivano alla finestra; 328 voci nuove in
+    `i18n/texts/it/{merge,bake,convert,forms}.toml`, 7 con il plurale. Le frasi composte da pezzi sono diventate frasi
+    intere (`file_problems`, `parse_bound`, `parse_generation`). `viewmodel/listing.py` scrive gli elenchi ("28, 40 o 52").
+  - I comandi inviati alla CLI sono identici nelle due lingue: `test_viewmodel_args_language.py` e gli e2e confrontano
+    gli argomenti di Controlla e Avvia. Il test di guardia copre ora tutti i file di `ui/`, `viewmodel/` e `jobs/`, senza
+    elenco di eccezioni, compresi i messaggi di `FormProblem` e degli errori dei moduli.
+  - Decisione: nella frase sul prefisso già in uso non c'è un punto dopo il nome, perché ogni prefisso finisce con un
+    punto (`net.`): aggiungerlo scriverebbe "net..".
+  - Controlli: 9517 test unit, coverage 100%; 374 e2e per 3 volte; ruff, format, mypy e bandit puliti.
+  - Prova reale il 2026-11-18 (da remoto, quindi `QT_QPA_PLATFORM=offscreen`, limite di 13 GB di RAM): finestra in
+    italiano con `anima_baseV10`, `anima_aestheticV11` e `80FantaStyleAnimaV2LYCO`; le intestazioni vengono lette, i
+    problemi e i rifiuti sono in italiano. Nessun lavoro avviato. Catture in `~/.cache/anima-merger-dev/m44d/out/`.
+  - Aperti: nessuna prova della finestra italiana su uno schermo vero. Restano in inglese i log, l'esito di Controlla
+    e gli errori che arrivano da core e CLI (pesi, ricette, file), oltre ai valori tecnici come `keep`, `fp16` e
+    `weighted_sum`. La mappa a calore ha testi in inglese nel pacchetto `heatmap/`: da tradurre in M4.6, quando entra in
+    una pagina.
+- Stato: M4.0-M4.4 e M4.4d fatti; M4.5 (pagine Merge LoRA, Resize LoRA ed Extract LoRA) da iniziare.
 
 ## M5. Rifinitura e release 0.1 (Fase 5, circa 1-2 giorni)
 

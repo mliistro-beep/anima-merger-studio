@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING
 from PySide6.QtCore import Signal
 from PySide6.QtWidgets import QCheckBox, QComboBox, QGridLayout, QLabel, QWidget
 
+from anima_merger.i18n import t
 from anima_merger.ui.widgets.help_card import HelpButton
 from anima_merger.ui.widgets.labels import plain_label
 from anima_merger.ui.widgets.lora_list import LoraList
@@ -25,8 +26,6 @@ from anima_merger.viewmodel.modes import UiMode
 
 if TYPE_CHECKING:
     from anima_merger.ui.pages import PageContext
-
-OUTPUT_FILTER = "Safetensors models (*.safetensors)"
 
 
 class BakeFields(QWidget):
@@ -110,16 +109,16 @@ class BakeFields(QWidget):
         return label
 
     def _build_inputs(self) -> None:
-        self.checkpoint = ModelPicker("Checkpoint", "checkpoint")
+        self.checkpoint = ModelPicker(t("Checkpoint"), "checkpoint")
         self.checkpoint.block_count_changed.connect(self.lora_list_block_count)
         self.checkpoint.cleared.connect(self._on_checkpoint_cleared)
         self.checkpoint.picker.edit.textChanged.connect(self._on_change)
         self.checkpoint.block_count_changed.connect(lambda _count: self._on_change())
         self.checkpoint.cleared.connect(self._on_change)
-        self._row("checkpoint", "Checkpoint", self.checkpoint, "bake.checkpoint", advanced=False)
+        self._row("checkpoint", t("Checkpoint"), self.checkpoint, "bake.checkpoint", advanced=False)
         self.lora_list = LoraList(self._context.language, self._context.modes)
         self.lora_list.changed.connect(self._on_change)
-        self._grid.addWidget(plain_label("LoRAs", bold=True), self._grid.rowCount(), 0)
+        self._grid.addWidget(plain_label(t("LoRAs"), bold=True), self._grid.rowCount(), 0)
         self._grid.addWidget(self.lora_list, self._grid.rowCount(), 0, 1, 3)
         self.lora_list.add_row()
         self.duplicate_label = self._note("duplicates")
@@ -135,29 +134,36 @@ class BakeFields(QWidget):
 
     def _build_options(self) -> None:
         self.precision_combo = QComboBox()
-        self.precision_combo.setAccessibleName("Output precision")
+        self.precision_combo.setAccessibleName(t("Output precision"))
         for name in (KEEP_PRECISION, *PRECISIONS):
             self.precision_combo.addItem(name, name)
         self.precision_combo.currentIndexChanged.connect(self._on_change)
-        self.keep_prefix_check = QCheckBox("Keep the key prefix of the checkpoint")
-        self.no_hash_check = QCheckBox("Do not compute the hashes of the sources")
+        self.keep_prefix_check = QCheckBox(t("Keep the key prefix of the checkpoint"))
+        self.no_hash_check = QCheckBox(t("Do not compute the hashes of the sources"))
         for check in (self.keep_prefix_check, self.no_hash_check):
             check.toggled.connect(self._on_change)
         self.te_dir = PathPicker(
-            "Text encoder folder", "folder", "A folder for the text encoder files (optional)"
+            t("Text encoder folder"),
+            "folder",
+            t("A folder for the text encoder files (optional)"),
         )
         self.te_dir.edit.textChanged.connect(self._on_change)
-        self._row("precision", "Precision", self.precision_combo, "bake.precision", advanced=True)
+        self._row(
+            "precision", t("Precision"), self.precision_combo, "bake.precision", advanced=True
+        )
         self._row("keep-prefix", "", self.keep_prefix_check, "bake.keep-prefix", advanced=True)
         self._row("no-hash", "", self.no_hash_check, "bake.no-hash", advanced=True)
-        self._row("te-dir", "Text encoder folder", self.te_dir, "bake.te-dir", advanced=True)
+        self._row("te-dir", t("Text encoder folder"), self.te_dir, "bake.te-dir", advanced=True)
 
     def _build_output(self) -> None:
         self.output = PathPicker(
-            "Output file", "save", "Where to save the new checkpoint (.safetensors)", OUTPUT_FILTER
+            t("Output file"),
+            "save",
+            t("Where to save the new checkpoint (.safetensors)"),
+            t("Safetensors models (*.safetensors)"),
         )
         self.output.edit.textChanged.connect(self._on_change)
-        self._row("out", "Output file", self.output, "bake.out", advanced=False)
+        self._row("out", t("Output file"), self.output, "bake.out", advanced=False)
         self.hidden_note = self._note("hidden-note")
 
     # -- reacting -----------------------------------------------------------------------------

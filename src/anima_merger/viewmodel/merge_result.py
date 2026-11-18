@@ -4,6 +4,7 @@ import re
 from collections.abc import Iterable, Sequence
 from pathlib import Path
 
+from anima_merger.i18n import t
 from anima_merger.jobs.display import detail_text
 from anima_merger.jobs.queue import JobSnapshot, JobStatus
 
@@ -48,26 +49,26 @@ def check_text(lines: Sequence[str], job: JobSnapshot) -> str:
 def check_headline(job: JobSnapshot) -> str:
     """One sentence on the result of a check."""
     if job.status is JobStatus.FINISHED:
-        return "The check passed. Nothing was written."
+        return t("The check passed. Nothing was written.")
     if job.status is JobStatus.CANCELLED:
-        return "The check was cancelled. Nothing was written."
+        return t("The check was cancelled. Nothing was written.")
     if job.exit_code == _CHECK_ERRORS_EXIT:
-        return (
+        return t(
             "The check found errors, so the merge would not start. Read them below and fix "
             "what they say. Nothing was written."
         )
-    return "The check could not run to its end. Read the lines below. Nothing was written."
+    return t("The check could not run to its end. Read the lines below. Nothing was written.")
 
 
 def start_headline(job: JobSnapshot, written: Path | None) -> str:
     """One or two sentences on how a merge ended."""
     if job.status is JobStatus.FINISHED:
         if written is None:
-            return "The merge finished. Look at the log in the Queue page for the file."
-        return f"The merge finished. File written: {written}"
+            return t("The merge finished. Look at the log in the Queue page for the file.")
+        return t("The merge finished. File written: {path}", path=written)
     if job.status is JobStatus.CANCELLED:
-        return "The merge was cancelled; no file was kept."
-    return (
+        return t("The merge was cancelled; no file was kept.")
+    return t(
         "The merge failed, and no finished file was kept (a file ending in .partial is "
         "unfinished and can be deleted). Open the Queue page, read the last lines of the log, "
         "fix what they say and start again."

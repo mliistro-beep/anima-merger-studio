@@ -5,6 +5,7 @@ from collections.abc import Sequence
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication, QHBoxLayout, QPushButton, QVBoxLayout, QWidget
 
+from anima_merger.i18n import t
 from anima_merger.jobs.spec import copyable_command, equivalent_command
 from anima_merger.ui.widgets.labels import plain_label
 
@@ -17,7 +18,7 @@ class CommandView(QWidget):
         super().__init__(parent)
         self.label = plain_label(wrap=True)
         self.label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-        self.copy_button = QPushButton("Copy command")
+        self.copy_button = QPushButton(t("Copy command"))
         self.copy_button.clicked.connect(self._copy)
         row = QHBoxLayout()
         row.addWidget(self.copy_button)

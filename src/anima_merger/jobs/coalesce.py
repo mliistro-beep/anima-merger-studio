@@ -11,6 +11,7 @@ import threading
 from collections import deque
 from dataclasses import dataclass
 
+from anima_merger.i18n import tn
 from anima_merger.jobs.events import JobEvent, LineEvent, RawLineEvent
 
 DEFAULT_MAX_PENDING_LINES = 2000  # per job, between two takes
@@ -61,5 +62,9 @@ class EventCoalescer:
         dropped = self._dropped.get(job_id, 0)
         if not dropped:
             return tuple(pending)
-        note = f"[{dropped} lines were not shown here: the command wrote too many too fast]"
+        note = tn(
+            "[{count} line was not shown here: the command wrote too many too fast]",
+            "[{count} lines were not shown here: the command wrote too many too fast]",
+            dropped,
+        )
         return (note, *pending)

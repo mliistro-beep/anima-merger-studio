@@ -22,6 +22,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from anima_merger.i18n import N_, t
 from anima_merger.ui.convert_fields import ConvertFields
 from anima_merger.ui.form_gate import FormGate
 from anima_merger.ui.job_tracker import JobEnd, JobTracker, RunButton, set_run_state
@@ -50,8 +51,8 @@ from anima_merger.viewmodel.model_summary import FileFacts
 if TYPE_CHECKING:
     from anima_merger.ui.pages import PageContext
 
-_START_TIP = "Queue the job. It runs in the background: follow it in the Queue page."
-_READING_TIP = "The file is being read. Wait a moment."
+_START_TIP = N_("Queue the job. It runs in the background: follow it in the Queue page.")
+_READING_TIP = N_("The file is being read. Wait a moment.")
 
 
 @dataclass(frozen=True)
@@ -81,23 +82,23 @@ class ConvertPage(QWidget):
     # -- building -----------------------------------------------------------------------------
 
     def _build(self) -> None:
-        self.todo_label = ProblemList("Before you can start:")
-        self.start_button = QPushButton("Start")
+        self.todo_label = ProblemList(t("Before you can start:"))
+        self.start_button = QPushButton(t("Start"))
         self.start_button.clicked.connect(self._submit)
-        self._run_buttons = (RunButton(self.start_button, _START_TIP),)
+        self._run_buttons = (RunButton(self.start_button, t(_START_TIP)),)
         buttons = QHBoxLayout()
         buttons.addStretch(1)
         buttons.addWidget(self.start_button)
         self.result_label = plain_label(wrap=True, bold=True)
         self.details_view = QPlainTextEdit()
         self.details_view.setReadOnly(True)
-        self.details_view.setAccessibleName("What the command printed")
+        self.details_view.setAccessibleName(t("What the command printed"))
         self.details_view.setMaximumHeight(160)
         self.details_view.setVisible(False)
         self.command_view = CommandView()
         body = QWidget()
         column = QVBoxLayout(body)
-        column.addWidget(plain_label("Convert", bold=True))
+        column.addWidget(plain_label(t("Convert"), bold=True))
         column.addWidget(self.fields)
         column.addWidget(self.todo_label)
         column.addLayout(buttons)
@@ -135,7 +136,7 @@ class ConvertPage(QWidget):
 
     def _blocker(self) -> str | None:
         """Why Start is off apart from a running job, or None."""
-        return _READING_TIP if self.fields.file.is_reading() else self.gate.blocker()
+        return t(_READING_TIP) if self.fields.file.is_reading() else self.gate.blocker()
 
     def _refresh(self) -> None:
         set_run_state(self._run_buttons, busy=self.tracker.is_busy(), blocker=self._blocker())

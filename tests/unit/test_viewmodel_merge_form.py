@@ -228,23 +228,23 @@ def test_a_seed_is_read_as_a_number_or_nothing() -> None:
 @pytest.mark.parametrize("text", ["abc", "0,5", "nan", "inf", "-inf"])
 def test_a_bound_that_is_not_a_number_is_refused_with_what_to_do(text: str) -> None:
     with pytest.raises(InvalidMergeForm, match="point"):
-        parse_bound(text, "the lower value", "low")
+        parse_bound(text, "low")
 
 
 def test_the_errors_name_their_field() -> None:
     with pytest.raises(InvalidMergeForm) as seed:
         parse_seed("x")
     with pytest.raises(InvalidMergeForm) as bound:
-        parse_bound("x", "the upper value", "high")
+        parse_bound("x", "high")
 
     assert (seed.value.field, bound.value.field) == ("seed", "high")
     assert str(bound.value).startswith("The upper value must")
 
 
 def test_a_bound_is_read_as_a_number_or_nothing() -> None:
-    assert parse_bound("", "x", "low") is None
-    assert parse_bound(" 0.25 ", "x", "low") == 0.25
-    assert parse_bound("-1", "x", "low") == -1.0
+    assert parse_bound("", "low") is None
+    assert parse_bound(" 0.25 ", "low") == 0.25
+    assert parse_bound("-1", "low") == -1.0
 
 
 def test_the_form_parse_errors_reach_the_command(tmp_path: Path) -> None:

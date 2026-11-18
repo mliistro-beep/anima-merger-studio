@@ -15,11 +15,12 @@ from typing import cast
 from PySide6.QtCore import QObject, Signal
 from PySide6.QtWidgets import QPushButton
 
+from anima_merger.i18n import N_, t
 from anima_merger.jobs.queue import JobSnapshot
 from anima_merger.jobs.spec import JobSpec
 from anima_merger.ui.job_worker import JobWorker
 
-BUSY_TIP = "A check or a job of this page is still running. Wait until it ends."
+BUSY_TIP = N_("A check or a job of this page is still running. Wait until it ends.")
 
 
 @dataclass(frozen=True)
@@ -95,7 +96,7 @@ def set_run_state(buttons: Sequence[RunButton], *, busy: bool, blocker: str | No
     yet (None: nothing blocks); a running job of the page comes first. The tooltip of a button
     that is off says why."""
     ready = not busy and blocker is None
-    reason = BUSY_TIP if busy else blocker
+    reason = t(BUSY_TIP) if busy else blocker
     for item in buttons:
         item.button.setEnabled(ready)
         item.button.setToolTip(item.ready_tip if ready else (reason or ""))

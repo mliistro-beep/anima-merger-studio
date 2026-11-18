@@ -22,6 +22,7 @@ from anima_merger.core.source_limits import MAX_RANDOM_SEED
 from anima_merger.core.weights import BlockWeights
 from anima_merger.core.weights_options import build_weights
 from anima_merger.core.weights_presets import PRESETS
+from anima_merger.i18n import N_, t
 from anima_merger.jobs.spec import JobOption, JobSpec, job_args
 
 # The values of `--precision` (a test keeps them equal to the ones of the command line).
@@ -95,17 +96,32 @@ def parse_seed(text: str) -> int | None:
         return None
     if not (stripped.isascii() and stripped.isdigit()) or int(stripped) > MAX_RANDOM_SEED:
         raise InvalidMergeForm(
-            f"The seed must be a whole number from 0 to {MAX_RANDOM_SEED}, such as 42: no "
-            "point, no letters, no minus sign. Type a number like that, or choose another way "
-            "to give the weights",
+            t(
+                "The seed must be a whole number from 0 to {maximum}, such as 42: no point, no "
+                "letters, no minus sign. Type a number like that, or choose another way to give "
+                "the weights",
+                maximum=MAX_RANDOM_SEED,
+            ),
             "seed",
         )
     return int(stripped)
 
 
-def parse_bound(text: str, name: str, field: str) -> float | None:
-    """A lower or upper value typed (`name` says which, `field` is its field), or None when
-    the field is empty."""
+_BOUND_MESSAGES: Final = {
+    "low": N_(
+        "The lower value must be a number written with a point, such as 0.5. Type a number like "
+        "that, or clear the field to use the default"
+    ),
+    "high": N_(
+        "The upper value must be a number written with a point, such as 0.5. Type a number like "
+        "that, or clear the field to use the default"
+    ),
+}
+
+
+def parse_bound(text: str, field: str) -> float | None:
+    """A lower or upper value typed (`field` is `low` or `high`), or None when the field is
+    empty."""
     stripped = text.strip()
     if not stripped:
         return None
@@ -114,11 +130,7 @@ def parse_bound(text: str, name: str, field: str) -> float | None:
     except ValueError:
         value = math.nan
     if not math.isfinite(value):
-        raise InvalidMergeForm(
-            f"{name[:1].upper()}{name[1:]} must be a number written with a point, such as 0.5. "
-            "Type a number like that, or clear the field to use the default",
-            field,
-        )
+        raise InvalidMergeForm(t(_BOUND_MESSAGES[field]), field)
     return value
 
 
@@ -170,17 +182,15 @@ def weights_choice(form: MergeForm) -> WeightsChoice | None:
         if not name:
             return None
         ignores_low = name in PRESETS and preset_ignores_low(PRESETS[name])
-        low = None if ignores_low else parse_bound(form.low, "the lower value", "low")
-        return WeightsChoice(
-            preset=name, low=low, high=parse_bound(form.high, "the upper value", "high")
-        )
+        low = None if ignores_low else parse_bound(form.low, "low")
+        return WeightsChoice(preset=name, low=low, high=parse_bound(form.high, "high"))
     seed = parse_seed(form.seed)
     if seed is None:
         return None
     return WeightsChoice(
         random_seed=seed,
-        low=parse_bound(form.low, "the lower value", "low"),
-        high=parse_bound(form.high, "the upper value", "high"),
+        low=parse_bound(form.low, "low"),
+        high=parse_bound(form.high, "high"),
     )
 
 
@@ -208,10 +218,10 @@ def merge_args(form: MergeForm, *, check: bool = False) -> tuple[str, ...]:
     """The arguments of the `merge` job for `form` (`--check`: only the checks, nothing written)."""
     models = form.models()
     if not models:
-        raise InvalidMergeForm("There are no models to merge. Choose model A and model B first")
+        raise InvalidMergeForm(t("There are no models to merge. Choose model A and model B first"))
     target = merge_target(form)
     if target is None:
-        raise InvalidMergeForm("There is no output file. Choose where to save the merged model")
+        raise InvalidMergeForm(t("There is no output file. Choose where to save the merged model"))
     options: list[JobOption] = [
         ("--method", form.method),
         ("--out", str(target)),
@@ -226,5 +236,7 @@ def merge_args(form: MergeForm, *, check: bool = False) -> tuple[str, ...]:
 def merge_job(form: MergeForm, *, check: bool = False) -> JobSpec:
     """The job to queue: its label for the Queue page and the arguments of `merge_args`."""
     name = Path(form.out.strip()).name
-    label = f"Check the merge into {name}" if check else f"Merge into {name}"
+    label = (
+        t("Check the merge into {name}", name=name) if check else t("Merge into {name}", name=name)
+    )
     return JobSpec(label, merge_args(form, check=check))

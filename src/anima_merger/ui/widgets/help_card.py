@@ -15,10 +15,13 @@ from PySide6.QtWidgets import (
 )
 
 from anima_merger.guide.present import CardView, card_view
+from anima_merger.i18n import N_, t
 from anima_merger.ui.widgets.labels import plain_label
 
 _DIALOG_SIZE = (520, 460)
-_BUTTON_TIP = "Open the explanation of this option: what it does, its effect and when to use it."
+_BUTTON_TIP = N_(
+    "Open the explanation of this option: what it does, its effect and when to use it."
+)
 
 
 class HelpCardDialog(QDialog):
@@ -41,13 +44,14 @@ class HelpCardDialog(QDialog):
         if view.values:
             column.addWidget(plain_label(view.values_heading, bold=True))
         for value in view.values:
-            column.addWidget(plain_label(f"{value.name} ({value.reliability})", bold=True))
+            name = f"{value.name} ({value.reliability})"  # data of the card, not a text of ours
+            column.addWidget(plain_label(name, bold=True))
             column.addWidget(plain_label(value.text, wrap=True))
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QFrame.Shape.NoFrame)
         scroll.setWidget(body)
-        close_button = QPushButton("Close")
+        close_button = QPushButton(t("Close"))
         close_button.clicked.connect(self.close)
         layout = QVBoxLayout(self)
         layout.addWidget(scroll, 1)
@@ -67,8 +71,8 @@ class HelpButton(QToolButton):
         self.dialog: HelpCardDialog | None = None
         self._token = 0
         self.setText("?")
-        self.setAccessibleName("Explain this option")
-        self.setToolTip(_BUTTON_TIP)
+        self.setAccessibleName(t("Explain this option"))
+        self.setToolTip(t(_BUTTON_TIP))
         self.setAutoRaise(True)
         self.clicked.connect(self.open_card)
 

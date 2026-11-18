@@ -15,6 +15,7 @@ from anima_merger.core.errors import AnimaMergerError
 from anima_merger.core.escape import FORBIDDEN_CATEGORIES
 from anima_merger.core.inspect import CheckpointDetail, FileKind, FileReport, LoraDetail
 from anima_merger.core.io import short_text
+from anima_merger.i18n import N_, t
 
 Expect = Literal["checkpoint", "lora", "any"]
 SUFFIX: Final = ".safetensors"
@@ -29,32 +30,45 @@ def check_model_path(text: str) -> Path:
     """The path of a `.safetensors` file that exists, else a `ModelPathError`."""
     stripped = text.strip()
     if not stripped:
-        raise ModelPathError("The path is empty. Choose a .safetensors file with Browse.")
+        raise ModelPathError(t("The path is empty. Choose a .safetensors file with Browse."))
     if any(unicodedata.category(char) in FORBIDDEN_CATEGORIES for char in stripped):
         raise ModelPathError(
-            "The path has an invisible or control character. Choose the file with Browse "
-            "instead of pasting its name."
+            t(
+                "The path has an invisible or control character. Choose the file with Browse "
+                "instead of pasting its name."
+            )
         )
     path = Path(stripped)
     suffix = path.suffix.lower()
     if suffix in _PICKLE_SUFFIXES:
         raise ModelPathError(
-            f"{short_text(path.name)} is a {suffix} file. This app opens only .safetensors "
-            "files, because a .ckpt, .pt or .bin file can run code when it is opened. Convert "
-            "it to .safetensors with a trusted tool, or download the .safetensors version."
+            t(
+                "{name} is a {suffix} file. This app opens only .safetensors files, because a "
+                ".ckpt, .pt or .bin file can run code when it is opened. Convert it to "
+                ".safetensors with a trusted tool, or download the .safetensors version.",
+                name=short_text(path.name),
+                suffix=suffix,
+            )
         )
     if suffix != SUFFIX:
         raise ModelPathError(
-            f"{short_text(path.name)} is not a .safetensors file. Choose a file whose name "
-            "ends in .safetensors."
+            t(
+                "{name} is not a .safetensors file. Choose a file whose name ends in .safetensors.",
+                name=short_text(path.name),
+            )
         )
     if not path.exists():
         raise ModelPathError(
-            f"The file {short_text(str(path))} does not exist. Check the path or choose the "
-            "file again with Browse."
+            t(
+                "The file {path} does not exist. Check the path or choose the file again with "
+                "Browse.",
+                path=short_text(str(path)),
+            )
         )
     if not path.is_file():
-        raise ModelPathError(f"{short_text(path.name)} is not a file. Choose a model file.")
+        raise ModelPathError(
+            t("{name} is not a file. Choose a model file.", name=short_text(path.name))
+        )
     return path
 
 
@@ -70,21 +84,23 @@ class ModelSummary:
 
 
 _PROBLEMS: Final[dict[FileKind, str]] = {
-    FileKind.UNREADABLE: (
+    FileKind.UNREADABLE: N_(
         "This file cannot be read as a safetensors file. The download may be unfinished or the "
         "file damaged: download it again."
     ),
-    FileKind.NOT_ANIMA: "This file is not an Anima model or LoRA. Choose a file made for Anima.",
-    FileKind.TEXT_ENCODER: (
+    FileKind.NOT_ANIMA: N_(
+        "This file is not an Anima model or LoRA. Choose a file made for Anima."
+    ),
+    FileKind.TEXT_ENCODER: N_(
         "This is the text encoder of Anima, not a model to work on. Choose a checkpoint or a LoRA."
     ),
-    FileKind.UNSUPPORTED_GENERATION: (
+    FileKind.UNSUPPORTED_GENERATION: N_(
         "This file is Anima, but of a generation this version cannot use yet."
     ),
-    FileKind.LORA_REJECTED: (
+    FileKind.LORA_REJECTED: N_(
         "This LoRA is of a kind this app cannot use. Choose a standard LoRA (kohya or PEFT)."
     ),
-    FileKind.CHECKPOINT_REJECTED: (
+    FileKind.CHECKPOINT_REJECTED: N_(
         "This checkpoint is damaged or incomplete. Download it again or choose another file."
     ),
 }
@@ -131,23 +147,38 @@ def file_facts(report: FileReport) -> FileFacts | None:
     return None
 
 
-_UNUSABLE: Final = "This file cannot be used here. Choose a checkpoint or a LoRA made for Anima."
+_UNUSABLE: Final = N_(
+    "This file cannot be used here. Choose a checkpoint or a LoRA made for Anima."
+)
 
 
-def _wrong_kind(found: str, wanted: str) -> ModelSummary:
+def _wrong_kind(*, found_is_lora: bool) -> ModelSummary:
+    """A LoRA where a checkpoint is wanted, or the other way round (one whole sentence each)."""
+    if found_is_lora:
+        return ModelSummary(
+            False,
+            t("This file is a LoRA, but this field needs a checkpoint. Choose a checkpoint file."),
+        )
     return ModelSummary(
         False,
-        f"This file is a {found}, but this field needs a {wanted}. Choose a {wanted} file.",
+        t("This file is a checkpoint, but this field needs a LoRA. Choose a LoRA file."),
     )
 
 
 def _checkpoint(detail: CheckpointDetail, block_count: int) -> ModelSummary:
     spec = GENERATIONS.get(block_count)
-    name = spec.label if spec is not None else str(detail.generation)
-    parts = ["Checkpoint", name, f"{block_count} blocks", "/".join(detail.dtypes)]
-    if detail.variant is not None:
-        parts.append(detail.variant)
-    return ModelSummary(True, ", ".join(parts), block_count, True)
+    generation = spec.label if spec is not None else str(detail.generation)
+    values = {
+        "generation": generation,
+        "blocks": block_count,
+        "dtypes": "/".join(detail.dtypes),
+        "variant": detail.variant,
+    }
+    if detail.variant is None:
+        text = t("Checkpoint, {generation}, {blocks} blocks, {dtypes}", **values)
+    else:
+        text = t("Checkpoint, {generation}, {blocks} blocks, {dtypes}, {variant}", **values)
+    return ModelSummary(True, text, block_count, True)
 
 
 def _lora(detail: LoraDetail) -> ModelSummary:
@@ -156,14 +187,23 @@ def _lora(detail: LoraDetail) -> ModelSummary:
         if detail.rank_min == detail.rank_max
         else f"{detail.rank_min}-{detail.rank_max}"
     )
-    parts = ["LoRA", f"format {detail.file_format}", f"rank {ranks}"]
+    parts = [
+        "LoRA",
+        t("format {format}", format=detail.file_format),
+        t("rank {ranks}", ranks=ranks),
+    ]
     if detail.min_blocks is not None:
         parts.append(
-            f"at least {detail.min_blocks} blocks (a LoRA file does not say which generation "
-            "it was trained for)"
+            t(
+                "at least {blocks} blocks (a LoRA file does not say which generation it was "
+                "trained for)",
+                blocks=detail.min_blocks,
+            )
         )
     if detail.remap_stamp_to is not None:
-        parts.append(f"already remapped to {detail.remap_stamp_to} blocks by this app")
+        parts.append(
+            t("already remapped to {blocks} blocks by this app", blocks=detail.remap_stamp_to)
+        )
     return ModelSummary(True, ", ".join(parts), detail.min_blocks, False)
 
 
@@ -172,10 +212,15 @@ def summarize(report: FileReport, expect: Expect) -> ModelSummary:
     checkpoint, lora = report.checkpoint, report.lora
     if report.kind is FileKind.CHECKPOINT and checkpoint and checkpoint.block_count is not None:
         if expect == "lora":
-            return _wrong_kind("checkpoint", "LoRA")
+            return _wrong_kind(found_is_lora=False)
         return _checkpoint(checkpoint, checkpoint.block_count)
     if report.kind is FileKind.LORA and lora is not None:
-        return _wrong_kind("LoRA", "checkpoint") if expect == "checkpoint" else _lora(lora)
-    problem = _PROBLEMS.get(report.kind, _UNUSABLE)
-    more = f" Details: {short_text(report.message)}" if report.message else ""
-    return ModelSummary(False, problem + more)
+        return _wrong_kind(found_is_lora=True) if expect == "checkpoint" else _lora(lora)
+    problem = t(_PROBLEMS[report.kind]) if report.kind in _PROBLEMS else t(_UNUSABLE)
+    if report.message:
+        problem = t(
+            "{problem} Details: {details}",
+            problem=problem,
+            details=short_text(report.message),
+        )
+    return ModelSummary(False, problem)

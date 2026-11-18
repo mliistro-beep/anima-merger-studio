@@ -20,7 +20,9 @@ from anima_merger.cli_lora_entries import DEFAULT_STRENGTH as CLI_DEFAULT_STRENG
 from anima_merger.core.arch import GENERATIONS
 from anima_merger.core.errors import AnimaMergerError
 from anima_merger.core.source_limits import MAX_BAKE_LORAS
+from anima_merger.i18n import t
 from anima_merger.jobs.spec import JobOption, JobSpec, job_args
+from anima_merger.viewmodel.listing import or_list
 from anima_merger.viewmodel.merge_form import KEEP_PRECISION, PRECISIONS
 from anima_merger.viewmodel.weights_edit import NEUTRAL_TEXT
 
@@ -84,9 +86,12 @@ def parse_strength(text: str, field: str, number: int) -> float | None:
     value = float(stripped) if _PLAIN_NUMBER.fullmatch(stripped) else math.nan
     if not math.isfinite(value):
         raise InvalidBakeForm(
-            f"The strength of LoRA {number} must be a number written with a point, such as 0.8 "
-            "(negative to subtract the LoRA). Type a number like that, or clear the field to "
-            "use 1",
+            t(
+                "The strength of LoRA {number} must be a number written with a point, such as "
+                "0.8 (negative to subtract the LoRA). Type a number like that, or clear the "
+                "field to use 1",
+                number=number,
+            ),
             field,
         )
     return value
@@ -99,11 +104,13 @@ def parse_source_blocks(text: str, field: str, number: int) -> int | None:
         return None
     if stripped.isascii() and stripped.isdigit() and int(stripped) in GENERATIONS:
         return int(stripped)
-    counts = [str(count) for count in GENERATIONS]
-    known = f"{', '.join(counts[:-1])} or {counts[-1]}"
     raise InvalidBakeForm(
-        f"The generation of LoRA {number} must be {known} blocks, or Automatic. Choose one from "
-        "the list",
+        t(
+            "The generation of LoRA {number} must be {sizes} blocks, or Automatic. Choose one "
+            "from the list",
+            number=number,
+            sizes=or_list(list(GENERATIONS)),
+        ),
         field,
     )
 
@@ -137,7 +144,8 @@ def _group_options(row: BakeLoraRow, index: int) -> list[JobOption]:
     path = row.path.strip()
     if not path:
         raise InvalidBakeForm(
-            f"LoRA {number} has no file. Choose its file, or remove the row", f"lora-{index}"
+            t("LoRA {number} has no file. Choose its file, or remove the row", number=number),
+            f"lora-{index}",
         )
     options: list[JobOption] = [("--lora", os.path.abspath(path))]
     strength = parse_strength(row.strength, f"lora-{index}-strength", number)
@@ -151,26 +159,30 @@ def _group_options(row: BakeLoraRow, index: int) -> list[JobOption]:
     return options
 
 
+def _too_many_text(count: int) -> str:
+    return t(
+        "{count} LoRAs are in the list, but a bake takes at most {maximum}. Remove some, or "
+        "bake them in two steps (the result of the first is the checkpoint of the second)",
+        count=count,
+        maximum=MAX_LORAS,
+    )
+
+
 def bake_args(form: BakeForm, *, check: bool = False) -> tuple[str, ...]:
     """The arguments of the `bake` job for `form` (`--check`: only the checks, nothing written)."""
     checkpoint = form.checkpoint.strip()
     if not checkpoint:
         raise InvalidBakeForm(
-            "There is no checkpoint. Choose the checkpoint to bake into", "checkpoint"
+            t("There is no checkpoint. Choose the checkpoint to bake into"), "checkpoint"
         )
     if not form.loras:
-        raise InvalidBakeForm("There is no LoRA to bake in. Add at least one LoRA", "loras")
+        raise InvalidBakeForm(t("There is no LoRA to bake in. Add at least one LoRA"), "loras")
     if len(form.loras) > MAX_LORAS:
-        raise InvalidBakeForm(
-            f"{len(form.loras)} LoRAs are in the list, but a bake takes at most {MAX_LORAS}. "
-            "Remove some, or bake them in two steps (the result of the first is the checkpoint "
-            "of the second)",
-            "loras",
-        )
+        raise InvalidBakeForm(_too_many_text(len(form.loras)), "loras")
     target = bake_target(form)
     if target is None:
         raise InvalidBakeForm(
-            "There is no output file. Choose where to save the new checkpoint", "out"
+            t("There is no output file. Choose where to save the new checkpoint"), "out"
         )
     options: list[JobOption] = [("--out", str(target))]
     for index, row in enumerate(form.loras):
@@ -192,4 +204,7 @@ def bake_job(form: BakeForm, *, check: bool = False) -> JobSpec:
     """The job to queue: its label for the Queue page and the arguments of `bake_args`."""
     args = bake_args(form, check=check)
     name = Path(form.out.strip()).name
-    return JobSpec(f"Check the bake into {name}" if check else f"Bake into {name}", args)
+    label = (
+        t("Check the bake into {name}", name=name) if check else t("Bake into {name}", name=name)
+    )
+    return JobSpec(label, args)

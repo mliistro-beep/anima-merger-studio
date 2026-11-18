@@ -189,11 +189,11 @@ def test_a_value_the_command_does_not_take_is_refused_with_its_field(
 
 
 def test_parse_generation_reads_a_generation_or_automatic() -> None:
-    assert parse_generation("40", "f", "x", automatic_ok=False) == 40
-    assert parse_generation("  ", "f", "x", automatic_ok=True) is None
+    assert parse_generation("40", "f", automatic_ok=False) == 40
+    assert parse_generation("  ", "f", automatic_ok=True) is None
     for text in ("", "0x28", "２８", "-28", "29"):
         with pytest.raises(InvalidConvertForm):
-            parse_generation(text, "f", "The target", automatic_ok=False)
+            parse_generation(text, "f", automatic_ok=False)
 
 
 def test_the_job_has_a_label_for_the_queue(tmp_path: Path) -> None:

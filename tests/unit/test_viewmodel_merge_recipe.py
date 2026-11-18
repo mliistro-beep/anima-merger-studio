@@ -219,6 +219,7 @@ def test_a_hash_that_could_not_be_computed_is_said(merged: Path, sources: list[P
     assert "a.safetensors" in text and "Input/output error" in text
     assert "not proved" in text
     assert "not proved" in hash_failed_text(ref, RuntimeError("boom"))
+    assert "could not be computed, so" in hash_failed_text(ref, RuntimeError())  # no detail
 
 
 def test_another_block_count_than_the_recipe_is_warned(merged: Path, sources: list[Path]) -> None:

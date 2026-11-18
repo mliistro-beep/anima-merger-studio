@@ -6,6 +6,7 @@ threads. `on_event` also sees every event with the id of the job it belongs to.
 
 from collections.abc import Callable
 
+from anima_merger.i18n import t
 from anima_merger.jobs.events import JobEvent
 from anima_merger.jobs.queue import JobQueue, JobSnapshot
 from anima_merger.jobs.runner import JobOutcome, JobResult, run_job
@@ -37,9 +38,10 @@ def run_next(
             cancel=lambda: queue.is_cancel_requested(job.job_id),
         )
     except BaseException as exc:  # the job must not stay "running" for ever
-        text = (
-            f"The job stopped because of an error in the app ({type(exc).__name__}). Try it "
-            "again; if it happens again, look at the log of the app and report it"
+        text = t(
+            "The job stopped because of an error in the app ({error}). Try it again; if it "
+            "happens again, look at the log of the app and report it",
+            error=type(exc).__name__,
         )
         queue.finish(job.job_id, JobResult(JobOutcome.FAILED, None, (text,)))
         raise

@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING
 from PySide6.QtCore import Signal
 from PySide6.QtWidgets import QGridLayout, QLabel, QWidget
 
+from anima_merger.i18n import N_, t
 from anima_merger.ui.widgets.choice_combo import ChoiceCombo
 from anima_merger.ui.widgets.help_card import HelpButton
 from anima_merger.ui.widgets.labels import plain_label
@@ -46,8 +47,7 @@ from anima_merger.viewmodel.modes import UiMode
 if TYPE_CHECKING:
     from anima_merger.ui.pages import PageContext
 
-OUTPUT_FILTER = "Safetensors models (*.safetensors)"
-_NOT_AVAILABLE = "Not available for this file:"
+_NOT_AVAILABLE = N_("Not available for this file:")
 _VALUE_ROWS = {
     ConvertOperation.PRECISION: "precision",
     ConvertOperation.LORA_FORMAT: "format",
@@ -117,43 +117,47 @@ class ConvertFields(QWidget):
         return label
 
     def _build_inputs(self) -> None:
-        self.file = ModelPicker("File to convert", "any")
+        self.file = ModelPicker(t("File to convert"), "any")
         self.file.picker.edit.textChanged.connect(self._on_change)
         self.file.facts_changed.connect(self._on_change)
-        self._row("file", "File", self.file, "convert.file", advanced=False)
+        self._row("file", t("File"), self.file, "convert.file", advanced=False)
         operations = [(op.value, operation_label(op)) for op in ConvertOperation]
-        self.operation_combo = ChoiceCombo(operations, "Operation")
+        self.operation_combo = ChoiceCombo(operations, t("Operation"))
         self.operation_combo.currentIndexChanged.connect(self._on_change)
         self._row(
             "operation",
-            "Operation",
+            t("Operation"),
             self.operation_combo,
             "convert.limit.operation",
             advanced=False,
         )
 
     def _build_values(self) -> None:
-        self.precision_combo = ChoiceCombo(_items(PRECISIONS), "New precision")
+        self.precision_combo = ChoiceCombo(_items(PRECISIONS), t("New precision"))
         self.precision_combo.select("bf16")
-        self.format_combo = ChoiceCombo(_items(LORA_FORMATS), "New LoRA format")
+        self.format_combo = ChoiceCombo(_items(LORA_FORMATS), t("New LoRA format"))
         self.format_combo.select("peft")
-        self.prefix_combo = ChoiceCombo(_items(PREFIXES), "New key prefix")
-        blocks = [(str(count), f"{count} blocks") for count in TARGET_BLOCKS]
-        self.blocks_combo = ChoiceCombo(blocks, "Target generation")
+        self.prefix_combo = ChoiceCombo(_items(PREFIXES), t("New key prefix"))
+        blocks = [(str(count), t("{blocks} blocks", blocks=count)) for count in TARGET_BLOCKS]
+        self.blocks_combo = ChoiceCombo(blocks, t("Target generation"))
         self.blocks_combo.select("40")
         self.source_combo = ChoiceCombo(
-            [(AUTOMATIC, "Automatic"), *blocks], "Generation the LoRA was made for"
+            [(AUTOMATIC, t("Automatic")), *blocks], t("Generation the LoRA was made for")
         )
         for combo in self._value_combos():
             combo.currentIndexChanged.connect(self._on_change)
         self._row(
-            "precision", "Precision", self.precision_combo, "convert.precision", advanced=False
+            "precision", t("Precision"), self.precision_combo, "convert.precision", advanced=False
         )
-        self._row("format", "Format", self.format_combo, "convert.format", advanced=False)
-        self._row("prefix", "Key prefix", self.prefix_combo, "convert.prefix", advanced=False)
-        self._row("blocks", "Go to", self.blocks_combo, "remap.blocks", advanced=False)
+        self._row("format", t("Format"), self.format_combo, "convert.format", advanced=False)
+        self._row("prefix", t("Key prefix"), self.prefix_combo, "convert.prefix", advanced=False)
+        self._row("blocks", t("Go to"), self.blocks_combo, "remap.blocks", advanced=False)
         self._row(
-            "source-blocks", "Made for", self.source_combo, "remap.source-blocks", advanced=True
+            "source-blocks",
+            t("Made for"),
+            self.source_combo,
+            "remap.source-blocks",
+            advanced=True,
         )
         self.reasons_label = self._note("reasons")
 
@@ -168,10 +172,13 @@ class ConvertFields(QWidget):
 
     def _build_output(self) -> None:
         self.output = PathPicker(
-            "Output file", "save", "Where to save the new file (.safetensors)", OUTPUT_FILTER
+            t("Output file"),
+            "save",
+            t("Where to save the new file (.safetensors)"),
+            t("Safetensors models (*.safetensors)"),
         )
         self.output.edit.textChanged.connect(self._on_change)
-        self._row("out", "Output file", self.output, "convert.out", advanced=False)
+        self._row("out", t("Output file"), self.output, "convert.out", advanced=False)
         self.hidden_note = self._note("hidden-note")
 
     # -- reacting -----------------------------------------------------------------------------
@@ -213,7 +220,7 @@ class ConvertFields(QWidget):
             ConvertOperation.REMAP: self.blocks_combo,
         }[form.operation]
         lines.extend(f"- {label}: {reason}" for label, reason in combo.switched_off())
-        return "\n".join([_NOT_AVAILABLE, *lines]) if lines else ""
+        return "\n".join([t(_NOT_AVAILABLE), *lines]) if lines else ""
 
     def _refresh(self) -> None:
         operations = self._apply_facts(self.facts())

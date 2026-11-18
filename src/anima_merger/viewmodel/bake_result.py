@@ -9,6 +9,7 @@ import re
 from collections.abc import Iterable
 from pathlib import Path
 
+from anima_merger.i18n import t, tn
 from anima_merger.jobs.queue import JobSnapshot, JobStatus
 from anima_merger.viewmodel.merge_result import check_text, written_file
 
@@ -41,11 +42,20 @@ def text_encoder_text(lines: Iterable[str]) -> str:
             unknown += 1
     parts = []
     if found:
-        parts.append(f"Text encoder files written: {', '.join(str(path) for path in found)}")
+        parts.append(
+            t(
+                "Text encoder files written: {paths}",
+                paths=", ".join(str(path) for path in found),
+            )
+        )
     if unknown:
         parts.append(
-            f"{unknown} text encoder {'file was' if unknown == 1 else 'files were'} written: "
-            "see the log in the Queue page for the name" + ("" if unknown == 1 else "s")
+            tn(
+                "{count} text encoder file was written: see the log in the Queue page for the name",
+                "{count} text encoder files were written: see the log in the Queue page for the "
+                "names",
+                unknown,
+            )
         )
     return ". ".join(parts)
 
@@ -53,27 +63,32 @@ def text_encoder_text(lines: Iterable[str]) -> str:
 def check_headline(job: JobSnapshot) -> str:
     """One sentence on the result of a check."""
     if job.status is JobStatus.FINISHED:
-        return "The check passed. Nothing was written."
+        return t("The check passed. Nothing was written.")
     if job.status is JobStatus.CANCELLED:
-        return "The check was cancelled. Nothing was written."
+        return t("The check was cancelled. Nothing was written.")
     if job.exit_code == _CHECK_ERRORS_EXIT:
-        return (
+        return t(
             "The check found errors, so the bake would not start. Read them below and fix "
             "what they say. Nothing was written."
         )
-    return "The check could not run to its end. Read the lines below. Nothing was written."
+    return t("The check could not run to its end. Read the lines below. Nothing was written.")
 
 
 def start_headline(job: JobSnapshot, written: Path | None, te_text: str = "") -> str:
     """One or two sentences on how a bake ended."""
     if job.status is JobStatus.FINISHED:
         if written is None:
-            return "The bake finished. Look at the log in the Queue page for the file."
-        text = f"The bake finished. File written: {written}"
-        return f"{text}. {te_text}" if te_text else text
+            return t("The bake finished. Look at the log in the Queue page for the file.")
+        if te_text:
+            return t(
+                "The bake finished. File written: {path}. {text_encoder}",
+                path=written,
+                text_encoder=te_text,
+            )
+        return t("The bake finished. File written: {path}", path=written)
     if job.status is JobStatus.CANCELLED:
-        return "The bake was cancelled; no checkpoint was kept."
-    return (
+        return t("The bake was cancelled; no checkpoint was kept.")
+    return t(
         "The bake failed, and no finished file was kept (a file ending in .partial is "
         "unfinished and can be deleted). Open the Queue page, read the last lines of the log, "
         "fix what they say and start again."
