@@ -4,7 +4,7 @@ import re
 from collections.abc import Iterable, Sequence
 from pathlib import Path
 
-from anima_merger.i18n import t
+from anima_merger.i18n import N_, t
 from anima_merger.jobs.display import detail_text
 from anima_merger.jobs.queue import JobSnapshot, JobStatus
 
@@ -46,17 +46,21 @@ def check_text(lines: Sequence[str], job: JobSnapshot) -> str:
     return f"{text}\n\n{detail}".strip()
 
 
-def check_headline(job: JobSnapshot) -> str:
-    """One sentence on the result of a check."""
+_MERGE_ERRORS = N_(
+    "The check found errors, so the merge would not start. Read them below and fix "
+    "what they say. Nothing was written."
+)
+
+
+def check_headline(job: JobSnapshot, errors_found: str | None = None) -> str:
+    """One sentence on the result of a check. `errors_found` is the whole sentence for a check
+    that found errors, in the language of the app (the default speaks of the merge)."""
     if job.status is JobStatus.FINISHED:
         return t("The check passed. Nothing was written.")
     if job.status is JobStatus.CANCELLED:
         return t("The check was cancelled. Nothing was written.")
     if job.exit_code == _CHECK_ERRORS_EXIT:
-        return t(
-            "The check found errors, so the merge would not start. Read them below and fix "
-            "what they say. Nothing was written."
-        )
+        return errors_found if errors_found is not None else t(_MERGE_ERRORS)
     return t("The check could not run to its end. Read the lines below. Nothing was written.")
 
 

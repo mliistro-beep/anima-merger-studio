@@ -1,0 +1,227 @@
+# Testi italiani della pagina Merge LoRA: campi, modalità e rank, controlli del modulo, ricetta ed esito del lavoro.
+# La chiave `source` è il testo inglese nel codice: non cambiarla qui.
+
+[[text]]
+source = "A merge takes at most {maximum} LoRAs. Remove one, or merge them in two steps (the result of the first is a LoRA of the second)."
+text = "Un merge accetta al massimo {maximum} LoRA. Rimuovine una, oppure fai il merge in due passaggi (il risultato del primo è una LoRA del secondo)."
+
+[[text]]
+source = "Add a LoRA at the end of the list: their updates add up, so the order does not change the sum."
+text = "Aggiunge una LoRA in fondo all'elenco: i loro aggiornamenti si sommano, quindi l'ordine non cambia la somma."
+
+[[text]]
+source = "Add at least one LoRA to merge."
+text = "Aggiungi almeno una LoRA da unire."
+
+[[text]]
+source = "Check the LoRA merge into {name}"
+text = "Controllo del merge di LoRA in {name}"
+
+[[text]]
+source = "Choose a LoRA made by the Merge LoRA page: its LoRAs, strengths and options are put in the form."
+text = "Scegli una LoRA creata dalla pagina Merge LoRA: le sue LoRA, le forze e le opzioni vengono messe nel modulo."
+
+[[text]]
+source = "Choose usable LoRAs first: the block weights are written for the generation the merge ends in, which depends on every LoRA in the list."
+text = "Prima scegli LoRA utilizzabili: i pesi per blocco si scrivono per la generazione in cui finisce il merge, che dipende da tutte le LoRA dell'elenco."
+
+[[text]]
+source = "Concat (side by side, loses nothing)"
+text = "Concat (affiancate, non si perde niente)"
+
+[[text]]
+source = "Concat puts the ranks of the LoRAs side by side. Nothing is lost, and the file is about as large as the sum of the LoRAs. Reliability: certo, on the weights."
+text = "Concat mette i rank delle LoRA uno accanto all'altro. Non si perde niente e il file è grande più o meno come la somma delle LoRA. Affidabilità: certo, sui pesi."
+
+[[text]]
+source = "Leave the text encoder part out"
+text = "Lascia fuori la parte text encoder"
+
+[[text]]
+source = "LoRA format {format}"
+text = "formato della LoRA {format}"
+
+[[text]]
+source = "LoRA {number}, weights: {problem}. The merge ends in {target} blocks because of LoRA {decider} ({name}), so the weights must be written for {target} blocks."
+text = "LoRA {number}, pesi: {problem}. Il merge finisce in {target} blocchi a causa della LoRA {decider} ({name}), quindi i pesi vanno scritti per {target} blocchi."
+
+[[text]]
+source = "Load the recipe of a LoRA"
+text = "Carica la ricetta di una LoRA"
+
+[[text]]
+source = "Merge LoRAs into {name}"
+text = "Merge di LoRA in {name}"
+
+[[text]]
+source = "Metadata"
+text = "Metadati"
+
+[[text]]
+source = "Mode"
+text = "Modalità"
+
+[[text]]
+source = "Number of the method"
+text = "Numero del metodo"
+
+[[text]]
+source = "Queue the LoRA merge. It runs in the background: follow it in the Queue page."
+text = "Mette il merge di LoRA in coda. Gira in secondo piano: seguilo nella pagina Coda."
+
+[[text]]
+source = "Rank"
+text = "Rank"
+
+[[text]]
+source = "Rank method"
+text = "Metodo del rank"
+
+[[text]]
+source = "Required with SVD, for example 32"
+text = "Obbligatorio con SVD, per esempio 32"
+
+[[text]]
+source = "SVD (reduce to a rank)"
+text = "SVD (riduci a un rank)"
+
+[[text]]
+source = "SVD reduces the sum of the LoRAs to the rank you choose and loses the smaller parts. Reliability: certo for the measure of what is kept, da verificare su Anima for what the loss does to the images."
+text = "SVD riduce la somma delle LoRA al rank che scegli e perde le parti più piccole. Affidabilità: certo per la misura di quanto resta, da verificare su Anima per quello che la perdita fa alle immagini."
+
+[[text]]
+source = "The LoRA merge failed, and no finished file was kept (a file ending in .partial is unfinished and can be deleted). Open the Queue page, read the last lines of the log, fix what they say and start again."
+text = "Il merge di LoRA non è riuscito e nessun file finito è stato conservato (un file che finisce in .partial è incompleto e si può cancellare). Apri la pagina Coda, leggi le ultime righe del registro, correggi quello che dicono e riparti."
+
+[[text]]
+source = "The LoRA merge finished. File written: {path}"
+text = "Il merge di LoRA è terminato. File scritto: {path}"
+
+[[text]]
+source = "The LoRA merge finished. Look at the log in the Queue page for the file."
+text = "Il merge di LoRA è terminato. Per il file guarda il registro nella pagina Coda."
+
+[[text]]
+source = "The LoRA merge is queued. Follow it in the Queue page."
+text = "Il merge di LoRA è in coda. Seguilo nella pagina Coda."
+
+[[text]]
+source = "The LoRA merge was cancelled; no LoRA was kept."
+text = "Il merge di LoRA è stato annullato; nessuna LoRA è stata conservata."
+
+[[text]]
+source = "The LoRAs are made for different generations, so the merge ends in {target} blocks (the largest, decided by LoRA {number}). The LoRAs made for fewer blocks are moved to {target} blocks in memory with the mapping of the Convert page; the mapping is certain, but how well such a LoRA works on the larger model is to verify on Anima. The block weights of every LoRA are written for {target} blocks."
+text = "Le LoRA sono fatte per generazioni diverse, quindi il merge finisce in {target} blocchi (la più grande, decisa dalla LoRA {number}). Le LoRA fatte per meno blocchi vengono spostate in memoria su {target} blocchi con la mappatura della pagina Converti; la mappatura è certa, ma quanto bene una LoRA così funzioni sul modello più grande è da verificare su Anima. I pesi per blocco di ogni LoRA si scrivono per {target} blocchi."
+
+[[text]]
+source = "The PEFT format cannot hold a text encoder part, and these LoRAs have one: {names}. Choose the kohya format, or tick \"Leave the text encoder part out\" (both fields are in Advanced mode)."
+text = "Il formato PEFT non può contenere una parte text encoder, e queste LoRA ne hanno una: {names}. Scegli il formato kohya, oppure spunta «Lascia fuori la parte text encoder» (entrambi i campi sono nella modalità avanzata)."
+
+[[text]]
+source = "The check found errors, so the LoRA merge would not start. Read them below and fix what they say. Nothing was written."
+text = "Il controllo ha trovato errori, quindi il merge di LoRA non partirebbe. Leggili qui sotto e correggi quello che dicono. Non è stato scritto niente."
+
+[[text]]
+source = "The number of the rank method must be a number written with a point, such as 0.95. Type a number like that (in Advanced mode)"
+text = "Il numero del metodo del rank deve essere un numero scritto con il punto, come 0.95. Scrivi un numero così (nella modalità avanzata)"
+
+[[text]]
+source = "The number the method needs, for example 0.95"
+text = "Il numero che serve al metodo, per esempio 0.95"
+
+[[text]]
+source = "The number {value} is not valid for {method}: it must be above 0 and at most 1. Type another number, or choose another rank method (in Advanced mode)"
+text = "Il numero {value} non va bene per {method}: deve essere maggiore di 0 e al massimo 1. Scrivi un altro numero, oppure scegli un altro metodo del rank (nella modalità avanzata)"
+
+[[text]]
+source = "The number {value} is not valid for {method}: it must be above 0. Type another number, or choose another rank method (in Advanced mode)"
+text = "Il numero {value} non va bene per {method}: deve essere maggiore di 0. Scrivi un altro numero, oppure scegli un altro metodo del rank (nella modalità avanzata)"
+
+[[text]]
+source = "The number {value} is not valid for {method}: it must be above 1. Type another number, or choose another rank method (in Advanced mode)"
+text = "Il numero {value} non va bene per {method}: deve essere maggiore di 1. Scrivi un altro numero, oppure scegli un altro metodo del rank (nella modalità avanzata)"
+
+[[text]]
+source = "The rank method needs a number. Type it in the field Number of the method, or choose the fixed rank method (in Advanced mode)"
+text = "Il metodo del rank ha bisogno di un numero. Scrivilo nel campo Numero del metodo, oppure scegli il metodo del rank «fixed» (nella modalità avanzata)"
+
+[[text]]
+source = "The rank must be a whole number from 1 to {maximum}, for example 32. Type a number like that"
+text = "Il rank deve essere un numero intero da 1 a {maximum}, per esempio 32. Scrivi un numero così"
+
+[[text]]
+source = "The recipe of {name} is not a LoRA merge (it is a checkpoint merge, a bake, a LoRA resize, a LoRA extraction or a conflict fix), so the Merge LoRA page cannot load it. Open the page that made the file."
+text = "La ricetta di {name} non è quella di un merge di LoRA (è un merge di checkpoint, un bake, un ridimensionamento di LoRA, un'estrazione di LoRA o una correzione dei conflitti), quindi la pagina Merge LoRA non può caricarla. Apri la pagina che ha creato il file."
+
+[[text]]
+source = "The svd mode needs a rank. Type the rank of the merged LoRA, a whole number from 1 to {maximum} (for example 32), or choose the concat mode"
+text = "La modalità svd ha bisogno di un rank. Scrivi il rank della LoRA unita, un numero intero da 1 a {maximum} (per esempio 32), oppure scegli la modalità concat"
+
+[[text]]
+source = "The weights of LoRA {number} stored in {name} do not fit the layout of the merged LoRA ({problem}). The LoRA itself is not affected; write the weights by hand."
+text = "I pesi della LoRA {number} salvati in {name} non vanno bene per la struttura della LoRA unita ({problem}). La LoRA in sé non ne risente; scrivi i pesi a mano."
+
+[[text]]
+source = "There is no LoRA to merge. Add at least one LoRA"
+text = "Non c'è nessuna LoRA da unire. Aggiungi almeno una LoRA"
+
+[[text]]
+source = "There is no output file. Choose where to save the merged LoRA"
+text = "Manca il file di uscita. Scegli dove salvare la LoRA unita"
+
+[[text]]
+source = "Where to save the merged LoRA (.safetensors)"
+text = "Dove salvare la LoRA unita (.safetensors)"
+
+[[text]]
+source = "metadata mode {mode}"
+text = "modalità dei metadati {mode}"
+
+[[text]]
+source = "rank method {method} with the number {number}"
+text = "metodo del rank {method} con il numero {number}"
+
+[[text]]
+source = "the text encoder part is left out"
+text = "la parte text encoder è lasciata fuori"
+
+[[text]]
+source = "{count} LoRAs are in the list, but a merge takes at most {maximum}. Remove some, or merge them in two steps"
+text = "Nell'elenco ci sono {count} LoRA, ma un merge ne accetta al massimo {maximum}. Rimuovine qualcuna, oppure fai il merge in due passaggi"
+
+[[text]]
+source = "{count} LoRAs are in the list, but a merge takes at most {maximum}. Remove some, or merge them in two steps."
+text = "Nell'elenco ci sono {count} LoRA, ma un merge ne accetta al massimo {maximum}. Rimuovine qualcuna, oppure fai il merge in due passaggi."
+
+[[text]]
+source = "{count} of {maximum} LoRAs; their updates add up."
+text = "{count} di {maximum} LoRA; i loro aggiornamenti si sommano."
+
+[[text]]
+source = "{value} is not a LoRA format. Choose one from the list: {choices}"
+text = "{value} non è un formato di LoRA. Scegline uno dall'elenco: {choices}"
+
+[[text]]
+source = "{value} is not a metadata mode. Choose one from the list: {choices}"
+text = "{value} non è una modalità dei metadati. Scegline una dall'elenco: {choices}"
+
+[[text]]
+source = "{value} is not a mode. Choose one from the list: {choices}"
+text = "{value} non è una modalità. Scegline una dall'elenco: {choices}"
+
+[[text]]
+source = "{value} is not a precision. Choose one from the list: {choices}"
+text = "{value} non è una precisione. Scegline una dall'elenco: {choices}"
+
+[[text]]
+source = "{value} is not a rank method. Choose one from the list: {choices} (in Advanced mode)"
+text = "{value} non è un metodo del rank. Scegline uno dall'elenco: {choices} (nella modalità avanzata)"
+
+[[plural]]
+source = "Loaded the recipe of {name}: {count} LoRA, in the order of the merge. The weights are loaded exactly as text, for {blocks} blocks."
+plural = "Loaded the recipe of {name}: {count} LoRAs, in the order of the merge. The weights are loaded exactly as text, for {blocks} blocks."
+forms = ["Caricata la ricetta di {name}: {count} LoRA, nell'ordine del merge. I pesi sono caricati esattamente come testo, per {blocks} blocchi.", "Caricata la ricetta di {name}: {count} LoRA, nell'ordine del merge. I pesi sono caricati esattamente come testo, per {blocks} blocchi."]
+
+[[text]]
+source = "Every strength is 0, so nothing is left to merge. Give at least one LoRA a strength other than 0."
+text = "Ogni forza è 0, quindi non resta niente da unire. Dai ad almeno una LoRA una forza diversa da 0."

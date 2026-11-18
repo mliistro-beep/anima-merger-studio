@@ -6,9 +6,10 @@ from collections import Counter
 import pytest
 
 from anima_merger.core.arch import GENERATIONS
+from anima_merger.core.lora_format import MAX_LORA_RANK
 from anima_merger.core.methods_registry import METHODS
 from anima_merger.core.precision import FP8_MAX, Precision
-from anima_merger.core.source_limits import MAX_BAKE_LORAS, MAX_RANDOM_SEED
+from anima_merger.core.source_limits import MAX_BAKE_LORAS, MAX_MERGE_LORAS, MAX_RANDOM_SEED
 from anima_merger.core.weights_presets import PRESETS
 from anima_merger.guide import Card, available_languages, from_core_reliability, load_guide
 from anima_merger.guide.card import weakest
@@ -53,6 +54,22 @@ EXPECTED_LABELS = {
     "bake.te-dir": "certo",
     "bake.check": "certo",
     "bake.limit.lora-list": "certo",
+    "lora-merge.out": "certo",
+    "lora-merge.lora": "probabile",
+    "lora-merge.strength": "certo",
+    "lora-merge.weights": "da_verificare",
+    "lora-merge.source-blocks": "da_verificare",
+    "lora-merge.mode": "da_verificare",
+    "lora-merge.rank": "certo",
+    "lora-merge.rank-method": "da_verificare",
+    "lora-merge.rank-param": "probabile",
+    "lora-merge.no-te": "da_verificare",
+    "lora-merge.metadata": "certo",
+    "lora-merge.format": "certo",
+    "lora-merge.precision": "da_verificare",
+    "lora-merge.no-hash": "certo",
+    "lora-merge.check": "certo",
+    "lora-merge.limit.lora-list": "certo",
     "convert.limit.operation": "da_verificare",
     "convert.out": "certo",
     "convert.file": "certo",
@@ -120,6 +137,8 @@ def test_every_preset_is_a_value(language: str) -> None:
 def test_precision_values_are_real_precisions(language: str) -> None:
     assert set(_value_names(language, "merge.precision")) == _PRECISIONS | {"keep"}
     assert set(_value_names(language, "bake.precision")) == _PRECISIONS | {"keep"}
+    lora = set(_value_names(language, "lora-merge.precision"))
+    assert lora == (_PRECISIONS | {"keep"}) - {"fp8"}
     convert = set(_value_names(language, "convert.precision"))
     assert convert and convert <= _PRECISIONS
 
@@ -152,6 +171,9 @@ def test_numbers_of_the_code_appear_in_the_texts(language: str) -> None:
         assert str(int(FP8_MAX)) in _texts(guide.card(key))
     assert str(MAX_RANDOM_SEED) in guide.card("merge.random-seed").effect
     assert str(MAX_BAKE_LORAS) in guide.card("bake.lora").effect
+    assert str(MAX_MERGE_LORAS) in guide.card("lora-merge.lora").what
+    assert str(MAX_MERGE_LORAS) in guide.card("lora-merge.limit.lora-list").what
+    assert str(MAX_LORA_RANK) in guide.card("lora-merge.rank").effect
     for blocks in GENERATIONS:
         assert str(blocks) in guide.card("remap.blocks").what
 

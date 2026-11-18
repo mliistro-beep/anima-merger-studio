@@ -1,14 +1,17 @@
-"""The list of LoRAs of the Bake page: one row each, in the order they are applied.
+"""The list of LoRAs of the Bake and Merge LoRA pages: one row each, in the order of the list.
 
 A row has a LoRA picker, the strength, the block weights (a button that opens the block weights
-editor in a window, for the layout of the checkpoint) and the generation the LoRA was made for,
-and buttons to move it up, down or remove it. The strength is always shown; the weights and the
-generation are advanced fields, registered with the mode controller. The list holds at most
-`MAX_LORAS` rows and says why "Add LoRA" is off at the limit. `rows()` gives the rows as
-`BakeLoraRow` values and `set_rows` shows such rows again (a recipe that was loaded).
+editor in a window, for the layout the page gives: the checkpoint's, or the generation a merge ends
+in) and the generation the LoRA was made for, and buttons to move it up, down or remove it. The
+strength is always shown; the weights and the generation are advanced fields, registered with the
+mode controller. What differs between the pages (the help keys, the limit and the sentences
+that say it) is in `LoraListSettings`. The list holds at most `settings.maximum` rows and says
+why "Add LoRA" is off at the limit. `rows()` gives the rows as `BakeLoraRow` values and
+`set_rows` shows such rows again (a recipe that was loaded).
 """
 
 from collections.abc import Callable, Sequence
+from dataclasses import dataclass
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
@@ -30,19 +33,26 @@ from anima_merger.ui.widgets.help_card import HelpButton
 from anima_merger.ui.widgets.labels import plain_label
 from anima_merger.ui.widgets.mode_switch import ModeController
 from anima_merger.ui.widgets.model_picker import ModelPicker
-from anima_merger.viewmodel.bake_form import MAX_LORAS, BakeLoraRow, weights_is_default
+from anima_merger.viewmodel.bake_form import BakeLoraRow, weights_is_default
+from anima_merger.viewmodel.lora_row_checks import lora_floor
+from anima_merger.viewmodel.model_summary import FileFacts
 from anima_merger.viewmodel.weights_edit import NEUTRAL_TEXT
 
 _AUTOMATIC = N_("Automatic")
-_NO_CHECKPOINT = N_(
-    "Choose a usable checkpoint first: the block weights are written for its number of blocks."
-)
-_AT_LIMIT = N_(
-    "A bake takes at most {maximum} LoRAs. Remove one, or bake them in two steps (the result "
-    "of the first is the checkpoint of the second)."
-)
-_ADD_TIP = N_("Add a LoRA at the end of the list: LoRAs are applied in the order of the list.")
 _ALL_BLOCKS = N_("every block fully")
+
+
+@dataclass(frozen=True)
+class LoraListSettings:
+    """What a page decides about its list: `help_prefix` is the command of its guide cards
+    (`bake`, `lora-merge`); the sentences are whole and already in the language of the app."""
+
+    help_prefix: str
+    maximum: int
+    at_limit: str  # why Add LoRA is off at the limit
+    add_tip: str  # the tooltip of Add LoRA
+    no_layout: str  # why the weights button is off while no layout is known
+    count_text: Callable[[int], str]  # the line under the list, for a number of rows
 
 
 class WeightsDialog(QDialog):
@@ -79,9 +89,11 @@ class LoraRow(QFrame):
         language: Callable[[], str],
         modes: ModeController,
         row: BakeLoraRow,
+        settings: LoraListSettings,
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
+        self._settings = settings
         self.setFrameShape(QFrame.Shape.StyledPanel)
         self._block_count: int | None = None
         self._weights = row.weights
@@ -116,6 +128,7 @@ class LoraRow(QFrame):
         self.source_combo.currentIndexChanged.connect(lambda _index: self.changed.emit())
 
     def _build(self, language: Callable[[], str], modes: ModeController) -> None:
+        prefix = self._settings.help_prefix
         grid = QGridLayout(self)
         grid.setColumnStretch(1, 1)
         moves = QHBoxLayout()
@@ -123,7 +136,7 @@ class LoraRow(QFrame):
             moves.addWidget(button)
         grid.addWidget(self.title_label, 0, 0)
         grid.addWidget(self.picker, 0, 1)
-        grid.addWidget(HelpButton("bake.lora", language), 0, 2)
+        grid.addWidget(HelpButton(f"{prefix}.lora", language), 0, 2)
         grid.addLayout(moves, 0, 3)
         weights_box = QHBoxLayout()
         weights_box.addWidget(self.weights_button)
@@ -132,16 +145,16 @@ class LoraRow(QFrame):
         weights_host.setLayout(weights_box)
         weights_box.setContentsMargins(0, 0, 0, 0)
         fields = (
-            ("strength", t("Strength"), self.strength_edit, "bake.strength", False),
-            ("lora-weights", t("Block weights"), weights_host, "bake.weights", True),
-            ("lora-source", t("Made for"), self.source_combo, "bake.source-blocks", True),
+            ("strength", t("Strength"), self.strength_edit, f"{prefix}.strength", False),
+            ("lora-weights", t("Block weights"), weights_host, f"{prefix}.weights", True),
+            ("lora-source", t("Made for"), self.source_combo, f"{prefix}.source-blocks", True),
         )
         for number, (key, text, widget, help_key, advanced) in enumerate(fields, start=1):
             label, help_button = plain_label(text), HelpButton(help_key, language)
             grid.addWidget(label, number, 0)
             grid.addWidget(widget, number, 1)
             grid.addWidget(help_button, number, 2)
-            modes.register(f"bake.{key}", [label, widget, help_button], advanced=advanced)
+            modes.register(f"{prefix}.{key}", [label, widget, help_button], advanced=advanced)
 
     # -- reading and changing ---------------------------------------------------------------
 
@@ -165,11 +178,11 @@ class LoraRow(QFrame):
         self.source_combo.setCurrentIndex(max(index, 0))
 
     def set_block_count(self, count: int | None) -> None:
-        """The block count of the checkpoint (None: not known): the layout of the weights."""
+        """The block count of the layout of the weights (None: not known)."""
         self._block_count = count
         known = count is not None and count in GENERATIONS
         self.weights_button.setEnabled(known)
-        self.weights_button.setToolTip("" if known else t(_NO_CHECKPOINT))
+        self.weights_button.setToolTip("" if known else self._settings.no_layout)
 
     def _show_weights(self) -> None:
         text = self._weights.strip()
@@ -204,9 +217,11 @@ class LoraList(QWidget):
         self,
         language: Callable[[], str],
         modes: ModeController,
+        settings: LoraListSettings,
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
+        self._settings = settings
         self._language = language
         self._modes = modes
         self._rows: list[LoraRow] = []
@@ -218,7 +233,7 @@ class LoraList(QWidget):
         self._column = QVBoxLayout()
         footer = QHBoxLayout()
         footer.addWidget(self.add_button)
-        footer.addWidget(HelpButton("bake.limit.lora-list", language))
+        footer.addWidget(HelpButton(f"{settings.help_prefix}.limit.lora-list", language))
         footer.addWidget(self.count_label, 1)
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
@@ -239,20 +254,32 @@ class LoraList(QWidget):
         return [row.picker for row in self._rows]
 
     def block_counts(self) -> tuple[int | None, ...]:
-        return tuple(row.picker.block_count() for row in self._rows)
+        """The smallest generation of each row's file (None: not known yet); a LoRA with only
+        text encoder modules counts as the base generation, as in the core."""
+        return tuple(lora_floor(row.picker.block_count(), row.picker.facts()) for row in self._rows)
+
+    def facts(self) -> tuple[FileFacts | None, ...]:
+        """What the header of each row's file says (None: not known yet), in the order of the
+        rows."""
+        return tuple(row.picker.facts() for row in self._rows)
 
     # -- changing ---------------------------------------------------------------------------
 
     def set_checkpoint_block_count(self, count: int | None) -> None:
+        """The block count of the checkpoint (the Bake page): the layout of every row."""
+        self.set_layout_block_count(count)
+
+    def set_layout_block_count(self, count: int | None) -> None:
+        """The block count the weights of every row are written for (None: not known)."""
         self._block_count = count
         for row in self._rows:
             row.set_block_count(count)
 
     def add_row(self, row: BakeLoraRow | None = None) -> bool:
         """Add a row at the end; False when the list is full."""
-        if len(self._rows) >= MAX_LORAS:
+        if len(self._rows) >= self._settings.maximum:
             return False
-        widget = LoraRow(self._language, self._modes, row or BakeLoraRow(), self)
+        widget = LoraRow(self._language, self._modes, row or BakeLoraRow(), self._settings, self)
         widget.set_block_count(self._block_count)
         widget.changed.connect(self._notify)
         widget.move_requested.connect(self._move)
@@ -264,13 +291,13 @@ class LoraList(QWidget):
         return True
 
     def set_rows(self, rows: Sequence[BakeLoraRow]) -> None:
-        """Show exactly `rows` (at most `MAX_LORAS`: the form never holds more). One change is
+        """Show exactly `rows` (at most the maximum: the form never holds more). One change is
         announced at the end."""
         self._loading = True
         try:
             for widget in tuple(self._rows):
                 self._drop(widget)
-            for row in rows[:MAX_LORAS]:
+            for row in rows[: self._settings.maximum]:
                 self.add_row(row)
         finally:
             self._loading = False
@@ -311,13 +338,7 @@ class LoraList(QWidget):
     def _refresh(self) -> None:
         for number, widget in enumerate(self._rows, start=1):
             widget.number_it(number, len(self._rows))
-        full = len(self._rows) >= MAX_LORAS
+        full = len(self._rows) >= self._settings.maximum
         self.add_button.setEnabled(not full)
-        self.add_button.setToolTip(t(_AT_LIMIT, maximum=MAX_LORAS) if full else t(_ADD_TIP))
-        self.count_label.setText(
-            t(
-                "{count} of {maximum} LoRAs, applied in this order.",
-                count=len(self._rows),
-                maximum=MAX_LORAS,
-            )
-        )
+        self.add_button.setToolTip(self._settings.at_limit if full else self._settings.add_tip)
+        self.count_label.setText(self._settings.count_text(len(self._rows)))

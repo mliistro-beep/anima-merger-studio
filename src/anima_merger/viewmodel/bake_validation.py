@@ -9,8 +9,6 @@ holds its blocks; a file whose count is not known (still being read, or not usab
 of its own. The same LoRA twice is allowed (the command only warns): `duplicate_notes` says so.
 """
 
-import os
-from collections import defaultdict
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -23,9 +21,6 @@ from anima_merger.viewmodel.bake_form import (
     MAX_LORAS,
     BakeForm,
     BakeLoraRow,
-    InvalidBakeForm,
-    parse_source_blocks,
-    parse_strength,
     weights_is_default,
 )
 from anima_merger.viewmodel.form_checks import (
@@ -34,6 +29,13 @@ from anima_merger.viewmodel.form_checks import (
     file_problems,
     output_problems,
     precision_problems,
+)
+from anima_merger.viewmodel.lora_row_checks import (
+    below_floor_text,
+    duplicate_row_notes,
+    file_of_row_problems,
+    source_blocks_problems,
+    strength_problems,
 )
 
 
@@ -60,12 +62,11 @@ def _generation_problems(
     smallest generation that holds the blocks of the file)."""
     number = index + 1
     field = f"lora-{index}-source-blocks"
-    try:
-        chosen = parse_source_blocks(row.source_blocks, field, number)
-    except InvalidBakeForm as problem:
-        return [FormProblem(field, str(problem))]
+    chosen, problems = source_blocks_problems(row, index)
+    if problems:
+        return problems
     if chosen is not None and chosen < found:
-        return [FormProblem(field, _below_floor_text(number, found, chosen))]
+        return [FormProblem(field, below_floor_text(number, found, chosen))]
     if checkpoint_count is None:
         return []
     if chosen is None and found > checkpoint_count:
@@ -73,16 +74,6 @@ def _generation_problems(
     if chosen is not None and chosen > checkpoint_count:
         return [FormProblem(field, _set_too_large_text(number, chosen, checkpoint_count))]
     return []
-
-
-def _below_floor_text(number: int, found: int, chosen: int) -> str:
-    return t(
-        "LoRA {number} holds at least {found} blocks, so it cannot be set as made for {chosen}. "
-        "Choose {found} or more, or Automatic.",
-        number=number,
-        found=found,
-        chosen=chosen,
-    )
 
 
 def _too_large_text(number: int, found: int, checkpoint_count: int) -> str:
@@ -111,11 +102,7 @@ def _option_problems(
     row: BakeLoraRow, index: int, checkpoint_count: int | None
 ) -> list[FormProblem]:
     number = index + 1
-    problems: list[FormProblem] = []
-    try:
-        parse_strength(row.strength, f"lora-{index}-strength", number)
-    except InvalidBakeForm as problem:
-        problems.append(FormProblem(problem.field, str(problem)))
+    problems = strength_problems(row, index)
     if (
         checkpoint_count in GENERATIONS
         and checkpoint_count is not None
@@ -134,25 +121,7 @@ def _option_problems(
 def _one_lora_problems(
     row: BakeLoraRow, index: int, checkpoint_count: int | None, count: int | None
 ) -> list[FormProblem]:
-    number, field = index + 1, f"lora-{index}"
-    text = row.path.strip()
-    if not text:
-        return [
-            FormProblem(
-                field, t("Choose the file of LoRA {number}, or remove the row.", number=number)
-            )
-        ]
-    unusable = file_problems(
-        field,
-        text,
-        count,
-        unusable=lambda problem: t("LoRA {number}: {problem}", number=number, problem=problem),
-        not_ready=t(
-            "LoRA {number} cannot be used yet. If its file is still being read, wait a "
-            "moment; otherwise read the message under the field and choose another file.",
-            number=number,
-        ),
-    )
+    unusable = file_of_row_problems(row, index, count)
     if unusable or count is None:
         return unusable
     return [
@@ -226,25 +195,6 @@ def validate_form(
     )
 
 
-def _names(numbers: list[int]) -> str:
-    """`LoRA 1 and LoRA 2`, or `LoRA 1, LoRA 2 and LoRA 3`: each name and the joining word are
-    their own texts, so a language can word the list its own way."""
-    labels = [t("LoRA {number}", number=n) for n in numbers]
-    return t("{head} and {last}", head=", ".join(labels[:-1]), last=labels[-1])
-
-
 def duplicate_notes(form: BakeForm) -> tuple[str, ...]:
     """A note for each LoRA file that is in the list more than once: allowed, not a problem."""
-    places: dict[str, list[int]] = defaultdict(list)
-    for number, row in enumerate(form.loras, start=1):
-        if row.path.strip():
-            places[os.path.abspath(row.path.strip())].append(number)
-    return tuple(
-        t(
-            "{names} are the same file. That is allowed (for example with different block "
-            "weights); the check will warn about it as a reminder.",
-            names=_names(numbers),
-        )
-        for numbers in places.values()
-        if len(numbers) > 1
-    )
+    return duplicate_row_notes(form.loras)

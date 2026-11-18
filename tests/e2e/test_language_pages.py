@@ -21,6 +21,10 @@ from .convert_helpers import fill as fill_convert
 from .convert_helpers import make_files as make_convert_files
 from .convert_helpers import settle as settle_convert
 from .helpers import wait_until
+from .lora_merge_helpers import fill as fill_lora_merge
+from .lora_merge_helpers import lora_merge_page_of, rows_of_lora_merge
+from .lora_merge_helpers import make_files as make_lora_merge_files
+from .lora_merge_helpers import settle as settle_lora_merge
 from .merge_helpers import FakeMerge, fill, page_of, settle, tiny
 
 
@@ -201,6 +205,111 @@ def test_the_bake_page_in_italian_sends_the_same_arguments_as_in_english(
     assert "--strength=0.8" in italian.start_args
     assert italian.check_headline == "Il controllo è riuscito. Non è stato scritto niente."
     assert italian.start_result.startswith("Il bake è terminato. File scritto: ")
+
+
+# -- Merge LoRA ------------------------------------------------------------------------------
+
+
+def run_lora_merge(make_window: MakeWindow, language: str, files: list[Path], out: Path) -> Run:
+    set_language(language)
+    fake = FakeMerge()
+    window = make_window(fake)
+    window.show()
+    page = lora_merge_page_of(window)
+    fill_lora_merge(page, files, out)
+    rows_of_lora_merge(page)[0].strength_edit.setText("0.4")
+    page.fields.mode_combo.select("svd")
+    page.fields.rank_edit.setText("32")
+    settle_lora_merge(page)
+    page.check_button.click()
+    wait_until(lambda: len(fake.calls) == 1 and not page.tracker.is_busy())
+    headline = page.check_headline_label.text()
+    page.start_button.click()
+    wait_until(lambda: len(fake.calls) == 2 and not page.tracker.is_busy())
+    result = page.result_label.text()
+    out.unlink()
+    return Run(fake.calls[0].args, fake.calls[1].args, headline, result)
+
+
+def test_the_lora_merge_page_in_italian_has_italian_labels_and_buttons(
+    make_window: MakeWindow,
+) -> None:
+    window, _fake = italian_window(make_window)
+    page = lora_merge_page_of(window)
+    fields = page.fields
+    row = rows_of_lora_merge(page)[0]
+    shown = texts_of(page)
+
+    for expected in ("Merge LoRA", "LoRA", "LoRA 1", "Forza", "Modalità", "Rank", "File di uscita"):
+        assert expected in shown
+    assert (page.check_button.text(), page.start_button.text()) == ("Controlla", "Avvia")
+    assert page.load_button.text() == "Carica la ricetta..."
+    assert page.show_recipe_button.text() == "Mostra la ricetta"
+    assert fields.mode_combo.itemText(0) == "Concat (affiancate, non si perde niente)"
+    assert fields.mode_combo.itemText(1) == "SVD (riduci a un rank)"
+    assert "Concat mette i rank" in fields.mode_words_label.text()
+    assert "Affidabilità: certo, sui pesi." in fields.mode_words_label.text()
+    assert fields.no_te_check.text() == "Lascia fuori la parte text encoder"
+    assert fields.lora_list.add_button.text() == "Aggiungi LoRA"
+    assert (row.up_button.text(), row.down_button.text(), row.remove_button.text()) == (
+        "Su",
+        "Giù",
+        "Rimuovi",
+    )
+    assert row.weights_button.text() == "Pesi..."
+    assert fields.lora_list.count_label.text() == "2 di 26 LoRA; i loro aggiornamenti si sommano."
+
+
+def test_the_lora_merge_page_in_italian_tells_what_is_missing(make_window: MakeWindow) -> None:
+    window, _fake = italian_window(make_window)
+    page = lora_merge_page_of(window)
+    settle_lora_merge(page)
+
+    text = page.todo_label.text()
+    page.fields.mode_combo.select("svd")
+    settle_lora_merge(page)
+
+    assert "Scegli il file della LoRA 1, oppure rimuovi la riga." in text
+    assert "Scegli dove salvare il risultato: un nuovo file .safetensors." in text
+    assert "La modalità svd ha bisogno di un rank." in page.todo_label.text()
+    assert page.check_button.toolTip() == "Prima correggi quello che dice l'elenco qui sopra."
+
+
+def test_the_lora_merge_page_in_italian_names_the_lora_that_decides_the_generation(
+    make_window: MakeWindow, tmp_path: Path
+) -> None:
+    from anima_merger.viewmodel.bake_form import BakeLoraRow
+    from tests.unit.lora_merge_helpers import make_lora
+
+    window, _fake = italian_window(make_window)
+    page = lora_merge_page_of(window)
+    folder = tmp_path / "gens"
+    folder.mkdir()
+    small = make_lora(folder, "small.safetensors", blocks=28, seed=1)
+    big = make_lora(folder, "big.safetensors", blocks=40, seed=2)
+    page.fields.lora_list.set_rows(
+        [BakeLoraRow(str(small), weights=",".join(["1"] * 32)), BakeLoraRow(str(big))]
+    )
+    settle_lora_merge(page)
+
+    assert "Il merge finisce in 40 blocchi a causa della LoRA 2" in page.todo_label.text()
+    assert "Le LoRA sono fatte per generazioni diverse" in page.fields.generation_label.text()
+
+
+def test_the_lora_merge_page_in_italian_sends_the_same_arguments_as_in_english(
+    make_window: MakeWindow, tmp_path: Path
+) -> None:
+    files = make_lora_merge_files(tmp_path / "models")
+    out = tmp_path / "merged.safetensors"
+
+    english = run_lora_merge(make_window, "en", files, out)
+    italian = run_lora_merge(make_window, "it", files, out)
+
+    assert italian.check_args == english.check_args
+    assert italian.start_args == english.start_args
+    assert "--mode=svd" in italian.start_args and "--check" in italian.check_args
+    assert italian.check_headline == "Il controllo è riuscito. Non è stato scritto niente."
+    assert italian.start_result.startswith("Il merge di LoRA è terminato. File scritto: ")
 
 
 SOURCE_OF = {

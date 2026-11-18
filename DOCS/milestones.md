@@ -3083,7 +3083,24 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
     e gli errori che arrivano da core e CLI (pesi, ricette, file), oltre ai valori tecnici come `keep`, `fp16` e
     `weighted_sum`. La mappa a calore ha testi in inglese nel pacchetto `heatmap/`: da tradurre in M4.6, quando entra in
     una pagina.
-- Stato: M4.0-M4.4 e M4.4d fatti; M4.5 (pagine Merge LoRA, Resize LoRA ed Extract LoRA) da iniziare.
+- M4.5a fatto il 2026-11-18: pagina Merge LoRA (`lora-merge`) della GUI, in italiano e in inglese.
+  - Modalità semplice: LoRA con la forza, modo `concat` o `svd`, rank (solo `svd`), file di uscita. Avanzata: pesi per
+    blocco e generazione di ogni LoRA, metodo e numero del rank, niente text encoder, metadati, formato, precisione,
+    niente impronte. Controlla, Avvia, Carica la ricetta e Mostra la ricetta come in Bake LoRA.
+  - Basta una sola LoRA, come nel comando (serve per cambiarne la forza o azzerare dei blocchi). I pesi per blocco di
+    ogni riga si scrivono per la generazione finale, la più grande tra le LoRA, come fa il core.
+  - Schede guida `lora-merge.*` in italiano e in inglese. Controlla non misura quanto perde `svd`: lo dice solo il
+    risultato a lavoro finito, e le schede lo spiegano.
+  - Una LoRA con solo la parte text encoder ora si può usare anche in Bake LoRA, come nei due comandi.
+  - Controlli: 9622 test unit, coverage 100%; 416 e2e per 3 volte; ruff, format, mypy e bandit puliti.
+  - Prove reali il 2026-11-18 (da remoto, quindi `QT_QPA_PLATFORM=offscreen`, finestra in italiano, limite di 13 GB di
+    RAM) con `80FantaStyleAnimaV2LYCO` (forza 0.8) e `abd_abbydowse_anima_test1` (forza 0.6, `global=1, blocks.0-9=0.5`):
+    `concat` in 3 s, 125 MB, rank da 8 a 40; `svd` a rank 32 in 4 s, 102 MB, energia conservata 97,31%; ricetta
+    ricaricata con forze e pesi giusti; una LoRA da 28 blocchi con `blb_remap40`: il merge finisce a 40 blocchi e Controlla
+    passa; tutte le forze a 0: Avvia resta spento con il motivo. Uscite e catture in `~/.cache/anima-merger-dev/m45a/out/`.
+  - Aperti: nessuna immagine generata con le LoRA unite; nessuna prova su uno schermo vero. Misurare la perdita di `svd`
+    già in Controlla è un'idea per un passo separato.
+- Stato: M4.0-M4.4, M4.4d e M4.5a fatti; da fare in M4.5 il codice comune delle pagine, Resize LoRA ed Extract LoRA.
 
 ## M5. Rifinitura e release 0.1 (Fase 5, circa 1-2 giorni)
 

@@ -1,0 +1,202 @@
+# Spiegazioni delle opzioni e degli argomenti di `lora-merge`. Affidabilità: certo / probabile / da_verificare
+# (da verificare su Anima); l'etichetta di una voce è quella della sua affermazione più debole.
+# Le stesse voci, con le stesse chiavi, esistono in en/lora-merge.toml.
+
+[[card]]
+key = "lora-merge.out"
+kind = "option"
+title = "File di uscita"
+what = "La nuova LoRA in cui viene scritto il merge."
+effect = "Il file non deve esistere: non si sovrascrive mai niente e le LoRA di partenza vengono solo lette. Il nome deve finire in .safetensors e la cartella deve esistere. Il programma scrive prima un file con estensione .partial accanto alla destinazione e lo rinomina solo a lavoro finito, quindi un file con il nome finale è sempre completo. Prima di scrivere confronta la dimensione del risultato con lo spazio libero della cartella e si ferma se non basta."
+when = "Scegli sempre un nome nuovo. Un file .partial rimasto sul disco è l'avanzo di un lavoro interrotto bruscamente (per esempio mancanza di corrente): occupa solo spazio ed è sicuro cancellarlo quando nessun altro lavoro scrive in quella cartella."
+reliability = "certo"
+
+[[card]]
+key = "lora-merge.lora"
+kind = "option"
+title = "LoRA da unire"
+what = "Una LoRA da mettere nella LoRA unita. Ne serve almeno una e in un merge ne entrano fino a 26; ognuna ha la sua Forza, i suoi Pesi per blocco e il suo campo Fatta per."
+effect = "La LoRA unita contiene la somma degli aggiornamenti di tutte le LoRA, ognuna con la sua forza e i suoi pesi per blocco, quindi l'ordine dell'elenco non cambia la somma (certo, sui pesi). L'ordine conta però in due punti, che usano la prima LoRA dell'elenco: la modalità dei metadati first e la precisione keep (il tipo dei fattori della prima LoRA). Con una LoRA sola si cambia la sua forza, la si inverte o si azzerano alcuni blocchi. Lo stesso file può comparire due volte nell'elenco (per esempio con pesi per blocco diversi): il controllo lo ricorda soltanto. Tutte le LoRA devono essere state fatte per lo stesso modello Anima: moduli con dimensioni diverse in due LoRA vengono rifiutati dal controllo."
+when = "Usala per unire uno stile e un personaggio in un solo file, o per preparare una LoRA da caricare come una sola. Forza 1 per due LoRA equivale a caricarle entrambe a piena forza (certo, sui pesi). 0.5 e 0.5 non è la media che ci si può aspettare: dimezza gran parte di ciò che ogni LoRA ha di suo, perché due LoRA, anche dello stesso soggetto, cambiano il modello in direzioni quasi scorrelate (probabile, studio di due LoRA dello stesso soggetto); in una prima prova 0.4 e 0.4 hanno dato buoni risultati (probabile, una sola prova: prova con le tue LoRA)."
+reliability = "probabile"
+
+[[card]]
+key = "lora-merge.strength"
+kind = "option"
+title = "Forza"
+what = "Quanto forte viene usata la LoRA della riga (predefinito 1)."
+effect = "0 non ne usa niente, 0.5 ne usa metà, più di 1 la esagera e un numero negativo la sottrae. Il numero si scrive con il punto (0.8). Alla forza si moltiplica alpha / rank del file (per esempio rank 32 e alpha 16 danno 0,5), come fa ComfyUI, quindi il risultato è quello che si vedrebbe caricando la LoRA lì. Se tutte le forze sono 0, o tutti i pesi per blocco sono 0, non resta niente da unire e Controlla lo rifiuta; il modulo ti avvisa quando tutte le forze sono 0. La parte text encoder della LoRA, se ce l'ha, prende solo la forza: i pesi per blocco riguardano il transformer."
+when = "Abbassala per dare meno spazio a una LoRA quando ne unisci più di una; usa un valore negativo per sottrarne una. Vale per la riga in cui si trova."
+reliability = "certo"
+
+[[card]]
+key = "lora-merge.weights"
+kind = "option"
+title = "Pesi per blocco della LoRA"
+what = "Quanto ogni blocco del transformer prende la LoRA della riga. Il pulsante Pesi... apre l'editor (modalità Avanzata)."
+effect = "Si scrivono come testo (global=0.5, blocks.0-13=0.2) o come elenco semplice, come i pesi della pagina Merge. Il predefinito è global=1: ogni blocco per intero. Un blocco con peso 0 non prende niente da quella LoRA. In questa pagina non c'è un checkpoint, quindi i pesi di ogni LoRA si scrivono per la generazione in cui finisce il merge (28, 40 o 52 blocchi): la più grande tra le LoRA. Un testo valido solo per la generazione della sua LoRA viene rifiutato, e il messaggio dice quale LoRA ha deciso la generazione. Il pulsante aspetta che ogni LoRA dell'elenco sia stata letta, perché solo allora quella generazione è nota."
+when = "Abbassa i blocchi dove non vuoi l'effetto di una LoRA. Che cosa fa ogni blocco su Anima non è verificato."
+reliability = "da_verificare"
+
+[[card]]
+key = "lora-merge.source-blocks"
+kind = "option"
+title = "Generazione della LoRA"
+what = "Per quale generazione di Anima (28, 40 o 52 blocchi) è stata fatta la LoRA della riga (modalità Avanzata, campo Fatta per)."
+effect = "Se lasci Automatica si usa il segno lasciato dalla rimappatura di questa app; se non c'è, la più piccola generazione che contiene i blocchi del file, che è una stima e il controllo lo dice (probabile). Il merge finisce nella generazione più grande tra le LoRA; una LoRA fatta per meno blocchi viene spostata lì in memoria con la mappatura della pagina Converti: la mappatura è certa, ma quanto bene una LoRA così funzioni sul modello più grande è da verificare su Anima. Una generazione sotto quella che il file contiene viene rifiutata, e il messaggio dice che cosa scegliere."
+when = "Sceglila se sai per quale generazione è stata fatta una LoRA, soprattutto se tocca solo i primi blocchi: così il risultato, e la generazione per cui si scrivono i pesi, non dipendono dalla stima."
+reliability = "da_verificare"
+
+[[card]]
+key = "lora-merge.mode"
+kind = "option"
+title = "Modalità"
+what = "Come si combinano le LoRA: Concat tiene tutto, SVD rende più piccola la LoRA unita."
+effect = "Concat mette i rank delle LoRA uno accanto all'altro: non si perde niente e il rank di un modulo è la somma dei rank (il merge viene rifiutato se supera 4096; usa SVD o unisci meno LoRA). SVD riduce la somma al rank che dai e perde ciò che tengono le parti più piccole. A lavoro finito il risultato dice quanto dell'aggiornamento resta, in totale e per modulo, e avvisa sotto il 90% in un modulo. Controlla non lo misura."
+when = "Lascia Concat se non vuoi perdere niente, e scegli SVD quando vuoi un file più piccolo o un rank più basso."
+reliability = "da_verificare"
+details = "Come appare in Krita o in un altro programma il risultato dell'una o dell'altra modalità è da verificare su Anima; la misura di quanto tiene SVD (data a lavoro finito) è certa, quello che la perdita fa alle immagini no."
+
+[[card.values]]
+name = "Concat"
+reliability = "certo"
+text = "Mette i rank uno accanto all'altro: si comporta come caricare insieme le LoRA con le stesse forze (certo, sui pesi). Il file è grande più o meno come la somma delle LoRA."
+
+[[card.values]]
+name = "SVD"
+reliability = "da_verificare"
+text = "Riduce la somma al rank che scegli e perde le parti più piccole. La misura di quanto resta è certa; quello che la perdita fa alle immagini è da verificare su Anima."
+
+[[card]]
+key = "lora-merge.rank"
+kind = "option"
+title = "Rank"
+what = "Il rank della LoRA unita. Si chiede solo con la modalità SVD, e lì è obbligatorio."
+effect = "Un numero intero da 1 a 4096. Un rank più basso dà un file più piccolo e tiene meno dell'aggiornamento (a lavoro finito il risultato dice quanto). Non viene mai indovinato: SVD senza rank viene rifiutato, e così un rank con Concat (allora il campo è spento e quello che hai scritto resta lì). Con un metodo del rank diverso da fixed, il rank è il massimo che un modulo può avere."
+when = "Scrivi il rank che vuoi per la LoRA unita, per esempio 32. Controlla non misura quanto perde SVD: lo si vede solo quando il lavoro finisce. Quindi tieni un rank alto per non perdere dettaglio e confronta il risultato con le LoRA di partenza."
+reliability = "certo"
+
+[[card]]
+key = "lora-merge.rank-method"
+kind = "option"
+title = "Metodo del rank"
+what = "Come si sceglie il rank di ogni modulo con la modalità SVD (modalità Avanzata)."
+effect = "fixed (il predefinito) dà a ogni modulo il Rank. Gli altri metodi guardano i valori singolari di ogni modulo e gli danno il rank che richiedono, con il Rank come massimo: un modulo che ne richiede poco ne riceve poco. I rank sono detti come minimo, mediana e massimo; Controlla non legge i fattori, quindi con un metodo mostra i rank e la dimensione più grandi possibili, e l'esecuzione vera è più piccola. Un modulo vuoto, senza aggiornamento da tenere, prende rank 1. Quanto bene ogni metodo mantenga le immagini su Anima è da verificare; i rank che danno derivano dai pesi."
+when = "Lascia fixed a meno che tu voglia un file più piccolo senza un rank troppo alto per i moduli semplici. I metodi hanno bisogno di un numero (vedi Numero del metodo)."
+reliability = "da_verificare"
+
+[[card.values]]
+name = "fixed"
+reliability = "certo"
+text = "Ogni modulo prende il Rank (o meno, quando il modulo non può contenerne tanto)."
+
+[[card.values]]
+name = "sv_ratio"
+reliability = "probabile"
+text = "Tiene i valori singolari più grandi del primo diviso per il numero (sopra 1; 2 è solo l'esempio del comando, senza garanzie sulle immagini)."
+
+[[card.values]]
+name = "sv_cumulative"
+reliability = "probabile"
+text = "Tiene il minor numero di valori la cui somma raggiunge la quota che dai della somma di tutti (sopra 0, fino a 1; 0.95 è solo l'esempio del comando, senza garanzie sulle immagini)."
+
+[[card.values]]
+name = "sv_fro"
+reliability = "probabile"
+text = "Lo stesso sui quadrati: i quadrati dei valori tenuti raggiungono la quota al quadrato di tutti, quindi il numero è la quota della dimensione dell'aggiornamento che resta (sopra 0, fino a 1; da 0.9 a 0.95 sono i più usati, probabile)."
+
+[[card.values]]
+name = "sv_knee"
+reliability = "probabile"
+text = "Trova il ginocchio della curva dell'energia cumulativa del modulo e lo moltiplica per il numero (sopra 0; 1 è il ginocchio stesso, l'esempio del comando, senza garanzie sulle immagini). È un'euristica che si adatta alla forma di ogni modulo, senza promesse sulle immagini."
+
+[[card]]
+key = "lora-merge.rank-param"
+kind = "option"
+title = "Numero del metodo del rank"
+what = "Il numero che serve al metodo del rank scelto (modalità Avanzata, campo Numero del metodo)."
+effect = "sv_ratio vuole un numero sopra 1, sv_cumulative e sv_fro sopra 0 e al massimo 1, sv_knee sopra 0 (certo). Con il metodo fixed non c'è numero: il campo è spento e non si manda niente. Un numero fuori dal suo intervallo viene rifiutato e il messaggio dice l'intervallo. Il numero si scrive con il punto (0.95)."
+when = "Solo da 0.9 a 0.95 per sv_fro risultano i più usati (probabile). I numeri che il comando dà come esempio per gli altri metodi (0.95 per sv_cumulative, 2 per sv_ratio, 1 per sv_knee) sono solo esempi, senza garanzie sulle immagini."
+reliability = "probabile"
+
+[[card]]
+key = "lora-merge.no-te"
+kind = "option"
+title = "Lascia fuori la parte text encoder"
+what = "Lascia fuori dal risultato la parte text encoder delle LoRA (i loro moduli lora_te_*) (modalità Avanzata)."
+effect = "Senza questa opzione la parte text encoder viene unita come il resto, con la sola forza di ogni LoRA (i pesi per blocco riguardano il transformer). Se Krita o un altro programma applica una parte text encoder per Anima è da verificare su Anima, e il controllo avvisa. Con l'opzione la LoRA unita non ne ha, e un avviso nomina ogni LoRA che ne aveva una. Il formato PEFT non può contenere una parte text encoder: PEFT con una LoRA che ne ha una richiede questa opzione, oppure il formato kohya."
+when = "Usala se non sei sicuro che il tuo programma usi una parte text encoder, o se vuoi il formato PEFT, e tieni le LoRA originali per il text encoder."
+reliability = "da_verificare"
+
+[[card]]
+key = "lora-merge.metadata"
+kind = "option"
+title = "Metadati"
+what = "Che cosa contengono i metadati della LoRA unita oltre alla ricetta (modalità Avanzata)."
+effect = "La ricetta viene sempre salvata (la vedi con Mostra la ricetta). merged (il predefinito) tiene le chiavi di addestramento su cui tutte le LoRA concordano e somma i tag; un avviso nomina le chiavi lasciate fuori perché differiscono. minimal è lo stesso senza i tag. first copia i metadati della prima LoRA senza l'impronta, il rank, l'alpha e gli argomenti di rete, che non sarebbero più veri. all tiene i metadati di ogni LoRA sotto lora1., lora2. e così via. first e all copiano i testi così come sono, senza controllare che cosa dicono; le voci con caratteri di controllo o troppo lunghe vengono saltate, con un avviso. Metadati troppo grandi vengono rifiutati."
+when = "Lascia merged a meno che tu voglia uno degli altri. Se i metadati sono troppo grandi, usa merged o minimal."
+reliability = "certo"
+
+[[card]]
+key = "lora-merge.format"
+kind = "option"
+title = "Formato"
+what = "Il formato del file della LoRA unita (modalità Avanzata)."
+effect = "kohya (il predefinito) è il formato usuale dei programmi di addestramento, con l'alpha; peft è l'altro. Entrambi portano lo stesso aggiornamento (certo). Il formato PEFT non può contenere una parte text encoder: con una LoRA che ne ha una, il modulo ti chiede di lasciare fuori quella parte o di scegliere kohya, e il comando rifiuta il merge se non lo fai."
+when = "Lascia kohya a meno che il programma che userai voglia PEFT."
+reliability = "certo"
+
+[[card]]
+key = "lora-merge.precision"
+kind = "option"
+title = "Precisione"
+what = "Il tipo di numeri in cui è salvata la LoRA unita (modalità Avanzata)."
+effect = "keep (il predefinito) usa il tipo dei fattori della prima LoRA; fp32, bf16 e fp16 lo convertono. Non c'è fp8: i valori di una LoRA sono troppo piccoli (certo, misurato su una LoRA vera: circa il 14% dei valori è diventato zero). L'arrotondamento a bf16 o fp16 aggiunge la sua perdita a quella di SVD; quello che fa alle immagini è da verificare su Anima."
+when = "Lascia keep a meno che tu abbia un motivo, per esempio un file più piccolo con fp16 o bf16."
+reliability = "da_verificare"
+
+[[card.values]]
+name = "keep"
+reliability = "certo"
+text = "Predefinito: il tipo dei fattori della prima LoRA."
+
+[[card.values]]
+name = "fp32"
+reliability = "certo"
+text = "Converte il risultato in fp32."
+
+[[card.values]]
+name = "bf16"
+reliability = "da_verificare"
+text = "Converte il risultato in bf16; l'arrotondamento può cambiare i valori piccoli, e il suo effetto sulle immagini non è verificato."
+
+[[card.values]]
+name = "fp16"
+reliability = "da_verificare"
+text = "Converte il risultato in fp16; l'arrotondamento può cambiare i valori piccoli, e il suo effetto sulle immagini non è verificato."
+
+[[card]]
+key = "lora-merge.no-hash"
+kind = "option"
+title = "Non calcolare le impronte dei file di partenza"
+what = "Non calcola l'impronta SHA-256 delle LoRA (modalità Avanzata)."
+effect = "Il lavoro è più veloce: normalmente l'impronta di ogni LoRA viene calcolata per la ricetta, e questo legge ogni file una volta in più. Con questa opzione la ricetta non registra nessuna impronta."
+when = "Usala solo se non ti serve poter dimostrare dopo quali file esatti sono stati usati."
+reliability = "certo"
+
+[[card]]
+key = "lora-merge.check"
+kind = "option"
+title = "Solo controlli"
+what = "Esegue tutti i controlli e si ferma, senza creare niente (il pulsante Controlla)."
+effect = "Stampa che cosa è stato capito (la generazione per cui è fatta ogni LoRA e quella in cui finisce il merge) e che cosa è stato trovato, con l'etichetta di affidabilità di ogni avviso, e lo spazio su disco necessario contro quello libero. Il file di uscita serve comunque, quindi viene segnalato anche un problema sulla destinazione. Se trova errori, il controllo lo dice sopra il testo; gli avvisi non lo fanno fallire. La stima dello spazio non conta le intestazioni dei file né il carico del file system: lascia un po' di margine. Con un metodo del rank i rank e la dimensione mostrati sono i più grandi possibili."
+when = "Usalo prima di un lavoro lungo, per trovare subito un problema di dimensioni, spazio o file."
+reliability = "certo"
+
+[[card]]
+key = "lora-merge.limit.lora-list"
+kind = "limit"
+title = "L'elenco delle LoRA, in parole semplici"
+what = "Ogni riga è una LoRA. Aggiungi LoRA mette una riga nuova in fondo; Su e Giù spostano una riga; Rimuovi la cancella. In un merge entrano fino a 26 LoRA, e una basta."
+effect = "Gli aggiornamenti di tutte le LoRA si sommano, quindi l'ordine non cambia la somma. Lo stesso file può comparire due volte nell'elenco (per esempio con pesi per blocco diversi): il controllo lo ricorda soltanto. Se te ne servono più di 26, fai il merge in due passaggi: il risultato del primo merge è una LoRA del secondo. La modalità Semplice mostra solo il file e la forza di ogni riga; i pesi per blocco e la generazione della LoRA sono nella modalità Avanzata. Il merge finisce nella generazione più grande tra le LoRA, e una nota sotto l'elenco lo dice quando differiscono."
+reliability = "certo"

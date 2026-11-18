@@ -31,6 +31,7 @@ from anima_merger.ui.form_gate import FormGate
 from anima_merger.ui.job_tracker import JobEnd, JobTracker, RunButton, set_run_state
 from anima_merger.ui.job_worker import WorkerClosed
 from anima_merger.ui.page_texts import (
+    check_tip,
     problem_text,
     recipe_tip,
     unexpected_reading_text,
@@ -66,10 +67,6 @@ from anima_merger.viewmodel.model_summary import ModelPathError, check_model_pat
 if TYPE_CHECKING:
     from anima_merger.ui.pages import PageContext
 
-_CHECK_TIP = N_(
-    "Run all the safety checks and show what they find, with the size estimate and the disk "
-    "space. Nothing is written."
-)
 _START_TIP = N_("Queue the bake. It runs in the background: follow it in the Queue page.")
 
 type Snapshot = tuple[BakeForm, int | None, tuple[int | None, ...]]
@@ -128,7 +125,7 @@ class BakePage(QWidget):
         self.start_button = QPushButton(t("Start"))
         self.start_button.clicked.connect(lambda: self._submit("start"))
         self._run_buttons = (
-            RunButton(self.check_button, t(_CHECK_TIP)),
+            RunButton(self.check_button, check_tip()),
             RunButton(self.start_button, t(_START_TIP)),
         )
         buttons = QHBoxLayout()

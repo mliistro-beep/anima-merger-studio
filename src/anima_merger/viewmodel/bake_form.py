@@ -28,12 +28,14 @@ from anima_merger.viewmodel.weights_edit import NEUTRAL_TEXT
 
 MAX_LORAS: Final = MAX_BAKE_LORAS
 DEFAULT_STRENGTH: Final = CLI_DEFAULT_STRENGTH
+MAX_NUMBER_DIGITS: Final = 12  # longer whole numbers are never a block count or a rank
 _PLAIN_NUMBER: Final = re.compile(r"[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?", re.ASCII)
 _GLOBAL_ONLY: Final = re.compile(r"global\s*=\s*([^,\s]+)")
 
 __all__ = [
     "KEEP_PRECISION",
     "MAX_LORAS",
+    "MAX_NUMBER_DIGITS",
     "PRECISIONS",
     "BakeForm",
     "BakeLoraRow",
@@ -41,6 +43,7 @@ __all__ = [
     "bake_args",
     "bake_job",
     "bake_target",
+    "group_options",
     "parse_source_blocks",
     "parse_strength",
     "strength_is_default",
@@ -102,7 +105,13 @@ def parse_source_blocks(text: str, field: str, number: int) -> int | None:
     stripped = text.strip()
     if not stripped:
         return None
-    if stripped.isascii() and stripped.isdigit() and int(stripped) in GENERATIONS:
+    # the length is bounded first: int() refuses a text of thousands of digits
+    if (
+        stripped.isascii()
+        and stripped.isdigit()
+        and len(stripped) <= MAX_NUMBER_DIGITS
+        and int(stripped) in GENERATIONS
+    ):
         return int(stripped)
     raise InvalidBakeForm(
         t(
@@ -139,7 +148,9 @@ def bake_target(form: BakeForm) -> Path | None:
     return Path(os.path.abspath(out)) if out else None
 
 
-def _group_options(row: BakeLoraRow, index: int) -> list[JobOption]:
+def group_options(row: BakeLoraRow, index: int) -> list[JobOption]:
+    """The options of the group of the LoRA at `index` (0 is the first): `--lora`, then only the
+    per-LoRA options that are not at their default. The same for `bake` and `lora-merge`."""
     number = index + 1
     path = row.path.strip()
     if not path:
@@ -186,7 +197,7 @@ def bake_args(form: BakeForm, *, check: bool = False) -> tuple[str, ...]:
         )
     options: list[JobOption] = [("--out", str(target))]
     for index, row in enumerate(form.loras):
-        options.extend(_group_options(row, index))
+        options.extend(group_options(row, index))
     if form.precision != KEEP_PRECISION:
         options.append(("--precision", form.precision))
     if form.keep_prefix:

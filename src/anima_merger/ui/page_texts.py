@@ -7,6 +7,10 @@ from anima_merger.i18n import N_, t
 
 _CHECKING_TIP = N_("The form is being checked. Wait a moment.")
 _FIX_TIP = N_("Fix what the list above says first.")
+_CHECK_TIP = N_(
+    "Run all the safety checks and show what they find, with the size estimate and the disk "
+    "space. Nothing is written."
+)
 _RECIPE_TIP = N_("A recipe is being read. Wait until it is in the form.")
 _UNEXPECTED_READING = N_(
     "Something unexpected stopped reading the recipe. Try again; if it happens again, report it."
@@ -26,6 +30,10 @@ def checking_tip() -> str:
 
 def fix_tip() -> str:
     return t(_FIX_TIP)
+
+
+def check_tip() -> str:
+    return t(_CHECK_TIP)
 
 
 def recipe_tip() -> str:

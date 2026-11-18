@@ -305,8 +305,13 @@ Since M4.4d: the bilingual window. `src/anima_merger/i18n/` (no Qt): `t`, `tn`, 
 (TOML read and checked with pydantic, imported only for a language other than English), `plurals.py`, `errors.py`;
 texts in `i18n/texts/<language>/<domain>.toml`, English is the source. `ui/language_setup.py` sets the language once
 at the start and installs Qt's `qtbase_<language>.qm`. `core/messages.message_t` builds translated messages.
-`tests/unit/test_i18n_catalogue.py` is the guard: missing or orphan texts, placeholders, raw text in converted files,
-and the exact list `NOT_YET_CONVERTED`.
+`tests/unit/test_i18n_catalogue.py` is the guard: missing or orphan texts, placeholders, and raw text in `ui/`,
+`viewmodel/` and `jobs/`.
+
+Since M4.5a: the Merge LoRA page (`lora-merge`). Qt-free: `viewmodel/lora_merge_{form,validation,generations,hidden,
+recipe,result}.py`; shared with Bake: `viewmodel/lora_row_checks.py` (row checks, `lora_floor`) and
+`viewmodel/hidden_note.py`. Qt: `ui/lora_merge_page.py` + `lora_merge_fields.py`; `ui/widgets/lora_list.py` takes a
+`LoraListSettings`. Block weights of every row are written for the target generation, the largest among the LoRAs.
 
 Compared with the planned tree in `CLAUDE.md`:
 

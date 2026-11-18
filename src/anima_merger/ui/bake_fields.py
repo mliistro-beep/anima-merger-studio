@@ -13,19 +13,43 @@ from typing import TYPE_CHECKING
 from PySide6.QtCore import Signal
 from PySide6.QtWidgets import QCheckBox, QComboBox, QGridLayout, QLabel, QWidget
 
-from anima_merger.i18n import t
+from anima_merger.i18n import N_, t
 from anima_merger.ui.widgets.help_card import HelpButton
 from anima_merger.ui.widgets.labels import plain_label
-from anima_merger.ui.widgets.lora_list import LoraList
+from anima_merger.ui.widgets.lora_list import LoraList, LoraListSettings
 from anima_merger.ui.widgets.model_picker import ModelPicker
 from anima_merger.ui.widgets.path_picker import PathPicker
-from anima_merger.viewmodel.bake_form import KEEP_PRECISION, PRECISIONS, BakeForm
+from anima_merger.viewmodel.bake_form import KEEP_PRECISION, MAX_LORAS, PRECISIONS, BakeForm
 from anima_merger.viewmodel.bake_hidden import hidden_note
 from anima_merger.viewmodel.bake_validation import duplicate_notes
 from anima_merger.viewmodel.modes import UiMode
 
 if TYPE_CHECKING:
     from anima_merger.ui.pages import PageContext
+
+_NO_CHECKPOINT = N_(
+    "Choose a usable checkpoint first: the block weights are written for its number of blocks."
+)
+_AT_LIMIT = N_(
+    "A bake takes at most {maximum} LoRAs. Remove one, or bake them in two steps (the result "
+    "of the first is the checkpoint of the second)."
+)
+_ADD_TIP = N_("Add a LoRA at the end of the list: LoRAs are applied in the order of the list.")
+
+
+def _count_text(count: int) -> str:
+    return t("{count} of {maximum} LoRAs, applied in this order.", count=count, maximum=MAX_LORAS)
+
+
+def _list_settings() -> LoraListSettings:
+    return LoraListSettings(
+        "bake",
+        MAX_LORAS,
+        t(_AT_LIMIT, maximum=MAX_LORAS),
+        t(_ADD_TIP),
+        t(_NO_CHECKPOINT),
+        _count_text,
+    )
 
 
 class BakeFields(QWidget):
@@ -116,7 +140,7 @@ class BakeFields(QWidget):
         self.checkpoint.block_count_changed.connect(lambda _count: self._on_change())
         self.checkpoint.cleared.connect(self._on_change)
         self._row("checkpoint", t("Checkpoint"), self.checkpoint, "bake.checkpoint", advanced=False)
-        self.lora_list = LoraList(self._context.language, self._context.modes)
+        self.lora_list = LoraList(self._context.language, self._context.modes, _list_settings())
         self.lora_list.changed.connect(self._on_change)
         self._grid.addWidget(plain_label(t("LoRAs"), bold=True), self._grid.rowCount(), 0)
         self._grid.addWidget(self.lora_list, self._grid.rowCount(), 0, 1, 3)
