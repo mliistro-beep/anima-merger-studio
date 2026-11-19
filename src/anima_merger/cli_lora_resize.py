@@ -98,6 +98,11 @@ def _largest_rank(prepared: PreparedMerge, request: LoraResizeRequest) -> int:
         if request.include_text_encoder
         else parsed.modules
     )
+    if not modules:
+        raise LoraResizeInputError(
+            "this LoRA has only a text encoder part, so leaving it out leaves no module to "
+            "resize, so there is no largest rank to take. Remove --no-te"
+        )
     return max(module.rank for module in modules)
 
 

@@ -84,8 +84,8 @@ def _not_a_bake_error(path: Path) -> RecipeLoadError:
     return RecipeLoadError(
         t(
             "The recipe of {name} is not a bake (it is a checkpoint merge, a LoRA merge, a LoRA "
-            "extraction or a conflict fix), so the Bake page cannot load it. Open the page that "
-            "made the file.",
+            "resize, a LoRA extraction or a conflict fix), so the Bake page cannot load it. Open "
+            "the page that made the file.",
             name=short_text(path.name),
         )
     )

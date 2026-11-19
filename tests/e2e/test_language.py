@@ -25,6 +25,7 @@ ITALIAN_TITLES = [
     "Merge",
     "Bake LoRA",
     "Merge LoRA",
+    "Resize LoRA",
     "Estrai LoRA",
     "Analisi",
     "Compatibilità",

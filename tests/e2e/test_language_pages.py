@@ -1,5 +1,5 @@
-"""The Merge, Bake LoRA and Convert pages in Italian: the labels, the buttons, a problem in the
-form, and the exact arguments Check and Start send to the child, the same as in English."""
+"""The pages in Italian: the labels, the buttons, a problem in the form, and the exact arguments
+Check and Start send to the child, the same as in English."""
 
 from dataclasses import dataclass
 from pathlib import Path
@@ -25,6 +25,9 @@ from .lora_merge_helpers import fill as fill_lora_merge
 from .lora_merge_helpers import lora_merge_page_of, rows_of_lora_merge
 from .lora_merge_helpers import make_files as make_lora_merge_files
 from .lora_merge_helpers import settle as settle_lora_merge
+from .lora_resize_helpers import fill as fill_resize
+from .lora_resize_helpers import lora_resize_page_of, make_source
+from .lora_resize_helpers import settle as settle_resize
 from .merge_helpers import FakeMerge, fill, page_of, settle, tiny
 
 
@@ -398,3 +401,155 @@ def test_the_convert_page_in_italian_sends_the_same_arguments_as_in_english(
     assert english_result.endswith(f"File written: {out}")
     assert italian_result.endswith(f"File scritto: {out}")
     assert italian_result != english_result
+
+
+# -- Resize LoRA -----------------------------------------------------------------------------
+
+
+def run_lora_resize(make_window: MakeWindow, language: str, source: Path, out: Path) -> Run:
+    set_language(language)
+    fake = FakeMerge()
+    window = make_window(fake)
+    window.show()
+    window.advanced_check.setChecked(True)
+    page = lora_resize_page_of(window)
+    fill_resize(page, source, out, rank="")
+    page.fields.method_combo.select("sv_fro")
+    page.fields.param_edit.setText("0.95")
+    page.fields.csv.set_path(str(out.with_suffix(".csv")))
+    settle_resize(page)
+    page.check_button.click()
+    wait_until(lambda: len(fake.calls) == 1 and not page.tracker.is_busy())
+    headline = page.check_headline_label.text()
+    page.start_button.click()
+    wait_until(lambda: len(fake.calls) == 2 and not page.tracker.is_busy())
+    result = page.result_label.text()
+    out.unlink()
+    return Run(fake.calls[0].args, fake.calls[1].args, headline, result)
+
+
+def test_the_resize_page_in_italian_has_italian_labels_and_buttons(
+    make_window: MakeWindow,
+) -> None:
+    window, _fake = italian_window(make_window)
+    window.advanced_check.setChecked(True)
+    page = lora_resize_page_of(window)
+    fields = page.fields
+    shown = texts_of(page)
+
+    for expected in (
+        "Resize LoRA",
+        "LoRA da ridimensionare",
+        "Rank",
+        "Metodo del rank",
+        "Numero del metodo",
+        "Fatta per",
+        "File della tabella (CSV)",
+        "File di uscita",
+    ):
+        assert expected in shown
+    assert (page.check_button.text(), page.start_button.text()) == ("Controlla", "Avvia")
+    assert page.show_recipe_button.text() == "Mostra la ricetta"
+    assert fields.no_te_check.text() == "Lascia fuori la parte text encoder"
+    assert fields.no_hash_check.text() == "Non calcolare l'impronta del file di partenza"
+    assert fields.source_combo.itemText(0) == "Automatica"
+    assert fields.source_combo.itemText(1) == "28 blocchi"
+    assert "Ogni modulo riceve questo rank" in fields.rank_words_label.text()
+    assert "Affidabilità: certo." in fields.rank_words_label.text()
+    fields.method_combo.select("sv_fro")
+    assert "Il rank è il massimo che un modulo può avere" in fields.rank_words_label.text()
+    assert fields.rank_edit.placeholderText() == "Facoltativo: il massimo che un modulo può avere"
+    assert "Ci mette di più" in page._run_buttons[0].ready_tip
+
+
+def test_the_resize_page_in_italian_tells_what_is_missing(make_window: MakeWindow) -> None:
+    window, _fake = italian_window(make_window)
+    page = lora_resize_page_of(window)
+    settle_resize(page)
+
+    text = page.todo_label.text()
+
+    assert "Scegli la LoRA da ridimensionare." in text
+    assert "Il metodo fixed ha bisogno di un rank." in text
+    assert "Scegli dove salvare il risultato: un nuovo file .safetensors." in text
+    assert page.check_button.toolTip() == "Prima correggi quello che dice l'elenco qui sopra."
+
+
+def test_the_resize_page_in_italian_sends_the_same_arguments_as_in_english(
+    make_window: MakeWindow, tmp_path: Path
+) -> None:
+    source = make_source(tmp_path / "models")
+    out = tmp_path / "small.safetensors"
+
+    english = run_lora_resize(make_window, "en", source, out)
+    italian = run_lora_resize(make_window, "it", source, out)
+
+    assert italian.check_args == english.check_args
+    assert italian.start_args == english.start_args
+    assert "--rank-method=sv_fro" in italian.start_args and "--check" in italian.check_args
+    assert not any(arg.startswith("--csv=") for arg in italian.check_args)
+    assert any(arg.startswith("--csv=") for arg in italian.start_args)
+    assert italian.check_headline == "Il controllo è riuscito. Non è stata scritta nessuna LoRA."
+    assert italian.start_result.startswith(
+        "Il ridimensionamento della LoRA è terminato. File scritto: "
+    )
+
+
+def test_the_resize_page_in_italian_says_a_recipe_is_not_its_own(
+    make_window: MakeWindow, tmp_path: Path
+) -> None:
+    from tests.unit.lora_merge_helpers import entry, merge
+
+    source = make_source(tmp_path / "models")
+    merged = merge(tmp_path, [entry(source), entry(source)], name="lm.safetensors")[1]
+    window, _fake = italian_window(make_window)
+    page = lora_resize_page_of(window)
+
+    page.load_recipe(str(merged))
+    wait_until(lambda: "non è quella di un ridimensionamento" in page.recipe_label.text())
+
+    assert "Apri la pagina che ha creato il file." in page.recipe_label.text()
+
+
+def test_the_merge_and_bake_pages_in_italian_name_the_resize_in_their_refusal(
+    make_window: MakeWindow, tmp_path: Path
+) -> None:
+    from tests.unit.lora_resize_helpers import fixed, resize
+
+    from .bake_helpers import bake_page_of
+
+    source = make_source(tmp_path / "models")
+    made = tmp_path / "made"
+    made.mkdir()
+    real = resize(made, source, fixed(2))[1]
+    window, _fake = italian_window(make_window)
+    merge_page = page_of(window)
+    merge_page.load_recipe(str(real))
+    wait_until(lambda: "non è quella di un merge di checkpoint" in merge_page.recipe_label.text())
+    bake_page = bake_page_of(window)
+    bake_page.load_recipe(str(real))
+    wait_until(lambda: "non è quella di un bake" in bake_page.recipe_label.text())
+
+    for label in (merge_page.recipe_label, bake_page.recipe_label):
+        assert "un ridimensionamento di LoRA" in label.text()
+        assert "Apri la pagina che ha creato il file." in label.text()
+
+
+def test_the_resize_page_in_italian_tells_where_the_hidden_fields_are(
+    make_window: MakeWindow, tmp_path: Path
+) -> None:
+    source = make_source(tmp_path / "models")
+    window, _fake = italian_window(make_window)
+    page = lora_resize_page_of(window)
+    fill_resize(page, source, tmp_path / "small.safetensors", rank="2")
+    page.fields.csv.set_path(str(tmp_path / "table.txt"))
+    page.fields.source_combo.select("52")
+    settle_resize(page)
+
+    text = page.todo_label.text()
+    note = page.fields.hidden_note.text()
+
+    assert "File della tabella (CSV), nella modalità avanzata" in text
+    assert "una tabella dei moduli viene scritta in 'table.txt'" in note
+    assert "la generazione per cui la LoRA è stata fatta: 52 blocchi" in note
+    assert not page.start_button.isEnabled()

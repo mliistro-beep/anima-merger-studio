@@ -32,6 +32,7 @@ from anima_merger.viewmodel.merge_recipe import (
     read_recipe_file,
     source_notes,
 )
+from anima_merger.viewmodel.rank_numbers import number_text
 
 
 @dataclass(frozen=True)
@@ -83,10 +84,6 @@ def _not_a_lora_merge_error(path: Path) -> RecipeLoadError:
     )
 
 
-def _number_text(value: float) -> str:
-    return str(int(value)) if value == int(value) else repr(float(value))
-
-
 def load_recipe(path_text: str, search_dirs: Sequence[Path] = ()) -> LoadedLoraMergeRecipe:
     """The recipe of the merged LoRA at `path_text`, with its LoRAs looked for in `search_dirs`
     first and then beside it."""
@@ -115,7 +112,7 @@ def load_recipe(path_text: str, search_dirs: Sequence[Path] = ()) -> LoadedLoraM
         mode=recipe.mode,
         rank="" if recipe.rank is None else str(recipe.rank),
         rank_method=recipe.rank_method if dynamic and recipe.rank_method else FIXED_METHOD,
-        rank_param=_number_text(recipe.rank_param) if recipe.rank_param is not None else "",
+        rank_param=number_text(recipe.rank_param) if recipe.rank_param is not None else "",
         no_te=not recipe.include_text_encoder,
         metadata=recipe.metadata,
         file_format=recipe.file_format,

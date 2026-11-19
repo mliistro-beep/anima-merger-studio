@@ -94,8 +94,8 @@ source = "generation of LoRA {number}: {blocks} blocks"
 text = "generazione della LoRA {number}: {blocks} blocchi"
 
 [[text]]
-source = "The recipe of {name} is not a bake (it is a checkpoint merge, a LoRA merge, a LoRA extraction or a conflict fix), so the Bake page cannot load it. Open the page that made the file."
-text = "La ricetta di {name} non è quella di un bake (è un merge di checkpoint, un merge di LoRA, un'estrazione di LoRA o una correzione di conflitti), quindi la pagina Bake LoRA non può caricarla. Apri la pagina che ha creato il file."
+source = "The recipe of {name} is not a bake (it is a checkpoint merge, a LoRA merge, a LoRA resize, a LoRA extraction or a conflict fix), so the Bake page cannot load it. Open the page that made the file."
+text = "La ricetta di {name} non è quella di un bake (è un merge di checkpoint, un merge di LoRA, un ridimensionamento di LoRA, un'estrazione di LoRA o una correzione di conflitti), quindi la pagina Bake LoRA non può caricarla. Apri la pagina che ha creato il file."
 
 [[text]]
 source = "The files were found by name only: their hashes are being compared with the recipe in the background, and a file that differs is told here and next to its field."

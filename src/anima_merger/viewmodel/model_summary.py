@@ -117,8 +117,9 @@ class FileFacts:
     of the snapshot of a form check). `block_count` is exact for a checkpoint and, for a LoRA,
     the smallest generation that holds its blocks (None: no block modules). `prefix` is the key
     prefix of a checkpoint; `float_dtypes` the float types a checkpoint stores (a LoRA report has
-    none); `lora_format`, `has_text_encoder` and `remap_stamp_to` (the generation the stamp of an
-    earlier remap says the LoRA was moved to) are about a LoRA."""
+    none); `lora_format`, `has_text_encoder`, `remap_stamp_to` (the generation the stamp of an
+    earlier remap says the LoRA was moved to) and `dit_modules` (how many modules of the
+    transformer it has, in blocks or outside them) are about a LoRA."""
 
     is_lora: bool
     block_count: int | None
@@ -127,6 +128,7 @@ class FileFacts:
     lora_format: str | None = None
     has_text_encoder: bool = False
     remap_stamp_to: int | None = None
+    dit_modules: int | None = None  # transformer modules of a LoRA (None: not a LoRA)
 
 
 def file_facts(report: FileReport) -> FileFacts | None:
@@ -143,6 +145,7 @@ def file_facts(report: FileReport) -> FileFacts | None:
             lora_format=lora.file_format,
             has_text_encoder=lora.text_encoder_modules > 0,
             remap_stamp_to=lora.remap_stamp_to,
+            dit_modules=lora.dit_modules,
         )
     return None
 

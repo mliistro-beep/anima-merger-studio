@@ -12,29 +12,32 @@ checks the form first with `lora_merge_validation.validate_form`; `lora_merge_ar
 what it cannot write.
 """
 
-import math
 import os
-import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Final
 
 from anima_merger.cli_lora_merge_parser import LORA_PRECISIONS, MERGE_MODES, METADATA_MODES
 from anima_merger.cli_parsers import KEEP_PRECISION, LORA_FORMATS
-from anima_merger.cli_rank_options import FIXED_METHOD, RANK_METHODS, RANK_PARAM_RANGES
+from anima_merger.cli_rank_options import FIXED_METHOD, RANK_METHODS
 from anima_merger.core.errors import AnimaMergerError
-from anima_merger.core.io import short_text
 from anima_merger.core.lora_format import MAX_LORA_RANK
 from anima_merger.core.source_limits import MAX_MERGE_LORAS
-from anima_merger.i18n import N_, t
+from anima_merger.i18n import t
 from anima_merger.jobs.spec import JobOption, JobSpec, job_args
 from anima_merger.viewmodel.bake_form import (
-    MAX_NUMBER_DIGITS,
     BakeLoraRow,
     InvalidBakeForm,
     group_options,
 )
-from anima_merger.viewmodel.listing import or_list
+from anima_merger.viewmodel.lora_choices import InvalidChoice, check_choice
+from anima_merger.viewmodel.rank_numbers import (
+    InvalidRankValue,
+    check_rank_method,
+    parse_rank_param_text,
+    parse_rank_text,
+    rank_param_problem,
+)
 
 MAX_LORAS: Final = MAX_MERGE_LORAS
 DEFAULT_MODE: Final = MERGE_MODES[0]
@@ -42,7 +45,6 @@ SVD_MODE: Final = "svd"
 DEFAULT_METADATA: Final = METADATA_MODES[0]
 DEFAULT_FORMAT: Final = LORA_FORMATS[0]
 PRECISIONS: Final = LORA_PRECISIONS
-_PLAIN_NUMBER: Final = re.compile(r"[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?", re.ASCII)
 
 __all__ = [
     "DEFAULT_FORMAT",
@@ -94,82 +96,29 @@ class LoraMergeForm:
     out: str = ""
 
 
+def _as_merge_error(problem: InvalidRankValue) -> InvalidLoraMergeForm:
+    return InvalidLoraMergeForm(str(problem), problem.field)
+
+
 def parse_rank(text: str) -> int:
     """The rank typed (a whole number from 1 to the most a LoRA holds)."""
-    stripped = text.strip()
-    # the length is bounded first: int() refuses a text of thousands of digits
-    if (
-        stripped.isascii()
-        and stripped.isdigit()
-        and len(stripped) <= MAX_NUMBER_DIGITS
-        and 1 <= int(stripped) <= MAX_LORA_RANK
-    ):
-        return int(stripped)
-    if not stripped:
-        raise InvalidLoraMergeForm(
-            t(
-                "The svd mode needs a rank. Type the rank of the merged LoRA, a whole number "
-                "from 1 to {maximum} (for example 32), or choose the concat mode",
-                maximum=MAX_LORA_RANK,
-            ),
-            "rank",
-        )
-    raise InvalidLoraMergeForm(
-        t(
-            "The rank must be a whole number from 1 to {maximum}, for example 32. Type a "
-            "number like that",
-            maximum=MAX_LORA_RANK,
-        ),
-        "rank",
+    needs_rank = t(
+        "The svd mode needs a rank. Type the rank of the merged LoRA, a whole number "
+        "from 1 to {maximum} (for example 32), or choose the concat mode",
+        maximum=MAX_LORA_RANK,
     )
+    try:
+        return parse_rank_text(text, needs_rank)
+    except InvalidRankValue as problem:
+        raise _as_merge_error(problem) from problem
 
 
 def parse_rank_param(text: str) -> float:
     """The number typed for the rank method, a finite number written with a point."""
-    stripped = text.strip()
-    if not stripped:
-        raise InvalidLoraMergeForm(
-            t(
-                "The rank method needs a number. Type it in the field Number of the method, or "
-                "choose the fixed rank method (in Advanced mode)"
-            ),
-            "rank-param",
-        )
-    if _PLAIN_NUMBER.fullmatch(stripped):
-        value = float(stripped)
-        if math.isfinite(value):  # a huge exponent gives inf
-            return value
-    raise InvalidLoraMergeForm(
-        t(
-            "The number of the rank method must be a number written with a point, such as "
-            "0.95. Type a number like that (in Advanced mode)"
-        ),
-        "rank-param",
-    )
-
-
-_PARAM_TEXTS: Final = {
-    "above 1": N_(
-        "The number {value} is not valid for {method}: it must be above 1. Type another "
-        "number, or choose another rank method (in Advanced mode)"
-    ),
-    "above 0": N_(
-        "The number {value} is not valid for {method}: it must be above 0. Type another "
-        "number, or choose another rank method (in Advanced mode)"
-    ),
-    "above 0 and at most 1": N_(
-        "The number {value} is not valid for {method}: it must be above 0 and at most 1. "
-        "Type another number, or choose another rank method (in Advanced mode)"
-    ),
-}
-
-
-def rank_param_problem(method: str, value: float) -> str | None:
-    """Why `value` is not valid for the method (a whole sentence), or None when it is."""
-    wanted, test = RANK_PARAM_RANGES[method]
-    if test(value):
-        return None
-    return t(_PARAM_TEXTS[wanted], value=f"{value:g}", method=method)
+    try:
+        return parse_rank_param_text(text)
+    except InvalidRankValue as problem:
+        raise _as_merge_error(problem) from problem
 
 
 def lora_merge_target(form: LoraMergeForm) -> Path | None:
@@ -178,35 +127,27 @@ def lora_merge_target(form: LoraMergeForm) -> Path | None:
     return Path(os.path.abspath(out)) if out else None
 
 
-_CHOICE_TEXTS: Final = {
-    "mode": N_("{value} is not a mode. Choose one from the list: {choices}"),
-    "metadata": N_("{value} is not a metadata mode. Choose one from the list: {choices}"),
-    "format": N_("{value} is not a LoRA format. Choose one from the list: {choices}"),
-    "precision": N_("{value} is not a precision. Choose one from the list: {choices}"),
-    "rank-method": N_(
-        "{value} is not a rank method. Choose one from the list: {choices} (in Advanced mode)"
-    ),
-}
-
-
 def _one_of(value: str, choices: tuple[str, ...], field: str) -> None:
-    if value not in choices:
-        raise InvalidLoraMergeForm(
-            t(_CHOICE_TEXTS[field], value=short_text(value), choices=or_list(choices)), field
-        )
+    try:
+        check_choice(value, choices, field)
+    except InvalidChoice as problem:
+        raise InvalidLoraMergeForm(str(problem), problem.field) from problem
 
 
 def rank_options(form: LoraMergeForm) -> list[JobOption]:
     """`--rank` and the rank rule, for the svd mode."""
     options: list[JobOption] = [("--rank", str(parse_rank(form.rank)))]
-    _one_of(form.rank_method, RANK_METHODS, "rank-method")
+    try:
+        check_rank_method(form.rank_method)
+    except InvalidRankValue as problem:
+        raise _as_merge_error(problem) from problem
     if form.rank_method == FIXED_METHOD:
         return options
     options.append(("--rank-method", form.rank_method))
     param = parse_rank_param(form.rank_param)
-    problem = rank_param_problem(form.rank_method, param)
-    if problem is not None:
-        raise InvalidLoraMergeForm(problem, "rank-param")
+    wrong = rank_param_problem(form.rank_method, param)
+    if wrong is not None:
+        raise InvalidLoraMergeForm(wrong, "rank-param")
     options.append(("--rank-param", repr(param)))
     return options
 

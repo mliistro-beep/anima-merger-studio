@@ -10,11 +10,10 @@ advanced values that are not at their default while Simple mode hides them.
 
 from typing import TYPE_CHECKING
 
-from PySide6.QtWidgets import QCheckBox, QComboBox, QGridLayout, QLabel, QWidget
+from PySide6.QtWidgets import QCheckBox, QComboBox, QGridLayout, QWidget
 
 from anima_merger.i18n import N_, t
 from anima_merger.ui.operation_page import OperationFields
-from anima_merger.ui.widgets.help_card import HelpButton
 from anima_merger.ui.widgets.labels import plain_label
 from anima_merger.ui.widgets.lora_list import LoraList, LoraListSettings
 from anima_merger.ui.widgets.model_picker import ModelPicker
@@ -53,6 +52,8 @@ def _list_settings() -> LoraListSettings:
 
 
 class BakeFields(OperationFields):
+    PAGE_KEY = "bake"
+
     def __init__(self, context: "PageContext", parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._context = context
@@ -111,24 +112,6 @@ class BakeFields(OperationFields):
         self.changed.emit()
 
     # -- building -----------------------------------------------------------------------------
-
-    def _row(self, key: str, text: str, widget: QWidget, help_key: str, *, advanced: bool) -> None:
-        label = plain_label(text)
-        help_button = HelpButton(help_key, self._context.language)
-        row = self._grid.rowCount()
-        self._grid.addWidget(label, row, 0)
-        self._grid.addWidget(widget, row, 1)
-        self._grid.addWidget(help_button, row, 2)
-        parts = [label, widget, help_button]
-        self._rows[key] = parts
-        self._context.modes.register(f"bake.{key}", parts, advanced=advanced)
-
-    def _note(self, key: str) -> QLabel:
-        label = plain_label(wrap=True)
-        self._grid.addWidget(label, self._grid.rowCount(), 1)
-        self._rows[key] = [label]
-        self._context.modes.register(f"bake.{key}", [label], advanced=False)
-        return label
 
     def _build_inputs(self) -> None:
         self.checkpoint = ModelPicker(t("Checkpoint"), "checkpoint")

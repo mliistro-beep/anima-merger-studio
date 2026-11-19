@@ -9,6 +9,7 @@ from anima_merger.i18n import set_language
 from anima_merger.viewmodel.bake_form import BakeForm, BakeLoraRow, bake_args
 from anima_merger.viewmodel.convert_form import ConvertForm, ConvertOperation, convert_args
 from anima_merger.viewmodel.lora_merge_form import LoraMergeForm, lora_merge_args
+from anima_merger.viewmodel.lora_resize_form import LoraResizeForm, lora_resize_args
 from anima_merger.viewmodel.merge_form import MergeForm, WeightsSource, merge_args
 
 MERGE_FORMS = (
@@ -86,6 +87,29 @@ LORA_MERGE_FORMS = (
         out="/m/merged.safetensors",
     ),
 )
+RESIZE_FORMS = (
+    LoraResizeForm(lora="/m/l.safetensors", rank="16", out="/m/small.safetensors"),
+    LoraResizeForm(
+        lora="/m/l.safetensors",
+        rank_method="sv_fro",
+        rank_param="0.95",
+        source_blocks="40",
+        no_te=True,
+        metadata="minimal",
+        file_format="peft",
+        precision="bf16",
+        no_hash=True,
+        csv="/m/table.csv",
+        out="/m/small.safetensors",
+    ),
+    LoraResizeForm(
+        lora="/m/l.safetensors",
+        rank="32",
+        rank_method="sv_knee",
+        rank_param="1",
+        out="/m/small.safetensors",
+    ),
+)
 CONVERT_FORMS = tuple(
     ConvertForm(
         file="/m/file.safetensors",
@@ -141,5 +165,15 @@ def test_the_lora_merge_arguments_are_the_same_in_italian_and_english(
     form: LoraMergeForm, check: bool
 ) -> None:
     english, italian = in_both_languages(lambda: lora_merge_args(form, check=check))
+
+    assert english == italian
+
+
+@pytest.mark.parametrize("form", RESIZE_FORMS)
+@pytest.mark.parametrize("check", [False, True])
+def test_the_lora_resize_arguments_are_the_same_in_italian_and_english(
+    form: LoraResizeForm, check: bool
+) -> None:
+    english, italian = in_both_languages(lambda: lora_resize_args(form, check=check))
 
     assert english == italian

@@ -126,8 +126,8 @@ def _not_a_merge_error(path: Path) -> RecipeLoadError:
     return _problem(
         t(
             "The recipe of {name} is not a checkpoint merge (it is a bake, a LoRA merge, a "
-            "LoRA extraction or a conflict fix), so the Merge page cannot load it. Open the "
-            "page that made the file.",
+            "LoRA resize, a LoRA extraction or a conflict fix), so the Merge page cannot load it. "
+            "Open the page that made the file.",
             name=short_text(path.name),
         )
     )

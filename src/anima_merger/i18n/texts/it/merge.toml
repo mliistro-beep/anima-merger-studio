@@ -238,8 +238,8 @@ source = "The hash of {name} could not be computed ({detail}), so it is not prov
 text = "Non è stato possibile calcolare l'impronta di {name} ({detail}), quindi non è provato che sia lo stesso file di quello della ricetta. Controlla che il file sia leggibile."
 
 [[text]]
-source = "The recipe of {name} is not a checkpoint merge (it is a bake, a LoRA merge, a LoRA extraction or a conflict fix), so the Merge page cannot load it. Open the page that made the file."
-text = "La ricetta di {name} non è quella di un merge di checkpoint (è un bake, un merge di LoRA, un'estrazione di LoRA o una correzione di conflitti), quindi la pagina Merge non può caricarla. Apri la pagina che ha creato il file."
+source = "The recipe of {name} is not a checkpoint merge (it is a bake, a LoRA merge, a LoRA resize, a LoRA extraction or a conflict fix), so the Merge page cannot load it. Open the page that made the file."
+text = "La ricetta di {name} non è quella di un merge di checkpoint (è un bake, un merge di LoRA, un ridimensionamento di LoRA, un'estrazione di LoRA o una correzione di conflitti), quindi la pagina Merge non può caricarla. Apri la pagina che ha creato il file."
 
 [[text]]
 source = "The models were found by name only: their hashes are being compared with the recipe in the background, and a file that differs is told here and next to its field."

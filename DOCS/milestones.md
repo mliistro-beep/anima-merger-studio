@@ -3104,7 +3104,29 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
   avevano in doppio (pulsanti, risultati, controllo del modulo, lavori, ricetta); le due pagine scendono da circa 300 a
   circa 130 righe. Comportamento invariato: nessun test modificato, 9622 test unit con coverage 100%, 416 e2e per 3
   volte, ruff, format, mypy e bandit puliti.
-- Stato: M4.0-M4.4, M4.4d, M4.5a e il codice comune delle pagine fatti; da fare in M4.5 Resize LoRA ed Extract LoRA.
+- M4.5b fatto il 2026-11-18: pagina Resize LoRA (`lora-resize`) della GUI, in italiano e in inglese, dopo Merge LoRA.
+  - Modalità semplice: la LoRA, il rank, il file di uscita. Avanzata: metodo e numero del rank, "Fatta per", niente text
+    encoder, metadati, formato, precisione, niente impronta, tabella CSV. Controlla, Avvia, Carica la ricetta e Mostra la
+    ricetta come nelle altre pagine.
+  - Il rank serve solo con `fixed`; con gli altri metodi è il massimo, e vuoto vale il rank più alto del file. Un rank
+    sopra quello del file non è un errore: il modulo tiene il proprio.
+  - Controlla legge i fattori, quindi è più lento che nelle altre pagine e dice quanta energia resta; non scrive niente.
+    La tabella CSV la scrive solo Avvia (decisione dell'utente dopo la revisione: prima la scriveva anche Controlla, e il
+    nome risultava poi occupato).
+  - Corretto il crash di `lora-resize` con una LoRA con solo text encoder, una regola, `--no-te` e senza `--rank`: ora è un
+    errore chiaro. Le frasi con cui Merge e Bake LoRA rifiutano una ricetta nominano anche il ridimensionamento.
+  - Schede guida `lora-resize.*` in italiano e in inglese.
+  - Controlli: 9778 test unit, coverage 100%; 464 e2e per 3 volte; ruff, format, mypy e bandit puliti.
+  - Prove reali il 2026-11-18 (da remoto, quindi `QT_QPA_PLATFORM=offscreen`, finestra in italiano, limite di 13 GB di
+    RAM) con `abd_abbydowse_anima_test1` (rank 32, 92 MB): rank fisso 16 in 4 s, 46 MB, 88,5% dell'energia, tabella CSV
+    scritta da Avvia e non dai due Controlla precedenti; `sv_fro` 0.95 senza rank in 4 s, 44 MB, rank da 1 a 25, 90,9%
+    dell'energia; ricetta ricaricata con rank e metodo giusti; ricetta di un merge rifiutata con il motivo; con
+    `80FantaStyleAnimaV2LYCO` PEFT rifiutato finché il text encoder non è escluso. Uscite in
+    `~/.cache/anima-merger-dev/m45b/out/`.
+  - Aperti: nessuna immagine generata con le LoRA ridimensionate; nessuna prova su uno schermo vero. Dopo un Avvia riuscito
+    il modulo non ricontrolla da solo che il file di uscita ora esiste (come nelle altre pagine): un secondo Avvia viene
+    rifiutato dal comando. "the file already exists" arriva dal core e resta in inglese.
+- Stato: M4.0-M4.4, M4.4d, M4.5a, M4.5b e il codice comune delle pagine fatti; da fare in M4.5 Extract LoRA.
 
 ## M5. Rifinitura e release 0.1 (Fase 5, circa 1-2 giorni)
 

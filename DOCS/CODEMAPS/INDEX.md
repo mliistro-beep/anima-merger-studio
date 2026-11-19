@@ -317,6 +317,12 @@ recipe,result}.py`; shared with Bake: `viewmodel/lora_row_checks.py` (row checks
 (Bake LoRA and Merge LoRA): buttons, results, form gate, job tracker, recipe session; each page keeps its fields, texts,
 jobs and recipe through small hooks. `ui/merge_page.py` and `ui/convert_page.py` do not use it.
 
+Since M4.5b: the Resize LoRA page (`lora-resize`), on `OperationPage`. Qt-free: `viewmodel/lora_resize_{form,validation,
+hidden,recipe,result}.py`; shared with Merge LoRA: `viewmodel/rank_numbers.py` (rank and rank number), `viewmodel/
+lora_choices.py` (mode, metadata, format, precision). Qt: `ui/lora_resize_page.py` + `lora_resize_fields.py`,
+`ui/rank_rule_widgets.py`. `FileFacts.dit_modules` tells a LoRA with only a text encoder part from one with modules
+outside the blocks. Check reads the factors and reports the energy; the CSV table is written only by Start.
+
 Compared with the planned tree in `CLAUDE.md`:
 
 - Missing top-level files: none.

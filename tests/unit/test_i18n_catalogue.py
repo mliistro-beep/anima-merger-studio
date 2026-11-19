@@ -67,6 +67,8 @@ TEXT_ARGUMENTS: dict[str, tuple[int, ...]] = {
     "InvalidMergeForm": (0,),
     "InvalidBakeForm": (0,),
     "InvalidConvertForm": (0,),
+    "InvalidLoraResizeForm": (0,),
+    "InvalidRankValue": (0,),
     "ModelPathError": (0,),
     "WeightsFileError": (0,),
     "JobSpec": (0,),

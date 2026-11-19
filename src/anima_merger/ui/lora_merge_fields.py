@@ -15,12 +15,12 @@ are not sent. Nothing is ever changed on the user's behalf.
 
 from typing import TYPE_CHECKING, Final
 
-from PySide6.QtWidgets import QCheckBox, QGridLayout, QLabel, QLineEdit, QWidget
+from PySide6.QtWidgets import QCheckBox, QGridLayout, QWidget
 
 from anima_merger.i18n import N_, t
 from anima_merger.ui.operation_page import OperationFields
+from anima_merger.ui.rank_rule_widgets import make_rank_rule_widgets
 from anima_merger.ui.widgets.choice_combo import ChoiceCombo
-from anima_merger.ui.widgets.help_card import HelpButton
 from anima_merger.ui.widgets.labels import plain_label
 from anima_merger.ui.widgets.lora_list import LoraList, LoraListSettings
 from anima_merger.ui.widgets.model_picker import ModelPicker
@@ -32,7 +32,6 @@ from anima_merger.viewmodel.lora_merge_form import (
     MAX_LORAS,
     METADATA_MODES,
     PRECISIONS,
-    RANK_METHODS,
     SVD_MODE,
     LoraMergeForm,
 )
@@ -68,7 +67,6 @@ _MODE_WORDS: Final = {
     ),
 }
 _RANK_PLACEHOLDER = N_("Required with SVD, for example 32")
-_PARAM_PLACEHOLDER = N_("The number the method needs, for example 0.95")
 
 
 def _count_text(count: int) -> str:
@@ -91,6 +89,8 @@ def _items(values: tuple[str, ...]) -> list[tuple[str, str]]:
 
 
 class LoraMergeFields(OperationFields):
+    PAGE_KEY = "lora-merge"
+
     def __init__(self, context: "PageContext", parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._context = context
@@ -162,24 +162,6 @@ class LoraMergeFields(OperationFields):
 
     # -- building -----------------------------------------------------------------------------
 
-    def _row(self, key: str, text: str, widget: QWidget, help_key: str, *, advanced: bool) -> None:
-        label = plain_label(text)
-        help_button = HelpButton(help_key, self._context.language)
-        row = self._grid.rowCount()
-        self._grid.addWidget(label, row, 0)
-        self._grid.addWidget(widget, row, 1)
-        self._grid.addWidget(help_button, row, 2)
-        parts = [label, widget, help_button]
-        self._rows[key] = parts
-        self._context.modes.register(f"lora-merge.{key}", parts, advanced=advanced)
-
-    def _note(self, key: str) -> QLabel:
-        label = plain_label(wrap=True)
-        self._grid.addWidget(label, self._grid.rowCount(), 1)
-        self._rows[key] = [label]
-        self._context.modes.register(f"lora-merge.{key}", [label], advanced=False)
-        return label
-
     def _build_inputs(self) -> None:
         self.lora_list = LoraList(self._context.language, self._context.modes, _list_settings())
         self.lora_list.changed.connect(self._on_change)
@@ -199,13 +181,10 @@ class LoraMergeFields(OperationFields):
         self.mode_combo.currentIndexChanged.connect(self._on_change)
         self._row("mode", t("Mode"), self.mode_combo, "lora-merge.mode", advanced=False)
         self.mode_words_label = self._note("mode-words")
-        self.rank_edit = QLineEdit()
-        self.rank_edit.setAccessibleName(t("Rank"))
-        self.rank_edit.setPlaceholderText(t(_RANK_PLACEHOLDER))
-        self.rank_edit.textChanged.connect(self._on_change)
+        widgets = make_rank_rule_widgets(t(_RANK_PLACEHOLDER), self._on_change)
+        self.rank_edit = widgets.rank_edit
         self._row("rank", t("Rank"), self.rank_edit, "lora-merge.rank", advanced=False)
-        self.method_combo = ChoiceCombo(_items(RANK_METHODS), t("Rank method"))
-        self.method_combo.currentIndexChanged.connect(self._on_change)
+        self.method_combo = widgets.method_combo
         self._row(
             "rank-method",
             t("Rank method"),
@@ -213,10 +192,7 @@ class LoraMergeFields(OperationFields):
             "lora-merge.rank-method",
             advanced=True,
         )
-        self.param_edit = QLineEdit()
-        self.param_edit.setAccessibleName(t("Number of the method"))
-        self.param_edit.setPlaceholderText(t(_PARAM_PLACEHOLDER))
-        self.param_edit.textChanged.connect(self._on_change)
+        self.param_edit = widgets.param_edit
         self._row(
             "rank-param",
             t("Number of the method"),
@@ -272,10 +248,6 @@ class LoraMergeFields(OperationFields):
             return
         self._refresh()
         self.changed.emit()
-
-    def _show_note(self, label: QLabel, text: str) -> None:
-        label.setText(text)
-        self._context.modes.set_wanted(label, bool(text))
 
     def _refresh(self) -> None:
         form = self.current_form()

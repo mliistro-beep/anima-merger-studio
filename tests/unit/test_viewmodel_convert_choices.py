@@ -47,8 +47,17 @@ def test_the_facts_of_real_files_are_read_from_their_headers(tmp_path: Path) -> 
 
     assert facts[0] == FileFacts(False, 28, "net.", ("BF16",))
     assert facts[1] == FileFacts(False, 40, "model.diffusion_model.", ("BF16",))
-    assert facts[2] == FileFacts(True, 28, lora_format="kohya", has_text_encoder=True)
-    assert facts[3] == FileFacts(True, 40, lora_format="peft", has_text_encoder=False)
+    kohya_dit, peft_dit = (
+        inspect_file(str(path)).lora.dit_modules  # type: ignore[union-attr]
+        for path in (kohya, peft)
+    )
+    assert kohya_dit > 0 and peft_dit > 0  # the facts carry the transformer modules of the report
+    assert facts[2] == FileFacts(
+        True, 28, lora_format="kohya", has_text_encoder=True, dit_modules=kohya_dit
+    )
+    assert facts[3] == FileFacts(
+        True, 40, lora_format="peft", has_text_encoder=False, dit_modules=peft_dit
+    )
 
 
 def test_the_stamp_of_a_real_remap_is_in_the_facts(tmp_path: Path) -> None:

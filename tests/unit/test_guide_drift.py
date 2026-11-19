@@ -70,6 +70,20 @@ EXPECTED_LABELS = {
     "lora-merge.no-hash": "certo",
     "lora-merge.check": "certo",
     "lora-merge.limit.lora-list": "certo",
+    "lora-resize.lora": "certo",
+    "lora-resize.out": "certo",
+    "lora-resize.rank": "certo",
+    "lora-resize.rank-method": "da_verificare",
+    "lora-resize.rank-param": "probabile",
+    "lora-resize.source-blocks": "probabile",
+    "lora-resize.no-te": "da_verificare",
+    "lora-resize.metadata": "certo",
+    "lora-resize.format": "certo",
+    "lora-resize.precision": "da_verificare",
+    "lora-resize.no-hash": "certo",
+    "lora-resize.csv": "certo",
+    "lora-resize.check": "da_verificare",
+    "lora-resize.limit.rank-above-file": "certo",
     "convert.limit.operation": "da_verificare",
     "convert.out": "certo",
     "convert.file": "certo",
@@ -139,6 +153,8 @@ def test_precision_values_are_real_precisions(language: str) -> None:
     assert set(_value_names(language, "bake.precision")) == _PRECISIONS | {"keep"}
     lora = set(_value_names(language, "lora-merge.precision"))
     assert lora == (_PRECISIONS | {"keep"}) - {"fp8"}
+    resize = set(_value_names(language, "lora-resize.precision"))
+    assert resize == lora
     convert = set(_value_names(language, "convert.precision"))
     assert convert and convert <= _PRECISIONS
 
@@ -174,6 +190,9 @@ def test_numbers_of_the_code_appear_in_the_texts(language: str) -> None:
     assert str(MAX_MERGE_LORAS) in guide.card("lora-merge.lora").what
     assert str(MAX_MERGE_LORAS) in guide.card("lora-merge.limit.lora-list").what
     assert str(MAX_LORA_RANK) in guide.card("lora-merge.rank").effect
+    assert str(MAX_LORA_RANK) in guide.card("lora-resize.rank").effect
+    for blocks in GENERATIONS:
+        assert str(blocks) in guide.card("lora-resize.source-blocks").what
     for blocks in GENERATIONS:
         assert str(blocks) in guide.card("remap.blocks").what
 

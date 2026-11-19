@@ -19,7 +19,9 @@ from typing import TYPE_CHECKING, Generic, TypeVar, cast
 from PySide6.QtCore import Signal
 from PySide6.QtWidgets import (
     QFileDialog,
+    QGridLayout,
     QHBoxLayout,
+    QLabel,
     QPlainTextEdit,
     QPushButton,
     QScrollArea,
@@ -57,13 +59,48 @@ if TYPE_CHECKING:
 
 
 class OperationFields(QWidget):
-    """What the page needs of its fields widget: the signal and the pickers of a recipe's files."""
+    """What the page needs of its fields widget: the signal and the pickers of a recipe's files.
+
+    It also builds the rows of the form the same way for every page: a subclass sets `PAGE_KEY`
+    (the key its fields are registered with in the mode controller, `<page>.<row>`) and, in its
+    `__init__`, `_context`, `_grid` (a `QGridLayout` of three columns) and `_rows`.
+    """
 
     changed = Signal()  # any value, or the block count of a file, changed
+
+    PAGE_KEY = ""
+    _context: "PageContext"
+    _grid: QGridLayout
+    _rows: dict[str, list[QWidget]]
 
     def pickers(self) -> list[ModelPicker]:
         """The pickers in the order of a recipe's files."""
         raise NotImplementedError
+
+    def _row(self, key: str, text: str, widget: QWidget, help_key: str, *, advanced: bool) -> None:
+        """A row: a label, the input and a "?" with the card `help_key`, registered with the mode
+        controller (shown in Advanced mode only when `advanced`)."""
+        label = plain_label(text)
+        help_button = HelpButton(help_key, self._context.language)
+        row = self._grid.rowCount()
+        self._grid.addWidget(label, row, 0)
+        self._grid.addWidget(widget, row, 1)
+        self._grid.addWidget(help_button, row, 2)
+        parts = [label, widget, help_button]
+        self._rows[key] = parts
+        self._context.modes.register(f"{self.PAGE_KEY}.{key}", parts, advanced=advanced)
+
+    def _note(self, key: str) -> QLabel:
+        """A line of words under the fields, shown in both modes while it has a text."""
+        label = plain_label(wrap=True)
+        self._grid.addWidget(label, self._grid.rowCount(), 1)
+        self._rows[key] = [label]
+        self._context.modes.register(f"{self.PAGE_KEY}.{key}", [label], advanced=False)
+        return label
+
+    def _show_note(self, label: QLabel, text: str) -> None:
+        label.setText(text)
+        self._context.modes.set_wanted(label, bool(text))
 
 
 F = TypeVar("F", bound=OperationFields)
@@ -119,6 +156,14 @@ class OperationPage(QWidget, Generic[F, R]):  # noqa: UP046 - PySide's meta clas
 
     def _check_help_key(self) -> str:
         raise NotImplementedError
+
+    def _check_tip(self) -> str:
+        """The tool tip of the Check button while it can be used (what the check does)."""
+        return check_tip()
+
+    def _checking_text(self) -> str:
+        """What the page says while a check runs."""
+        return t("Checking... nothing is written.")
 
     def _queued_text(self) -> str:
         """What the result says once a start is queued."""
@@ -186,7 +231,7 @@ class OperationPage(QWidget, Generic[F, R]):  # noqa: UP046 - PySide's meta clas
         self.start_button = QPushButton(t("Start"))
         self.start_button.clicked.connect(lambda: self._submit("start"))
         self._run_buttons = (
-            RunButton(self.check_button, check_tip()),
+            RunButton(self.check_button, self._check_tip()),
             RunButton(self.start_button, self._start_tip()),
         )
         buttons = QHBoxLayout()
@@ -264,7 +309,7 @@ class OperationPage(QWidget, Generic[F, R]):  # noqa: UP046 - PySide's meta clas
             self._fail(str(problem))
             return
         if kind == "check":
-            self.check_headline_label.setText(t("Checking... nothing is written."))
+            self.check_headline_label.setText(self._checking_text())
             self.check_view.clear()
             for widget in (self.check_headline_label, self.check_view):
                 widget.setVisible(True)

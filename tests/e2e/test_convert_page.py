@@ -201,7 +201,9 @@ def test_a_stamp_above_what_the_blocks_need_decides_the_source_unless_the_user_s
     fill(page, stamped, out)
     choose(page, REMAP)
 
-    assert page.fields.facts() == FileFacts(True, 28, lora_format="kohya", remap_stamp_to=40)
+    assert page.fields.facts() == FileFacts(
+        True, 28, lora_format="kohya", remap_stamp_to=40, dit_modules=280
+    )
     assert page.fields.blocks_combo.enabled_values() == ["52"]
     assert 'set "Made for" in Advanced mode' in page.todo_label.text()
     page.fields.source_combo.select("28")  # the user knows better: the stamp is only a default

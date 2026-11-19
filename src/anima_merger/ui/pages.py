@@ -16,6 +16,7 @@ from anima_merger.ui.bake_page import BakePage
 from anima_merger.ui.convert_page import ConvertPage
 from anima_merger.ui.job_worker import JobWorker
 from anima_merger.ui.lora_merge_page import LoraMergePage
+from anima_merger.ui.lora_resize_page import LoraResizePage
 from anima_merger.ui.merge_page import MergePage
 from anima_merger.ui.placeholder_page import PlaceholderPage
 from anima_merger.ui.queue_page import QueuePage
@@ -62,6 +63,10 @@ def _lora_merge_page(context: PageContext) -> QWidget:
     return LoraMergePage(context)
 
 
+def _lora_resize_page(context: PageContext) -> QWidget:
+    return LoraResizePage(context)
+
+
 def _convert_page(context: PageContext) -> QWidget:
     return ConvertPage(context)
 
@@ -92,6 +97,12 @@ PAGES: tuple[PageSpec, ...] = (
         N_("Merge LoRA"),
         N_("Combine several LoRA into a single LoRA file."),
         _lora_merge_page,
+    ),
+    PageSpec(
+        "lora-resize",
+        N_("Resize LoRA"),
+        N_("Lower the rank of a LoRA to get a smaller file."),
+        _lora_resize_page,
     ),
     PageSpec(
         "extract",

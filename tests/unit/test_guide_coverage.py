@@ -30,7 +30,6 @@ PENDING_COMMANDS = frozenset(
         "gui",  # no options: its explanation is the one of the first start, written in M4.10
         "inspect",
         "blockmap",
-        "lora-resize",
         "extract",
         "recipe",
         "compat",
@@ -45,7 +44,7 @@ PENDING_COMMANDS = frozenset(
         "explore",
     }
 )
-WRITTEN_COMMANDS = frozenset({"merge", "bake", "lora-merge", "convert", "remap"})
+WRITTEN_COMMANDS = frozenset({"merge", "bake", "lora-merge", "lora-resize", "convert", "remap"})
 
 
 def _long_options(parser: argparse.ArgumentParser) -> set[str]:
