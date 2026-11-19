@@ -15,6 +15,7 @@ from anima_merger.i18n import N_, t
 from anima_merger.ui.bake_page import BakePage
 from anima_merger.ui.convert_page import ConvertPage
 from anima_merger.ui.job_worker import JobWorker
+from anima_merger.ui.lora_extract_page import LoraExtractPage
 from anima_merger.ui.lora_merge_page import LoraMergePage
 from anima_merger.ui.lora_resize_page import LoraResizePage
 from anima_merger.ui.merge_page import MergePage
@@ -67,6 +68,10 @@ def _lora_resize_page(context: PageContext) -> QWidget:
     return LoraResizePage(context)
 
 
+def _lora_extract_page(context: PageContext) -> QWidget:
+    return LoraExtractPage(context)
+
+
 def _convert_page(context: PageContext) -> QWidget:
     return ConvertPage(context)
 
@@ -108,6 +113,7 @@ PAGES: tuple[PageSpec, ...] = (
         "extract",
         N_("Extract LoRA"),
         N_("Make a LoRA from the difference between two checkpoints."),
+        _lora_extract_page,
     ),
     PageSpec(
         "analysis",

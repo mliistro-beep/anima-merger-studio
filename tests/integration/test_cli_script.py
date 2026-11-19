@@ -13,6 +13,14 @@ pytestmark = pytest.mark.integration
 
 SCRIPT = Path(sys.executable).parent / "anima-merger"
 TIMEOUT_SECONDS = 60
+# Without a command the script opens the window when it sees a display, and QT_QPA_PLATFORM
+# counts as one (`display.py`): the e2e runs set it to offscreen, and the window would then wait
+# forever. The script is run as on a computer without a display.
+_DISPLAY_VARIABLES = ("DISPLAY", "WAYLAND_DISPLAY", "QT_QPA_PLATFORM")
+
+
+def _no_display_env() -> dict[str, str]:
+    return {key: value for key, value in os.environ.items() if key not in _DISPLAY_VARIABLES}
 
 
 def _run(*args: str | Path) -> subprocess.CompletedProcess[str]:
@@ -24,6 +32,7 @@ def _run(*args: str | Path) -> subprocess.CompletedProcess[str]:
         text=True,
         timeout=TIMEOUT_SECONDS,
         check=False,
+        env=_no_display_env(),
     )
 
 

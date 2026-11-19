@@ -68,6 +68,7 @@ TEXT_ARGUMENTS: dict[str, tuple[int, ...]] = {
     "InvalidBakeForm": (0,),
     "InvalidConvertForm": (0,),
     "InvalidLoraResizeForm": (0,),
+    "InvalidLoraExtractForm": (0,),
     "InvalidRankValue": (0,),
     "ModelPathError": (0,),
     "WeightsFileError": (0,),
@@ -105,6 +106,7 @@ CONSTANT_ALLOWLIST = frozenset(
         ("ui/settings_page.py", "_ERROR_STYLE"),  # a style sheet
         ("ui/settings_page.py", "_LANGUAGE_NAMES"),  # each language in its own name
         ("viewmodel/bake_result.py", "_TE_SAVED"),  # reads a line of the command (English)
+        ("viewmodel/lora_extract_result.py", "_ENERGY_LINE"),  # reads a line of the command
         ("viewmodel/merge_result.py", "_WRITTEN"),  # reads a line of the command (English)
         ("ui/widgets/styles.py", "ERROR_STYLE"),  # a style sheet
         ("ui/widgets/styles.py", "WARNING_STYLE"),  # a style sheet
@@ -418,7 +420,9 @@ def test_italian_texts_have_accents_where_italian_needs_them(language: Language)
     for entry in catalogue_of(language).plurals.values():
         texts.extend(entry.forms)
 
-    found = [text for text in texts for word in ascii_forms if word in f"{text} ".lower()]
+    # whole words only: "energia " ends with "gia " and is right
+    words = [re.compile(rf"(?<![^\W\d_]){re.escape(word.strip())}(?=\s|$)") for word in ascii_forms]
+    found = [text for text in texts for word in words if word.search(text.lower())]
 
     assert found == []
 

@@ -323,6 +323,12 @@ lora_choices.py` (mode, metadata, format, precision). Qt: `ui/lora_resize_page.p
 `ui/rank_rule_widgets.py`. `FileFacts.dit_modules` tells a LoRA with only a text encoder part from one with modules
 outside the blocks. Check reads the factors and reports the energy; the CSV table is written only by Start.
 
+Since M4.5c: the Extract LoRA page (`extract`), on `OperationPage`. Qt-free: `viewmodel/lora_extract_{form,validation,
+hidden,recipe,result}.py`; the result reuses `table_asked` and `written_file` of `lora_resize_result` (same table rule)
+and reads the energy kept from the `Energy kept:` line of the command. Qt: `ui/lora_extract_page.py` +
+`lora_extract_fields.py` (two checkpoint pickers, the order note, the rank rule widgets with `sv_cumulative` and
+`sv_knee` switched off). Check reads the headers only; the CSV table is sent only with Start.
+
 Compared with the planned tree in `CLAUDE.md`:
 
 - Missing top-level files: none.

@@ -5,6 +5,7 @@ from collections import Counter
 
 import pytest
 
+from anima_merger.cli_extract_parser import DEFAULT_RANK as EXTRACT_DEFAULT_RANK
 from anima_merger.core.arch import GENERATIONS
 from anima_merger.core.lora_format import MAX_LORA_RANK
 from anima_merger.core.methods_registry import METHODS
@@ -84,6 +85,20 @@ EXPECTED_LABELS = {
     "lora-resize.csv": "certo",
     "lora-resize.check": "da_verificare",
     "lora-resize.limit.rank-above-file": "certo",
+    "extract.base": "certo",
+    "extract.tuned": "certo",
+    "extract.limit.order": "certo",
+    "extract.out": "certo",
+    "extract.rank": "certo",
+    "extract.limit.not-a-lora": "da_verificare",
+    "extract.rank-method": "da_verificare",
+    "extract.rank-param": "probabile",
+    "extract.include": "da_verificare",
+    "extract.format": "certo",
+    "extract.precision": "da_verificare",
+    "extract.no-hash": "certo",
+    "extract.csv": "certo",
+    "extract.check": "certo",
     "convert.limit.operation": "da_verificare",
     "convert.out": "certo",
     "convert.file": "certo",
@@ -155,6 +170,7 @@ def test_precision_values_are_real_precisions(language: str) -> None:
     assert lora == (_PRECISIONS | {"keep"}) - {"fp8"}
     resize = set(_value_names(language, "lora-resize.precision"))
     assert resize == lora
+    assert set(_value_names(language, "extract.precision")) == lora
     convert = set(_value_names(language, "convert.precision"))
     assert convert and convert <= _PRECISIONS
 
@@ -191,6 +207,8 @@ def test_numbers_of_the_code_appear_in_the_texts(language: str) -> None:
     assert str(MAX_MERGE_LORAS) in guide.card("lora-merge.limit.lora-list").what
     assert str(MAX_LORA_RANK) in guide.card("lora-merge.rank").effect
     assert str(MAX_LORA_RANK) in guide.card("lora-resize.rank").effect
+    assert str(MAX_LORA_RANK) in guide.card("extract.rank").effect
+    assert str(EXTRACT_DEFAULT_RANK) in guide.card("extract.rank").effect
     for blocks in GENERATIONS:
         assert str(blocks) in guide.card("lora-resize.source-blocks").what
     for blocks in GENERATIONS:

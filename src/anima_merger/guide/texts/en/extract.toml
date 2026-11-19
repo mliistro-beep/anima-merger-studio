@@ -1,0 +1,162 @@
+# Explanations of the options of `extract` (the Extract LoRA page). Reliability: certo / probabile /
+# da_verificare (to verify on Anima); the label of a card is the one of its weakest claim.
+# The same cards, with the same keys, exist in it/extract.toml.
+
+[[card]]
+key = "extract.base"
+kind = "option"
+title = "Base checkpoint"
+what = "The model you start from: the LoRA is what must be added to it to get the tuned checkpoint."
+effect = "The file is only read, never changed. It must be a .safetensors checkpoint of Anima; a LoRA or another kind of file is refused, and the line under the field says why. The page reads the header when you choose it, so you see how many blocks it has. Base and tuned must be of the same generation (the same number of blocks) and must be two different files; a different key prefix is fine."
+when = "Choose the model the training or the merge started from, for example the base model of Anima. The order matters: see the line under the tuned checkpoint."
+reliability = "certo"
+
+[[card]]
+key = "extract.tuned"
+kind = "option"
+title = "Tuned checkpoint"
+what = "The model trained or merged from the base: the LoRA brings the base towards it."
+effect = "The file is only read, never changed. It must be a .safetensors checkpoint of the same generation as the base, with the same shapes. For every module the extraction takes the difference tuned minus base and keeps the best approximation of it that the rank can hold (certo: no other matrix of that rank is closer). A module that is exactly the same in both files has nothing to extract: it is left out of the LoRA and counted."
+when = "Choose the model whose change you want as a LoRA, for example a fine-tune or a checkpoint you baked a LoRA into."
+reliability = "certo"
+
+[[card]]
+key = "extract.limit.order"
+kind = "limit"
+title = "The order of the two checkpoints, in plain words"
+what = "The LoRA is the tuned checkpoint minus the base, so the two fields are not interchangeable."
+effect = "With the two swapped you get the opposite LoRA: added to the base it pushes the model away from the tuned one. Nothing can tell from the files which one is the base, so no check finds the mistake. That is why the two fields have their own names (and the command takes them as named options, not by their order). Before Start, read the two names again: the base is where you start from, the tuned one is where you want to go."
+reliability = "certo"
+
+[[card]]
+key = "extract.out"
+kind = "option"
+title = "Output file"
+what = "The new LoRA the extraction is written to."
+effect = "The file must not exist: nothing is ever overwritten, and the two checkpoints are only read. The name must end in .safetensors, the folder must exist and the name cannot be the one of a checkpoint. The program first writes a file ending in .partial beside the destination and renames it only when everything is written, so a file with the final name is always complete. Before writing, it compares the largest size the result can have with the free space of the folder and stops if it does not fit."
+when = "Always choose a new name. A .partial file left on disk is the leftover of a run that was killed (for example a power cut): it only takes space, and it is safe to delete when no other run is writing to that folder."
+reliability = "certo"
+
+[[card]]
+key = "extract.rank"
+kind = "option"
+title = "Rank"
+what = "The rank of the extracted LoRA: the same for every module with the fixed method, the most a module may get with the other methods."
+effect = "A whole number from 1 to 4096; if you leave it empty, 32. A module never goes above its own size. A higher rank keeps more of the difference and gives a larger file. With sv_ratio or sv_fro the rank is only the most a module may get: left at 32, the rule cannot go above 32, so raise it (for example 128). Check reads the headers only, so it tells you the size at most but not how much of the difference is kept: the energy kept is in the result of Start."
+when = "Start with the default and look at the energy kept in the result. For a model made by baking a LoRA into the base, the rank of that LoRA is enough. For a full fine-tune see the limit card on the line under the rank."
+reliability = "certo"
+
+[[card]]
+key = "extract.limit.not-a-lora"
+kind = "limit"
+title = "A fine-tune is not always a LoRA, in plain words"
+what = "A full training changes the weights in many directions, and a low rank holds only part of that."
+effect = "Measured on a real pair, the base against the aesthetic model of Anima: rank 32 kept 17% of the difference, and sv_fro 0.95 with a maximum of 128 kept 32% with a file of about 365 MB (certo, the measure). A model made by baking a LoRA into the base is different: it is recovered well. What a low energy does to the images is to verify on Anima: a LoRA that keeps little of the difference can still carry the look you want, or not. If the energy kept is low, try a higher rank and compare the images before you rely on the LoRA."
+reliability = "da_verificare"
+
+[[card]]
+key = "extract.rank-method"
+kind = "option"
+title = "Rank method"
+what = "How the rank of each module is chosen (Advanced mode)."
+effect = "fixed (the default) gives every module the Rank. sv_ratio and sv_fro look at the singular values of each module, how much of its difference each direction holds, and give each module the rank it needs, with the Rank as the most it may get. sv_cumulative and sv_knee are in the list but switched off: they need every singular value of a module, and an extraction at a low rank never has them. To use them, extract at a high rank (for example 128) and then use the Resize LoRA page with that rule, which computes it exactly (certo). How well each method works on Anima is to verify; the ranks they give follow from the weights."
+when = "Leave fixed unless you want each module to get only what it needs. With sv_ratio or sv_fro, raise the Rank, or they cannot go above 32."
+reliability = "da_verificare"
+
+[[card.values]]
+name = "fixed"
+reliability = "certo"
+text = "The same rank for every module (the Rank, 32 if empty), and no number."
+
+[[card.values]]
+name = "sv_ratio"
+reliability = "probabile"
+text = "Keeps the singular values larger than the first one divided by the number (above 1)."
+
+[[card.values]]
+name = "sv_fro"
+reliability = "probabile"
+text = "Keeps the fewest values whose squares reach the number squared of the sum of all the squares (above 0, up to 1), as in kohya: 0.95 keeps 90.25% of the energy."
+
+[[card]]
+key = "extract.rank-param"
+kind = "option"
+title = "Number of the method"
+what = "The number the chosen rank method needs (Advanced mode)."
+effect = "sv_ratio needs a number above 1, sv_fro above 0 and at most 1 (certo). With the fixed method there is no number: the field is switched off, and what you wrote stays there but is not sent. A number outside its range is refused and the message says the range. A number is written with a point (0.95)."
+when = "For sv_fro, try values between 0.9 and 0.95 (probabile, from the guides written for kohya)."
+reliability = "probabile"
+
+[[card]]
+key = "extract.include"
+kind = "option"
+title = "Groups"
+what = "More groups of modules to extract besides attention and MLP, which are always included (Advanced mode)."
+effect = "adaLN adds the modulation modules of every block; llm_adapter adds the modules of the adapter between the text encoder and the transformer. Each one makes the file larger. Whether Krita and the other programs apply those parts of a LoRA for Anima is to verify on Anima: a program that ignores them gives the same images as without them."
+when = "Leave them off unless the tuned model changed those parts and your program uses them."
+reliability = "da_verificare"
+
+[[card]]
+key = "extract.format"
+kind = "option"
+title = "Format"
+what = "The format of the extracted LoRA file (Advanced mode)."
+effect = "kohya (the default) is the format most trainers write, with the alpha; peft is the other one. Both carry the same update (certo)."
+when = "Leave kohya unless the program you will use wants PEFT."
+reliability = "certo"
+
+[[card]]
+key = "extract.precision"
+kind = "option"
+title = "Precision"
+what = "The type of numbers the extracted LoRA is stored in (Advanced mode)."
+effect = "keep (the default) uses the widest type the tuned checkpoint stores its weights in; fp32, bf16 and fp16 convert it. There is no fp8: the values of a LoRA are too small for it (certo). The math is done in float32: rounding to bf16 or fp16 adds its own loss, and what it does to the images is to verify on Anima."
+when = "Leave keep unless you want a smaller file."
+reliability = "da_verificare"
+
+[[card.values]]
+name = "keep"
+reliability = "certo"
+text = "Default: the widest type of the weights of the tuned checkpoint."
+
+[[card.values]]
+name = "fp32"
+reliability = "certo"
+text = "Converts the result to fp32."
+
+[[card.values]]
+name = "bf16"
+reliability = "da_verificare"
+text = "Converts the result to bf16; the rounding can change small values, and its effect on images is unverified."
+
+[[card.values]]
+name = "fp16"
+reliability = "da_verificare"
+text = "Converts the result to fp16; the rounding can change small values, and its effect on images is unverified."
+
+[[card]]
+key = "extract.no-hash"
+kind = "option"
+title = "Do not compute the hash of the checkpoints"
+what = "Does not compute the SHA-256 hash of the two checkpoints (Advanced mode)."
+effect = "The run is faster: normally the hash of both checkpoints is computed for the recipe, which reads them once more, a full extra read of two large files. With this option the recipe records no hash, and loading the recipe later cannot prove that the files found are the same."
+when = "Use it only if you do not need to prove later which exact files were used."
+reliability = "certo"
+
+[[card]]
+key = "extract.csv"
+kind = "option"
+title = "Table file (CSV)"
+what = "A table with one row per module of the LoRA: its group, its block, its rank, the energy kept and how much it changed (Advanced mode, optional)."
+effect = "The columns are module, group (attn_mlp, adaln, llm_adapter), block (empty for a module outside the blocks), rank, energy_kept (from 0 to 1) and relative_change (the size of the difference over the size of the base weight). It must be a new file ending in .csv, in a folder that exists, and not the output file: the form checks it, and the command checks it again before any work, and never overwrites a file. Start writes the table after the LoRA; Check never writes it, because the table needs the weights. If the table cannot be written then, the LoRA stays, complete and usable, and the message says so."
+when = "Use it to see, in a spreadsheet, which blocks changed most and which modules lose the most."
+reliability = "certo"
+
+[[card]]
+key = "extract.check"
+kind = "option"
+title = "Check"
+what = "Reads the headers of the two checkpoints, prints what the extraction would do and stops: no LoRA is created (the Check button)."
+effect = "It is quick, because no weight is read. It shows what was understood, the errors and warnings found, with the reliability label of each warning, the modules that would be extracted, the ranks, the size of the file at most and the disk space needed against the free one. It cannot tell the energy kept, the identical modules or the change of each block: those need the weights, and the result of Start shows them. A real run needs no check first. It writes nothing, not even the table file. The space estimate does not count the overhead of the file system: leave some margin."
+when = "Use it to see that the two checkpoints fit together and that the disk has room before you start the extraction, which reads both files whole and takes a few minutes."
+reliability = "certo"

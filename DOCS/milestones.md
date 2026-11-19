@@ -3126,7 +3126,34 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
   - Aperti: nessuna immagine generata con le LoRA ridimensionate; nessuna prova su uno schermo vero. Dopo un Avvia riuscito
     il modulo non ricontrolla da solo che il file di uscita ora esiste (come nelle altre pagine): un secondo Avvia viene
     rifiutato dal comando. "the file already exists" arriva dal core e resta in inglese.
-- Stato: M4.0-M4.4, M4.4d, M4.5a, M4.5b e il codice comune delle pagine fatti; da fare in M4.5 Extract LoRA.
+- M4.5c fatto il 2026-11-19: pagina Estrai LoRA (`extract`) della GUI, in italiano e in inglese, dopo Resize LoRA;
+  con questa M4.5 è completa.
+  - Modalità semplice: checkpoint base, checkpoint addestrato, rank (vuoto vale 32), file di uscita. Avanzata: metodo e
+    numero del rank, gruppi adaLN e llm_adapter, formato, precisione, niente impronte, tabella CSV. Controlla, Avvia,
+    Carica la ricetta e Mostra la ricetta come nelle altre pagine.
+  - I due campi accettano solo checkpoint. Il modulo rifiuta lo stesso file due volte e due generazioni diverse. Una
+    riga fissa sotto i checkpoint dice che scambiarli dà la LoRA opposta e che nessun controllo se ne accorge.
+  - `sv_cumulative` e `sv_knee` restano nell'elenco ma spenti, con il motivo: estrarre a rank alto e poi usare Resize
+    LoRA. Controlla legge solo le intestazioni (circa 2 s); l'energia tenuta la dice l'esito di Avvia, letto dalla riga
+    del comando, con la virgola decimale in italiano. La tabella CSV la manda solo Avvia (il comando la rifiuta con
+    `--check`).
+  - Una ricetta con base e addestrato dello stesso nome lascia vuoto l'addestrato e lo dice.
+  - Schede guida `extract.*` in italiano e in inglese, con due schede di limite: l'ordine dei checkpoint e "un
+    fine-tune non è sempre una LoRA".
+  - Corretto in tutte le pagine: `~` all'inizio di un percorso ora è la cartella home (prima diventava una cartella
+    `~` dentro la cartella corrente e il file di uscita veniva rifiutato). Il campo mostra il percorso completo.
+  - Corretto il test `test_the_script_without_arguments_prints_help_and_exits_2`: con `QT_QPA_PLATFORM` impostato il
+    comando senza argomenti apre la finestra; il test ora gira senza le variabili dello schermo.
+  - Prova reale il 2026-11-19 (`QT_QPA_PLATFORM=offscreen`, finestra in italiano, limite di 8 GB di RAM):
+    `anima_baseV10` contro `m22/A.safetensors` (blb applicata alla base in bf16) a rank 32: Controlla in 2 s, Avvia in
+    151 s, LoRA di 92 MB, energia tenuta 98,6%, tabella scritta solo da Avvia; nessun `.partial` rimasto. Stesso file
+    due volte e `sv_fro` senza numero segnalati; ricetta ricaricata; ricetta di un ridimensionamento rifiutata; base
+    contro aesthetic, solo Controlla, in 2 s. Uscite in `~/.cache/anima-merger-dev/m45c/out/`.
+  - Prova su schermo vero dell'utente il 2026-11-19: finestra a posto; un file di uscita scritto con `~` veniva
+    rifiutato (corretto, poi riprovato dall'utente: funziona).
+  - Aperti: nessuna immagine generata con la LoRA estratta. Il testo di Controlla e i log arrivano dal comando e
+    restano in inglese.
+- Stato: M4.0-M4.4, M4.4d, M4.5 (M4.5a, M4.5b, M4.5c) e il codice comune delle pagine fatti; prossima M4.6.
 
 ## M5. Rifinitura e release 0.1 (Fase 5, circa 1-2 giorni)
 

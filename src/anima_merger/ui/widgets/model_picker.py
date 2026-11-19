@@ -28,6 +28,7 @@ from anima_merger.viewmodel.model_summary import (
     file_facts,
     summarize,
 )
+from anima_merger.viewmodel.path_text import expand_home
 
 FILE_FILTER = N_("Safetensors models (*.safetensors)")
 _READING_TEXT = N_("Reading the file header...")
@@ -101,7 +102,9 @@ class ModelPicker(QWidget):
 
     def set_path(self, text: str) -> None:
         """Show `text` in the field and look at the file (once per text: leaving the field
-        again without a change does not read the file again)."""
+        again without a change does not read the file again). A leading `~` is the home
+        folder, as when it is typed."""
+        text = expand_home(text)
         if text == self._shown_text:
             return
         self._forget_file()
