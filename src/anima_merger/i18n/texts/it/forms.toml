@@ -212,7 +212,7 @@ text = "Ancora nessuna mappa da mostrare."
 
 [[text]]
 source = "Heat map per block"
-text = "Mappa di calore per blocco"
+text = "Mappa a calore per blocco"
 
 [[text]]
 source = "all"

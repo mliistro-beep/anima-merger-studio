@@ -17,24 +17,29 @@ from anima_merger.core.lora_analysis_types import CellRow, LoraAnalysis
 from anima_merger.heatmap.build_common import ALL_PART, check_block, finite_values, non_finite_notes
 from anima_merger.heatmap.errors import NothingToMap
 from anima_merger.heatmap.model import Heatmap, HeatRow, Mode, Reading
+from anima_merger.i18n import N_, t
 
 _PERCENT = 100.0
 _COMPONENT_ORDER: tuple[str, ...] = get_args(Component)
-_READING = Reading(
+_READING = N_(
     "the blocks with more energy are where this LoRA changes the model most; what that does to "
-    "the images is not known",
-    "da verificare su Anima",
+    "the images is not known"
 )
 
 
 def _nothing_to_map(analysis: LoraAnalysis) -> NothingToMap:
     if analysis.weights_note:
         return NothingToMap(
-            f"{analysis.weights_note} There are no weights measured to draw, so no map is made"
+            t(
+                "{note} There are no weights measured to draw, so no map is made",
+                note=analysis.weights_note,
+            )
         )
     return NothingToMap(
-        "the weights were not read (--header-only), so there is no energy to draw. Run "
-        "'analyze' without --header-only to get the map"
+        t(
+            "the weights were not read (--header-only), so there is no energy to draw. Run "
+            "'analyze' without --header-only to get the map"
+        )
     )
 
 
@@ -85,17 +90,17 @@ def heatmap_from_lora(analysis: LoraAnalysis) -> Heatmap:
         check_block(cell.block or 0, blocks, "a cell of the weights")
     if not in_blocks:
         raise NothingToMap(
-            "the LoRA has no module in the main blocks, so there is no block to draw"
+            t("the LoRA has no module in the main blocks, so there is no block to draw")
         )
     parts = _ordered({cell.component for cell in in_blocks if cell.component is not None})
     values, skipped = shares_by_part(in_blocks, blocks, parts)
     return Heatmap(
-        title="Share of the energy of the update per block",
-        unit="% of the energy of the whole transformer",
+        title=t("Share of the energy of the update per block"),
+        unit=t("% of the energy of the whole transformer"),
         mode=Mode.SINGLE,
         blocks=blocks,
         rows=tuple(HeatRow(part if part else ALL_PART, row) for part, row in values.items()),
         reliability="certo",
-        reading=_READING,
+        reading=Reading(t(_READING), "da verificare su Anima"),
         notes=non_finite_notes(skipped),
     )

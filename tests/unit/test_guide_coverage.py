@@ -33,8 +33,6 @@ PENDING_COMMANDS = frozenset(
         "recipe",
         "compat",
         "compat-fix",
-        "analyze",
-        "compare",
         "setup",
         "models",
         "generate",
@@ -44,7 +42,17 @@ PENDING_COMMANDS = frozenset(
     }
 )
 WRITTEN_COMMANDS = frozenset(
-    {"merge", "bake", "lora-merge", "lora-resize", "extract", "convert", "remap"}
+    {
+        "merge",
+        "bake",
+        "lora-merge",
+        "lora-resize",
+        "extract",
+        "convert",
+        "remap",
+        "analyze",
+        "compare",
+    }
 )
 
 

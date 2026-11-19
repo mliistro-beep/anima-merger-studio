@@ -11,6 +11,7 @@ from PySide6.QtCore import QEvent, QPoint, QRect, QRectF, QSize, Qt
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QHelpEvent, QPainter, QPaintEvent, QPen
 from PySide6.QtWidgets import QSizePolicy, QToolTip, QWidget
 
+from anima_merger.heatmap.build_common import ALL_PART
 from anima_merger.heatmap.levels import DIVERGING_STEPS, LEVELS
 from anima_merger.heatmap.model import Heatmap, Mode
 from anima_merger.heatmap.render import MISSING, plain
@@ -158,7 +159,7 @@ class HeatmapView(QWidget):
 
     @staticmethod
     def _label(part: str | None) -> str:
-        return t("all") if part is None else plain(part)
+        return t("all") if part is None or part == ALL_PART else plain(part)
 
     @staticmethod
     def label_room(layout: GridLayout) -> int:

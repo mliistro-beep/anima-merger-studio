@@ -3153,7 +3153,42 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
     rifiutato (corretto, poi riprovato dall'utente: funziona).
   - Aperti: nessuna immagine generata con la LoRA estratta. Il testo di Controlla e i log arrivano dal comando e
     restano in inglese.
-- Stato: M4.0-M4.4, M4.4d, M4.5 (M4.5a, M4.5b, M4.5c) e il codice comune delle pagine fatti; prossima M4.6.
+- M4.6a fatto il 2026-11-19: pagina Analisi (`analysis`) della GUI, in italiano e in inglese.
+  - Due modalità: un file (checkpoint o LoRA, riconosciuto dall'intestazione) e il confronto di due checkpoint.
+    Avanzata: "Solo l'intestazione" e "Fatta per" (solo LoRA). Il rapporto è il testo della CLI, in inglese (strada
+    (a), decisione dell'utente); sotto, la mappa a calore tradotta con il suo "?". "Salva JSON..." e "Salva CSV..."
+    scrivono il risultato già calcolato, con gli stessi file della CLI, mai sopra un file esistente.
+  - Come deciso in M4.0 la lettura chiama il core in un thread (non come processo), con barra di avanzamento e Annulla
+    (`ProgressBox`: avanzamento e richiesta di stop condivisi con il thread). Cambiare un file ferma la lettura e
+    toglie il risultato; cambiare pagina no, così un confronto lungo continua (scostamento dal piano, detto
+    all'utente).
+  - Tradotti i testi della mappa a calore per checkpoint, LoRA e confronto (titoli, unità, letture, note, legenda,
+    suggerimenti); la CLI resta in inglese. Quelli di `compat` si traducono con la sua pagina (M4.6b).
+  - Schede guida `analyze.*` e `compare.*` in italiano e in inglese.
+  - Prova reale il 2026-11-19 (`QT_QPA_PLATFORM=offscreen`, finestra in italiano, limite di 8 GB di RAM): westernMix
+    in 23 s con la mappa delle norme e il JSON salvato; la LoRA `abd_abbydowse_anima_test1` in 1 s con la mappa
+    dell'energia (4 righe) e il CSV; un secondo salvataggio con lo stesso nome rifiutato; "Solo l'intestazione" senza
+    mappa e con il motivo; "Fatta per" su un checkpoint rifiutato prima di avviare; il file Flux fp8 scaled rifiutato
+    con il motivo; base contro aesthetic in 31 s (0,56% nei blocchi) e un secondo confronto annullato. Uscite in
+    `~/.cache/anima-merger-dev/m46a/out/`.
+  - Trovato durante la prova: uno script che aspetta con `QTest.qWait` tiene il GIL e il thread di lavoro va 20 volte
+    più piano (477 s invece di 23); con `processEvents` e una pausa, come `tests/e2e/helpers.wait_until`, i tempi sono
+    quelli della CLI. Riguarda gli script di prova, non l'app.
+  - Prova su schermo vero dell'utente il 2026-11-19: funziona. Due difetti corretti: il nome scelto nella finestra
+    di salvataggio senza estensione ora prende quella del filtro (`viewmodel/path_text.with_filter_ending`, anche
+    per i campi del file di uscita delle altre pagine: `.safetensors`, `.csv`); le etichette certo / probabile / da
+    verificare su Anima nel rapporto inglese sembravano parole a caso: restano in italiano (decisione dell'utente,
+    strada (a)) e il titolo del risultato lo dice.
+  - Revisione del codice, correzioni approvate: un errore del sistema o imprevisto dice cosa ha interrotto (analisi,
+    confronto, salvataggio) con i consigli della CLI tradotti (`viewmodel/analysis_failure.py`), non più "la lettura
+    della ricetta"; Analizza resta spento finché il file è in lettura (prima la fine della lettura annullava l'analisi
+    appena avviata); "mappa a calore" ovunque in italiano; i nomi che cominciano con un punto restano come sono.
+    Differenza voluta dalla CLI: se l'intestazione dice LoRA, l'analisi trova un checkpoint e "Fatta per" è impostato,
+    la CLI ignora `--source-blocks` e analizza il checkpoint, la pagina si ferma e chiede di rimettere "Automatica"
+    (non ignora un'opzione in silenzio). Lasciati: le note della mappa restano nella lingua del momento dell'analisi;
+    un "Salvato" che arriva dopo aver cambiato un campo.
+  - Aperto: i messaggi del core (per esempio "the file already exists") restano in inglese.
+- Stato: M4.0-M4.4, M4.4d, M4.5, M4.6a e il codice comune delle pagine fatti; prossima M4.6b (Compatibilità).
 
 ## M5. Rifinitura e release 0.1 (Fase 5, circa 1-2 giorni)
 

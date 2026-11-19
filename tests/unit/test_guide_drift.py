@@ -99,6 +99,18 @@ EXPECTED_LABELS = {
     "extract.no-hash": "certo",
     "extract.csv": "certo",
     "extract.check": "certo",
+    "analyze.limit.modes": "certo",
+    "analyze.file": "da_verificare",
+    "analyze.header-only": "certo",
+    "analyze.source-blocks": "da_verificare",
+    "analyze.json": "certo",
+    "analyze.csv": "certo",
+    "analyze.heatmap": "da_verificare",
+    "compare.a": "certo",
+    "compare.b": "da_verificare",
+    "compare.json": "certo",
+    "compare.csv": "certo",
+    "compare.heatmap": "da_verificare",
     "convert.limit.operation": "da_verificare",
     "convert.out": "certo",
     "convert.file": "certo",
@@ -213,6 +225,9 @@ def test_numbers_of_the_code_appear_in_the_texts(language: str) -> None:
         assert str(blocks) in guide.card("lora-resize.source-blocks").what
     for blocks in GENERATIONS:
         assert str(blocks) in guide.card("remap.blocks").what
+    for blocks in GENERATIONS:
+        assert str(blocks) in guide.card("analyze.source-blocks").what
+        assert str(blocks) in guide.card("compare.a").effect
 
 
 @pytest.mark.parametrize("language", available_languages())

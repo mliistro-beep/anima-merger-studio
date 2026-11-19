@@ -17,13 +17,11 @@ from anima_merger.heatmap.build_common import (
 )
 from anima_merger.heatmap.errors import NothingToMap
 from anima_merger.heatmap.model import Heatmap, HeatRow, Mode, Reading
+from anima_merger.i18n import N_, t
 
 _PERCENT = 100.0
-_READING = Reading(
-    "a large distance says where the two models differ, not what changes in the images",
-    "da verificare su Anima",
-)
-_SWAPPED = (
+_READING = N_("a large distance says where the two models differ, not what changes in the images")
+_SWAPPED = N_(
     "the files were swapped so that the larger model is A (nothing is written, so the order "
     "only changes the model the relative distance is measured against)"
 )
@@ -51,8 +49,10 @@ def heatmap_from_comparison(comparison: Comparison) -> Heatmap:
             )
     if all(value is None for value in total.values()):
         raise NothingToMap(
-            "nothing could be compared block by block, so there is no distance to draw. Check "
-            "the 'Not compared' list of the report"
+            t(
+                "nothing could be compared block by block, so there is no distance to draw. "
+                "Check the 'Not compared' list of the report"
+            )
         )
     skipped = 0
     rows = []
@@ -61,12 +61,12 @@ def heatmap_from_comparison(comparison: Comparison) -> Heatmap:
         skipped += count
         rows.append(HeatRow(name, values))
     return Heatmap(
-        title="Distance between A and B per block (relative to the norm of A)",
-        unit="% of the norm of A",
+        title=t("Distance between A and B per block (relative to the norm of A)"),
+        unit=t("% of the norm of A"),
         mode=Mode.SINGLE,
         blocks=blocks,
         rows=tuple(rows),
         reliability="certo",
-        reading=_READING,
-        notes=(*((_SWAPPED,) if comparison.swapped else ()), *non_finite_notes(skipped)),
+        reading=Reading(t(_READING), "da verificare su Anima"),
+        notes=(*((t(_SWAPPED),) if comparison.swapped else ()), *non_finite_notes(skipped)),
     )

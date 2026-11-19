@@ -6,6 +6,7 @@ import math
 from collections.abc import Iterable
 
 from anima_merger.heatmap.errors import InvalidHeatmapData
+from anima_merger.i18n import t, tn
 
 ALL_PART = "all"
 
@@ -14,8 +15,14 @@ def check_block(block: int, blocks: int, what: str) -> None:
     """Refuse a block number outside 0..blocks-1: the result and its block count disagree."""
     if not 0 <= block < blocks:
         raise InvalidHeatmapData(
-            f"{what} is in block {block}, but the result has {blocks} blocks (0 to {blocks - 1}). "
-            "The result is inconsistent: run the command again on the files"
+            t(
+                "{what} is in block {block}, but the result has {blocks} blocks (0 to {last}). "
+                "The result is inconsistent: run the command again on the files",
+                what=what,
+                block=block,
+                blocks=blocks,
+                last=blocks - 1,
+            )
         )
 
 
@@ -24,7 +31,11 @@ def set_once[K, V](values: dict[K, V], key: K, value: V, what: str) -> None:
     two numbers for one block and the map would silently keep one of them)."""
     if key in values:
         raise InvalidHeatmapData(
-            f"{what} is given twice. The result is inconsistent: run the command again on the files"
+            t(
+                "{what} is given twice. The result is inconsistent: run the command again on the "
+                "files",
+                what=what,
+            )
         )
     values[key] = value
 
@@ -42,8 +53,12 @@ def non_finite_notes(count: int) -> tuple[str, ...]:
     """The note for `count` values that were not finite, or none."""
     if not count:
         return ()
-    subject = "1 value was" if count == 1 else f"{count} values were"
     return (
-        f"{subject} not a finite number (NaN or infinity), so the block is shown as no data. "
-        "Run 'analyze' on the file to find the damaged tensors",
+        tn(
+            "{count} value was not a finite number (NaN or infinity), so the block is shown as "
+            "no data. Run 'analyze' on the file to find the damaged tensors",
+            "{count} values were not a finite number (NaN or infinity), so the block is shown "
+            "as no data. Run 'analyze' on the file to find the damaged tensors",
+            count,
+        ),
     )

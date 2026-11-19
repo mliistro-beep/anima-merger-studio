@@ -402,8 +402,9 @@ def test_a_failure_wrapping_the_descriptor_closes_it_and_removes_the_partial(
     with pytest.raises(SafeWriteError, match="could not be written"):
         write_atomic(tmp_path / "m.bin", _put(b"x"), overwrite=False)
     (fd,) = opened
-    with pytest.raises(OSError, match="Bad file descriptor"):
+    with pytest.raises(OSError) as closed:
         os.fstat(fd)  # the descriptor was closed
+    assert closed.value.errno == errno.EBADF  # not the text: it follows the language of the system
     assert list(tmp_path.iterdir()) == []
 
 

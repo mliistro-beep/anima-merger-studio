@@ -2,7 +2,8 @@
 
 A leading `~` stands for the home folder, as in a shell (`viewmodel.path_text.expand_home`):
 `path()` gives the path with it expanded, and when editing finishes the field shows that path, so
-what is seen is what the command gets.
+what is seen is what the command gets. A name chosen in the save window without an ending gets the
+one of the filter (`with_filter_ending`).
 """
 
 from typing import Literal
@@ -11,7 +12,7 @@ from PySide6.QtCore import Signal
 from PySide6.QtWidgets import QFileDialog, QHBoxLayout, QLineEdit, QPushButton, QWidget
 
 from anima_merger.i18n import t
-from anima_merger.viewmodel.path_text import expand_home
+from anima_merger.viewmodel.path_text import expand_home, with_filter_ending
 
 PickerMode = Literal["folder", "file", "save"]  # save: a file that does not exist yet
 
@@ -71,6 +72,7 @@ class PathPicker(QWidget):
                 self._file_filter,
                 options=QFileDialog.Option.DontConfirmOverwrite,
             )
+            chosen = with_filter_ending(chosen, self._file_filter) if chosen else chosen
         else:
             chosen, _ = QFileDialog.getOpenFileName(self, self._label, start, self._file_filter)
         if chosen:

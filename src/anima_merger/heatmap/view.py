@@ -8,13 +8,14 @@ import math
 from dataclasses import dataclass
 from typing import Final
 
+from anima_merger.heatmap.build_common import ALL_PART
 from anima_merger.heatmap.levels import DIVERGING_STEPS
 from anima_merger.heatmap.model import Heatmap, Legend, Mode, ScaleKind
 from anima_merger.heatmap.palette import DIVERGING, SEQUENTIAL, Rgb
 from anima_merger.heatmap.render import MISSING, plain
+from anima_merger.i18n import t
 
 MAX_CELL_HEIGHT: Final = 40
-_ALL_LABEL = "all"
 _TOOLTIP_DIGITS = ".6g"
 _LEGEND_DIGITS = ".3g"
 type Rect = tuple[float, float, float, float]
@@ -104,7 +105,7 @@ def cell_color(mode: Mode, level: int) -> Rgb:
 
 def _part(heatmap: Heatmap, row: int) -> str:
     part = heatmap.rows[row].part
-    return plain(_ALL_LABEL if part is None else part)
+    return t("all") if part is None or part == ALL_PART else plain(part)
 
 
 def tooltip_text(heatmap: Heatmap, row: int, block: int) -> str:
@@ -113,17 +114,41 @@ def tooltip_text(heatmap: Heatmap, row: int, block: int) -> str:
     The names are HTML-escaped: Qt shows a tooltip as rich text when it looks like it, so a part
     named `<b>x</b>` must reach the screen as typed (the widget shows it as rich text).
     """
-    head = f"Block {block}, {html.escape(_part(heatmap, row))}: "
+    part = html.escape(_part(heatmap, row))
     value = heatmap.rows[row].values[block]
     if value is None:
-        return head + "no data (this was not measured for the block)"
-    text = f"{head}{format(value, _TOOLTIP_DIGITS)} ({html.escape(plain(heatmap.unit))})"
+        return t(
+            "Block {block}, {part}: no data (this was not measured for the block)",
+            block=block,
+            part=part,
+        )
+    number = format(value, _TOOLTIP_DIGITS)
+    unit = html.escape(plain(heatmap.unit))
     if heatmap.mode is Mode.SINGLE:
-        return text
+        return t(
+            "Block {block}, {part}: {value} ({unit})",
+            block=block,
+            part=part,
+            value=number,
+            unit=unit,
+        )
     if value == 0:
-        return text + ", equal"
-    side = plain(heatmap.label_a if value > 0 else heatmap.label_b)
-    return text + f", more in {html.escape(side)}"
+        return t(
+            "Block {block}, {part}: {value} ({unit}), equal",
+            block=block,
+            part=part,
+            value=number,
+            unit=unit,
+        )
+    side = html.escape(plain(heatmap.label_a if value > 0 else heatmap.label_b))
+    return t(
+        "Block {block}, {part}: {value} ({unit}), more in {side}",
+        block=block,
+        part=part,
+        value=number,
+        unit=unit,
+        side=side,
+    )
 
 
 def tooltip_html(escaped: str) -> str:
@@ -182,13 +207,23 @@ def _scale_line(heatmap: Heatmap, legend: Legend) -> str:
     unit = plain(legend.unit)
     low, high = format(legend.minimum, _LEGEND_DIGITS), format(legend.maximum, _LEGEND_DIGITS)
     if legend.mode is Mode.COMPARISON:
-        return (
-            f"Colours: blue = more in {plain(legend.low_side or '')} (down to {low}), "
-            f"orange = more in {plain(legend.high_side or '')} (up to {high}); unit: {unit}"
+        return t(
+            "Colours: blue = more in {low_side} (down to {low}), orange = more in {high_side} "
+            "(up to {high}); unit: {unit}",
+            low_side=plain(legend.low_side or ""),
+            low=low,
+            high_side=plain(legend.high_side or ""),
+            high=high,
+            unit=unit,
         )
     if legend.scale is ScaleKind.FIXED:
-        return f"Fixed scale: {low} to {high} ({unit})"
-    return f"Open scale: from {low} to the largest value, {high} ({unit})"
+        return t("Fixed scale: {low} to {high} ({unit})", low=low, high=high, unit=unit)
+    return t(
+        "Open scale: from {low} to the largest value, {high} ({unit})",
+        low=low,
+        high=high,
+        unit=unit,
+    )
 
 
 def legend_lines(heatmap: Heatmap) -> tuple[str, ...]:
@@ -197,15 +232,26 @@ def legend_lines(heatmap: Heatmap) -> tuple[str, ...]:
     lines = [
         _scale_line(heatmap, legend)
         if legend.has_data
-        else "No value could be measured, so there is no scale."
+        else t("No value could be measured, so there is no scale.")
     ]
     if any(None in row.values for row in heatmap.rows):
-        lines.append(f"{MISSING * 2} = no data (this was not measured for the block)")
+        lines.append(t("{mark} = no data (this was not measured for the block)", mark=MISSING * 2))
     if legend.has_data and legend.all_zero:
-        lines.append("All the values are 0: every block is at the lowest level of the scale.")
-    lines.append(f"Reliability of the numbers: {heatmap.reliability} (measured on the weights)")
+        lines.append(t("All the values are 0: every block is at the lowest level of the scale."))
+    lines.append(
+        t(
+            "Reliability of the numbers: {reliability} (measured on the weights)",
+            reliability=heatmap.reliability,
+        )
+    )
     if heatmap.reading is not None:
         reading = heatmap.reading
-        lines.append(f"Reading: {plain(reading.text)} (reliability: {reading.reliability})")
-    lines.extend(f"Note: {plain(note)}" for note in heatmap.notes)
+        lines.append(
+            t(
+                "Reading: {text} (reliability: {reliability})",
+                text=plain(reading.text),
+                reliability=reading.reliability,
+            )
+        )
+    lines.extend(t("Note: {note}", note=plain(note)) for note in heatmap.notes)
     return tuple(lines)

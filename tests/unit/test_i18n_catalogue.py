@@ -29,6 +29,12 @@ SCANNED_FILES = (
     "runtime/data_dir.py",
     "runtime/data_dir_access.py",
     "core/messages.py",
+    # the heat maps of the Analysis page (the map of `compat` is translated with its page, M4.6b)
+    "heatmap/view.py",
+    "heatmap/build_common.py",
+    "heatmap/build_checkpoint.py",
+    "heatmap/build_lora.py",
+    "heatmap/build_compare.py",
 )
 TRANSLATED_LANGUAGES = tuple(language for language in LANGUAGES if language != SOURCE_LANGUAGE)
 
@@ -69,6 +75,9 @@ TEXT_ARGUMENTS: dict[str, tuple[int, ...]] = {
     "InvalidConvertForm": (0,),
     "InvalidLoraResizeForm": (0,),
     "InvalidLoraExtractForm": (0,),
+    "NothingToMap": (0,),
+    "InvalidHeatmapData": (0,),
+    "AnalysisRefused": (0,),
     "InvalidRankValue": (0,),
     "ModelPathError": (0,),
     "WeightsFileError": (0,),

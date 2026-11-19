@@ -329,6 +329,14 @@ and reads the energy kept from the `Energy kept:` line of the command. Qt: `ui/l
 `lora_extract_fields.py` (two checkpoint pickers, the order note, the rank rule widgets with `sv_cumulative` and
 `sv_knee` switched off). Check reads the headers only; the CSV table is sent only with Start.
 
+Since M4.6a: the Analysis page (`analysis`), not on `OperationPage`: it runs no command. Qt-free:
+`viewmodel/analysis_form.py` (two modes, checks, hidden note), `viewmodel/analysis_run.py` (calls `analyze_checkpoint`,
+`analyze_lora` and `compare_checkpoints` in a thread, decides checkpoint or LoRA as `cli_analyze` does, keeps the report
+text of the command, builds the heat map, saves JSON and CSV with the functions of the command),
+`viewmodel/progress_box.py` (progress and stop shared with the worker thread). Qt: `ui/analysis_page.py` +
+`analysis_fields.py`, with `widgets/heatmap_view.py`. The texts of `heatmap/view.py` and of the builders for checkpoint,
+LoRA and comparison go through `t()` (the CLI never sets a language, so it stays English).
+
 Compared with the planned tree in `CLAUDE.md`:
 
 - Missing top-level files: none.

@@ -12,6 +12,7 @@ from pathlib import Path
 from PySide6.QtWidgets import QWidget
 
 from anima_merger.i18n import N_, t
+from anima_merger.ui.analysis_page import AnalysisPage
 from anima_merger.ui.bake_page import BakePage
 from anima_merger.ui.convert_page import ConvertPage
 from anima_merger.ui.job_worker import JobWorker
@@ -72,6 +73,10 @@ def _lora_extract_page(context: PageContext) -> QWidget:
     return LoraExtractPage(context)
 
 
+def _analysis_page(context: PageContext) -> QWidget:
+    return AnalysisPage(context)
+
+
 def _convert_page(context: PageContext) -> QWidget:
     return ConvertPage(context)
 
@@ -118,7 +123,8 @@ PAGES: tuple[PageSpec, ...] = (
     PageSpec(
         "analysis",
         N_("Analysis"),
-        N_("Look inside a checkpoint or a LoRA, or compare two files."),
+        N_("Look inside a checkpoint or a LoRA, or compare two checkpoints."),
+        _analysis_page,
     ),
     PageSpec(
         "compatibility",

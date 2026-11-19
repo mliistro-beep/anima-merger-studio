@@ -62,10 +62,6 @@ source = "Analysis"
 text = "Analisi"
 
 [[text]]
-source = "Look inside a checkpoint or a LoRA, or compare two files."
-text = "Guarda dentro un checkpoint o una LoRA, oppure confronta due file."
-
-[[text]]
 source = "Compatibility"
 text = "Compatibilità"
 

@@ -15,11 +15,11 @@ from anima_merger.heatmap.build_common import (
 )
 from anima_merger.heatmap.errors import NothingToMap
 from anima_merger.heatmap.model import Heatmap, HeatRow, Mode, Reading
+from anima_merger.i18n import N_, t
 
-_READING = Reading(
+_READING = N_(
     "a large norm says that the weights of that block are large, not what the block does to the "
-    "images",
-    "da verificare su Anima",
+    "images"
 )
 
 
@@ -28,13 +28,17 @@ def heatmap_from_checkpoint(analysis: CheckpointAnalysis) -> Heatmap:
     file was rejected or no block has a norm."""
     if analysis.rejection is not None or analysis.block_count is None:
         raise NothingToMap(
-            "the structure check rejected this file (or its blocks could not be read), so there "
-            "are no norms to draw. Read the error above and fix the file first"
+            t(
+                "the structure check rejected this file (or its blocks could not be read), so "
+                "there are no norms to draw. Read the error above and fix the file first"
+            )
         )
     if analysis.scan is None:
         raise NothingToMap(
-            "the weights were not read (--header-only), so there are no norms to draw. Run "
-            "'analyze' without --header-only to get the map"
+            t(
+                "the weights were not read (--header-only), so there are no norms to draw. Run "
+                "'analyze' without --header-only to get the map"
+            )
         )
     blocks = analysis.block_count
     norms: dict[int, float] = {}
@@ -44,17 +48,19 @@ def heatmap_from_checkpoint(analysis: CheckpointAnalysis) -> Heatmap:
             set_once(norms, row.block, row.l2_norm, f"the norm of block {row.block}")
     if not norms:
         raise NothingToMap(
-            "the analysis found no block with a norm, so there is nothing to draw. Run 'analyze' "
-            "without --header-only on an Anima checkpoint"
+            t(
+                "the analysis found no block with a norm, so there is nothing to draw. Run "
+                "'analyze' without --header-only on an Anima checkpoint"
+            )
         )
     values, skipped = finite_values(norms.get(block) for block in range(blocks))
     return Heatmap(
-        title="L2 norm of the weights per block",
-        unit="L2 norm",
+        title=t("L2 norm of the weights per block"),
+        unit=t("L2 norm"),
         mode=Mode.SINGLE,
         blocks=blocks,
         rows=(HeatRow(ALL_PART, values),),
         reliability="certo",
-        reading=_READING,
+        reading=Reading(t(_READING), "da verificare su Anima"),
         notes=non_finite_notes(skipped),
     )

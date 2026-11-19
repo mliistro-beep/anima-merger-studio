@@ -488,6 +488,17 @@ def test_the_output_dialog_never_asks_to_replace(
     assert seen["options"] == QFileDialog.Option.DontConfirmOverwrite
 
 
+def test_a_name_without_an_ending_gets_safetensors(
+    page: MergePage, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    chosen = tmp_path / "mix_v1.5"
+    monkeypatch.setattr(QFileDialog, "getSaveFileName", lambda *a, **k: (str(chosen), ""))
+
+    page.fields.output.browse_button.click()
+
+    assert page.fields.output.path() == f"{chosen}.safetensors"
+
+
 def test_every_option_has_a_help_button_with_a_card(window: MainWindow, page: MergePage) -> None:
     window.advanced_check.setChecked(True)
     buttons = page.findChildren(HelpButton)

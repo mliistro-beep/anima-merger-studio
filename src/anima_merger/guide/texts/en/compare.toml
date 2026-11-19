@@ -1,0 +1,48 @@
+# Explanations of the options of `compare` (the Analysis page, two checkpoints). Reliability:
+# certo / probabile / da_verificare (to verify on Anima); the label of a card is the one of its
+# weakest claim. The same cards, with the same keys, exist in it/compare.toml.
+
+[[card]]
+key = "compare.a"
+kind = "option"
+title = "Checkpoint A"
+what = "The first of the two checkpoints to compare."
+effect = "The file is only read. The larger model is taken as A, as in a merge, and the distance is measured against it: if you give the smaller one here, the two are swapped and the report says so. Models of 28, 40 and 52 blocks can be compared: the blocks meet by the same map a merge uses, and the blocks that only A has are listed as not compared, never hidden. A LoRA is refused: two LoRAs are compared on the Compatibility page."
+when = "Choose the model you start from, for example the base model."
+reliability = "certo"
+
+[[card]]
+key = "compare.b"
+kind = "option"
+title = "Checkpoint B"
+what = "The second of the two checkpoints to compare."
+effect = "The file is only read, one pair of tensors at a time, so memory stays low; two 4 GB checkpoints take about 45 seconds. For each block the report gives the delta norm (the length of the difference A - B), the relative distance (the delta norm over the norm of A, in percent: 0% is the same weights) and the cosine (from 1, the same direction, to -1). Two fine-tunes of the same base are usually very close to 1 (probabile, measured on a few pairs), so look at how far it is from 1. Identical tensors are those with the same type and the same stored bits: identical does not mean untrained, only that the two files hold the same numbers there. The blocks and the parts outside them (x_embedder, t_embedder, llm_adapter, final_layer) have separate totals, because one tensor of the llm_adapter is far larger than any block tensor. A tensor with NaN or infinite values stops the comparison: analyze that file first."
+when = "Use it to see where two models differ, then choose the block weights of a merge. A small distance does not prove that the images will look alike: test the merge (da verificare su Anima)."
+reliability = "da_verificare"
+
+[[card]]
+key = "compare.json"
+kind = "option"
+title = "Save JSON"
+what = "Saves the comparison shown as a JSON file."
+effect = "The file is written from the result already computed: nothing is read again. It must be a new file ending in .json, in a folder that exists; nothing is ever overwritten. The document has a schema_version (now 1), no date and no folder names. A number that cannot be defined (a cosine when one side is all zeros) is null."
+when = "Use it to keep the distances of a pair, or to read them with your own scripts."
+reliability = "certo"
+
+[[card]]
+key = "compare.csv"
+kind = "option"
+title = "Save CSV"
+what = "Saves the comparison shown as a CSV table, for a spreadsheet."
+effect = "The file is written from the result already computed: nothing is read again. It must be a new file ending in .csv, in a folder that exists; nothing is ever overwritten. It is a long table, one row per thing measured; a number that cannot be defined is an empty cell, and a text that a spreadsheet could read as a formula gets a leading quote."
+when = "Use it to sort the blocks by distance in a spreadsheet."
+reliability = "certo"
+
+[[card]]
+key = "compare.heatmap"
+kind = "option"
+title = "Heat map"
+what = "The comparison drawn per block, under the report: how far apart A and B are, whole and per component."
+effect = "Each cell is the relative distance of a block or of a component, in percent of the norm of A. Point at a cell to read its exact value. The scale is open, from 0 to the largest distance. The numbers are measured on the weights (certo); a large distance says where the two models differ, not what changes in the images (da verificare su Anima)."
+when = "Use it to see at a glance which blocks changed most between two models."
+reliability = "da_verificare"
