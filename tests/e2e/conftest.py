@@ -88,6 +88,7 @@ def make_window(qtbot: QtBot, store: QSettings, settings_path: Path) -> Iterator
         window_store: QSettings | None = None,
         confirm_close: Callable[[int], bool] = lambda running: True,
         notify: Callable[[str], None] | None = None,
+        confirm_replace: Callable[[str], bool] = lambda text: True,
         specs: tuple[PageSpec, ...] = PAGES,
         locale_name: str = "en_US",
     ) -> MainWindow:
@@ -98,6 +99,7 @@ def make_window(qtbot: QtBot, store: QSettings, settings_path: Path) -> Iterator
             worker,
             confirm_close=confirm_close,
             notify=notify or (lambda text: None),
+            confirm_replace=confirm_replace,
             specs=specs,
             locale_name=lambda: locale_name,
         )

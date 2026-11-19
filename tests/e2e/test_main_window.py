@@ -33,6 +33,7 @@ BUILT = {
     "Resize LoRA",
     "Extract LoRA",
     "Analysis",
+    "Compatibility",
     "Convert",
     "Queue",
     "Settings",

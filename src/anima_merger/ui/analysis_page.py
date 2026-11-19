@@ -5,19 +5,17 @@ progress on a timer and Cancel asks the core to stop. Changing a field stops a r
 the result shown is always the one of the files in the fields; switching to another page does
 not, so a long comparison goes on while the user looks elsewhere. The report is the text of the
 command (in English, like the other texts of the core for now), with the heat map under it; Save
-JSON and Save CSV write the result already computed, with the same files the command writes. The
-fields are in `analysis_fields`, the work in `viewmodel/analysis_run`.
+JSON and Save CSV (`widgets/save_bar`) write the result already computed, with the same files the
+command writes. The fields are in `analysis_fields`, the work in `viewmodel/analysis_run`.
 """
 
 from collections.abc import Hashable
-from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
 from PySide6.QtCore import QTimer
 from PySide6.QtGui import QFontDatabase
 from PySide6.QtWidgets import (
     QApplication,
-    QFileDialog,
     QHBoxLayout,
     QPlainTextEdit,
     QProgressBar,
@@ -36,6 +34,7 @@ from anima_merger.ui.widgets.heatmap_view import HeatmapView
 from anima_merger.ui.widgets.help_card import HelpButton
 from anima_merger.ui.widgets.labels import plain_label
 from anima_merger.ui.widgets.problem_list import ProblemList
+from anima_merger.ui.widgets.save_bar import SaveBar, SaveKind
 from anima_merger.ui.widgets.styles import ERROR_STYLE
 from anima_merger.viewmodel.analysis_failure import FailureContext, failure_text
 from anima_merger.viewmodel.analysis_form import AnalysisForm, AnalysisMode, made_for, validate_form
@@ -48,7 +47,6 @@ from anima_merger.viewmodel.analysis_run import (
 )
 from anima_merger.viewmodel.form_checks import FormProblem
 from anima_merger.viewmodel.model_summary import FileFacts
-from anima_merger.viewmodel.path_text import with_filter_ending
 from anima_merger.viewmodel.progress_box import ProgressBox
 
 if TYPE_CHECKING:
@@ -67,7 +65,6 @@ class AnalysisPage(QWidget):
         self.result: AnalysisResult | None = None
         self.fields = AnalysisFields(context)
         self._call = BackgroundCall(self)
-        self._save_call = BackgroundCall(self)
         self._timer = QTimer(self)
         self._timer.setInterval(_PROGRESS_MS)
         self._timer.timeout.connect(self._show_progress)
@@ -76,7 +73,6 @@ class AnalysisPage(QWidget):
         self.fields.changed.connect(self._on_fields_changed)
         self.gate.changed.connect(self._refresh)
         self._call.done.connect(self._on_done)
-        self._save_call.done.connect(self._on_saved)
         app = QApplication.instance()
         if app is not None:
             app.aboutToQuit.connect(self.stop)
@@ -131,8 +127,7 @@ class AnalysisPage(QWidget):
         column.addLayout(self._map_row)
         column.addWidget(self.heatmap_view)
         column.addWidget(self.no_map_label)
-        column.addLayout(self._saves)
-        column.addWidget(self.saved_label)
+        column.addWidget(self.saves)
         column.addStretch(1)
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
@@ -143,17 +138,17 @@ class AnalysisPage(QWidget):
         self._show_result(None)
 
     def _build_saves(self) -> None:
-        self.json_button = QPushButton(t("Save JSON..."))
-        self.json_button.clicked.connect(lambda: self._choose_save("json"))
-        self.csv_button = QPushButton(t("Save CSV..."))
-        self.csv_button.clicked.connect(lambda: self._choose_save("csv"))
-        self._saves = QHBoxLayout()
-        self._saves.addWidget(self.json_button)
-        self._saves.addWidget(HelpButton("analyze.json", self._language))
-        self._saves.addWidget(self.csv_button)
-        self._saves.addWidget(HelpButton("analyze.csv", self._language))
-        self._saves.addStretch(1)
-        self.saved_label = plain_label(wrap=True)
+        self.saves = SaveBar(
+            self._language,
+            {"json": "analyze.json", "csv": "analyze.csv"},
+            {
+                "json": lambda result, dest: save_json(cast(AnalysisResult, result), dest),
+                "csv": lambda result, dest: save_csv(cast(AnalysisResult, result), dest),
+            },
+        )
+        self.json_button = self.saves.json_button
+        self.csv_button = self.saves.csv_button
+        self.saved_label = self.saves.saved_label
 
     # -- the form ------------------------------------------------------------------------------
 
@@ -289,10 +284,9 @@ class AnalysisPage(QWidget):
 
     def _show_result(self, result: AnalysisResult | None) -> None:
         self.result = result
-        self.saved_label.clear()
+        self.saves.set_result(result)
         has = result is not None
-        for widget in (self.report_view, self.json_button, self.csv_button):
-            widget.setVisible(has)
+        self.report_view.setVisible(has)
         self.heatmap_view.setVisible(has and result.heatmap is not None)  # type: ignore[union-attr]
         if result is None:
             self.headline_label.clear()
@@ -330,43 +324,6 @@ class AnalysisPage(QWidget):
 
     # -- saving --------------------------------------------------------------------------------
 
-    def _choose_save(self, kind: str) -> None:
-        if self.result is None:
-            return
-        caption, file_filter = (
-            (t("Save the result as JSON"), t("JSON files (*.json)"))
-            if kind == "json"
-            else (t("Save the result as CSV"), t("CSV tables (*.csv)"))
-        )
-        chosen, _ = QFileDialog.getSaveFileName(
-            self, caption, "", file_filter, options=QFileDialog.Option.DontConfirmOverwrite
-        )
-        if chosen:
-            self.save(kind, with_filter_ending(chosen, file_filter))
-
-    def save(self, kind: str, dest: str) -> None:
+    def save(self, kind: SaveKind, dest: str) -> None:
         """Write the result shown to `dest` in a background call."""
-        result = self.result
-        if result is None:
-            return
-        write = save_json if kind == "json" else save_csv
-        for button in (self.json_button, self.csv_button):
-            button.setEnabled(False)
-        self.saved_label.setStyleSheet("")
-        self.saved_label.setText(t("Saving..."))
-        self._save_call.start(lambda: write(result, dest))
-
-    def _on_saved(self, outcome: object) -> None:
-        for button in (self.json_button, self.csv_button):
-            button.setEnabled(True)
-        if isinstance(outcome, Path):
-            self.saved_label.setStyleSheet("")
-            self.saved_label.setText(t("Saved: {path}", path=outcome))
-            return
-        self.saved_label.setStyleSheet(ERROR_STYLE)
-        self.saved_label.setText(
-            t(
-                "The file could not be saved: {problem}",
-                problem=failure_text(outcome, "saving"),
-            )
-        )
+        self.saves.save(kind, dest)

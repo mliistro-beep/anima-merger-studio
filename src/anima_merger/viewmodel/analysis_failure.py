@@ -15,7 +15,7 @@ from anima_merger.core.io_tensor_data import TensorReadError, TensorValueTooLarg
 from anima_merger.i18n import N_, t
 from anima_merger.viewmodel.form_checks import capital
 
-FailureContext = Literal["analysis", "comparison", "saving"]
+FailureContext = Literal["analysis", "comparison", "compatibility", "saving"]
 
 _HEADER_HINT = N_(
     "Only .safetensors files are read; .ckpt, .pt and .bin files are never loaded (use the "
@@ -28,6 +28,10 @@ _UNEXPECTED = {
     ),
     "comparison": N_(
         "Something unexpected stopped the comparison. Try again; if it happens again, report it."
+    ),
+    "compatibility": N_(
+        "Something unexpected stopped the compatibility check. Try again; if it happens again, "
+        "report it."
     ),
     "saving": N_(
         "Something unexpected stopped the saving. Try again; if it happens again, report it."

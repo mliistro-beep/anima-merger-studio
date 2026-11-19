@@ -19,20 +19,19 @@ from anima_merger.heatmap.build_common import (
     set_once,
 )
 from anima_merger.heatmap.model import Heatmap, HeatRow, Mode, Reading
+from anima_merger.i18n import N_, t
 
 _PERCENT = 100.0
 _OVERLAP_MAXIMUM = 1.0  # the overlap above chance is 0 to 1: a small value must look small
-_SHARE_READING = Reading(
+_SHARE_READING = N_(
     "the LoRA with more energy in a block changes that block more; what that does to the images "
-    "is not known",
-    "da verificare su Anima",
+    "is not known"
 )
-_OVERLAP_READING = Reading(
+_OVERLAP_READING = N_(
     "a high overlap marks the blocks where the two LoRAs most likely push the same directions "
-    "and compete; whether that spoils the images is not known",
-    "da verificare su Anima",
+    "and compete; whether that spoils the images is not known"
 )
-_SMALL_SHARE = (
+_SMALL_SHARE = N_(
     "a block where a LoRA has a small share of its energy is not judged, and shows no data"
 )
 
@@ -42,35 +41,44 @@ def heatmaps_from_pair(pair: PairResult, *, blocks: int) -> tuple[Heatmap, Heatm
     difference: dict[int, float] = {}
     overlap: dict[int, float | None] = {}
     for row in pair.blocks:
-        check_block(row.block, blocks, "a row of the pair")
-        where = f"the row of block {row.block} of the pair"
+        check_block(row.block, blocks, t("a row of the pair"))
+        where = t("the row of block {block} of the pair", block=row.block)
         set_once(difference, row.block, _PERCENT * (row.share_a - row.share_b), where)
         measured = row.measures.overlap_adjusted
         set_once(overlap, row.block, measured if row.significant else None, where)
-    name_a, name_b = f"LoRA {pair.a + 1}", f"LoRA {pair.b + 1}"
+    name_a = t("LoRA {number}", number=pair.a + 1)
+    name_b = t("LoRA {number}", number=pair.b + 1)
     diff_values, diff_skipped = finite_values(difference.get(n) for n in range(blocks))
     over_values, over_skipped = finite_values(overlap.get(n) for n in range(blocks))
     shares = Heatmap(
-        title=f"Energy per block: {name_a} ({pair.name_a}) against {name_b} ({pair.name_b})",
-        unit="percentage points of each LoRA's own energy, first minus second",
+        title=t(
+            "Energy per block: {name_a} ({file_a}) against {name_b} ({file_b})",
+            name_a=name_a,
+            file_a=pair.name_a,
+            name_b=name_b,
+            file_b=pair.name_b,
+        ),
+        unit=t("percentage points of each LoRA's own energy, first minus second"),
         mode=Mode.COMPARISON,
         blocks=blocks,
         rows=(HeatRow(ALL_PART, diff_values),),
         reliability="certo",
-        reading=_SHARE_READING,
+        reading=Reading(t(_SHARE_READING), "da verificare su Anima"),
         label_a=name_a,
         label_b=name_b,
         notes=non_finite_notes(diff_skipped),
     )
     above_chance = Heatmap(
-        title=f"Overlap above chance per block: {name_a} + {name_b}",
-        unit="0 to 1, 0 is what unrelated directions give",
+        title=t(
+            "Overlap above chance per block: {name_a} + {name_b}", name_a=name_a, name_b=name_b
+        ),
+        unit=t("0 to 1, 0 is what unrelated directions give"),
         mode=Mode.SINGLE,
         blocks=blocks,
         rows=(HeatRow(ALL_PART, over_values),),
         fixed_maximum=_OVERLAP_MAXIMUM,
         reliability="certo",
-        reading=_OVERLAP_READING,
-        notes=(_SMALL_SHARE, *non_finite_notes(over_skipped)),
+        reading=Reading(t(_OVERLAP_READING), "da verificare su Anima"),
+        notes=(t(_SMALL_SHARE), *non_finite_notes(over_skipped)),
     )
     return shares, above_chance

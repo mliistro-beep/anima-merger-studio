@@ -3188,7 +3188,36 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
     (non ignora un'opzione in silenzio). Lasciati: le note della mappa restano nella lingua del momento dell'analisi;
     un "Salvato" che arriva dopo aver cambiato un campo.
   - Aperto: i messaggi del core (per esempio "the file already exists") restano in inglese.
-- Stato: M4.0-M4.4, M4.4d, M4.5, M4.6a e il codice comune delle pagine fatti; prossima M4.6b (Compatibilità).
+- M4.6b fatto il 2026-11-19: pagina Compatibilità (`compatibility`), modalità "LoRA usate insieme", in italiano e in
+  inglese. Piano approvato dall'utente: M4.6 in tre passi (b LoRA insieme, c epoche di una LoRA, d pagina a sé
+  "Correggi conflitto" per `compat-fix`); i suggerimenti con un valore aprono il Merge LoRA (strada (a)).
+  - Da 2 a 8 LoRA con la lista del Merge LoRA (forza; pesi per blocco e "Fatta per" in Avanzata) e il checkpoint base
+    facoltativo. Il controllo è una lettura: gira in un thread come l'Analisi, con avanzamento e Annulla; cambiare un
+    campo lo ferma e toglie il risultato.
+  - Risultato: luce complessiva tradotta (verde, gialla, rossa: concordano con "luce"), suggerimenti con l'etichetta,
+    rapporto della CLI in inglese, le due mappe della coppia scelta (prima la peggiore), Salva JSON / CSV.
+  - "Usa nel Merge LoRA" per una forza più bassa o dei pesi per blocco: apre il Merge LoRA con le LoRA misurate e il
+    valore applicato, lasciando le altre scelte di quella pagina (`MainWindow.use_in_lora_merge`). Un suggerimento
+    senza valore (forza da abbassare senza un numero, parole chiave distinte, correzione del conflitto) non ha pulsante.
+  - Codice comune nuovo: `viewmodel/lora_target_checks.py` (controlli di generazione e pesi, usati anche dal Merge
+    LoRA) e `ui/widgets/save_bar.py` (salvataggio, usato anche dall'Analisi). Tradotti i testi di `build_compat`.
+  - Schede guida `compat.*` in italiano e in inglese, con la scheda dei due usi proposti dall'utente (due LoRA dello
+    stesso soggetto o stile; una LoRA unita contro le sue sorgenti).
+  - Prova reale il 2026-11-19 (`QT_QPA_PLATFORM=offscreen`, finestra in italiano, limite di 8 GB di RAM): acl contro ngl
+    (stesso soggetto) verde, coseno +0.083, in 2 s, JSON salvato; acl finale contro la sua epoca 6 rossa (coseno
+    +0.984, forza 1.94), "Usa nel Merge LoRA" apre il Merge LoRA con l'epoca 6 a forza 0.51; la LoRA unita di M4.5a
+    contro abd rossa (coseno +0.844) e contro FantaStyle rossa (coseno +0.497, con la riga di `compat-fix`); acl + ngl
+    con anima_baseV10 in 16 s; tre LoRA (acl, ngl, abd) verdi con tre coppie nella lista e il CSV; un secondo
+    controllo annullato. Uscite in `~/.cache/anima-merger-dev/m46b/out/`.
+  - Prova su schermo vero dell'utente il 2026-11-19: funziona.
+  - Revisione del codice, correzioni approvate: "Usa nel Merge LoRA" non fa niente, e lo dice, mentre il Merge LoRA
+    legge una ricetta (la ricetta rimetterebbe le sue LoRA); chiede conferma prima di togliere dalla lista del Merge LoRA
+    dei file che il controllo non ha, e il suggerimento sul pulsante dice che la lista viene sostituita; un salvataggio
+    che finisce dopo un nuovo risultato non scrive "Salvato" sotto di esso (`widgets/save_bar`, vale anche per
+    l'Analisi); un test per i pesi per blocco di un suggerimento su una riga con il suo `global`; due frasi italiane
+    delle schede più scorrevoli.
+  - Aperto: la riga pronta di `compat-fix` nel rapporto diventerà un pulsante con M4.6d.
+- Stato: M4.0-M4.4, M4.4d, M4.5, M4.6a, M4.6b e il codice comune delle pagine fatti; prossima M4.6c (epoche di una LoRA).
 
 ## M5. Rifinitura e release 0.1 (Fase 5, circa 1-2 giorni)
 

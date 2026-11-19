@@ -336,6 +336,17 @@ text of the command, builds the heat map, saves JSON and CSV with the functions 
 `viewmodel/progress_box.py` (progress and stop shared with the worker thread). Qt: `ui/analysis_page.py` +
 `analysis_fields.py`, with `widgets/heatmap_view.py`. The texts of `heatmap/view.py` and of the builders for checkpoint,
 LoRA and comparison go through `t()` (the CLI never sets a language, so it stays English).
+`viewmodel/analysis_failure.py` gives the sentence of a failed read, comparison, check or save, with the advice of the CLI.
+
+Since M4.6b: the Compatibility page (`compatibility`), a reading page like Analysis. Qt-free:
+`viewmodel/compat_form.py` (2 to 8 LoRA rows and the optional base: checks, notes, hidden note),
+`viewmodel/compat_run.py` (reads the inputs as `compat` does through `cli_lora_entries`, calls
+`check_compatibility` in a thread, keeps the report text, the two maps of every pair and the rows measured;
+`merge_rows` applies a suggestion's strength or block weights to those rows), `viewmodel/lora_target_checks.py` (the
+generation and weights checks shared with Merge LoRA). Qt: `ui/compat_page.py` + `compat_fields.py` (the `LoraList`
+of Merge LoRA), `widgets/save_bar.py` (Save JSON / Save CSV, shared with the Analysis page). "Use in Merge LoRA" goes
+through `PageContext.use_in_lora_merge` to `MainWindow.use_in_lora_merge`, which fills the Merge LoRA page with the
+rows and keeps its other choices. `heatmap/build_compat.py` goes through `t()` as well.
 
 Compared with the planned tree in `CLAUDE.md`:
 

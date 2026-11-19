@@ -7,6 +7,7 @@ running or waiting, cancels them, and waits until their processes are gone.
 """
 
 from collections.abc import Callable
+from dataclasses import replace
 from pathlib import Path
 from typing import cast
 
@@ -26,11 +27,14 @@ from PySide6.QtWidgets import (
 from anima_merger.i18n import N_, current_language, t
 from anima_merger.ui.background_call import wait_for_calls
 from anima_merger.ui.job_worker import JobWorker
+from anima_merger.ui.lora_merge_page import LoraMergePage
 from anima_merger.ui.pages import PAGES, PageContext, PageSpec
 from anima_merger.ui.queue_page import QueuePage
 from anima_merger.ui.settings_page import SettingsPage
 from anima_merger.ui.widgets.labels import plain_label
 from anima_merger.ui.widgets.mode_switch import ModeController
+from anima_merger.viewmodel.bake_form import BakeLoraRow
+from anima_merger.viewmodel.compat_run import dropped_loras
 from anima_merger.viewmodel.modes import UiMode, mode_from_setting
 
 APP_NAME = "Anima Merger Studio"
@@ -61,6 +65,12 @@ def close_question_text(running: int) -> str:
     )
 
 
+def ask_to_replace(parent: QWidget, text: str) -> bool:
+    """The default question before a hand-over takes LoRAs out of a page: True to go on."""
+    answer = QMessageBox.question(parent, APP_NAME, text)
+    return answer == QMessageBox.StandardButton.Yes
+
+
 def ask_to_stop_jobs(parent: QWidget, running: int) -> bool:
     """The default question when the window closes with work running: True to go on."""
     answer = QMessageBox.question(parent, APP_NAME, close_question_text(running))
@@ -81,6 +91,7 @@ class MainWindow(QWidget):
         *,
         confirm_close: Callable[[int], bool] | None = None,
         notify: Callable[[str], None] | None = None,
+        confirm_replace: Callable[[str], bool] | None = None,
         specs: tuple[PageSpec, ...] = PAGES,
         locale_name: Callable[[], str] = lambda: QLocale().name(),
     ) -> None:
@@ -92,6 +103,7 @@ class MainWindow(QWidget):
         self._keys = tuple(spec.key for spec in specs)
         self._confirm_close = confirm_close or (lambda running: ask_to_stop_jobs(self, running))
         self._notify = notify or (lambda text: tell_still_stopping(self, text))
+        self._confirm_replace = confirm_replace or (lambda text: ask_to_replace(self, text))
         self.setWindowTitle(APP_NAME)
         self.sidebar = QListWidget()
         self.sidebar.setFixedWidth(_SIDEBAR_WIDTH)
@@ -105,6 +117,7 @@ class MainWindow(QWidget):
             locale_name,
             self.modes,
             current_language,  # the language of the labels: the cards never get ahead of them
+            self.use_in_lora_merge,
         )
         self._pages: dict[str, QWidget] = {}
         for spec in specs:
@@ -142,6 +155,34 @@ class MainWindow(QWidget):
 
     def _on_advanced_toggled(self, checked: bool) -> None:
         self.modes.set_mode(UiMode.ADVANCED if checked else UiMode.SIMPLE)
+
+    def use_in_lora_merge(self, rows: tuple[BakeLoraRow, ...]) -> str:
+        """Show the Merge LoRA page with these LoRA rows instead of its list; its other choices
+        (mode, rank, output) stay as the user left them. Returns "" when done, else why nothing
+        was changed: a recipe is being read into that page (it would put its own LoRAs back), or
+        the user did not want to lose the other LoRAs of its list."""
+        page = self._pages.get("lora-merge")
+        if not isinstance(page, LoraMergePage):
+            return t("This window has no Merge LoRA page.")
+        if page.recipe.is_loading():
+            return t(
+                "The Merge LoRA page is reading a recipe, which would put its own LoRAs back. "
+                "Wait until the recipe is in the form, then press the button again."
+            )
+        fields = page.fields
+        current = fields.current_form()
+        dropped = dropped_loras(current.loras, rows)
+        if dropped and not self._confirm_replace(
+            t(
+                "The list of the Merge LoRA page has other LoRAs: {names}. Replace the list with "
+                "the LoRAs of this check? The other choices of that page stay.",
+                names=", ".join(dropped),
+            )
+        ):
+            return t("Nothing was changed: the Merge LoRA page keeps its LoRAs.")
+        fields.set_form(replace(current, loras=rows))
+        self.show_page("lora-merge")
+        return ""
 
     def show_page(self, key: str) -> None:
         self.sidebar.setCurrentRow(self._keys.index(key))

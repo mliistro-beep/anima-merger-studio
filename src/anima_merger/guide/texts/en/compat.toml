@@ -1,0 +1,117 @@
+# Explanations of the options of `compat` and of the Compatibility page. Reliability: certo /
+# probabile / da_verificare (to verify on Anima); the label of a card is the one of its weakest claim.
+# The same cards, with the same keys, exist in it/compat.toml.
+
+[[card]]
+key = "compat.lora"
+kind = "option"
+title = "LoRA to check"
+what = "A LoRA you plan to use together with the others of the list: in a merge, or loaded together in Krita or ComfyUI. The check takes 2 to 8 LoRAs; each has its own Strength, Block weights and Made for."
+effect = "Every pair is measured from the weights alone, without generating an image: the cosine (do the two LoRAs push the same weights the same way?), the overlap above chance (do they use the same directions?) and the strength of their sum, over the whole model, per block, per part of a block and in the modules that read the prompt. Each measure gets a light, green, yellow or red. The numbers are certo; what a light means for the images is to verify on Anima, and the limits of the lights are a first calibration. The LoRAs are only read, and nothing is written unless you save the result. It takes a few seconds per pair (probabile)."
+when = "Before you merge LoRAs or load them together: a red light says where and why they may collide, and the suggestions say what to try."
+reliability = "da_verificare"
+
+[[card]]
+key = "compat.strength"
+kind = "option"
+title = "Strength"
+what = "How strongly the LoRA of the row will be used (default 1)."
+effect = "The check measures the LoRAs as a merge with these strengths would combine them, so a lower strength makes the sum smaller. A negative strength subtracts the LoRA and turns a cosine of +1 into -1. A number is written with a point (0.8)."
+when = "Give the strengths you plan to use: in a merge, or as the strengths of the LoRAs in Krita or ComfyUI."
+reliability = "certo"
+
+[[card]]
+key = "compat.weights"
+kind = "option"
+title = "Block weights of the LoRA"
+what = "How strongly each block of the transformer takes the LoRA of the row. The button Weights... opens the editor (Advanced mode)."
+effect = "The check measures the LoRAs with these weights applied, as a merge would. The weights of every LoRA are written for the generation the LoRAs are measured on (28, 40 or 52 blocks): the largest generation among them. A text that fits only the generation of its own LoRA is refused, and the message says which LoRA decided the generation. The button waits until every LoRA of the list has been read."
+when = "Give the block weights you plan to use. What each block does on Anima is not verified."
+reliability = "da_verificare"
+
+[[card]]
+key = "compat.source-blocks"
+kind = "option"
+title = "Generation of the LoRA"
+what = "Which generation of Anima (28, 40 or 52 blocks) the LoRA of the row was made for (Advanced mode, field Made for)."
+effect = "If you leave Automatic, the stamp left by the remap of this app is used; if there is none, the smallest generation that holds the blocks of the file, which is a guess and the report says so (probabile). The LoRAs are measured on the largest generation among them; a LoRA made for fewer blocks is moved there in memory with the mapping of the Convert page: the mapping is certain, but how well such a LoRA works on the larger model is to verify on Anima."
+when = "Choose it if you know which generation a LoRA was made for, especially if it only touches the first blocks."
+reliability = "da_verificare"
+
+[[card]]
+key = "compat.base"
+kind = "option"
+title = "Base checkpoint"
+what = "Optional: the Anima checkpoint the LoRAs will be used on, of the same generation as the LoRAs."
+effect = "With it the report also says how large the sum of the updates is against the weights it changes, for example 'the sum changes the weights it touches by 1.0%'. Only the tensors that some LoRA touches count, not the whole checkpoint, so the number is larger than the change of the whole model; it has no light yet. It reads those tensors of the checkpoint: about 20 seconds on a fast disk with the file in cache, longer on a slow disk (probabile). A checkpoint of another generation, or without the shapes the LoRAs change, is refused."
+when = "Give it when you want to know how much the LoRAs together change the model; leave it empty for a quicker check."
+reliability = "probabile"
+
+[[card]]
+key = "compat.all-pairs"
+kind = "option"
+title = "Every pair"
+what = "On the command line, --all-pairs prints the map of the blocks for every pair, not only for the worst one."
+effect = "The page has every pair anyway: the text report maps the worst pair (the worst light, then the one furthest from the red limits), and the list above the heat maps shows the maps of any pair you choose."
+when = "On the command line, use it with 3 or more LoRAs when you want to see every pair block by block."
+reliability = "certo"
+
+[[card]]
+key = "compat.epochs"
+kind = "option"
+title = "Epochs of one LoRA"
+what = "On the command line, --epochs compares the epochs of one training: a folder (up to 200 files) or 2 to 30 files."
+effect = "It answers, from the weights alone, how the LoRA changes from epoch to epoch, which epochs are worth a preview and whether the last ones show a sign of being overcooked. A sign or a candidate is a result, not an error. The numbers are certo; what they mean for the images is to verify on Anima."
+when = "After a training, to choose the epochs to try with a test image instead of trying them all."
+reliability = "da_verificare"
+
+[[card]]
+key = "compat.json"
+kind = "option"
+title = "Save JSON"
+what = "Saves the whole report as a JSON file, for a program or for a later comparison."
+effect = "The file is written from the result already computed: nothing is read again. It must be a new file ending in .json, in a folder that exists; nothing is ever overwritten. The document has a schema_version (now 1), no date and no folder names, only file names, so it can be shared. A number that is not defined is null."
+when = "Use it to keep the measures of a combination, or to compare them with your own scripts."
+reliability = "certo"
+
+[[card]]
+key = "compat.csv"
+kind = "option"
+title = "Save CSV"
+what = "Saves the measures as a table: one row per pair and scope (total, block, component, prompt, text encoder), with the numbers and the lights."
+effect = "The table is written from the result already computed. It must be a new file ending in .csv, in a folder that exists; nothing is ever overwritten."
+when = "Use it to sort or chart the measures in a spreadsheet."
+reliability = "certo"
+
+[[card]]
+key = "compat.heatmap"
+kind = "option"
+title = "Heat maps of the pair"
+what = "Two maps of the pair chosen in the list (the worst pair first): the energy of each LoRA per block, and the overlap above chance per block."
+effect = "The first map compares where the two LoRAs put their energy: each block is the share of the first LoRA minus the share of the second, in percentage points of each one's own energy, so a positive block is where the first is stronger. The second map is the overlap above chance, from 0 to 1, only in the blocks where both LoRAs have a real share of their energy: the others are not judged by the report either and show no data. Hover a cell to read its value. The numbers are certo; whether a high overlap spoils the images, and what each block does on Anima, is to verify on Anima."
+when = "Look at the blocks where the overlap is high: that is where the two LoRAs most likely compete, and where the block weights of a suggestion keep one of them out."
+reliability = "da_verificare"
+
+[[card]]
+key = "compat.limit.lora-list"
+kind = "limit"
+title = "The list of LoRAs, in plain words"
+what = "Every row is one LoRA. Add LoRA puts a new row at the end; Up and Down move a row; Remove deletes it. A check takes 2 to 8 LoRAs."
+effect = "Every pair is measured, so the work grows with the square of the number: check more LoRAs in smaller groups. With 3 or more LoRAs the sum of all of them is judged as well. The same file may be in the list twice: a note reminds you. Simple mode shows only the file and the strength of each row; the block weights and the generation of the LoRA are in Advanced mode. The LoRAs are measured on the largest generation among them, and a note under the list says so when they differ."
+reliability = "certo"
+
+[[card]]
+key = "compat.limit.suggestions"
+kind = "limit"
+title = "The suggestions"
+what = "What to try when a light is not green, each with its reliability label."
+effect = "A lower strength (probabile: the sum is measured, that the images improve is likely) and block weights that keep a LoRA out of the blocks where the two collide (to verify on Anima) have the button Use in Merge LoRA: it opens the Merge LoRA page with these LoRAs and that value applied, and leaves its other choices as you left them. The same value works as the strength of the LoRA in Krita or ComfyUI. Distinct trigger words have no value to use. When two LoRAs collide the report also gives a ready line for the conflict fix, which writes a new LoRA. Always generate a test image with the combination before trusting it."
+reliability = "da_verificare"
+
+[[card]]
+key = "compat.limit.uses"
+kind = "limit"
+title = "Two LoRAs of one subject, or a merge"
+what = "Two uses besides checking LoRAs you want to load together: comparing two LoRAs of the same subject or style, and checking a merged LoRA against its sources."
+effect = "A low cosine does not mean two LoRAs are of different concepts: two LoRAs of the same subject, trained on different images, measured 0.08, green, while two epochs of one training measured 0.97, red (probabile, measured on a few real LoRAs). To check a merge, put the merged LoRA and one of its sources in the list: a source that kept much of itself in the merge gives a high cosine with it, one that was mostly lost a low one (to verify on Anima). The two are measured as if loaded together, so a yellow or red strength there is expected and is not a problem of the merge."
+reliability = "da_verificare"

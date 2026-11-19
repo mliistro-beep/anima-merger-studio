@@ -19,19 +19,14 @@ differ, a rank the modules cannot hold) is left to the check of the command.
 from collections.abc import Sequence
 from pathlib import Path
 
-from anima_merger.core.arch import GENERATIONS, build_profile
-from anima_merger.core.io import short_text
-from anima_merger.core.weights_errors import WeightsError
-from anima_merger.core.weights_text import parse_weights
 from anima_merger.i18n import t
 from anima_merger.viewmodel.bake_form import (
     DEFAULT_STRENGTH,
     BakeLoraRow,
     InvalidBakeForm,
     parse_strength,
-    weights_is_default,
 )
-from anima_merger.viewmodel.form_checks import FormProblem, capital, output_problems
+from anima_merger.viewmodel.form_checks import FormProblem, output_problems
 from anima_merger.viewmodel.lora_merge_form import (
     MAX_LORAS,
     SVD_MODE,
@@ -46,77 +41,17 @@ from anima_merger.viewmodel.lora_merge_generations import (
     target_blocks,
 )
 from anima_merger.viewmodel.lora_row_checks import (
-    below_floor_text,
     duplicate_row_notes,
     file_of_row_problems,
     names_of,
-    source_blocks_problems,
     strength_problems,
 )
+from anima_merger.viewmodel.lora_target_checks import generation_problems, weights_problems
 from anima_merger.viewmodel.model_summary import FileFacts
 
 
 def _count_of(counts: Sequence[int | None], index: int) -> int | None:
     return counts[index] if index < len(counts) else None
-
-
-def _generation_problems(row: BakeLoraRow, index: int, count: int) -> list[FormProblem]:
-    """The generation chosen in a row: not a generation, or below what the file holds."""
-    chosen, problems = source_blocks_problems(row, index)
-    if chosen is not None and chosen < count:
-        field = f"lora-{index}-source-blocks"
-        return [FormProblem(field, below_floor_text(index + 1, count, chosen))]
-    return problems
-
-
-def _fits(text: str, generation: int) -> bool:
-    try:
-        parse_weights(build_profile(GENERATIONS[generation]), text)
-    except WeightsError:
-        return False
-    return True
-
-
-def _weights_problem(
-    form: LoraMergeForm, index: int, made_for: Sequence[int | None], target: int
-) -> FormProblem | None:
-    """The problem of the weights of a row against the generation the merge ends in."""
-    row, number = form.loras[index], index + 1
-    try:
-        parse_weights(build_profile(GENERATIONS[target]), row.weights)
-    except WeightsError as problem:
-        sentence = capital(str(problem)).rstrip(".")
-        own = made_for[index]
-        field = f"lora-{index}-weights"
-        if own is None or own == target or not _fits(row.weights, own):
-            text = t("LoRA {number}, weights: {problem}", number=number, problem=sentence)
-            return FormProblem(field, text)
-        decider = deciding_number(made_for, target)
-        text = t(
-            "LoRA {number}, weights: {problem}. The merge ends in {target} blocks because of "
-            "LoRA {decider} ({name}), so the weights must be written for {target} blocks.",
-            number=number,
-            problem=sentence,
-            target=target,
-            decider=decider,
-            name=short_text(Path(form.loras[decider - 1].path).name),
-        )
-        return FormProblem(field, text)
-    return None
-
-
-def _weights_problems(
-    form: LoraMergeForm, made_for: Sequence[int | None], target: int | None
-) -> list[FormProblem]:
-    """The weights of every row, once the merge has a target (every file is known)."""
-    if target is None:
-        return []
-    found = [
-        _weights_problem(form, index, made_for, target)
-        for index, row in enumerate(form.loras)
-        if not weights_is_default(row.weights)
-    ]
-    return [problem for problem in found if problem is not None]
 
 
 def _row_problems(form: LoraMergeForm, counts: Sequence[int | None]) -> list[FormProblem]:
@@ -127,7 +62,7 @@ def _row_problems(form: LoraMergeForm, counts: Sequence[int | None]) -> list[For
         problems.extend(unusable)
         if count is not None and not unusable:
             problems.extend(strength_problems(row, index))
-            problems.extend(_generation_problems(row, index, count))
+            problems.extend(generation_problems(row, index, count))
     return problems
 
 
@@ -152,7 +87,7 @@ def _lora_problems(
     return [
         *_row_problems(form, counts),
         *_zero_strength_problems(form),
-        *_weights_problems(form, made_for, target_blocks(made_for)),
+        *weights_problems(form.loras, made_for, target_blocks(made_for), "merge"),
     ]
 
 

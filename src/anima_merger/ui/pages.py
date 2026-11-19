@@ -14,6 +14,7 @@ from PySide6.QtWidgets import QWidget
 from anima_merger.i18n import N_, t
 from anima_merger.ui.analysis_page import AnalysisPage
 from anima_merger.ui.bake_page import BakePage
+from anima_merger.ui.compat_page import CompatPage
 from anima_merger.ui.convert_page import ConvertPage
 from anima_merger.ui.job_worker import JobWorker
 from anima_merger.ui.lora_extract_page import LoraExtractPage
@@ -24,6 +25,7 @@ from anima_merger.ui.placeholder_page import PlaceholderPage
 from anima_merger.ui.queue_page import QueuePage
 from anima_merger.ui.settings_page import SettingsPage
 from anima_merger.ui.widgets.mode_switch import ModeController
+from anima_merger.viewmodel.bake_form import BakeLoraRow
 
 
 @dataclass(frozen=True)
@@ -35,6 +37,9 @@ class PageContext:
     locale_name: Callable[[], str]
     modes: ModeController  # registers the advanced fields of a page
     language: Callable[[], str]  # the language of the explanation cards, read when needed
+    # Show the Merge LoRA page with these LoRA rows (the other choices of that page stay);
+    # "" when done, else why nothing was changed
+    use_in_lora_merge: Callable[[tuple[BakeLoraRow, ...]], str] = lambda _rows: ""
 
 
 type PageFactory = Callable[[PageContext], QWidget]
@@ -75,6 +80,10 @@ def _lora_extract_page(context: PageContext) -> QWidget:
 
 def _analysis_page(context: PageContext) -> QWidget:
     return AnalysisPage(context)
+
+
+def _compat_page(context: PageContext) -> QWidget:
+    return CompatPage(context)
 
 
 def _convert_page(context: PageContext) -> QWidget:
@@ -130,6 +139,7 @@ PAGES: tuple[PageSpec, ...] = (
         "compatibility",
         N_("Compatibility"),
         N_("Check whether LoRA fight each other, and fix the conflicts."),
+        _compat_page,
     ),
     PageSpec(
         "preview",
