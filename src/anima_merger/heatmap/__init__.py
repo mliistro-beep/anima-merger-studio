@@ -4,6 +4,7 @@ commands, and the terminal rendering. No Qt, no torch (the GUI draws the same da
 from anima_merger.heatmap.build_checkpoint import heatmap_from_checkpoint
 from anima_merger.heatmap.build_compare import heatmap_from_comparison
 from anima_merger.heatmap.build_compat import heatmaps_from_pair
+from anima_merger.heatmap.build_epochs import heatmap_from_epochs
 from anima_merger.heatmap.build_lora import heatmap_from_lora
 from anima_merger.heatmap.errors import HeatmapError, InvalidHeatmapData, NothingToMap
 from anima_merger.heatmap.levels import DIVERGING_STEPS, LEVELS
@@ -30,6 +31,7 @@ __all__ = [
     "detect_color_mode",
     "heatmap_from_checkpoint",
     "heatmap_from_comparison",
+    "heatmap_from_epochs",
     "heatmap_from_lora",
     "heatmaps_from_pair",
     "render",

@@ -36,6 +36,7 @@ SCANNED_FILES = (
     "heatmap/build_lora.py",
     "heatmap/build_compare.py",
     "heatmap/build_compat.py",
+    "heatmap/build_epochs.py",
 )
 TRANSLATED_LANGUAGES = tuple(language for language in LANGUAGES if language != SOURCE_LANGUAGE)
 

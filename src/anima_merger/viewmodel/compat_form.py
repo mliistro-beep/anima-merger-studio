@@ -10,6 +10,7 @@ What needs the tensors (other model sizes, shapes the base does not have) is lef
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from enum import StrEnum
 from typing import Final
 
 from anima_merger.core.compat_request import MAX_COMPAT_LORAS, MIN_COMPAT_LORAS
@@ -33,6 +34,13 @@ from anima_merger.viewmodel.model_summary import FileFacts
 
 MAX_LORAS: Final = MAX_COMPAT_LORAS
 MIN_LORAS: Final = MIN_COMPAT_LORAS
+
+
+class CompatMode(StrEnum):
+    """The two modes of the page: LoRAs used together, or the epochs of one LoRA."""
+
+    LORAS = "loras"
+    EPOCHS = "epochs"
 
 
 @dataclass(frozen=True)
@@ -76,10 +84,10 @@ def _row_problems(form: CompatForm, counts: Sequence[int | None]) -> list[FormPr
     return problems
 
 
-def _base_problems(
-    form: CompatForm, base_count: int | None, target: int | None
-) -> list[FormProblem]:
-    text = form.base.strip()
+def base_problems(base: str, base_count: int | None, target: int | None) -> list[FormProblem]:
+    """The base checkpoint typed (`base`, optional): usable, and of the generation `target` the
+    LoRAs are measured on (None: not known yet). Shared with the epochs form."""
+    text = base.strip()
     if not text:
         return []
     found = file_problems(
@@ -124,7 +132,7 @@ def validate_form(
         *_number_problems(form),
         *_row_problems(form, counts),
         *weights_problems(form.loras, made_for, target, "measure"),
-        *_base_problems(form, base_count, target),
+        *base_problems(form.base, base_count, target),
     )
 
 

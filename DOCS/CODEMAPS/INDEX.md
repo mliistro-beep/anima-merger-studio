@@ -348,6 +348,13 @@ of Merge LoRA), `widgets/save_bar.py` (Save JSON / Save CSV, shared with the Ana
 through `PageContext.use_in_lora_merge` to `MainWindow.use_in_lora_merge`, which fills the Merge LoRA page with the
 rows and keeps its other choices. `heatmap/build_compat.py` goes through `t()` as well.
 
+Since M4.6c: the epochs mode of the Compatibility page (`CompatMode` in `viewmodel/compat_form.py`). Qt-free:
+`viewmodel/epochs_form.py` (folder or files, options given once, `look_at_epochs` reads the headers as the command does,
+checks, hidden note), `viewmodel/epochs_run.py` (calls `cli_compat_epochs.epochs_request` and `measure_epochs`, made
+public for this, keeps the report text and the map, words the summary). `heatmap/build_epochs.py`: the share of the
+energy per block, one row per epoch (new: the command has no map for the epochs). Qt: `ui/epochs_fields.py` (the look
+runs in a `BackgroundCall`), `ui/epochs_result.py` (candidates, signs, map).
+
 Compared with the planned tree in `CLAUDE.md`:
 
 - Missing top-level files: none.

@@ -1,0 +1,233 @@
+# Testi italiani della modalità Epoche di una LoRA della pagina Compatibilità e della mappa a
+# calore delle epoche. La chiave `source` è il testo inglese nel codice: non cambiarla qui.
+
+# -- il form (viewmodel/epochs_form.py) ---------------------------------------------------------
+
+[[text]]
+source = "Choose the folder that holds the epochs of the training."
+text = "Scegli la cartella che contiene le epoche dell'addestramento."
+
+[[text]]
+source = "Add the epoch files: {minimum} to {maximum} files of one training ({count} now)."
+text = "Aggiungi i file delle epoche: da {minimum} a {maximum} file di un addestramento (ora {count})."
+
+[[text]]
+source = "{count} files are in the list, but a comparison takes at most {maximum}. Remove some: every second or third epoch is enough to see the trend."
+text = "Nella lista ci sono {count} file, ma un confronto ne prende al massimo {maximum}. Togline qualcuno: un'epoca ogni due o tre basta per vedere l'andamento."
+
+[[text]]
+source = "The strength of the epochs must be a number written with a point, such as 0.8. Type a number like that, or clear the field to use 1."
+text = "La forza delle epoche deve essere un numero scritto con il punto, per esempio 0.8. Scrivi un numero così, oppure svuota il campo per usare 1."
+
+[[text]]
+source = "A strength of 0 sets every epoch to zero, so there is nothing to compare. Give a strength other than 0 (empty is 1)."
+text = "Una forza 0 mette a zero ogni epoca, quindi non c'è niente da confrontare. Dai una forza diversa da 0 (vuota vale 1)."
+
+[[text]]
+source = "These block weights set every block the epochs change to zero, so there is nothing to compare. Give some block a weight above 0, or clear the weights."
+text = "Questi pesi per blocco mettono a zero ogni blocco che le epoche cambiano, quindi non c'è niente da confrontare. Dai a qualche blocco un peso sopra 0, oppure togli i pesi."
+
+[[text]]
+source = "The comparison could not be done: {problem}"
+text = "Il confronto non si è potuto fare: {problem}"
+
+[[text]]
+source = "The generation of the epochs (field Made for, in Advanced mode) must be {sizes} blocks, or Automatic, and {value} is not. Choose one from the list."
+text = "La generazione delle epoche (campo Fatta per, in modalità avanzata) deve essere di {sizes} blocchi, oppure Automatica, e {value} non lo è. Scegline una dalla lista."
+
+[[text]]
+source = "Block weights: {problem}. They are written for the {target} blocks the epochs are measured on."
+text = "Pesi per blocco: {problem}. Si scrivono per i {target} blocchi su cui sono misurate le epoche."
+
+[[text]]
+source = "The epochs are being read. Wait a moment."
+text = "Le epoche sono in lettura. Aspetta un momento."
+
+[[text]]
+source = "The epochs cannot be compared: {problem}"
+text = "Le epoche non si possono confrontare: {problem}"
+
+[[text]]
+source = "{count} epochs of the training {name}, measured on {blocks} blocks."
+text = "{count} epoche dell'addestramento {name}, misurate su {blocks} blocchi."
+
+[[text]]
+source = "{count} epochs, measured on {blocks} blocks."
+text = "{count} epoche, misurate su {blocks} blocchi."
+
+[[text]]
+source = "block weights of every epoch ({weights})"
+text = "pesi per blocco di ogni epoca ({weights})"
+
+[[text]]
+source = "generation of the epochs: {blocks} blocks"
+text = "generazione delle epoche: {blocks} blocchi"
+
+# -- il confronto (viewmodel/epochs_run.py) -----------------------------------------------------
+
+[[text]]
+source = "the epoch numbers the files record"
+text = "i numeri di epoca registrati nei file"
+
+[[text]]
+source = "the step counts the files record"
+text = "i passi registrati nei file"
+
+[[text]]
+source = "the numbers at the end of the file names"
+text = "i numeri alla fine dei nomi dei file"
+
+[[text]]
+source = "the order you gave, because the files do not say it"
+text = "l'ordine che hai dato, perché i file non lo dicono"
+
+[[plural]]
+source = "The comparison of {count} epoch is done, in the order of {order}."
+plural = "The comparison of {count} epochs is done, in the order of {order}."
+forms = ["Il confronto di {count} epoca è terminato; ordine: {order}.", "Il confronto di {count} epoche è terminato; ordine: {order}."]
+
+[[plural]]
+source = "{count} sign of overcooking"
+plural = "{count} signs of overcooking"
+forms = ["{count} segno di stracottura", "{count} segni di stracottura"]
+
+[[plural]]
+source = "{count} epoch worth a preview."
+plural = "{count} epochs worth a preview."
+forms = ["{count} epoca da provare in anteprima.", "{count} epoche da provare in anteprima."]
+
+[[text]]
+source = "Nothing was written. The report is in English."
+text = "Non è stato scritto niente. Il rapporto è in inglese."
+
+# -- la pagina (ui/epochs_fields.py, ui/epochs_result.py, ui/compat_page.py) ---------------------
+
+[[text]]
+source = "Epochs of one LoRA"
+text = "Epoche di una LoRA"
+
+[[text]]
+source = "The epochs"
+text = "Le epoche"
+
+[[text]]
+source = "One folder"
+text = "Una cartella"
+
+[[text]]
+source = "Some files"
+text = "Alcuni file"
+
+[[text]]
+source = "Folder"
+text = "Cartella"
+
+[[text]]
+source = "Folder of the epochs"
+text = "Cartella delle epoche"
+
+[[text]]
+source = "The folder of one training (up to 200 files)"
+text = "La cartella di un addestramento (fino a 200 file)"
+
+[[text]]
+source = "Files"
+text = "File"
+
+[[text]]
+source = "Epoch files"
+text = "File delle epoche"
+
+[[text]]
+source = "Add files..."
+text = "Aggiungi file..."
+
+[[text]]
+source = "Remove the selected files from the list."
+text = "Toglie dalla lista i file selezionati."
+
+[[text]]
+source = "{count} of {maximum} files"
+text = "{count} di {maximum} file"
+
+[[text]]
+source = "Strength of every epoch"
+text = "Forza di ogni epoca"
+
+[[text]]
+source = "Choose the epochs first: the block weights are written for the generation they are measured on."
+text = "Prima scegli le epoche: i pesi per blocco si scrivono per la generazione su cui sono misurate."
+
+[[text]]
+source = "Read the factors of every epoch and compare them with each other. Nothing is written."
+text = "Legge i fattori di ogni epoca e le confronta tra loro. Non si scrive niente."
+
+[[text]]
+source = "Comparing... the epochs are being read."
+text = "Confronto in corso... le epoche sono in lettura."
+
+[[text]]
+source = "Epochs worth a preview"
+text = "Epoche da provare in anteprima"
+
+[[text]]
+source = "Signs of overcooking"
+text = "Segni di stracottura"
+
+[[text]]
+source = "Heat map of the epochs"
+text = "Mappa a calore delle epoche"
+
+[[text]]
+source = "None: no epoch met the rules."
+text = "Nessuna: nessuna epoca rispetta le regole."
+
+[[text]]
+source = "None: no sign of overcooking was found."
+text = "Nessuno: non è stato trovato nessun segno di stracottura."
+
+[[text]]
+source = "[{label}] {text}"
+text = "[{label}] {text}"
+
+[[text]]
+source = "{number}. [{label}] {name} (epoch {epoch}): {reason}"
+text = "{number}. [{label}] {name} (epoca {epoch}): {reason}"
+
+[[text]]
+source = "Strength to use for it in Krita or ComfyUI: {strength}."
+text = "Forza da usare per questa epoca in Krita o ComfyUI: {strength}."
+
+# -- la mappa a calore delle epoche (heatmap/build_epochs.py) -----------------------------------
+
+[[text]]
+source = "Share of the energy per block, epoch by epoch"
+text = "Quota dell'energia per blocco, epoca per epoca"
+
+[[text]]
+source = "% of the energy of the whole transformer of each epoch"
+text = "% dell'energia di tutto il transformer di ogni epoca"
+
+[[text]]
+source = "a block whose share grows in the later epochs is where the training concentrated; whether that is overcooking is not known"
+text = "un blocco la cui quota cresce nelle epoche successive è dove l'addestramento si è concentrato; se sia stracottura non si sa"
+
+[[text]]
+source = "no block of the transformer was measured in the epochs, so there is no share to draw"
+text = "nelle epoche non è stato misurato nessun blocco del transformer, quindi non c'è nessuna quota da disegnare"
+
+[[text]]
+source = "a block of the epochs"
+text = "un blocco delle epoche"
+
+[[text]]
+source = "block {block} of epoch {position}"
+text = "il blocco {block} dell'epoca {position}"
+
+[[text]]
+source = "epoch {label}"
+text = "epoca {label}"
+
+[[text]]
+source = "The comparison was cancelled. Nothing was written."
+text = "Il confronto è stato annullato. Non è stato scritto niente."

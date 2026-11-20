@@ -3217,7 +3217,35 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
     l'Analisi); un test per i pesi per blocco di un suggerimento su una riga con il suo `global`; due frasi italiane
     delle schede più scorrevoli.
   - Aperto: la riga pronta di `compat-fix` nel rapporto diventerà un pulsante con M4.6d.
-- Stato: M4.0-M4.4, M4.4d, M4.5, M4.6a, M4.6b e il codice comune delle pagine fatti; prossima M4.6c (epoche di una LoRA).
+- M4.6c fatto il 2026-11-19: modalità "Epoche di una LoRA" della pagina Compatibilità, in italiano e in inglese. Decisioni
+  dell'utente: mappa a calore delle epoche sì; l'epoca finale a forza più bassa mostra solo il valore (strada (a), nessun
+  pulsante); lista dei file con solo Aggiungi e Rimuovi (l'ordine lo dicono i file); "Fatta per" unico per tutte le epoche.
+  - Due pulsanti in alto: "LoRA usate insieme" ed "Epoche di una LoRA"; si vedono solo i campi della modalità scelta e
+    cambiare modalità toglie il risultato.
+  - Le epoche sono una cartella (fino a 200 file) o alcuni file (da 2 a 30); forza, pesi per blocco e generazione si danno
+    una volta per tutte. Le intestazioni si leggono in background a ogni cambio (`look_at_epochs`, come il comando) e una
+    riga dice quante epoche, di quale addestramento e su quanti blocchi; una cartella sbagliata, una forza 0 o dei pesi
+    che non vanno sono detti prima di partire.
+  - Il confronto è una lettura in un thread, con avanzamento e Annulla. Risultato: titolo tradotto (quante epoche, il
+    criterio d'ordine, segni e candidate), le candidate con l'etichetta e la forza da usare, i segni, la mappa a calore
+    (nuova: una riga per epoca con la quota di energia per blocco), il rapporto della CLI in inglese, Salva JSON / CSV.
+  - `cli_compat_epochs.epochs_request` e `measure_epochs` resi pubblici e usati sia dalla CLI sia dalla pagina.
+  - Schede guida nuove: modalità, dove sono le epoche, opzioni delle epoche, risultato, mappa; aggiornate `compat.epochs`,
+    `compat.json`, `compat.csv`.
+  - Prova reale il 2026-11-19 (`QT_QPA_PLATFORM=offscreen`, finestra in italiano, limite di 8 GB di RAM): la cartella di
+    acl (epoche 6-10) in 4,4 s, nessun segno, candidata l'epoca 7 (coseno 0.996 con la finale), JSON salvato; la cartella
+    di ngl con anima_baseV10 in 20 s, candidata l'epoca 5; tre file di abd a forza 0.6 in 2,9 s, candidata l'epoca 8, CSV
+    salvato; `~/LoRA/Anima` (nessun file proprio) e una forza 0 rifiutate prima di partire con il motivo; un confronto
+    annullato. Trovato e corretto durante la prova: l'annullamento diceva "Il controllo" anche per le epoche.
+  - Prova su schermo vero il 2026-11-20: funziona.
+  - Revisione del codice, correzioni approvate: un errore imprevisto nella lettura delle epoche è detto con parole chiare
+    (prima la pagina restava su "in lettura"); i campi della modalità nascosta non annullano più il lavoro di quella
+    mostrata; dei pesi per blocco che mettono a zero ogni blocco cambiato dalle epoche sono rifiutati nel modulo (prima
+    arrivava il messaggio della CLI con `--weights`); una cartella con un problema si rilegge quando si torna sulla pagina
+    o sulla modalità; un confronto fallito dice "Il confronto non si è potuto fare"; "per lei" diventa "per questa
+    epoca"; un cambio durante un lavoro dice che è stato annullato (prima il titolo restava vuoto, anche per le LoRA).
+- Stato: M4.0-M4.4, M4.4d, M4.5, M4.6a, M4.6b, M4.6c e il codice comune delle pagine fatti; prossima M4.6d (Correggi
+  conflitto).
 
 ## M5. Rifinitura e release 0.1 (Fase 5, circa 1-2 giorni)
 
