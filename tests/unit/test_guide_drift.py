@@ -7,6 +7,7 @@ import pytest
 
 from anima_merger.cli_extract_parser import DEFAULT_RANK as EXTRACT_DEFAULT_RANK
 from anima_merger.core.arch import GENERATIONS
+from anima_merger.core.compat_fix_thresholds import LOW_REMAINING, MAX_FIX_RANK, PAPER_SOFT_AMOUNT
 from anima_merger.core.lora_format import MAX_LORA_RANK
 from anima_merger.core.methods_registry import METHODS
 from anima_merger.core.precision import FP8_MAX, Precision
@@ -139,6 +140,22 @@ EXPECTED_LABELS = {
     "remap.file": "certo",
     "remap.blocks": "da_verificare",
     "remap.source-blocks": "da_verificare",
+    "compat-fix.keep": "certo",
+    "compat-fix.fix": "certo",
+    "compat-fix.out": "certo",
+    "compat-fix.amount": "da_verificare",
+    "compat-fix.side": "da_verificare",
+    "compat-fix.directions": "da_verificare",
+    "compat-fix.blocks": "certo",
+    "compat-fix.keep-source-blocks": "probabile",
+    "compat-fix.fix-source-blocks": "probabile",
+    "compat-fix.precision": "da_verificare",
+    "compat-fix.metadata": "certo",
+    "compat-fix.no-hash": "certo",
+    "compat-fix.json": "certo",
+    "compat-fix.check": "da_verificare",
+    "compat-fix.limit.strength-one": "da_verificare",
+    "compat-fix.limit.check-again": "da_verificare",
 }
 
 
@@ -239,6 +256,9 @@ def test_numbers_of_the_code_appear_in_the_texts(language: str) -> None:
     assert str(MAX_LORA_RANK) in guide.card("lora-resize.rank").effect
     assert str(MAX_LORA_RANK) in guide.card("extract.rank").effect
     assert str(EXTRACT_DEFAULT_RANK) in guide.card("extract.rank").effect
+    assert str(MAX_FIX_RANK) in guide.card("compat-fix.directions").what
+    assert f"{LOW_REMAINING:.0%}" in guide.card("compat-fix.fix").effect
+    assert f"{PAPER_SOFT_AMOUNT:.2f}" in guide.card("compat-fix.amount").effect
     for blocks in GENERATIONS:
         assert str(blocks) in guide.card("lora-resize.source-blocks").what
     for blocks in GENERATIONS:

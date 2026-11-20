@@ -212,6 +212,14 @@ class OperationPage(QWidget, Generic[F, R]):  # noqa: UP046 - PySide's meta clas
     def _recipe_report(self, path: str) -> str:
         raise NotImplementedError
 
+    def _result_extras(self) -> Sequence[QWidget]:
+        """Widgets of the page's own shown under the result of a start (none by default)."""
+        return ()
+
+    def _written_changed(self) -> None:
+        """Called when the file written by a start changes (`self._written`): a new start
+        clears it, a start that ends sets it."""
+
     # -- building -----------------------------------------------------------------------------
 
     def _build(self) -> None:
@@ -267,6 +275,8 @@ class OperationPage(QWidget, Generic[F, R]):  # noqa: UP046 - PySide's meta clas
         column.addWidget(self.result_label)
         column.addWidget(self.command_view)
         column.addWidget(self.show_recipe_button)
+        for widget in self._result_extras():
+            column.addWidget(widget)
         column.addStretch(1)
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
@@ -290,8 +300,17 @@ class OperationPage(QWidget, Generic[F, R]):  # noqa: UP046 - PySide's meta clas
         """Why the buttons are off apart from a running job, or None."""
         return recipe_tip() if self.recipe.is_loading() else self.gate.blocker()
 
+    def _check_blocker(self, start_blocker: str | None) -> str | None:
+        """Why Check is off apart from a running job, given what blocks Start: by default the
+        same (a page whose Check ignores a field may let it run while Start cannot)."""
+        return start_blocker
+
     def _refresh(self) -> None:
-        set_run_state(self._run_buttons, busy=self.tracker.is_busy(), blocker=self._blocker())
+        busy = self.tracker.is_busy()
+        blocker = self._blocker()
+        check, start = self._run_buttons
+        set_run_state((check,), busy=busy, blocker=self._check_blocker(blocker))
+        set_run_state((start,), busy=busy, blocker=blocker)
         self.load_button.setEnabled(not self.recipe.is_loading())
 
     def _fail(self, text: str) -> None:
@@ -318,6 +337,7 @@ class OperationPage(QWidget, Generic[F, R]):  # noqa: UP046 - PySide's meta clas
             self.result_label.setText(self._queued_text())
             self.command_view.show_command(spec.args)
             self.show_recipe_button.setVisible(False)
+            self._written_changed()
         self._refresh()
 
     def _on_lines(self, kind: str, lines: object) -> None:
@@ -334,6 +354,7 @@ class OperationPage(QWidget, Generic[F, R]):  # noqa: UP046 - PySide's meta clas
             self._written = written if end.job.status is JobStatus.FINISHED else None
             self.result_label.setText(self._start_headline(end, written))
             self.show_recipe_button.setVisible(self._written is not None)
+            self._written_changed()
         self._refresh()
 
     # -- recipe -------------------------------------------------------------------------------

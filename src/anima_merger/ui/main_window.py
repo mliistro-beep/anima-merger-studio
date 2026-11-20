@@ -1,6 +1,7 @@
 """The main window: a sidebar with the pages, and what the app remembers between runs.
 
-The pages that exist are Queue and Settings; the others show a placeholder. The size, position
+The window builds the pages of the registry (`pages.PAGES`) and carries the hand-overs between
+them (Compatibility to Merge LoRA and to Fix conflict, and back). The size, position
 and last page are kept in the `QSettings` the window is given (the real one in `main.py`, a
 temporary file in the tests). Closing the window stops the jobs: it asks first when some are
 running or waiting, cancels them, and waits until their processes are gone.
@@ -26,6 +27,8 @@ from PySide6.QtWidgets import (
 
 from anima_merger.i18n import N_, current_language, t
 from anima_merger.ui.background_call import wait_for_calls
+from anima_merger.ui.compat_fix_page import CompatFixPage
+from anima_merger.ui.compat_page import CompatPage
 from anima_merger.ui.job_worker import JobWorker
 from anima_merger.ui.lora_merge_page import LoraMergePage
 from anima_merger.ui.pages import PAGES, PageContext, PageSpec
@@ -34,6 +37,7 @@ from anima_merger.ui.settings_page import SettingsPage
 from anima_merger.ui.widgets.labels import plain_label
 from anima_merger.ui.widgets.mode_switch import ModeController
 from anima_merger.viewmodel.bake_form import BakeLoraRow
+from anima_merger.viewmodel.compat_fix_handoff import FixPair, replaced_files
 from anima_merger.viewmodel.compat_run import dropped_loras
 from anima_merger.viewmodel.modes import UiMode, mode_from_setting
 
@@ -118,6 +122,8 @@ class MainWindow(QWidget):
             self.modes,
             current_language,  # the language of the labels: the cards never get ahead of them
             self.use_in_lora_merge,
+            self.use_in_compat_fix,
+            self.check_in_compat,
         )
         self._pages: dict[str, QWidget] = {}
         for spec in specs:
@@ -182,6 +188,48 @@ class MainWindow(QWidget):
             return t("Nothing was changed: the Merge LoRA page keeps its LoRAs.")
         fields.set_form(replace(current, loras=rows))
         self.show_page("lora-merge")
+        return ""
+
+    def use_in_compat_fix(self, pair: FixPair) -> str:
+        """Show the Fix conflict page with the two LoRAs of `pair`; its other choices stay.
+        Returns "" when done, else why nothing was changed: a recipe is being read into that
+        page, or the user did not want to lose the other LoRAs it had."""
+        page = self._pages.get("compat-fix")
+        if not isinstance(page, CompatFixPage):
+            return t("This window has no Fix conflict page.")
+        refusal = page.refusal()
+        if refusal:
+            return refusal
+        replaced = replaced_files(page.fields.current_form(), pair)
+        if replaced and not self._confirm_replace(
+            t(
+                "The Fix conflict page has other LoRAs: {names}. Replace them with the two LoRAs "
+                "of this check? The other choices of that page stay.",
+                names=", ".join(replaced),
+            )
+        ):
+            return t("Nothing was changed: the Fix conflict page keeps its LoRAs.")
+        page.receive(pair)
+        self.show_page("compat-fix")
+        return ""
+
+    def check_in_compat(self, rows: tuple[BakeLoraRow, ...]) -> str:
+        """Show the Compatibility page, in the mode of the LoRAs used together, with these rows
+        instead of its list. Returns "" when done, else why nothing was changed."""
+        page = self._pages.get("compatibility")
+        if not isinstance(page, CompatPage):
+            return t("This window has no Compatibility page.")
+        dropped = dropped_loras(page.fields.current_form().loras, rows)
+        if dropped and not self._confirm_replace(
+            t(
+                "The list of the Compatibility page has other LoRAs: {names}. Replace the list "
+                "with the reference and the new LoRA?",
+                names=", ".join(dropped),
+            )
+        ):
+            return t("Nothing was changed: the Compatibility page keeps its LoRAs.")
+        page.measure_rows(rows)
+        self.show_page("compatibility")
         return ""
 
     def show_page(self, key: str) -> None:

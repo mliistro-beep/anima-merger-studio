@@ -10,7 +10,8 @@ The check is a read (it writes nothing), so it runs in a background call (`Backg
 change of a field stops a check that runs, so the result shown is always the one of the LoRAs in
 the fields. The result is the overall light in the language of the window, the suggestions (each
 with its reliability label, and "Use in Merge LoRA" when it gives a strength or block weights to
-use: that page opens with these LoRAs and the value applied, its other choices kept), the report
+use: that page opens with these LoRAs and the value applied, its other choices kept; "Fix
+conflict" for a conflict fix: the Fix conflict page opens with the two LoRAs), the report
 of the command (in English, like the other texts of the core for now), the two maps of the pair
 chosen (the worst pair first) and Save JSON / Save CSV. The fields are in `compat_fields`, the
 work in `viewmodel/compat_run`.
@@ -54,6 +55,7 @@ from anima_merger.ui.widgets.save_bar import SaveBar, SaveKind
 from anima_merger.viewmodel import epochs_run
 from anima_merger.viewmodel.analysis_failure import failure_text
 from anima_merger.viewmodel.bake_form import BakeLoraRow
+from anima_merger.viewmodel.compat_fix_handoff import FixPair, fix_pair
 from anima_merger.viewmodel.compat_form import CompatForm, CompatMode, validate_form
 from anima_merger.viewmodel.compat_run import (
     CompatResult,
@@ -103,6 +105,7 @@ class CompatPage(QWidget):
         self._use_in_lora_merge: Callable[[tuple[BakeLoraRow, ...]], str] = (
             context.use_in_lora_merge
         )
+        self._use_in_compat_fix: Callable[[FixPair], str] = context.use_in_compat_fix
         self._box: ProgressBox | None = None
         self.result: Result | None = None
         self.suggestion_buttons: list[QPushButton] = []
@@ -480,6 +483,20 @@ class CompatPage(QWidget):
             button.clicked.connect(lambda _checked=False, sent=rows: self._send(sent))
             self.suggestion_buttons.append(button)
             row.addWidget(button)
+        pair = fix_pair(result.rows, suggestion)
+        if pair is not None:
+            button = QPushButton(t("Fix conflict"))
+            button.setToolTip(
+                t(
+                    "Open the Fix conflict page with these two LoRAs: the one to fix and the one "
+                    "kept as it is. The strengths and block weights of this check are not "
+                    "carried: the fix works on the LoRAs at strength 1. It asks first when that "
+                    "page has other files."
+                )
+            )
+            button.clicked.connect(lambda _checked=False, sent=pair: self._send_fix(sent))
+            self.suggestion_buttons.append(button)
+            row.addWidget(button)
         host = QWidget()
         host.setLayout(row)
         return host
@@ -487,6 +504,17 @@ class CompatPage(QWidget):
     def _send(self, rows: tuple[BakeLoraRow, ...]) -> None:
         """Hand the rows to the Merge LoRA page; say why when nothing was changed."""
         self.send_label.setText(self._use_in_lora_merge(rows))
+
+    def _send_fix(self, pair: FixPair) -> None:
+        """Hand the pair to the Fix conflict page; say why when nothing was changed."""
+        self.send_label.setText(self._use_in_compat_fix(pair))
+
+    def measure_rows(self, rows: tuple[BakeLoraRow, ...]) -> None:
+        """Show the mode of the LoRAs used together with these rows (a hand-over: Check the pair
+        again of the Fix conflict page). The change stops a check that runs, as any change
+        does."""
+        self.loras_button.setChecked(True)
+        self.fields.set_rows(rows)
 
     # -- saving --------------------------------------------------------------------------------
 

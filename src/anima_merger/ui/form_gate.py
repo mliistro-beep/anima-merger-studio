@@ -44,6 +44,13 @@ class FormGate(QObject):
         """Whether the form is waiting for, or running, its check (the buttons are off then)."""
         return not self._check.is_idle() or not self._check.ready()
 
+    def problems(self) -> tuple[FormProblem, ...] | None:
+        """The problems of the answer for the form as it is now, or None while there is no such
+        answer (the check is waiting, running, or failed)."""
+        if self._failed or not self._check.ready():
+            return None
+        return self._problems
+
     def blocker(self) -> str | None:
         """Why the buttons are off apart from a running job, or None."""
         if self._failed:

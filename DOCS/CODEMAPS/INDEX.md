@@ -355,6 +355,19 @@ public for this, keeps the report text and the map, words the summary). `heatmap
 energy per block, one row per epoch (new: the command has no map for the epochs). Qt: `ui/epochs_fields.py` (the look
 runs in a `BackgroundCall`), `ui/epochs_result.py` (candidates, signs, map).
 
+Since M4.6d: the Fix conflict page (`compat-fix`), a job page like Resize LoRA (`compat-fix --events`; Check is
+`--check`, which reads the factors; `--json` is sent only with Start). Qt-free: `viewmodel/compat_fix_form.py`
+(the form, its numbers read with the rules of `cli_compat_fix_parser`, the job), `compat_fix_validation.py` (the two
+LoRAs, the same file, one generation as the core decides it, blocks in that generation, the JSON and the output),
+`compat_fix_hidden.py`, `compat_fix_recipe.py` (schema 5, `LoraFixRecipe`), `compat_fix_result.py` (a LoRA written
+without its JSON is said usable), `compat_fix_handoff.py` (`fix_pair` from a `fix_conflict` suggestion, the files a
+hand-over replaces, the rows of "Check the pair again"). Qt: `ui/compat_fix_page.py` + `compat_fix_fields.py`; two
+hooks of `OperationPage` (`_result_extras`, `_written_changed`) carry the button under the result. The Compatibility
+page gets a "Fix conflict" button through `PageContext.use_in_compat_fix` to `MainWindow.use_in_compat_fix` (asks
+before replacing other files, refuses while a recipe is read); "Check the pair again" goes through
+`PageContext.check_in_compat` to `MainWindow.check_in_compat` and `CompatPage.measure_rows` (LoRAs mode). Guide cards
+`guide/texts/{en,it}/compat-fix.toml`, Italian texts `i18n/texts/it/compat_fix.toml`.
+
 Compared with the planned tree in `CLAUDE.md`:
 
 - Missing top-level files: none.

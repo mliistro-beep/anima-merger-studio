@@ -25,6 +25,7 @@ def test_the_built_pages_have_a_factory_and_the_others_use_the_placeholder() -> 
         "extract",
         "analysis",
         "compatibility",
+        "compat-fix",
         "convert",
         "queue",
         "settings",

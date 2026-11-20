@@ -14,6 +14,7 @@ from PySide6.QtWidgets import QWidget
 from anima_merger.i18n import N_, t
 from anima_merger.ui.analysis_page import AnalysisPage
 from anima_merger.ui.bake_page import BakePage
+from anima_merger.ui.compat_fix_page import CompatFixPage
 from anima_merger.ui.compat_page import CompatPage
 from anima_merger.ui.convert_page import ConvertPage
 from anima_merger.ui.job_worker import JobWorker
@@ -26,6 +27,7 @@ from anima_merger.ui.queue_page import QueuePage
 from anima_merger.ui.settings_page import SettingsPage
 from anima_merger.ui.widgets.mode_switch import ModeController
 from anima_merger.viewmodel.bake_form import BakeLoraRow
+from anima_merger.viewmodel.compat_fix_handoff import FixPair
 
 
 @dataclass(frozen=True)
@@ -40,6 +42,10 @@ class PageContext:
     # Show the Merge LoRA page with these LoRA rows (the other choices of that page stay);
     # "" when done, else why nothing was changed
     use_in_lora_merge: Callable[[tuple[BakeLoraRow, ...]], str] = lambda _rows: ""
+    # Show the Fix conflict page with these two LoRAs (its other choices stay); "" or why not
+    use_in_compat_fix: Callable[[FixPair], str] = lambda _pair: ""
+    # Show the Compatibility page, LoRAs mode, with these rows to measure; "" or why not
+    check_in_compat: Callable[[tuple[BakeLoraRow, ...]], str] = lambda _rows: ""
 
 
 type PageFactory = Callable[[PageContext], QWidget]
@@ -84,6 +90,10 @@ def _analysis_page(context: PageContext) -> QWidget:
 
 def _compat_page(context: PageContext) -> QWidget:
     return CompatPage(context)
+
+
+def _compat_fix_page(context: PageContext) -> QWidget:
+    return CompatFixPage(context)
 
 
 def _convert_page(context: PageContext) -> QWidget:
@@ -140,6 +150,12 @@ PAGES: tuple[PageSpec, ...] = (
         N_("Compatibility"),
         N_("Check whether LoRA fight each other, and fix the conflicts."),
         _compat_page,
+    ),
+    PageSpec(
+        "compat-fix",
+        N_("Fix conflict"),
+        N_("Write a LoRA again without the part it has in common with another one."),
+        _compat_fix_page,
     ),
     PageSpec(
         "preview",

@@ -1,4 +1,4 @@
-"""The window: its thirteen pages, switching, and what it remembers between runs."""
+"""The window: its fourteen pages, switching, and what it remembers between runs."""
 
 from pathlib import Path
 
@@ -19,6 +19,7 @@ TITLES = [
     "Extract LoRA",
     "Analysis",
     "Compatibility",
+    "Fix conflict",
     "Preview",
     "Convert",
     "LoRA Library",
@@ -34,6 +35,7 @@ BUILT = {
     "Extract LoRA",
     "Analysis",
     "Compatibility",
+    "Fix conflict",
     "Convert",
     "Queue",
     "Settings",
@@ -48,13 +50,13 @@ def select(window: MainWindow, title: str) -> None:
     window.sidebar.setCurrentRow(titles(window).index(title))
 
 
-def test_the_window_has_the_thirteen_pages_in_order(make_window: MakeWindow) -> None:
+def test_the_window_has_the_fourteen_pages_in_order(make_window: MakeWindow) -> None:
     window = make_window()
     window.show()
 
     assert titles(window) == TITLES
     assert isinstance(window.stack, QStackedWidget)
-    assert window.stack.count() == 13
+    assert window.stack.count() == 14
 
 
 def test_the_first_page_is_shown_when_nothing_was_remembered(make_window: MakeWindow) -> None:
@@ -98,7 +100,7 @@ def test_show_page_selects_it_by_key(make_window: MakeWindow) -> None:
     window.show_page("convert")
 
     assert window.current_page_title() == "Convert"
-    assert window.sidebar.currentRow() == 8
+    assert window.sidebar.currentRow() == 9
 
 
 def test_the_last_page_is_remembered(make_window: MakeWindow, store: QSettings) -> None:
@@ -109,7 +111,7 @@ def test_the_last_page_is_remembered(make_window: MakeWindow, store: QSettings) 
     second = make_window()
 
     assert second.current_page_title() == "Convert"
-    assert second.sidebar.currentRow() == 8
+    assert second.sidebar.currentRow() == 9
 
 
 def test_the_size_and_position_are_remembered(make_window: MakeWindow) -> None:

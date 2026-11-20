@@ -1,0 +1,324 @@
+# Testi italiani della pagina Correggi conflitto (compat-fix) e dei suoi passaggi con la pagina
+# Compatibilità. La chiave `source` è il testo inglese nel codice: non cambiarla qui.
+
+# -- il modulo e il comando (viewmodel/compat_fix_form.py) --
+
+[[text]]
+source = "Amount"
+text = "Quantità"
+
+[[text]]
+source = "Side"
+text = "Lato"
+
+[[text]]
+source = "Directions"
+text = "Direzioni"
+
+[[text]]
+source = "Blocks to correct"
+text = "Blocchi da correggere"
+
+[[text]]
+source = "Reference made for"
+text = "Riferimento fatto per"
+
+[[text]]
+source = "LoRA to fix made for"
+text = "LoRA da correggere fatta per"
+
+[[text]]
+source = "Reference (kept as it is)"
+text = "Riferimento (resta com'è)"
+
+[[text]]
+source = "LoRA to fix"
+text = "LoRA da correggere"
+
+[[text]]
+source = "JSON report"
+text = "Rapporto JSON"
+
+[[text]]
+source = "Fix conflict"
+text = "Correggi conflitto"
+
+[[text]]
+source = "Check the pair again"
+text = "Controlla di nuovo la coppia"
+
+[[text]]
+source = "Write a LoRA again without the part it has in common with another one."
+text = "Riscrive una LoRA senza la parte che ha in comune con un'altra."
+
+[[text]]
+source = "Do not compute the hash of the sources"
+text = "Non calcolare l'impronta dei file di partenza"
+
+[[text]]
+source = "Empty: all of them, or a number such as 4"
+text = "Vuoto: tutte, oppure un numero come 4"
+
+[[text]]
+source = "Empty: every block, or for example 0-13,20"
+text = "Vuoto: tutti i blocchi, oppure per esempio 0-13,20"
+
+[[text]]
+source = "From 0 to 1, for example 1 or 0.33"
+text = "Da 0 a 1, per esempio 1 o 0.33"
+
+[[text]]
+source = "Output: changes the up matrices (default)"
+text = "Output: cambia le matrici up (predefinito)"
+
+[[text]]
+source = "Input: changes the down matrices, as in the paper"
+text = "Input: cambia le matrici down, come nell'articolo"
+
+[[text]]
+source = "Where to save the fixed LoRA (.safetensors)"
+text = "Dove salvare la LoRA corretta (.safetensors)"
+
+[[text]]
+source = "Where to save the full report (.json), if you want one"
+text = "Dove salvare il rapporto completo (.json), se ne vuoi uno"
+
+[[text]]
+source = "Check the conflict fix into {name}"
+text = "Controllo della correzione del conflitto in {name}"
+
+[[text]]
+source = "Fix the conflict into {name}"
+text = "Correzione del conflitto in {name}"
+
+[[text]]
+source = "There is no reference LoRA. Choose the LoRA that is kept as it is"
+text = "Manca la LoRA di riferimento. Scegli la LoRA che resta com'è"
+
+[[text]]
+source = "There is no LoRA to fix. Choose the LoRA that is written again"
+text = "Manca la LoRA da correggere. Scegli la LoRA che viene riscritta"
+
+[[text]]
+source = "There is no output file. Choose where to save the fixed LoRA"
+text = "Manca il file di uscita. Scegli dove salvare la LoRA corretta"
+
+[[text]]
+source = "The amount must be a number from 0 to 1, and {value} is not. Type 1 to remove all the part the two LoRAs have in common, a smaller number such as {soft} (the soft projection of the paper) to remove only a share of it, or 0 to change nothing"
+text = "La quantità deve essere un numero da 0 a 1, e {value} non lo è. Scrivi 1 per togliere tutta la parte che le due LoRA hanno in comune, un numero più piccolo come {soft} (la proiezione morbida dell'articolo) per toglierne solo una quota, o 0 per non cambiare niente"
+
+[[text]]
+source = "The directions (in Advanced mode) must be empty, for all of them, or a whole number from 1 to {maximum}, and {value} is not. Type a number such as 4 to remove only the 4 strongest directions of the reference in each module"
+text = "Le direzioni (in modalità Avanzata) devono essere vuote, per tutte, o un numero intero da 1 a {maximum}, e {value} non lo è. Scrivi un numero come 4 per togliere solo le 4 direzioni più forti del riferimento in ogni modulo"
+
+[[text]]
+source = "The blocks to correct (in Advanced mode) must be block numbers and ranges separated by commas, for example 0-13,20 (blocks 0 to 13 and block 20), with numbers from 0 to {last}, and {value} is not. Leave the field empty to correct every block"
+text = "I blocchi da correggere (in modalità Avanzata) devono essere numeri di blocco e intervalli separati da virgole, per esempio 0-13,20 (i blocchi da 0 a 13 e il blocco 20), con numeri da 0 a {last}, e {value} non lo è. Lascia il campo vuoto per correggere tutti i blocchi"
+
+[[text]]
+source = "The generation the reference was made for (field Reference made for, in Advanced mode) must be {sizes} blocks, or Automatic, and {value} is not. Choose one from the list"
+text = "La generazione per cui è stato fatto il riferimento (campo Riferimento fatto per, in modalità Avanzata) deve essere di {sizes} blocchi, o Automatica, e {value} non lo è. Scegline una dalla lista"
+
+[[text]]
+source = "The generation the LoRA to fix was made for (field LoRA to fix made for, in Advanced mode) must be {sizes} blocks, or Automatic, and {value} is not. Choose one from the list"
+text = "La generazione per cui è stata fatta la LoRA da correggere (campo LoRA da correggere fatta per, in modalità Avanzata) deve essere di {sizes} blocchi, o Automatica, e {value} non lo è. Scegline una dalla lista"
+
+[[text]]
+source = "{value} is not a side. Choose one from the list: {choices}"
+text = "{value} non è un lato. Scegline uno dalla lista: {choices}"
+
+# -- i controlli del modulo (viewmodel/compat_fix_validation.py) --
+
+[[text]]
+source = "Choose the reference LoRA: the one that is kept as it is."
+text = "Scegli la LoRA di riferimento: quella che resta com'è."
+
+[[text]]
+source = "Choose the LoRA to fix: the one that is written again without the common part."
+text = "Scegli la LoRA da correggere: quella che viene riscritta senza la parte comune."
+
+[[text]]
+source = "The reference LoRA: {problem}"
+text = "La LoRA di riferimento: {problem}"
+
+[[text]]
+source = "The LoRA to fix: {problem}"
+text = "La LoRA da correggere: {problem}"
+
+[[text]]
+source = "The reference LoRA cannot be used yet. If its file is still being read, wait a moment; otherwise read the message under the field and choose another file."
+text = "La LoRA di riferimento non si può ancora usare. Se il file è ancora in lettura, aspetta un momento; altrimenti leggi il messaggio sotto il campo e scegli un altro file."
+
+[[text]]
+source = "The LoRA to fix cannot be used yet. If its file is still being read, wait a moment; otherwise read the message under the field and choose another file."
+text = "La LoRA da correggere non si può ancora usare. Se il file è ancora in lettura, aspetta un momento; altrimenti leggi il messaggio sotto il campo e scegli un altro file."
+
+[[text]]
+source = "The reference and the LoRA to fix are the same file, so there is nothing to remove. Choose two different LoRAs."
+text = "Il riferimento e la LoRA da correggere sono lo stesso file, quindi non c'è niente da togliere. Scegli due LoRA diverse."
+
+[[text]]
+source = "The reference has modules in blocks that only a generation of {floor} blocks or more has, so it cannot be made for {blocks}. Choose {floor} or more, or Automatic, in the field Reference made for (in Advanced mode)."
+text = "Il riferimento ha moduli in blocchi che ha solo una generazione di {floor} blocchi o più, quindi non può essere fatto per {blocks}. Scegli {floor} o più, o Automatica, nel campo Riferimento fatto per (in modalità Avanzata)."
+
+[[text]]
+source = "The LoRA to fix has modules in blocks that only a generation of {floor} blocks or more has, so it cannot be made for {blocks}. Choose {floor} or more, or Automatic, in the field LoRA to fix made for (in Advanced mode)."
+text = "La LoRA da correggere ha moduli in blocchi che ha solo una generazione di {floor} blocchi o più, quindi non può essere fatta per {blocks}. Scegli {floor} o più, o Automatica, nel campo LoRA da correggere fatta per (in modalità Avanzata)."
+
+[[text]]
+source = "The reference is made for {first} blocks and the LoRA to fix for {second} blocks, and the fix does not remap. Remap one of them to the generation of the other with the Convert page first, or, if a guess is wrong, choose the right generation in Reference made for or LoRA to fix made for (in Advanced mode)."
+text = "Il riferimento è fatto per {first} blocchi e la LoRA da correggere per {second} blocchi, e la correzione non rimappa. Prima rimappa una delle due alla generazione dell'altra con la pagina Converti, oppure, se una stima è sbagliata, scegli la generazione giusta in Riferimento fatto per o LoRA da correggere fatta per (in modalità Avanzata)."
+
+[[text]]
+source = "The LoRAs are made for {blocks} blocks, numbered 0 to {last}, so there is no block {outside}. Correct the blocks to correct (in Advanced mode), or leave the field empty to correct every block."
+text = "Le LoRA sono fatte per {blocks} blocchi, numerati da 0 a {last}, quindi il blocco {outside} non c'è. Correggi i blocchi da correggere (in modalità Avanzata), o lascia il campo vuoto per correggere tutti i blocchi."
+
+[[text]]
+source = "The JSON file must not be the output LoRA file. Choose another name for the report, ending in .json, in the field JSON report (in Advanced mode). Check can run meanwhile: only Start writes the report."
+text = "Il file JSON non deve essere il file della LoRA di uscita. Scegli un altro nome per il rapporto, che finisca in .json, nel campo Rapporto JSON (in modalità Avanzata). Intanto Controlla si può usare: solo Avvia scrive il rapporto."
+
+[[text]]
+source = "The JSON file cannot be used (field JSON report, in Advanced mode). {problem} Check can run meanwhile: only Start writes the report."
+text = "Il file JSON non si può usare (campo Rapporto JSON, in modalità Avanzata). {problem} Intanto Controlla si può usare: solo Avvia scrive il rapporto."
+
+# -- la nota della modalità Semplice (viewmodel/compat_fix_hidden.py) --
+
+[[text]]
+source = "the {side} side is corrected"
+text = "viene corretto il lato {side}"
+
+[[text]]
+source = "only the {number} strongest directions"
+text = "solo le {number} direzioni più forti"
+
+[[text]]
+source = "only the blocks {blocks}"
+text = "solo i blocchi {blocks}"
+
+[[text]]
+source = "no hash of the sources"
+text = "nessuna impronta dei file di partenza"
+
+[[text]]
+source = "the reference is made for {blocks} blocks"
+text = "il riferimento è fatto per {blocks} blocchi"
+
+[[text]]
+source = "the LoRA to fix is made for {blocks} blocks"
+text = "la LoRA da correggere è fatta per {blocks} blocchi"
+
+[[text]]
+source = "the JSON report is written to {name}"
+text = "il rapporto JSON viene scritto in {name}"
+
+# -- la ricetta (viewmodel/compat_fix_recipe.py) --
+
+[[text]]
+source = "The recipe of {name} is not a conflict fix (it is a checkpoint merge, a bake, a LoRA merge, a LoRA resize or a LoRA extraction), so the Fix conflict page cannot load it. Open the page that made the file."
+text = "La ricetta di {name} non è una correzione di conflitto (è un merge di checkpoint, un bake, un merge di LoRA, un ridimensionamento o un'estrazione di LoRA), quindi la pagina Correggi conflitto non può caricarla. Apri la pagina che ha creato il file."
+
+[[text]]
+source = "Loaded the recipe of {name}: {fixed} was fixed against {reference} with amount {amount}, on the {side} side, for {blocks} blocks."
+text = "Caricata la ricetta di {name}: {fixed} è stata corretta contro {reference} con quantità {amount}, sul lato {side}, per {blocks} blocchi."
+
+[[text]]
+source = "The files were found by name only, and the recipe holds no hash, so nothing proves that they are the same files."
+text = "I file sono stati trovati solo per nome, e la ricetta non ha impronte, quindi niente prova che siano gli stessi file."
+
+# -- l'esito (viewmodel/compat_fix_result.py) --
+
+[[text]]
+source = "The check passed. No LoRA was written. The report below says how much of the conflict the fix removes and how much of the LoRA to fix remains."
+text = "Il controllo è passato. Nessuna LoRA è stata scritta. Il rapporto qui sotto dice quanto conflitto toglie la correzione e quanto resta della LoRA da correggere."
+
+[[text]]
+source = "The check found errors, so the conflict fix would not start. Read them below and fix what they say. Nothing was written."
+text = "Il controllo ha trovato errori, quindi la correzione del conflitto non partirebbe. Leggili qui sotto e correggi quello che dicono. Non è stato scritto niente."
+
+[[text]]
+source = "The conflict fix finished. Look at the log in the Queue page for the file."
+text = "La correzione del conflitto è finita. Guarda il log nella pagina Coda per il file."
+
+[[text]]
+source = "The conflict fix finished. File written: {path}. Press Check the pair again to measure the reference and the new LoRA together, then generate a test image with both before you trust it."
+text = "La correzione del conflitto è finita. File scritto: {path}. Premi Controlla di nuovo la coppia per misurare insieme il riferimento e la nuova LoRA, poi genera un'immagine di prova con tutte e due prima di fidarti."
+
+[[text]]
+source = "The conflict fix was cancelled; no LoRA was kept."
+text = "La correzione del conflitto è stata annullata; nessuna LoRA è stata tenuta."
+
+[[text]]
+source = "The LoRA was written at {path} and is complete and usable, but the JSON report could not be written. Open the Queue page and read the last lines of the log to see why."
+text = "La LoRA è stata scritta in {path} ed è completa e usabile, ma il rapporto JSON non si è potuto scrivere. Apri la pagina Coda e leggi le ultime righe del log per sapere perché."
+
+[[text]]
+source = "The conflict fix failed, and no finished file was kept (a file ending in .partial is unfinished and can be deleted). Open the Queue page, read the last lines of the log, fix what they say and start again."
+text = "La correzione del conflitto non è riuscita, e nessun file finito è stato tenuto (un file che finisce in .partial è incompleto e si può cancellare). Apri la pagina Coda, leggi le ultime righe del log, correggi quello che dicono e ricomincia."
+
+# -- la pagina (ui/compat_fix_page.py, ui/compat_fix_fields.py) --
+
+[[text]]
+source = "Choose a LoRA made by the Fix conflict page: its two LoRAs and options are put in the form."
+text = "Scegli una LoRA creata dalla pagina Correggi conflitto: le sue due LoRA e le opzioni vengono messe nel modulo."
+
+[[text]]
+source = "Queue the conflict fix. It runs in the background: follow it in the Queue page. The JSON report, if you chose one, is written too."
+text = "Mette in coda la correzione del conflitto. Gira in background: seguila nella pagina Coda. Viene scritto anche il rapporto JSON, se ne hai scelto uno."
+
+[[text]]
+source = "Read the factors of both LoRAs and show how much of the conflict the fix would remove, how much of the LoRA to fix remains and the exact size of the file. It takes longer than the Check of most pages, because it reads both files. Nothing is written: the JSON report, if you chose one, is written by Start."
+text = "Legge i fattori di tutte e due le LoRA e mostra quanto conflitto toglierebbe la correzione, quanto resta della LoRA da correggere e la dimensione esatta del file. Ci mette più del Controlla di quasi tutte le pagine, perché legge tutti e due i file. Non viene scritto niente: il rapporto JSON, se ne hai scelto uno, lo scrive Avvia."
+
+[[text]]
+source = "Open the Compatibility page with the reference and the new LoRA, to measure the pair again. They replace the LoRAs now in its list (it asks first when that list has other files)."
+text = "Apre la pagina Compatibilità con il riferimento e la nuova LoRA, per misurare di nuovo la coppia. Prendono il posto delle LoRA che ora sono nella sua lista (chiede prima quando la lista ha altri file)."
+
+[[text]]
+source = "Checking... the factors of both LoRAs are being read. Nothing is written."
+text = "Controllo in corso... si leggono i fattori di tutte e due le LoRA. Non viene scritto niente."
+
+[[text]]
+source = "The conflict fix is queued. Follow it in the Queue page."
+text = "La correzione del conflitto è in coda. Seguila nella pagina Coda."
+
+[[text]]
+source = "Load the recipe of a fixed LoRA"
+text = "Carica la ricetta di una LoRA corretta"
+
+[[text]]
+source = "The Fix conflict page is reading a recipe, which would put its own LoRAs back. Wait until the recipe is in the form, then press the button again."
+text = "La pagina Correggi conflitto sta leggendo una ricetta, che rimetterebbe le sue LoRA. Aspetta che la ricetta sia nel modulo, poi premi di nuovo il pulsante."
+
+[[text]]
+source = "Filled from the Compatibility page: {fix} is fixed against {reference}. The strengths and block weights of the check are not carried: the fix works on the two LoRAs at strength 1. Choose the output file, then Check or Start."
+text = "Riempito dalla pagina Compatibilità: {fix} viene corretta contro {reference}. Le forze e i pesi per blocco del controllo non vengono portati: la correzione lavora sulle due LoRA a forza 1. Scegli il file di uscita, poi Controlla o Avvia."
+
+# -- i passaggi tra le pagine (ui/main_window.py, ui/compat_page.py) --
+
+[[text]]
+source = "Open the Fix conflict page with these two LoRAs: the one to fix and the one kept as it is. The strengths and block weights of this check are not carried: the fix works on the LoRAs at strength 1. It asks first when that page has other files."
+text = "Apre la pagina Correggi conflitto con queste due LoRA: quella da correggere e quella che resta com'è. Le forze e i pesi per blocco di questo controllo non vengono portati: la correzione lavora sulle LoRA a forza 1. Chiede prima quando quella pagina ha altri file."
+
+[[text]]
+source = "This window has no Fix conflict page."
+text = "Questa finestra non ha la pagina Correggi conflitto."
+
+[[text]]
+source = "This window has no Compatibility page."
+text = "Questa finestra non ha la pagina Compatibilità."
+
+[[text]]
+source = "The Fix conflict page has other LoRAs: {names}. Replace them with the two LoRAs of this check? The other choices of that page stay."
+text = "La pagina Correggi conflitto ha altre LoRA: {names}. Sostituirle con le due LoRA di questo controllo? Le altre scelte di quella pagina restano."
+
+[[text]]
+source = "Nothing was changed: the Fix conflict page keeps its LoRAs."
+text = "Non è cambiato niente: la pagina Correggi conflitto tiene le sue LoRA."
+
+[[text]]
+source = "The list of the Compatibility page has other LoRAs: {names}. Replace the list with the reference and the new LoRA?"
+text = "La lista della pagina Compatibilità ha altre LoRA: {names}. Sostituire la lista con il riferimento e la nuova LoRA?"
+
+[[text]]
+source = "Nothing was changed: the Compatibility page keeps its LoRAs."
+text = "Non è cambiato niente: la pagina Compatibilità tiene le sue LoRA."

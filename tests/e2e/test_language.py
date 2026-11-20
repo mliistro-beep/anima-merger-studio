@@ -29,6 +29,7 @@ ITALIAN_TITLES = [
     "Estrai LoRA",
     "Analisi",
     "Compatibilità",
+    "Correggi conflitto",
     "Anteprima",
     "Converti",
     "Libreria LoRA",

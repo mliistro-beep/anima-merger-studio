@@ -1,0 +1,175 @@
+# Explanations of the options of `compat-fix` (the Fix conflict page). Reliability: certo / probabile / da_verificare
+# (to verify on Anima); the label of a card is the one of its weakest claim.
+# The same cards, with the same keys, exist in it/compat-fix.toml.
+
+[[card]]
+key = "compat-fix.keep"
+kind = "option"
+title = "Reference (kept as it is)"
+what = "The LoRA that stays as it is: the fix removes from the other LoRA the part it has in common with this one."
+effect = "The file is only read, never changed. It must be a .safetensors LoRA made for Anima, of the same generation as the LoRA to fix: the fix does not remap, so a LoRA of 28 blocks and one of 40 are refused, and the form says so. Only the directions of its update count, not its strength: the fix gives the same result whatever strength you later use the reference at."
+when = "Choose the LoRA whose look matters most to you, for example the character, and fix the other one, for example the style. From the Compatibility page, the Fix conflict button of a suggestion fills it for you."
+reliability = "certo"
+
+[[card]]
+key = "compat-fix.fix"
+kind = "option"
+title = "LoRA to fix"
+what = "The LoRA that is written again as a new file, without the part of its update that lies along the update of the reference."
+effect = "The file is only read: the result is the output file. Rank, alpha, shapes and names of every module stay those of this LoRA; in a corrected module only one of its two matrices changes. It must be a different file from the reference, with a different content: the same file twice leaves nothing to remove and is refused by the form; a copy of it is found by the hashes, so Start refuses it, but not with Do not compute the hash of the sources. Two epochs of one training are mostly the same thing, so almost nothing of the fixed one would remain: the check warns when less than 40% of it remains."
+when = "Choose the LoRA you are ready to change. Keep the original: the fixed LoRA is a new file and nothing is overwritten."
+reliability = "certo"
+
+[[card]]
+key = "compat-fix.out"
+kind = "option"
+title = "Output file"
+what = "The new LoRA the fix is written to."
+effect = "The file must not exist: nothing is ever overwritten, and your two LoRAs are only read. The name must end in .safetensors, the folder must exist and the name cannot be the one of either LoRA. The program first writes a file ending in .partial beside the destination and renames it only when everything is written, so a file with the final name is always complete. Before writing, it works out the exact size of the result from the headers of the two files and stops if the folder has not enough free space. The recipe is saved inside the file: Load recipe puts it back in the form."
+when = "Always choose a new name, for example the name of the LoRA to fix with -fixed at the end. A .partial file left on disk is the leftover of a run that was killed: it is safe to delete when no other run is writing to that folder."
+reliability = "certo"
+
+[[card]]
+key = "compat-fix.amount"
+kind = "option"
+title = "Amount"
+what = "How much of the common part is removed, from 0 (nothing) to 1 (all of it, the default)."
+effect = "With 1, the side output and every direction, the cosine of the pair and its overlap in the corrected modules go to about 0 (certo: it follows from the math, up to the rounding of the output type). A smaller number removes only that share of the common part, so the LoRA to fix changes less and the conflict is only reduced. 0.33 is the soft projection of the paper (NP-LoRA, arXiv 2511.11051), which tuned it on SDXL with subject and style LoRAs of rank 8: whether 0.33 or 1 is better for Anima is to verify. On one real pair (a character and a second LoRA of the same subject, cosine 0.083 before the fix) the amount 1 gave cleaner and sharper images than the pair as it was, at strengths 1 and 0.5 (da verificare su Anima: one pair only)."
+when = "Start with 1, run Check to see how much of the LoRA to fix remains, then generate a test image with both LoRAs. Try 0.33 if the fixed LoRA lost too much of its own look."
+reliability = "da_verificare"
+
+[[card]]
+key = "compat-fix.side"
+kind = "option"
+title = "Side"
+what = "Which side of each module is corrected (Advanced mode)."
+effect = "output (the default) removes the part of the update that writes into the same output directions as the reference, and changes only the up matrices. input removes the part along the input directions, as in the paper, and changes only the down matrices. LoRAs trained from the same starting point (for example the same seed) share most of their input directions, and the input side then erases much of an unrelated LoRA: on a few real LoRAs trained with the same seed the output side kept 92-96% of the update where the input side kept 33-38% (probabile: a few files). The input side aims at the cosine; the overlap the Compatibility page reports can go either way."
+when = "Leave output unless you want to follow the paper exactly and your LoRAs were trained from different starting points."
+reliability = "da_verificare"
+
+[[card.values]]
+name = "output"
+reliability = "probabile"
+text = "Default: changes the up matrices; keeps most of an unrelated LoRA trained with the same seed (measured on a few files)."
+
+[[card.values]]
+name = "input"
+reliability = "da_verificare"
+text = "As in the paper: changes the down matrices; with LoRAs trained from the same seed it can erase much of the LoRA to fix."
+
+[[card]]
+key = "compat-fix.directions"
+kind = "option"
+title = "Directions"
+what = "How many of the strongest directions of the reference are removed in each module (Advanced mode): empty for all of them, or a whole number from 1 to 1024."
+effect = "Each module of the reference writes along a few directions, the strongest first. With all of them the whole common part goes; with a number such as 4 only the part along its 4 strongest directions goes, so the LoRA to fix is touched less and less of the conflict is removed. A module that has fewer directions than the number loses all of its own. The numbers of the check are measured (certo); which number is best for the images is to verify on Anima."
+when = "Leave it empty. Try a small number if the fixed LoRA lost too much and the conflict seems to sit in the strongest directions only."
+reliability = "da_verificare"
+
+[[card]]
+key = "compat-fix.blocks"
+kind = "option"
+title = "Blocks to correct"
+what = "Correct only some blocks of the transformer (Advanced mode): block numbers and inclusive ranges separated by commas, for example 0-13,20. Empty corrects every block."
+effect = "Only the modules of those blocks are corrected; every other module is copied as it is (converted if the output precision is different). The cosine and the overlap of the whole pair then do not go to 0, because the copied blocks keep what they have in common with the reference (certo: it follows from the construction); the report says so, and its table per block shows the corrected blocks going down. A block the generation of the LoRAs does not have (for example 30 with 28 blocks) is refused."
+when = "Use it when the Compatibility page shows the two LoRAs colliding in a few blocks only, for example 14-18: the rest of the LoRA to fix stays untouched."
+reliability = "certo"
+
+[[card]]
+key = "compat-fix.keep-source-blocks"
+kind = "option"
+title = "Reference made for"
+what = "The generation the reference was made for, if you know it (Advanced mode): Automatic, 28, 40 or 52 blocks."
+effect = "With Automatic, the stamp left by an earlier remap is used, else the smallest generation that holds the blocks of the file, which is a guess and is said so in the check (probabile). The two LoRAs must be of the same generation: the fix does not remap. The generations below what the blocks of the file need are switched off in the list, with the reason as a tooltip."
+when = "Leave Automatic unless the form says that the two LoRAs are of two generations and you know that the guess is wrong, for example a LoRA made for 40 blocks that has modules only in the first 28."
+reliability = "probabile"
+
+[[card]]
+key = "compat-fix.fix-source-blocks"
+kind = "option"
+title = "LoRA to fix made for"
+what = "The generation the LoRA to fix was made for, if you know it (Advanced mode): Automatic, 28, 40 or 52 blocks."
+effect = "As for the reference: with Automatic, the stamp of an earlier remap, else the smallest generation that holds the blocks of the file (a guess, said in the check). The two LoRAs must be of the same generation. If they truly are of two generations, remap one of them first with the Convert page."
+when = "Leave Automatic unless the guess is wrong."
+reliability = "probabile"
+
+[[card]]
+key = "compat-fix.precision"
+kind = "option"
+title = "Precision"
+what = "The type of numbers the fixed LoRA is stored in (Advanced mode)."
+effect = "keep (the default) uses the type of the LoRA to fix; fp32, bf16 and fp16 convert it. There is no fp8: the values of a LoRA are too small for it. The math is done in float32; bf16 and fp16 then round the corrected numbers, so the cosine after the fix may not be exactly 0: the check warns when it is not, and fp32 keeps it at 0. What the rounding does to the images is to verify on Anima."
+when = "Leave keep unless you have a reason. Choose fp32 if the check warns that the rounding left part of the conflict."
+reliability = "da_verificare"
+
+[[card.values]]
+name = "keep"
+reliability = "certo"
+text = "Default: the type of the LoRA to fix."
+
+[[card.values]]
+name = "fp32"
+reliability = "certo"
+text = "Converts the result to fp32; the cosine after the fix stays at 0."
+
+[[card.values]]
+name = "bf16"
+reliability = "da_verificare"
+text = "Converts the result to bf16; the rounding can leave a small part of the conflict, and its effect on images is unverified."
+
+[[card.values]]
+name = "fp16"
+reliability = "da_verificare"
+text = "Converts the result to fp16; the rounding can leave a small part of the conflict, and its effect on images is unverified."
+
+[[card]]
+key = "compat-fix.metadata"
+kind = "option"
+title = "Metadata"
+what = "What the metadata of the fixed LoRA holds besides the recipe (Advanced mode)."
+effect = "The recipe is always saved (see it with Show recipe). first (the default) copies the metadata of the LoRA to fix without the hashes, ss_network_args and the rank and alpha entries, which the fix does not vouch for. merged is not a copy: it holds the recipe, the base model version and the network module when they are plain text, and the tag frequencies. minimal is the same without the tags. all keeps the metadata of both LoRAs under the prefixes lora1. and lora2., plus the recipe. first and all copy the texts as they are, without checking what they say; entries with control characters or too long are skipped, with a warning. Metadata that is too large is refused."
+when = "Leave first unless you want one of the others. merged is the safest choice when you do not trust the metadata of the sources, because it copies no free text. If the metadata is too large, use minimal."
+reliability = "certo"
+
+[[card]]
+key = "compat-fix.no-hash"
+kind = "option"
+title = "Do not compute the hash of the sources"
+what = "Does not compute the SHA-256 hash of the two LoRAs (Advanced mode)."
+effect = "The run is faster: normally the hash of both LoRAs is computed for the recipe, which reads the files once more. With this option the recipe records no hashes, and two different files with the same content are not found out."
+when = "Use it only if you do not need to prove later which exact files were used."
+reliability = "certo"
+
+[[card]]
+key = "compat-fix.json"
+kind = "option"
+title = "JSON report"
+what = "Also writes the full report and the recipe as a JSON file (Advanced mode, optional)."
+effect = "It must be a new file ending in .json, in a folder that exists, and not the output file: the form checks it, and the command checks it again before any work, and never overwrites a file. A problem of this field stops only Start: Check never writes the report, so it can still run. Start writes it after the LoRA; Check never writes it, so you can repeat the check as often as you like. If the JSON cannot be written then, the LoRA stays, complete and usable, and the message says so."
+when = "Use it to keep the numbers of the fix (before and after, for the whole model, each block and each component) for a later comparison or a spreadsheet."
+reliability = "certo"
+
+[[card]]
+key = "compat-fix.check"
+kind = "option"
+title = "Check"
+what = "Reads the factors of both LoRAs, computes the fix and prints its report, then stops: no LoRA is created (the Check button)."
+effect = "Unlike the Check of most pages, this one reads the factors, so it takes longer (the time grows with the size of the files). It shows what was understood, the errors and warnings found, with the reliability label of each warning, and the report: before and after, for the whole model, for each block and for each component, the cosine, the overlap of the output directions above chance and the share of the LoRA to fix that remains, with the modules corrected and copied, the exact size of the file and the disk space. A real run needs no check first: it computes and writes in one pass. The check does not compute the hashes, so for two different files with the same content it passes (the report says that little remains) while Start refuses them, unless Do not compute the hash of the sources is ticked. It writes nothing, not even the JSON report."
+when = "Use it to see how much of the conflict goes and how much of the LoRA to fix remains before you write it: the numbers are measured on the weights, so they are certain; what the fix does to the images is to verify on Anima."
+reliability = "da_verificare"
+
+[[card]]
+key = "compat-fix.limit.strength-one"
+kind = "limit"
+title = "Why the strengths of the check do not come along"
+what = "The fix works on the two LoRAs as they are, at strength 1: the strengths and block weights you gave on the Compatibility page are not part of it."
+effect = "The part removed depends only on the directions of the reference, not on how strongly you use it, so the same fixed LoRA serves at any strength of the reference (certo: it follows from the math). The fixed LoRA is then used at the strength you choose, as any LoRA. The block weights of the check are not carried either: to correct only some blocks, use Blocks to correct. That the images improve at the strengths you use is to verify on Anima: generate a test image."
+reliability = "da_verificare"
+
+[[card]]
+key = "compat-fix.limit.check-again"
+kind = "limit"
+title = "Check the pair again, in plain words"
+what = "After a fix that finished, Check the pair again opens the Compatibility page with the reference and the new LoRA, to measure the pair again."
+effect = "The two LoRAs replace the list of that page (it asks first when the list has other files), at strength 1 and with the generation chosen here; then press Check there. With the side output, the amount 1 and every direction the cosine of the pair goes to about 0 (certo). The light of that page also weighs the overlap and the strengths, so a light that stays yellow is possible, for example when only some blocks were corrected. The measures are certain; that the images are better is to verify on Anima: generate a test image with both LoRAs before you trust the result."
+reliability = "da_verificare"

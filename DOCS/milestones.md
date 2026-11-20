@@ -3216,7 +3216,7 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
     che finisce dopo un nuovo risultato non scrive "Salvato" sotto di esso (`widgets/save_bar`, vale anche per
     l'Analisi); un test per i pesi per blocco di un suggerimento su una riga con il suo `global`; due frasi italiane
     delle schede più scorrevoli.
-  - Aperto: la riga pronta di `compat-fix` nel rapporto diventerà un pulsante con M4.6d.
+  - Chiuso con M4.6d: la riga pronta di `compat-fix` nel rapporto è diventata il pulsante "Correggi conflitto".
 - M4.6c fatto il 2026-11-19: modalità "Epoche di una LoRA" della pagina Compatibilità, in italiano e in inglese. Decisioni
   dell'utente: mappa a calore delle epoche sì; l'epoca finale a forza più bassa mostra solo il valore (strada (a), nessun
   pulsante); lista dei file con solo Aggiungi e Rimuovi (l'ordine lo dicono i file); "Fatta per" unico per tutte le epoche.
@@ -3244,8 +3244,45 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
     arrivava il messaggio della CLI con `--weights`); una cartella con un problema si rilegge quando si torna sulla pagina
     o sulla modalità; un confronto fallito dice "Il confronto non si è potuto fare"; "per lei" diventa "per questa
     epoca"; un cambio durante un lavoro dice che è stato annullato (prima il titolo restava vuoto, anche per le LoRA).
-- Stato: M4.0-M4.4, M4.4d, M4.5, M4.6a, M4.6b, M4.6c e il codice comune delle pagine fatti; prossima M4.6d (Correggi
-  conflitto).
+- M4.6d fatto il 2026-11-20: pagina Correggi conflitto
+  (`compat-fix`), in italiano e in inglese. Piano approvato dall'utente con tre decisioni: il JSON si scrive solo con
+  Avvia, mai con Controlla; un pulsante "Controlla di nuovo la coppia" nel risultato; la modalità Semplice mostra solo
+  riferimento, LoRA da correggere, quantità e file di uscita.
+  - Pagina di lavoro come Resize LoRA: Controlla (`--check`, legge i fattori, non scrive niente), Avvia (lavoro in coda
+    con `--events`), Carica ricetta (schema 5; una ricetta di un'altra operazione viene rifiutata dicendo di aprire la
+    pagina che ha creato il file). Avanzata: lato, direzioni, blocchi da correggere, generazione di ciascuna LoRA,
+    precisione, metadati, impronta, rapporto JSON.
+  - Controlli del modulo prima di partire: lo stesso file due volte (anche tramite un link), due generazioni diverse
+    (decise come il core), una generazione sotto i blocchi del file, quantità, direzioni e blocchi letti con le regole
+    del parser del comando, blocchi che la generazione non ha, il JSON (nuovo, non il file di uscita) e l'uscita.
+  - Passaggi tra le pagine: il suggerimento `fix_conflict` della Compatibilità ha il pulsante "Correggi conflitto", che
+    apre la pagina con riferimento (`other`) e LoRA da correggere (`lora`) e la loro generazione; forze e pesi non
+    vengono portati e una riga, con la sua scheda, dice che la correzione lavora a forza 1; chiede prima di sostituire
+    altri file e non fa niente mentre la pagina legge una ricetta. "Controlla di nuovo la coppia" apre la Compatibilità,
+    modalità LoRA insieme, con il riferimento e la nuova LoRA (chiede prima di togliere altri file dalla lista).
+  - Codice comune nuovo: due hook di `OperationPage` (`_result_extras`, `_written_changed`) per un pulsante sotto il
+    risultato. Trovato con gli e2e: il campo Quantità partiva vuoto invece che con 1 (corretto).
+  - Schede guida `compat-fix.*` in italiano e in inglese per ogni opzione, più due schede di limite (perché le forze non
+    vengono portate; cosa fa "Controlla di nuovo la coppia"); `compat-fix` spostato tra i comandi con le schede scritte.
+  - Prova reale il 2026-11-20 (`QT_QPA_PLATFORM=offscreen`, finestra in italiano, limite di 8 GB di RAM, uscite in
+    `~/.cache/anima-merger-dev/m46d/out/`): il merge concat della M4.5a contro FantaStyle rosso (coseno +0.51 nei
+    blocchi 11-12 e 14) con il pulsante "Correggi conflitto", che apre la pagina con concat come riferimento e FantaStyle
+    da correggere e la riga sulla forza 1; Controlla in 4 s senza scrivere il JSON, Avvia in 4 s con LoRA e JSON, poi
+    "Controlla di nuovo la coppia" chiede prima di togliere FantaStyle dalla lista e la coppia rimisurata è verde. Di
+    FantaStyle resta lo 0,0%, con l'avviso sotto il 40%: è atteso, perché il concat contiene FantaStyle. abd come
+    riferimento e concat da correggere, riempiti a mano: Controlla in 6 s, Avvia in 6 s, resta il 23,7% (il concat
+    contiene abd, avviso), coppia rimisurata verde. Lo stesso file due volte e un'uscita che esiste già rifiutati
+    prima di partire; la ricetta del file corretto ricaricata (concat non trovato accanto: detto). Trovato durante la
+    prova: in offscreen la domanda di "Controlla di nuovo la coppia" blocca lo script (finestra modale), come voluto.
+  - Prova su schermo vero dell'utente il 2026-11-20: funziona.
+  - Revisione del codice, correzioni approvate: un problema del solo campo JSON ferma Avvia ma non Controlla, che non
+    scrive il rapporto (hook `_check_blocker` di `OperationPage`, `FormGate.problems`), e il messaggio lo dice; il
+    modulo di "Controlla di nuovo la coppia" si tiene solo quando la coda ha preso il lavoro (prima un Avvia rifiutato
+    a coda chiusa accoppiava il nuovo riferimento con il file vecchio); una generazione che la lista non ha diventa
+    Automatica nel passaggio dalla Compatibilità; le schede dicono che una copia con lo stesso contenuto la rifiuta
+    Avvia con le impronte, non il modulo, e non con "Non calcolare l'impronta"; test nuovi per la generazione della
+    nuova LoRA rimisurata e per 1024, 40% e 0.33 delle schede letti dal codice.
+- Stato: M4.0-M4.4, M4.4d, M4.5, M4.6 (a, b, c, d) e il codice comune delle pagine fatti.
 
 ## M5. Rifinitura e release 0.1 (Fase 5, circa 1-2 giorni)
 
