@@ -74,7 +74,8 @@ folder read from the settings file without pydantic) and `runtime/data_dir_acces
 Since M3.4a the model files the previews need can be linked: `runtime/model_catalog.py` (`CATALOG`: text
 encoder and VAE with size and SHA-256; `catalog_model`), `runtime/model_check.py` (`verify_model_file`:
 size first, then SHA-256; `file_facts`; the pure `model_state`), `runtime/model_search.py` (`search_roots`,
-`find_candidates`: by name and size in a few known folders, proposals only), `runtime/settings.py` gained
+`find_candidates`: by name and size in a few known folders, proposals only; `real_path`: links
+followed, the path itself when that fails), `runtime/settings.py` gained
 `with_linked_model` and `without_linked_model`, and the command `models [link NAME FILE | unlink NAME |
 verify]` (`cli_models.py`, `cli_models_format.py`, `cli_models_help.py`; torch is never loaded, model files are only read).
 Tests: `tests/unit/test_runtime_model_*.py`, `test_cli_models.py`.
@@ -367,6 +368,17 @@ page gets a "Fix conflict" button through `PageContext.use_in_compat_fix` to `Ma
 before replacing other files, refuses while a recipe is read); "Check the pair again" goes through
 `PageContext.check_in_compat` to `MainWindow.check_in_compat` and `CompatPage.measure_rows` (LoRAs mode). Guide cards
 `guide/texts/{en,it}/compat-fix.toml`, Italian texts `i18n/texts/it/compat_fix.toml`.
+
+Since M4.7a: the Runtime and models window (`ui/runtime_dialog.py`, not modal, made once by
+`MainWindow.open_runtime_dialog`, opened by the Settings button through `PageContext.open_runtime`). It does not
+install (the launcher and `setup` do): Qt-free `viewmodel/runtime_state.py` (`read_runtime`, read off the window's
+thread: places, hardware, `plan_install`, GPU check, models; `setup_advice` says what to run) and
+`viewmodel/runtime_models.py` (`model_entries` with the files `model_search` finds, `choice_problem` = the size and
+kind check `runtime.model_check.check_model_candidate` shares with `verify_model_file`, the `models link | verify |
+download` jobs, `unlink_model`, the answers). `ui/runtime_model_box.py` shows one model (Choose file, Use this,
+Unlink, Download only without a link). After a job the window reads again and emits `models_changed`, which
+`SettingsPage.refresh_models` follows. `bootstrap.plan.running_app_source` is shared by `setup`, `generate` and the
+window. Guide cards `guide/texts/{en,it}/{setup,models}.toml`, Italian texts `i18n/texts/it/runtime.toml`.
 
 Compared with the planned tree in `CLAUDE.md`:
 

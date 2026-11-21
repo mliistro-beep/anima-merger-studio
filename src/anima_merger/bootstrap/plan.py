@@ -133,6 +133,12 @@ def verified_marker(paths: RuntimePaths) -> Path:
     return paths.markers_dir / "verified.stamp"
 
 
+def running_app_source() -> Path:
+    """The folder with the app's pyproject.toml when the app runs from its own folder (in the
+    venv of the runtime it is not one: the plan then says so, if the app must be installed)."""
+    return Path(__file__).resolve().parents[3]
+
+
 def install_pending(paths: RuntimePaths, app_source: Path, app_version: str) -> bool:
     """True while any install step is still missing or outdated; the GPU check does not count,
     because without a usable GPU it never passes (see `gpu_check_pending`)."""

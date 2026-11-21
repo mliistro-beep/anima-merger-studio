@@ -87,10 +87,12 @@ class SettingsPage(QWidget):
         *,
         locale_name: Callable[[], str] = lambda: QLocale().name(),
         environment: Mapping[str, str] | None = None,
+        open_runtime: Callable[[], object] | None = None,
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
         self.settings_path = settings_path
+        self._open_runtime = open_runtime
         self._locale_name = locale_name
         self._environment = os.environ if environment is None else environment
         self.settings = Settings()
@@ -151,9 +153,24 @@ class SettingsPage(QWidget):
         layout.addLayout(buttons)
         layout.addWidget(self.message_label)
         layout.addWidget(self.warning_label)
-        layout.addWidget(
-            plain_label(t("Linked models (the previews need them; read only here)"), bold=True)
+        self.runtime_button = QPushButton(t("Runtime and models..."))
+        self.runtime_button.setToolTip(
+            t(
+                "Open the window that shows the runtime and links the models of the previews: "
+                "choose a copy you have (its SHA-256 is checked), verify, unlink or download."
+            )
         )
+        self.runtime_button.clicked.connect(self._runtime_clicked)
+        self.runtime_button.setEnabled(self._open_runtime is not None)
+        models_title = QHBoxLayout()
+        models_title.addWidget(
+            plain_label(
+                t("Linked models (the previews need them; read only here)"), bold=True, wrap=True
+            ),
+            1,
+        )
+        models_title.addWidget(self.runtime_button)
+        layout.addLayout(models_title)
         layout.addWidget(self.models_table, 1)
 
     def _build_models_table(self) -> QTableWidget:
@@ -200,6 +217,20 @@ class SettingsPage(QWidget):
         self.language_combo.setCurrentIndex(
             self.language_combo.findData(settings.explanation_language)
         )
+
+    def _runtime_clicked(self) -> None:
+        if self._open_runtime is not None:
+            self._open_runtime()
+
+    def refresh_models(self) -> None:
+        """Show the links as the file has them now (after a job of the Runtime and models
+        window); the other fields keep what the user typed and did not save."""
+        try:
+            settings = load_settings(self.settings_path)
+        except AnimaMergerError as exc:
+            self._show_error(str(exc))
+            return
+        self._fill_models(settings)
 
     def _fill_models(self, settings: Settings) -> None:
         rows = linked_model_rows(settings)

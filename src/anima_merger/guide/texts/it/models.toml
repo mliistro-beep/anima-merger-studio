@@ -1,0 +1,48 @@
+# Spiegazioni di `models` e della parte dei modelli della finestra Runtime e modelli. Affidabilità:
+# certo / probabile / da_verificare (su Anima). Le stesse schede, con le stesse chiavi, sono in
+# en/models.toml.
+
+[[card]]
+key = "models.action"
+kind = "option"
+title = "Modelli delle anteprime"
+what = "Le anteprime hanno bisogno di due file oltre al checkpoint: il text encoder Qwen3 0.6B (1.2 GB) e il VAE (253.8 MB). Questo comando, e la finestra Runtime e modelli, collegano una copia che hai già oppure ne scaricano una."
+effect = "Un file collegato si usa dov'è: non viene mai copiato, spostato o cambiato. Senza un'azione il comando mostra lo stato dei due modelli, con i file trovati sul disco che potrebbero esserlo. Il checkpoint non è tra questi modelli: lo scegli in ogni pagina."
+when = "Una volta, prima della prima anteprima. Krita AI Diffusion, ComfyUI e Anima LoRA Studio usano gli stessi due file: collega quelli invece di scaricarli di nuovo."
+reliability = "certo"
+
+[[card.values]]
+name = "link"
+reliability = "certo"
+text = "Controlla il file che indichi (dimensione, poi SHA-256) e lo collega. Nella finestra: Scegli file, oppure Usa questo su un file trovato sul disco."
+
+[[card.values]]
+name = "unlink"
+reliability = "certo"
+text = "Dimentica il collegamento; il file resta dov'è."
+
+[[card.values]]
+name = "verify"
+reliability = "certo"
+text = "Rilegge i file collegati e ne controlla lo SHA-256; un file che non è giusto tiene il collegamento e non viene usato."
+
+[[card.values]]
+name = "download"
+reliability = "certo"
+text = "Scarica il modello da Hugging Face nella cartella dei modelli della cartella dati e lo collega; solo per un modello senza collegamento."
+
+[[card]]
+key = "models.limit.hash-check"
+kind = "limit"
+title = "Come si controlla un file di modello"
+what = "Un file viene collegato solo se è esattamente il file che l'app si aspetta: la dimensione giusta e lo SHA-256 giusto, l'impronta di tutto il suo contenuto."
+effect = "Prima si confronta la dimensione, così un file sbagliato di diversi GB viene rifiutato subito, senza leggerlo. Poi lo SHA-256 si calcola nella Coda, con il suo avanzamento, e Annulla lo ferma; gli 1.2 GB del text encoder richiedono qualche secondo su un disco veloce. Dopo, il collegamento vale finché il file tiene la sua dimensione e la sua data di modifica; se cambiano, lo stato diventa Da ricontrollare e Verifica rilegge il file. I file trovati nelle cartelle di Krita AI Diffusion, ComfyUI, Anima LoRA Studio e nella cartella dei modelli dell'app sono solo proposti: si collegano dopo lo stesso controllo. Usa una copia che hai già: non serve scaricare niente due volte. Se un file viene rifiutato, è un'altra versione del modello oppure è rovinato: scegli un'altra copia o scaricalo."
+reliability = "certo"
+
+[[card]]
+key = "models.limit.download"
+kind = "limit"
+title = "Scaricare un modello"
+what = "Scarica prende il modello da indirizzi fissi su Hugging Face (huggingface.co/circlestone-labs/Anima) e lo mette nella cartella dei modelli della cartella dati."
+effect = "La finestra chiede prima, con la dimensione, l'indirizzo e la cartella. Si seguono solo indirizzi https di Hugging Face. Lo spazio libero si controlla prima di cominciare; il file si scrive con .partial in fondo al nome e riprende da dove si era fermato se lo scaricamento viene fermato o la connessione cade. Si collega solo se il suo SHA-256 è quello atteso. Il pulsante compare solo per un modello senza collegamento. Solo quando il file non ce l'hai da nessuna parte su questo computer."
+reliability = "certo"

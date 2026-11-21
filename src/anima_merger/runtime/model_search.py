@@ -42,6 +42,15 @@ def _subfolders(root: Path) -> list[Path]:
         return []
 
 
+def real_path(path: Path) -> Path:
+    """`path` with its links followed, or `path` itself when that cannot be read (a folder that
+    went away, a loop): two paths are then compared as they are written."""
+    try:
+        return path.resolve()
+    except (OSError, RuntimeError):
+        return path
+
+
 def find_candidates(model: CatalogModel, roots: Sequence[Path]) -> tuple[Path, ...]:
     """Files named like `model` and of its size in `roots` and their direct subfolders, each
     real file once, in the order found."""
@@ -53,7 +62,7 @@ def find_candidates(model: CatalogModel, roots: Sequence[Path]) -> tuple[Path, .
             facts = file_facts(path)
             if facts is None or facts.size != model.size:
                 continue
-            real = path.resolve()
+            real = real_path(path)
             if real not in seen:
                 seen.add(real)
                 found.append(path)

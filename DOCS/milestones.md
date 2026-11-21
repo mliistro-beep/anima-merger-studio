@@ -3282,7 +3282,61 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
     Automatica nel passaggio dalla Compatibilità; le schede dicono che una copia con lo stesso contenuto la rifiuta
     Avvia con le impronte, non il modulo, e non con "Non calcolare l'impronta"; test nuovi per la generazione della
     nuova LoRA rimisurata e per 1024, 40% e 0.33 delle schede letti dal codice.
-- Stato: M4.0-M4.4, M4.4d, M4.5, M4.6 (a, b, c, d) e il codice comune delle pagine fatti.
+- Piano di M4.7 approvato il 2026-11-20 (pagina Anteprima F7 e finestra Runtime e modelli), in cinque consegne con un
+  commit ciascuna: a) finestra Runtime e modelli; b) Anteprima, modalità Immagine (`generate`); c) modalità Griglia
+  (`grid`); d) modalità Blocchi (`blocks`) ed Esplora (`explore`); e) passaggi da Merge (merge temporaneo), dal
+  risultato di Correggi conflitto e da Compatibilità. Decisioni dell'utente: 1) la GUI non esegue `setup` (l'app si
+  reinstallerebbe nell'ambiente da cui gira): mostra lo stato e dice di riavviare con il launcher o di eseguire
+  `anima-merger setup`; 2) text encoder e VAE si scelgono dal disco come in Anima LoRA Studio, con il controllo della
+  dimensione e dello SHA-256, e Scarica compare solo per un modello non collegato, con una domanda prima (nessuna prova
+  reale di scaricamento da Hugging Face senza il suo via); i checkpoint base non entrano nel catalogo in M4.7; 3) una
+  sola pagina Anteprima con quattro modalità; 4) ogni griglia è un lavoro della coda dell'app (i file `--queue` restano
+  nel terminale); 5) ricaricare le impostazioni da un PNG generato resta allo Storico (M4.9).
+- M4.7a fatto il 2026-11-20: finestra Runtime e modelli, in italiano e in inglese (da rivedere).
+  - Si apre dal pulsante "Runtime e modelli..." delle Impostazioni (`PageContext.open_runtime`,
+    `MainWindow.open_runtime_dialog`); non è modale e viene creata una volta sola, così un lavoro partito da lì tiene il
+    suo posto se la finestra si chiude e si riapre. La lettura (cartella dati e sua origine, schede grafiche, spazio
+    libero, passi mancanti e verifica della GPU, modelli e file trovati) gira fuori dal thread della finestra
+    (`viewmodel/runtime_state.py`, `read_runtime`). Con passi mancanti la finestra dice di riavviare con
+    `python3 launcher.py` o di eseguire `anima-merger setup` (pulsante "Copia il comando").
+  - Text encoder e VAE (`viewmodel/runtime_models.py`, `ui/runtime_model_box.py`): Scegli file e "Usa questo" sui file
+    trovati da `model_search` (Krita, ComfyUI, Lora Studio, `models/` dell'app) rifiutano subito un file del tipo o della
+    dimensione sbagliati (`runtime.model_check.check_model_candidate`, estratto da `verify_model_file`), poi eseguono
+    `models link` nella coda: SHA-256 con avanzamento e Annulla nella finestra, file collegato dov'è. Verifica esegue
+    `models verify`; Scollega cambia solo le impostazioni; Scarica (solo senza collegamento) chiede con nome,
+    dimensione, indirizzo e cartella, poi esegue `models download`. Dopo ogni lavoro la finestra rilegge tutto e la
+    tabella delle Impostazioni si aggiorna (`SettingsPage.refresh_models`); i consigli della tabella indicano ora la
+    finestra invece dei comandi.
+  - `bootstrap.plan.running_app_source` sostituisce le due copie di `_app_source` di `cli_setup` e `cli_generate_plan`.
+  - Schede della guida `setup` (check, data-dir, reinstall-app, limite "perché la finestra non installa") e `models`
+    (action con i quattro valori, limiti sul controllo dell'impronta e sullo scaricamento); `setup` e `models` passano
+    tra i comandi con le schede scritte; i numeri 12 GB e le dimensioni del catalogo sono controllati dal codice.
+    Testi italiani in `i18n/texts/it/runtime.toml`.
+  - Test: unit `test_viewmodel_runtime_models.py`, `test_viewmodel_runtime_state.py`, due test del controllo rapido in
+    `test_runtime_model_check.py`; e2e `test_runtime_dialog.py` (17): collegamento e verifica veri, con la CLI vera in un
+    processo figlio e un catalogo di due file piccoli; lo scaricamento è un figlio finto che non va in rete.
+  - Prova reale il 2026-11-20 (limite di 8 GB di RAM, impostazioni di prova in `~/.cache/anima-merger-dev/m47a/config`,
+    runtime di prova `m33`): runtime completo e verifica della GPU passata; i due file di Krita trovati e proposti; il
+    VAE scelto come text encoder rifiutato subito per la dimensione, senza lavoro; text encoder collegato in 2,5 s e
+    VAE in 0,8 s con l'avanzamento in byte; tabella delle Impostazioni "Pronto" per tutti e due; Verifica in 2,3 s;
+    Scollega del VAE con il file rimasto al suo posto e di nuovo proposto. I file di Krita sono stati solo letti.
+  - Prova a schermo dell'utente il 2026-11-21: tutto a posto.
+  - Correzioni dopo la revisione (stato sempre "da rivedere"): `model_search.real_path` (prima `_real` di
+    `runtime_models`) segue i collegamenti senza eccezioni, e `find_candidates` la usa: un `resolve()` che falliva durante
+    la ricerca (disco di rete staccato, cartella sparita) rendeva illeggibile tutta la finestra e anche i comandi
+    `models` e `generate`; la finestra si rilegge quando le Impostazioni vengono salvate, così la domanda di Scarica
+    nomina la cartella dati nuova; la domanda di Scarica è testo semplice (la cartella è un nome scelto dall'utente).
+    Sei test e2e nuovi (17 in tutto): Annulla di un collegamento in attesa dietro un altro lavoro, un lavoro che tiene il
+    suo posto con la finestra chiusa e riaperta, la chiusura dell'app che ferma un lavoro della finestra, nessun lavoro
+    nuovo ad app in chiusura, la rilettura dopo il salvataggio, la domanda in testo semplice.
+  - Rimandati (decisione dell'utente il 2026-11-21): 1) la spunta globale "Modalità avanzata" in fondo alla finestra
+    principale compare anche nelle Impostazioni, dove non cambia nulla: da nascondere o disattivare nelle pagine senza
+    opzioni avanzate; 2) un errore di una sola parte della lettura (ricerca dei modelli, schede grafiche) svuota tutta
+    la finestra: ogni sezione dovrebbe dire il proprio errore e lasciare Scegli file attivo; 3) `choice_problem` legge
+    la dimensione del file scelto nel thread della finestra (una sola `stat`, da commentare o spostare); 4) chiudendo
+    l'app durante un lavoro della finestra parte una lettura che non serve più; 5) un lavoro della finestra in coda
+    dietro un lavoro di un'altra pagina non dice che sta aspettando.
+- Stato: M4.0-M4.4, M4.4d, M4.5, M4.6 (a, b, c, d), M4.7a e il codice comune delle pagine fatti.
 
 ## M5. Rifinitura e release 0.1 (Fase 5, circa 1-2 giorni)
 

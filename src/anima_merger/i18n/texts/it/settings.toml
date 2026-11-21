@@ -34,16 +34,16 @@ source = "Choose Italian, English or Automatic"
 text = "Scegli Italiano, English o Automatica"
 
 [[text]]
-source = "The file is not the one that was checked. Run 'anima-merger models verify' to check it again"
-text = "Il file non è quello che era stato controllato. Esegui 'anima-merger models verify' per controllarlo di nuovo"
+source = "The file is not the one that was checked. Press Runtime and models, then Verify, to check it again"
+text = "Il file non è quello che era stato controllato. Premi Runtime e modelli, poi Verifica, per controllarlo di nuovo"
 
 [[text]]
-source = "The file is no longer where it was linked. Link it again with 'anima-merger models link', or download it with 'anima-merger models download'"
-text = "Il file non è più dove era stato collegato. Collegalo di nuovo con 'anima-merger models link', oppure scaricalo con 'anima-merger models download'"
+source = "The file is no longer where it was linked. Press Runtime and models to choose it again or another copy"
+text = "Il file non è più dove era stato collegato. Premi Runtime e modelli per sceglierlo di nuovo o sceglierne un'altra copia"
 
 [[text]]
-source = "Not linked yet. The previews need it: link a file you have with 'anima-merger models link', or download it with 'anima-merger models download'"
-text = "Non ancora collegato. Le anteprime ne hanno bisogno: collega un file che hai già con 'anima-merger models link', oppure scaricalo con 'anima-merger models download'"
+source = "Not linked yet. The previews need it: press Runtime and models to choose a copy you have, or to download it"
+text = "Non ancora collegato. Le anteprime ne hanno bisogno: premi Runtime e modelli per scegliere una copia che hai già, o per scaricarlo"
 
 [[text]]
 source = "In use now: {path} (the default folder)."

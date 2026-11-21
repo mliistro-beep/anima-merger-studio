@@ -1,0 +1,38 @@
+# Spiegazioni delle opzioni di `setup` e della parte Runtime della finestra Runtime e modelli.
+# Affidabilità: certo / probabile / da_verificare (su Anima). Le stesse schede, con le stesse
+# chiavi, sono in en/setup.toml.
+
+[[card]]
+key = "setup.check"
+kind = "option"
+title = "Solo controllo"
+what = "Mostra dove sono il file delle impostazioni e la cartella dati, le schede grafiche e lo spazio libero, quali passi dell'installazione mancano e se la verifica della GPU è passata."
+effect = "Non si installa niente e non si scrive niente. La parte Runtime della finestra Runtime e modelli mostra le stesse cose, nella lingua della finestra."
+when = "Prima della prima installazione, per vedere dove andrà e quanto spazio c'è, oppure quando le anteprime non partono."
+reliability = "certo"
+
+[[card]]
+key = "setup.data-dir"
+kind = "option"
+title = "Cartella dati"
+what = "Usa questa cartella per l'ambiente Python dell'app, sd-scripts e i modelli scaricati, e la salva nel file delle impostazioni."
+effect = "La cartella deve essere un percorso completo in cui altri utenti non possono scrivere; l'installazione di torch si ferma prima di cominciare se sul disco ci sono meno di 12 GB liberi. Non si può dare mentre è impostata la variabile ANIMA_MERGER_DATA_DIR, perché vincerebbe la variabile. La cartella viene salvata solo dopo che ha passato tutti i controlli. La pagina Impostazioni ha lo stesso campo, che vale dal successivo avvio dell'app."
+when = "Quando la cartella predefinita è su un disco senza spazio. Scegli un disco locale: l'ambiente da solo occupa circa 6 GB."
+reliability = "certo"
+
+[[card]]
+key = "setup.reinstall-app"
+kind = "option"
+title = "Installa di nuovo l'app"
+what = "Installa di nuovo la copia dell'app nel suo ambiente Python, anche se la versione non è cambiata."
+effect = "Si reinstalla solo l'app, senza le sue dipendenze, quindi torch e le altre librerie restano come sono. Gli altri passi non si ripetono."
+when = "Solo mentre si sviluppa l'app: il codice cambia e il numero di versione no. Un aggiornamento normale non ha bisogno di niente, perché una versione nuova si installa da sola."
+reliability = "certo"
+
+[[card]]
+key = "setup.limit.window"
+kind = "limit"
+title = "Perché la finestra non installa"
+what = "La finestra Runtime e modelli mostra lo stato del runtime, ma non installa niente."
+effect = "L'installazione la fa il launcher prima che la finestra si apra: python3 launcher.py, dalla cartella dell'app, usa il Python del sistema, installa ciò che manca e riprende da dove si era fermato se è stato interrotto. In un terminale, anima-merger setup fa lo stesso. Installare dalla finestra cambierebbe l'ambiente da cui la finestra stessa sta girando. La verifica della GPU la fa l'installazione: se non è passata, le anteprime potrebbero non funzionare, mentre merge, analisi e le altre pagine funzionano anche senza scheda grafica. Quando la finestra elenca passi mancanti: chiudi l'app e riavviala con il launcher, oppure premi Copia il comando ed eseguilo in un terminale."
+reliability = "certo"

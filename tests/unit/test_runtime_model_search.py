@@ -103,3 +103,27 @@ def test_only_the_first_subfolders_of_a_huge_folder_are_looked_at(
 
     # Which two is up to the file system: the cut comes before the sort, to bound the work.
     assert len(find_candidates(TINY, (tmp_path,))) == 2
+
+
+def test_a_path_that_cannot_be_resolved_is_compared_as_it_is(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def refuse(self: Path, strict: bool = False) -> Path:
+        raise OSError("loop")
+
+    monkeypatch.setattr(Path, "resolve", refuse)
+
+    assert model_search.real_path(Path("/m/x.safetensors")) == Path("/m/x.safetensors")
+
+
+def test_a_file_whose_real_path_cannot_be_read_is_still_found(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = put(tmp_path / "models")
+
+    def refuse(self: Path, strict: bool = False) -> Path:
+        raise RuntimeError("the folder went away")
+
+    monkeypatch.setattr(Path, "resolve", refuse)
+
+    assert find_candidates(TINY, (tmp_path / "models",)) == (path,)

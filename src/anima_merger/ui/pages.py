@@ -46,6 +46,8 @@ class PageContext:
     use_in_compat_fix: Callable[[FixPair], str] = lambda _pair: ""
     # Show the Compatibility page, LoRAs mode, with these rows to measure; "" or why not
     check_in_compat: Callable[[tuple[BakeLoraRow, ...]], str] = lambda _rows: ""
+    # Show the Runtime and models window (the runtime and the models of the previews)
+    open_runtime: Callable[[], object] | None = None
 
 
 type PageFactory = Callable[[PageContext], QWidget]
@@ -105,7 +107,9 @@ def _queue_page(context: PageContext) -> QWidget:
 
 
 def _settings_page(context: PageContext) -> QWidget:
-    return SettingsPage(context.settings_path, locale_name=context.locale_name)
+    return SettingsPage(
+        context.settings_path, locale_name=context.locale_name, open_runtime=context.open_runtime
+    )
 
 
 PAGES: tuple[PageSpec, ...] = (

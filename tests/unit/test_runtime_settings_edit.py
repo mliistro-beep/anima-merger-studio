@@ -193,7 +193,7 @@ def test_a_linked_file_that_changed_must_be_checked_again(tmp_path: Path) -> Non
     (row,) = linked_model_rows(Settings(linked_models=(link,)), catalog=(model,))
 
     assert row.state is ModelState.RECHECK
-    assert "models verify" in row.advice
+    assert "Verify" in row.advice and "Runtime and models" in row.advice
 
 
 def test_a_linked_file_that_is_gone_is_said_so(tmp_path: Path) -> None:

@@ -1,0 +1,312 @@
+# Testi italiani della finestra Runtime e modelli (runtime, text encoder e VAE delle anteprime).
+# La chiave `source` è il testo inglese nel codice: non cambiarla qui.
+
+# -- la finestra Runtime e modelli (ui/runtime_dialog.py, ui/runtime_model_box.py) --
+
+[[text]]
+source = "Runtime and models"
+text = "Runtime e modelli"
+
+[[text]]
+source = "Runtime and models..."
+text = "Runtime e modelli..."
+
+[[text]]
+source = "Open the window that shows the runtime and links the models of the previews: choose a copy you have (its SHA-256 is checked), verify, unlink or download."
+text = "Apre la finestra che mostra il runtime e collega i modelli delle anteprime: scegli una copia che hai già (si controlla lo SHA-256), verifica, scollega o scarica."
+
+[[text]]
+source = "Runtime"
+text = "Runtime"
+
+[[text]]
+source = "Models for the previews"
+text = "Modelli per le anteprime"
+
+[[text]]
+source = "Copy the command"
+text = "Copia il comando"
+
+[[text]]
+source = "Copy {command} to paste it into a terminal."
+text = "Copia {command} per incollarlo in un terminale."
+
+[[text]]
+source = "Copied: {command}"
+text = "Copiato: {command}"
+
+[[text]]
+source = "Verify"
+text = "Verifica"
+
+[[text]]
+source = "Read the linked files again and check their SHA-256 (it reads every file whole)."
+text = "Rilegge i file collegati e ne controlla lo SHA-256 (legge ogni file per intero)."
+
+[[text]]
+source = "Read again"
+text = "Rileggi"
+
+[[text]]
+source = "Look at the runtime and the model files again."
+text = "Guarda di nuovo il runtime e i file dei modelli."
+
+[[text]]
+source = "Reading..."
+text = "Lettura in corso..."
+
+[[text]]
+source = "The runtime could not be read: {reason}"
+text = "Non è stato possibile leggere il runtime: {reason}"
+
+[[text]]
+source = "The file was not linked: {reason}"
+text = "Il file non è stato collegato: {reason}"
+
+[[text]]
+source = "Choose your {model} file"
+text = "Scegli il tuo file del {model}"
+
+[[text]]
+source = "{model} ({size})"
+text = "{model} ({size})"
+
+[[text]]
+source = "Choose file..."
+text = "Scegli file..."
+
+[[text]]
+source = "Choose a copy you already have. Its size is checked at once, then its SHA-256 in the Queue; the file is used where it is, never copied or changed."
+text = "Scegli una copia che hai già. La dimensione si controlla subito, poi lo SHA-256 nella Coda; il file si usa dov'è, non viene mai copiato né cambiato."
+
+[[text]]
+source = "Unlink"
+text = "Scollega"
+
+[[text]]
+source = "Forget the link: the file stays where it is, the previews no longer use it."
+text = "Dimentica il collegamento: il file resta dov'è, le anteprime non lo usano più."
+
+[[text]]
+source = "Download..."
+text = "Scarica..."
+
+[[text]]
+source = "Download the model from Hugging Face into the data folder; it asks first."
+text = "Scarica il modello da Hugging Face nella cartella dati; prima chiede."
+
+[[text]]
+source = "Found on this computer (content not checked yet):"
+text = "Trovati su questo computer (contenuto non ancora controllato):"
+
+[[text]]
+source = "Use this"
+text = "Usa questo"
+
+[[text]]
+source = "Check the content of this file (SHA-256) and link it if it is the right one."
+text = "Controlla il contenuto di questo file (SHA-256) e lo collega se è quello giusto."
+
+[[text]]
+source = "State: not known"
+text = "Stato: non noto"
+
+[[text]]
+source = "State: {state}"
+text = "Stato: {state}"
+
+[[text]]
+source = "File: {path}"
+text = "File: {path}"
+
+# -- i modelli (viewmodel/runtime_models.py) --
+
+[[text]]
+source = "The file changed since its content was checked, or the app expects another file now. Press Verify to check it again (it reads the whole file), or choose another copy."
+text = "Il file è cambiato da quando ne è stato controllato il contenuto, oppure ora l'app si aspetta un altro file. Premi Verifica per controllarlo di nuovo (legge tutto il file), o scegli un'altra copia."
+
+[[text]]
+source = "The linked file is no longer where it was. Press Choose file to point to where it is now, or to another copy."
+text = "Il file collegato non è più dov'era. Premi Scegli file per indicare dove si trova ora, o un'altra copia."
+
+[[text]]
+source = "The previews need it. Files with the right name and size were found below: press Use this on one to check its content and link it. Or press Choose file for a copy elsewhere, or Download."
+text = "Serve alle anteprime. Qui sotto ci sono file con il nome e la dimensione giusti: premi Usa questo su uno per controllarne il contenuto e collegarlo. Oppure premi Scegli file per una copia altrove, o Scarica."
+
+[[text]]
+source = "The previews need it. If you have it already (Krita AI Diffusion, ComfyUI and Anima LoRA Studio use the same file), press Choose file; else press Download."
+text = "Serve alle anteprime. Se lo hai già (Krita AI Diffusion, ComfyUI e Anima LoRA Studio usano lo stesso file), premi Scegli file; altrimenti premi Scarica."
+
+[[text]]
+source = "Check and link the {model}: {name}"
+text = "Controllo e collegamento del {model}: {name}"
+
+[[text]]
+source = "Check the linked models again"
+text = "Nuovo controllo dei modelli collegati"
+
+[[text]]
+source = "Download the {model}"
+text = "Scaricamento del {model}"
+
+[[text]]
+source = "Download the {model} ({size}) from {url} into {folder}? Do it only if you do not have the file already: a copy on your disk can be chosen with Choose file. The download can be stopped and goes on later from where it stopped; the file is linked only if its SHA-256 is the expected one."
+text = "Scaricare il {model} ({size}) da {url} in {folder}? Fallo solo se non hai già il file: una copia sul tuo disco si sceglie con Scegli file. Lo scaricamento si può fermare e riprende poi da dove si era fermato; il file viene collegato solo se il suo SHA-256 è quello atteso."
+
+[[text]]
+source = "The {model} was not linked: nothing changed."
+text = "Il {model} non era collegato: non è cambiato niente."
+
+[[text]]
+source = "The {model} was not unlinked: {reason}"
+text = "Il {model} non è stato scollegato: {reason}"
+
+[[text]]
+source = "The {model} is no longer linked. The file stays where it is: {path}"
+text = "Il {model} non è più collegato. Il file resta dov'è: {path}"
+
+[[text]]
+source = "At least one linked file is not the expected one; the links are kept, and the previews will not use that file until it passes."
+text = "Almeno un file collegato non è quello atteso; i collegamenti restano, e le anteprime non useranno quel file finché non passa il controllo."
+
+[[text]]
+source = "The {model} could not be downloaded."
+text = "Non è stato possibile scaricare il {model}."
+
+[[text]]
+source = "The file was not linked as the {model}."
+text = "Il file non è stato collegato come {model}."
+
+[[text]]
+source = "Open the Queue page and read the log of the job to see why."
+text = "Apri la pagina Coda e leggi il log del lavoro per sapere perché."
+
+[[text]]
+source = "The linked files are as they were checked: their content is right."
+text = "I file collegati sono come quando sono stati controllati: il loro contenuto è giusto."
+
+[[text]]
+source = "The {model} was downloaded and linked: its SHA-256 is right."
+text = "Il {model} è stato scaricato e collegato: il suo SHA-256 è giusto."
+
+[[text]]
+source = "The {model} is linked: its SHA-256 is right, and the file is used where it is."
+text = "Il {model} è collegato: il suo SHA-256 è giusto, e il file si usa dov'è."
+
+[[text]]
+source = "The check was stopped; the links stay as they were."
+text = "Il controllo è stato fermato; i collegamenti restano come prima."
+
+[[text]]
+source = "The download was stopped. Press Download again: it goes on from where it stopped."
+text = "Lo scaricamento è stato fermato. Premi di nuovo Scarica: riprende da dove si era fermato."
+
+[[text]]
+source = "The check was stopped; nothing was linked."
+text = "Il controllo è stato fermato; non è stato collegato niente."
+
+# -- il runtime (viewmodel/runtime_state.py) --
+
+[[text]]
+source = "Create the Python environment of the app"
+text = "Creare l'ambiente Python dell'app"
+
+[[text]]
+source = "Update pip in the Python environment"
+text = "Aggiornare pip nell'ambiente Python"
+
+[[text]]
+source = "Prepare the sd-scripts folder"
+text = "Preparare la cartella di sd-scripts"
+
+[[text]]
+source = "Download sd-scripts"
+text = "Scaricare sd-scripts"
+
+[[text]]
+source = "Check out sd-scripts"
+text = "Estrarre sd-scripts"
+
+[[text]]
+source = "Install torch and the sd-scripts requirements (several GB)"
+text = "Installare torch e i requisiti di sd-scripts (diversi GB)"
+
+[[text]]
+source = "Install Anima Merger Studio in the Python environment"
+text = "Installare Anima Merger Studio nell'ambiente Python"
+
+[[text]]
+source = "Check that torch sees the graphics card"
+text = "Controllare che torch veda la scheda grafica"
+
+[[text]]
+source = "from the variable {name}"
+text = "dalla variabile {name}"
+
+[[text]]
+source = "from the settings file"
+text = "dal file delle impostazioni"
+
+[[text]]
+source = "the default"
+text = "quella predefinita"
+
+[[text]]
+source = "Settings file: {path}"
+text = "File delle impostazioni: {path}"
+
+[[text]]
+source = "Data folder: {path} ({origin})"
+text = "Cartella dati: {path} ({origin})"
+
+[[text]]
+source = "not known (nvidia-smi was not found or did not answer)"
+text = "non nota (nvidia-smi non è stato trovato o non ha risposto)"
+
+[[text]]
+source = "none found"
+text = "nessuna trovata"
+
+[[text]]
+source = "memory not known"
+text = "memoria non nota"
+
+[[text]]
+source = "not known"
+text = "non noto"
+
+[[text]]
+source = "Graphics card: {cards}"
+text = "Scheda grafica: {cards}"
+
+[[text]]
+source = "Free space: {size}"
+text = "Spazio libero: {size}"
+
+[[text]]
+source = "Missing steps ({count}):"
+text = "Passi mancanti ({count}):"
+
+[[text]]
+source = "What prevents them:"
+text = "Cosa li impedisce:"
+
+[[text]]
+source = "Nothing is missing: the runtime is complete."
+text = "Non manca niente: il runtime è completo."
+
+[[text]]
+source = "GPU check: passed"
+text = "Verifica della GPU: passata"
+
+[[text]]
+source = "GPU check: not passed yet (the previews are not sure to work)"
+text = "Verifica della GPU: non ancora passata (non è sicuro che le anteprime funzionino)"
+
+[[text]]
+source = "The window does not install: the app runs from the environment it would change. Close the app and start it again with python3 launcher.py from the folder of the app (it installs what is missing first), or run {command} in a terminal."
+text = "La finestra non installa: l'app gira dall'ambiente che dovrebbe cambiare. Chiudi l'app e riavviala con python3 launcher.py dalla cartella dell'app (prima installa ciò che manca), oppure esegui {command} in un terminale."
+
+[[text]]
+source = "The GPU check has not passed: the previews may not work. Run {command} in a terminal to run the check again; its log says why it failed."
+text = "La verifica della GPU non è passata: le anteprime potrebbero non funzionare. Esegui {command} in un terminale per rifare la verifica; il suo log dice perché non è passata."

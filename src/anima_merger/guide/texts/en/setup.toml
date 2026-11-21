@@ -1,0 +1,38 @@
+# Explanations of the options of `setup` and of the Runtime part of the Runtime and models window.
+# Reliability: certo / probabile / da_verificare (to verify on Anima). The same cards, with the same
+# keys, exist in it/setup.toml.
+
+[[card]]
+key = "setup.check"
+kind = "option"
+title = "Check only"
+what = "Shows where the settings file and the data folder are, the graphics cards and the free space, which steps of the installation are missing and whether the GPU check passed."
+effect = "Nothing is installed and nothing is written. The Runtime part of the Runtime and models window shows the same, in the language of the window."
+when = "Before a first installation, to see where it will go and how much room there is, or when the previews do not start."
+reliability = "certo"
+
+[[card]]
+key = "setup.data-dir"
+kind = "option"
+title = "Data folder"
+what = "Uses this folder for the Python environment of the app, sd-scripts and the downloaded models, and saves it in the settings file."
+effect = "The folder must be a full path that other users cannot write to; the installation of torch stops before it starts if the disk has less than 12 GB free. It cannot be given while the variable ANIMA_MERGER_DATA_DIR is set, because the variable would win. The folder is saved only after it passed every check. The Settings page has the same field, which takes effect the next time the app starts."
+when = "When the default folder is on a disk without room. Choose a local disk: the environment alone takes about 6 GB."
+reliability = "certo"
+
+[[card]]
+key = "setup.reinstall-app"
+kind = "option"
+title = "Install the app again"
+what = "Installs the copy of the app into its Python environment again, even when the version did not change."
+effect = "Only the app is installed again, without its dependencies, so torch and the other libraries stay as they are. The other steps are not repeated."
+when = "Only while developing the app: the code changes and the version number does not. A normal update needs nothing, because a new version is installed by itself."
+reliability = "certo"
+
+[[card]]
+key = "setup.limit.window"
+kind = "limit"
+title = "Why the window does not install"
+what = "The Runtime and models window shows the state of the runtime, but it does not install anything."
+effect = "The installation is done by the launcher before the window opens: python3 launcher.py, from the folder of the app, uses the Python of the system, installs what is missing and goes on from where it stopped if it was interrupted. In a terminal, anima-merger setup does the same. Installing from the window would change the environment the window itself runs from. The GPU check is run by the installation: when it has not passed, the previews may not work, while merging, analysis and the other pages work without a graphics card. When the window lists missing steps: close the app and start it again with the launcher, or press Copy the command and run it in a terminal."
+reliability = "certo"

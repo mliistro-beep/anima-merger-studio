@@ -180,3 +180,39 @@ def test_a_link_that_is_not_the_catalog_file_must_be_checked_again(size: int, sh
     )
 
     assert model_state(TINY, link, FileFacts(size, 7)) is ModelState.RECHECK
+
+
+def test_the_quick_check_gives_the_full_path_and_the_facts_without_hashing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from anima_merger.runtime.model_check import check_model_candidate
+
+    path = model_file(tmp_path)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(model_check, "sha256_of_file", lambda *_a, **_k: pytest.fail("hashed"))
+
+    full, facts = check_model_candidate(TINY, Path("tiny.safetensors"))
+
+    assert full == path
+    assert facts == file_facts(path)
+
+
+@pytest.mark.parametrize(
+    ("name", "content", "words"),
+    [
+        ("tiny.ckpt", CONTENT, "not a .safetensors file"),
+        ("missing.safetensors", None, "not found"),
+        ("tiny.safetensors", b"x", "has 1 bytes, the model has"),
+    ],
+)
+def test_the_quick_check_refuses_what_the_full_check_refuses_first(
+    tmp_path: Path, name: str, content: bytes | None, words: str
+) -> None:
+    from anima_merger.runtime.model_check import check_model_candidate
+
+    path = tmp_path / name
+    if content is not None:
+        path.write_bytes(content)
+
+    with pytest.raises(ModelFileError, match=words):
+        check_model_candidate(TINY, path)

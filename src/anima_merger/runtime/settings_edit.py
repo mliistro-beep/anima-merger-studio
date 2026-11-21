@@ -46,16 +46,16 @@ _ADVICE = {
 _MODEL_ADVICE = {
     ModelState.READY: "",
     ModelState.RECHECK: N_(
-        "The file is not the one that was checked. Run 'anima-merger models verify' to "
+        "The file is not the one that was checked. Press Runtime and models, then Verify, to "
         "check it again"
     ),
     ModelState.FILE_GONE: N_(
-        "The file is no longer where it was linked. Link it again with "
-        "'anima-merger models link', or download it with 'anima-merger models download'"
+        "The file is no longer where it was linked. Press Runtime and models to choose it again "
+        "or another copy"
     ),
     ModelState.MISSING: N_(
-        "Not linked yet. The previews need it: link a file you have with "
-        "'anima-merger models link', or download it with 'anima-merger models download'"
+        "Not linked yet. The previews need it: press Runtime and models to choose a copy you "
+        "have, or to download it"
     ),
 }
 

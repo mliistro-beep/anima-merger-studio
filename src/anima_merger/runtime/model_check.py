@@ -92,18 +92,10 @@ def model_link(model: CatalogModel, path: Path, facts: FileFacts) -> LinkedModel
         raise ModelFileError(message(path, problem, "Move or rename the file")) from exc
 
 
-def verify_model_file(
-    model: CatalogModel,
-    path: Path,
-    *,
-    progress: ProgressFn | None = None,
-    cancel: CancelFn | None = None,
-) -> LinkedModel:
-    """Check that the file at `path` is `model` and return the link to save.
-
-    ModelFileError when it is not; `Cancelled` when `cancel()` says so; `HashError` or
-    `FileChanged` when the file cannot be read to the end or changes meanwhile.
-    """
+def check_model_candidate(model: CatalogModel, path: Path) -> tuple[Path, FileFacts]:
+    """The full path of `path` and the facts of its file when it can be `model` without reading
+    it: a `.safetensors` regular file of the right size. ModelFileError, saying why, otherwise.
+    The window asks this before it starts the long check, so a wrong file is refused at once."""
     path = Path(os.path.abspath(path))
     if path.suffix.lower() != MODEL_SUFFIX:
         problem = f"this is not a {MODEL_SUFFIX} file, the only kind of model file the app reads"
@@ -118,6 +110,22 @@ def verify_model_file(
             f"{model.size} bytes"
         )
         raise ModelFileError(message(path, problem, _OTHER_FILE))
+    return path, before
+
+
+def verify_model_file(
+    model: CatalogModel,
+    path: Path,
+    *,
+    progress: ProgressFn | None = None,
+    cancel: CancelFn | None = None,
+) -> LinkedModel:
+    """Check that the file at `path` is `model` and return the link to save.
+
+    ModelFileError when it is not; `Cancelled` when `cancel()` says so; `HashError` or
+    `FileChanged` when the file cannot be read to the end or changes meanwhile.
+    """
+    path, before = check_model_candidate(model, path)
     link = model_link(model, path, before)
     digest = sha256_of_file(path, expected_size=model.size, progress=progress, cancel=cancel)
     if digest != model.sha256:

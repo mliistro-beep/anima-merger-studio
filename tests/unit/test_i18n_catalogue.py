@@ -119,6 +119,8 @@ CONSTANT_ALLOWLIST = frozenset(
         ("viewmodel/bake_result.py", "_TE_SAVED"),  # reads a line of the command (English)
         ("viewmodel/lora_extract_result.py", "_ENERGY_LINE"),  # reads a line of the command
         ("viewmodel/merge_result.py", "_WRITTEN"),  # reads a line of the command (English)
+        ("viewmodel/runtime_models.py", "_ERROR_PREFIX"),  # reads a line of the command
+        ("viewmodel/runtime_state.py", "SETUP_COMMAND"),  # a command, the same in every language
         ("ui/widgets/styles.py", "ERROR_STYLE"),  # a style sheet
         ("ui/widgets/styles.py", "WARNING_STYLE"),  # a style sheet
     }

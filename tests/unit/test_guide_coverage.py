@@ -31,8 +31,6 @@ PENDING_COMMANDS = frozenset(
         "inspect",
         "blockmap",
         "recipe",
-        "setup",
-        "models",
         "generate",
         "grid",
         "blocks",
@@ -52,6 +50,8 @@ WRITTEN_COMMANDS = frozenset(
         "compare",
         "compat",
         "compat-fix",
+        "setup",
+        "models",
     }
 )
 

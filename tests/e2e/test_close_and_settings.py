@@ -287,7 +287,7 @@ def test_the_linked_models_are_listed_read_only_with_their_state(
     assert table.editTriggers() == table.EditTrigger.NoEditTriggers
     assert [text(table, row, 0) for row in range(2)] == ["Text encoder Qwen3 0.6B", "VAE"]
     assert all(text(table, row, 1) == "Not linked" for row in range(2))
-    assert "anima-merger models link" in text(table, 0, 3)
+    assert "Runtime and models" in text(table, 0, 3)
 
 
 def test_revert_puts_back_the_saved_values(make_window: MakeWindow, qtbot: QtBot) -> None:

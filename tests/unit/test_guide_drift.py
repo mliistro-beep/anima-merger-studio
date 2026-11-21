@@ -5,6 +5,7 @@ from collections import Counter
 
 import pytest
 
+from anima_merger.bootstrap.hardware import MIN_FREE_BYTES
 from anima_merger.cli_extract_parser import DEFAULT_RANK as EXTRACT_DEFAULT_RANK
 from anima_merger.core.arch import GENERATIONS
 from anima_merger.core.compat_fix_thresholds import LOW_REMAINING, MAX_FIX_RANK, PAPER_SOFT_AMOUNT
@@ -15,6 +16,8 @@ from anima_merger.core.source_limits import MAX_BAKE_LORAS, MAX_MERGE_LORAS, MAX
 from anima_merger.core.weights_presets import PRESETS
 from anima_merger.guide import Card, available_languages, from_core_reliability, load_guide
 from anima_merger.guide.card import weakest
+from anima_merger.jobs.display import human_size
+from anima_merger.runtime.model_catalog import CATALOG
 
 _NUMBER = re.compile(r"\d+")
 _OPTION_TOKEN = re.compile(r"--[a-z][a-z0-9-]*")
@@ -156,6 +159,13 @@ EXPECTED_LABELS = {
     "compat-fix.check": "da_verificare",
     "compat-fix.limit.strength-one": "da_verificare",
     "compat-fix.limit.check-again": "da_verificare",
+    "setup.check": "certo",
+    "setup.data-dir": "certo",
+    "setup.reinstall-app": "certo",
+    "setup.limit.window": "certo",
+    "models.action": "certo",
+    "models.limit.hash-check": "certo",
+    "models.limit.download": "certo",
 }
 
 
@@ -259,6 +269,9 @@ def test_numbers_of_the_code_appear_in_the_texts(language: str) -> None:
     assert str(MAX_FIX_RANK) in guide.card("compat-fix.directions").what
     assert f"{LOW_REMAINING:.0%}" in guide.card("compat-fix.fix").effect
     assert f"{PAPER_SOFT_AMOUNT:.2f}" in guide.card("compat-fix.amount").effect
+    assert f"{MIN_FREE_BYTES // 10**9} GB" in guide.card("setup.data-dir").effect
+    for model in CATALOG:
+        assert human_size(model.size) in guide.card("models.action").what
     for blocks in GENERATIONS:
         assert str(blocks) in guide.card("lora-resize.source-blocks").what
     for blocks in GENERATIONS:

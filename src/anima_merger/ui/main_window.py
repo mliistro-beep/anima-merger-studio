@@ -33,6 +33,7 @@ from anima_merger.ui.job_worker import JobWorker
 from anima_merger.ui.lora_merge_page import LoraMergePage
 from anima_merger.ui.pages import PAGES, PageContext, PageSpec
 from anima_merger.ui.queue_page import QueuePage
+from anima_merger.ui.runtime_dialog import RuntimeDialog
 from anima_merger.ui.settings_page import SettingsPage
 from anima_merger.ui.widgets.labels import plain_label
 from anima_merger.ui.widgets.mode_switch import ModeController
@@ -124,7 +125,9 @@ class MainWindow(QWidget):
             self.use_in_lora_merge,
             self.use_in_compat_fix,
             self.check_in_compat,
+            self.open_runtime_dialog,
         )
+        self.runtime_dialog: RuntimeDialog | None = None
         self._pages: dict[str, QWidget] = {}
         for spec in specs:
             self._pages[spec.key] = spec.build(context)
@@ -150,6 +153,25 @@ class MainWindow(QWidget):
         layout.addLayout(body, 1)
         layout.addLayout(bottom)
         self._restore()
+
+    def open_runtime_dialog(self) -> RuntimeDialog:
+        """Show the Runtime and models window, made once and kept: a job it started keeps its
+        place when it is closed and opened again."""
+        if self.runtime_dialog is None:
+            self.runtime_dialog = RuntimeDialog(
+                self.worker, self.settings_path, current_language, parent=self
+            )
+            settings = self._pages.get("settings")
+            if isinstance(settings, SettingsPage):
+                self.runtime_dialog.models_changed.connect(settings.refresh_models)
+                # The data folder of the download question follows the settings just saved.
+                settings.settings_saved.connect(self.runtime_dialog.refresh_after_save)
+        else:
+            self.runtime_dialog.refresh()
+        self.runtime_dialog.show()
+        self.runtime_dialog.raise_()
+        self.runtime_dialog.activateWindow()
+        return self.runtime_dialog
 
     @property
     def queue_page(self) -> QueuePage:
