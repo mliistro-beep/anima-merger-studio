@@ -1,0 +1,294 @@
+# Testi italiani della pagina Anteprima, modalità Griglia (grid).
+# La chiave `source` è il testo inglese nel codice: non cambiarla qui.
+
+[[text]]
+source = "A grid could be made with these choices. Nothing was started."
+text = "Con queste scelte si può fare una griglia. Non è stato avviato nulla."
+
+[[text]]
+source = "Add checkpoints..."
+text = "Aggiungi checkpoint..."
+
+[[text]]
+source = "Axes of the grid"
+text = "Assi della griglia"
+
+[[text]]
+source = "Blocks"
+text = "Blocchi"
+
+[[text]]
+source = "Blocks the scale axis changes"
+text = "Blocchi che l'asse scala cambia"
+
+[[text]]
+source = "Check a grid with {name}"
+text = "Controlla una griglia con {name}"
+
+[[text]]
+source = "Checkpoints (*.safetensors)"
+text = "Checkpoint (*.safetensors)"
+
+[[text]]
+source = "Checkpoints of the axis"
+text = "Checkpoint dell'asse"
+
+[[text]]
+source = "Choose what changes along X (the columns), for example the seed."
+text = "Scegli che cosa cambia lungo X (le colonne), per esempio il seed."
+
+[[text]]
+source = "Explore"
+text = "Esplora"
+
+[[text]]
+source = "Grid"
+text = "Griglia"
+
+[[text]]
+source = "Grid with {name}"
+text = "Griglia con {name}"
+
+[[text]]
+source = "How many random seeds"
+text = "Quanti seed casuali"
+
+[[text]]
+source = "Image"
+text = "Immagine"
+
+[[text]]
+source = "LoRA the scale axis changes"
+text = "LoRA che l'asse scala cambia"
+
+[[text]]
+source = "Make the grid. It runs in the background: the progress is shown below."
+text = "Fa la griglia. Lavora in background: l'avanzamento è mostrato qui sotto."
+
+[[text]]
+source = "Not in this version of the app yet: it comes with a later one."
+text = "Non ancora in questa versione dell'app: arriva con una versione successiva."
+
+[[text]]
+source = "Not used"
+text = "Non usato"
+
+[[text]]
+source = "One image with the choices below."
+text = "Un'immagine con le scelte qui sotto."
+
+[[text]]
+source = "Open the sheet"
+text = "Apri il foglio"
+
+[[text]]
+source = "Prompt (search and replace)"
+text = "Prompt (cerca e sostituisci)"
+
+[[text]]
+source = "Put this many different random seeds in the values."
+text = "Mette nei valori questo numero di seed casuali diversi."
+
+[[text]]
+source = "Queue the same grid in the same folder: only the missing images are made."
+text = "Mette in coda la stessa griglia nella stessa cartella: si fanno solo le immagini che mancano."
+
+[[text]]
+source = "Random seeds"
+text = "Seed casuali"
+
+[[text]]
+source = "Resume the grid"
+text = "Riprendi la griglia"
+
+[[text]]
+source = "Scale of some blocks"
+text = "Scala di alcuni blocchi"
+
+[[text]]
+source = "Scaled LoRA"
+text = "LoRA scalata"
+
+[[text]]
+source = "Scaled blocks"
+text = "Blocchi scalati"
+
+[[text]]
+source = "See the axes, the number of images, the model loads and an estimate of the time. Nothing is started."
+text = "Mostra gli assi, il numero di immagini, i caricamenti del modello e una stima del tempo. Non si avvia nulla."
+
+[[text]]
+source = "Sheet shown"
+text = "Foglio mostrato"
+
+[[text]]
+source = "Strength of LoRA {number}"
+text = "Forza della LoRA {number}"
+
+[[text]]
+source = "The folder for the images, which holds the grids, could not be made: {folder} ({reason}). Choose another folder for the images in the settings"
+text = "Non è stato possibile creare la cartella delle immagini, che contiene le griglie: {folder} ({reason}). Scegli un'altra cartella per le immagini nelle impostazioni"
+
+[[text]]
+source = "The folder of the grid, with each image full size."
+text = "La cartella della griglia, con ogni immagine a grandezza piena."
+
+[[text]]
+source = "The grid cannot be made yet: read the problems below and fix what they say. Nothing was started."
+text = "La griglia non si può ancora fare: leggi i problemi qui sotto e sistema quello che dicono. Non è stato avviato nulla."
+
+[[text]]
+source = "The grid is ready: {folder}"
+text = "La griglia è pronta: {folder}"
+
+[[text]]
+source = "The grid of {cells} images is queued. Check gives an estimate of its time; the progress is shown below and in the Queue page."
+text = "La griglia di {cells} immagini è in coda. Controlla dà una stima del suo tempo; l'avanzamento è mostrato qui sotto e nella pagina Coda."
+
+[[text]]
+source = "The grid stopped before its end. Read the lines below, fix what they say, then Resume the grid makes only the images that are missing ({folder})."
+text = "La griglia si è fermata prima della fine. Leggi le righe qui sotto, sistema quello che dicono, poi Riprendi la griglia fa solo le immagini che mancano ({folder})."
+
+[[text]]
+source = "The grid was cancelled. The images made so far stay in {folder}; Resume the grid makes the rest."
+text = "La griglia è stata annullata. Le immagini fatte finora restano in {folder}; Riprendi la griglia fa le altre."
+
+[[text]]
+source = "The grid would have {count} images, and the limit is {maximum}. Give fewer values, or clear an axis."
+text = "La griglia avrebbe {count} immagini, e il limite è {maximum}. Dai meno valori, oppure svuota un asse."
+
+[[text]]
+source = "The images of the grid are made, but its sheet is not there. Resume the grid builds it again without loading any model: {folder}"
+text = "Le immagini della griglia sono fatte, ma il suo foglio non c'è. Riprendi la griglia lo rifà senza caricare nessun modello: {folder}"
+
+[[text]]
+source = "The same image again and again while one to three things change."
+text = "La stessa immagine più volte mentre cambiano da una a tre cose."
+
+[[text]]
+source = "The scale axis cannot go with a model axis: the blocks a LoRA has weights in depend on the model. Keep one checkpoint and make a grid for each."
+text = "L'asse scala non può stare con un asse checkpoint: i blocchi in cui una LoRA ha pesi dipendono dal modello. Tieni un solo checkpoint e fai una griglia per ciascuno."
+
+[[text]]
+source = "The scale axis changes LoRA {number}, which is not in the list. Choose one of the LoRAs of the list."
+text = "L'asse scala cambia la LoRA {number}, che non è nella lista. Scegli una delle LoRA della lista."
+
+[[text]]
+source = "Values of {axis}"
+text = "Valori di {axis}"
+
+[[text]]
+source = "What changes along {axis}"
+text = "Che cosa cambia lungo {axis}"
+
+[[text]]
+source = "Write the blocks the scale axis changes as blocks and ranges, such as 12-15 or 8-11,16-19."
+text = "Scrivi i blocchi che l'asse scala cambia come blocchi e intervalli, per esempio 12-15 oppure 8-11,16-19."
+
+[[text]]
+source = "X (columns)"
+text = "X (colonne)"
+
+[[text]]
+source = "Y (rows)"
+text = "Y (righe)"
+
+[[text]]
+source = "Z (one sheet each)"
+text = "Z (un foglio ciascuno)"
+
+[[text]]
+source = "Z is set while Y is empty. Fill Y first, or clear Z."
+text = "Z è impostato mentre Y è vuoto. Riempi prima Y, oppure svuota Z."
+
+[[text]]
+source = "blocks and ranges, such as 12-15"
+text = "blocchi e intervalli, per esempio 12-15"
+
+[[text]]
+source = "red,blue,green (the first one is in the prompt)"
+text = "red,blue,green (il primo è nel prompt)"
+
+[[text]]
+source = "{axis} changes the strength of LoRA {number}, but there is no LoRA {number} in the list. Add it, or choose another axis."
+text = "{axis} cambia la forza della LoRA {number}, ma nella lista non c'è una LoRA {number}. Aggiungila, oppure scegli un altro asse."
+
+[[text]]
+source = "{axis} has no values. Write them separated by commas, such as 1,2,3."
+text = "{axis} non ha valori. Scrivili separati da virgole, per esempio 1,2,3."
+
+[[text]]
+source = "{axis} lists the same value twice, which would make the same image twice. Give each value once."
+text = "{axis} ha lo stesso valore due volte, e farebbe due volte la stessa immagine. Dai ogni valore una volta sola."
+
+[[text]]
+source = "{axis}: the checkpoint {path} cannot be used. {problem}"
+text = "{axis}: il checkpoint {path} non si può usare. {problem}"
+
+[[text]]
+source = "{axis}: the first value, {value}, is not in the prompt. It is the text each value replaces, so write it as it is in the prompt (for example the prompt 'a red dress' with the values red,blue)."
+text = "{axis}: il primo valore, {value}, non è nel prompt. È il testo che ogni valore sostituisce, quindi scrivilo come è nel prompt (per esempio il prompt 'a red dress' con i valori red,blue)."
+
+[[text]]
+source = "{axis}: {first} and {second} are the same value, which would make the same image twice. Give each value once."
+text = "{axis}: {first} e {second} sono lo stesso valore, e farebbero due volte la stessa immagine. Dai ogni valore una volta sola."
+
+[[text]]
+source = "{axis}: {value} cannot be used. The CFG values are numbers from 0 to {maximum}, written with a point (such as 6.5)."
+text = "{axis}: {value} non si può usare. I valori del CFG sono numeri da 0 a {maximum}, scritti con il punto (per esempio 6.5)."
+
+[[text]]
+source = "{axis}: {value} cannot be used. The flow shift values are numbers above 0 and up to {maximum}, written with a point."
+text = "{axis}: {value} non si può usare. I valori del flow shift sono numeri sopra 0 e fino a {maximum}, scritti con il punto."
+
+[[text]]
+source = "{axis}: {value} cannot be used. The scales are numbers from -{maximum} to {maximum}, written with a point (0 removes the blocks, 1 leaves them as they are)."
+text = "{axis}: {value} non si può usare. Le scale sono numeri da -{maximum} a {maximum}, scritti con il punto (0 toglie i blocchi, 1 li lascia come sono)."
+
+[[text]]
+source = "{axis}: {value} cannot be used. The steps are whole numbers from 1 to {maximum}."
+text = "{axis}: {value} non si può usare. I passi sono numeri interi da 1 a {maximum}."
+
+[[text]]
+source = "{axis}: {value} cannot be used. The strengths are numbers from -{maximum} to {maximum}, written with a point (such as 0.8)."
+text = "{axis}: {value} non si può usare. Le forze sono numeri da -{maximum} a {maximum}, scritti con il punto (per esempio 0.8)."
+
+[[text]]
+source = "{axis}: {value} is not a checkpoint: choose files that end in {suffix}."
+text = "{axis}: {value} non è un checkpoint: scegli file che finiscono in {suffix}."
+
+[[text]]
+source = "{axis}: {value} is not a sampler. Use {names}."
+text = "{axis}: {value} non è un sampler. Usa {names}."
+
+[[text]]
+source = "{axis}: {value} is not a seed. The seeds are whole numbers from 0 to {maximum}."
+text = "{axis}: {value} non è un seed. I seed sono numeri interi da 0 a {maximum}."
+
+[[text]]
+source = "{count} images in the grid (at most {maximum})."
+text = "{count} immagini nella griglia (al massimo {maximum})."
+
+[[text]]
+source = "{count} images: more than the {maximum} a grid can have."
+text = "{count} immagini: più delle {maximum} che una griglia può avere."
+
+[[text]]
+source = "{name} is chosen twice, on two axes. Put all its values on one axis and choose something else for {axis}."
+text = "{name} è scelto due volte, su due assi. Metti tutti i suoi valori su un asse e scegli un'altra cosa per {axis}."
+
+[[text]]
+source = "A job of this page is running. Wait until it ends."
+text = "Un lavoro di questa pagina è in corso. Aspetta che finisca."
+
+[[text]]
+source = "The grid stopped before it began; nothing was made. Read the lines below, fix what they say, then press Start again."
+text = "La griglia si è fermata prima di cominciare; non è stato fatto nulla. Leggi le righe qui sotto, sistema quello che dicono, poi premi di nuovo Avvia."
+
+[[text]]
+source = "The grid was cancelled before it began; nothing was made. Press Start again."
+text = "La griglia è stata annullata prima di cominciare; non è stato fatto nulla. Premi di nuovo Avvia."
+
+[[text]]
+source = "{axis}: the path of {value} has a comma, and the grid command reads a comma as the end of a value. Rename the file or its folder without commas, or move it."
+text = "{axis}: il percorso di {value} ha una virgola, e il comando grid legge una virgola come la fine di un valore. Rinomina il file o la sua cartella senza virgole, oppure spostalo."

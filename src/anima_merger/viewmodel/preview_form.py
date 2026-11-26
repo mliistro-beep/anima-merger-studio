@@ -323,15 +323,22 @@ def output_options(form: PreviewForm) -> list[JobOption]:
     return [("--out", str(target))]
 
 
-def generate_args(form: PreviewForm, *, check: bool = False) -> tuple[str, ...]:
-    """The arguments of the `generate` job for `form` (`--check`: only what would be used)."""
+def base_options(form: PreviewForm) -> list[JobOption]:
+    """The options `generate` and `grid` share: the model, the texts, the LoRAs and the values,
+    and `--no-hash` (not `--out`, which is a file for one and a folder for the other)."""
     checkpoint = form.checkpoint.strip()
     if not checkpoint:
         raise InvalidPreviewForm(t("There is no checkpoint. Choose the checkpoint"), "checkpoint")
     options: list[JobOption] = [("--model", os.path.abspath(checkpoint))]
-    options += [*text_options(form), *_loras(form), *_values(form), *output_options(form)]
+    options += [*text_options(form), *_loras(form), *_values(form)]
     if form.no_hash:
         options.append("--no-hash")
+    return options
+
+
+def generate_args(form: PreviewForm, *, check: bool = False) -> tuple[str, ...]:
+    """The arguments of the `generate` job for `form` (`--check`: only what would be used)."""
+    options = [*base_options(form), *output_options(form)]
     if check:
         options.append("--check")
     return job_args("generate", options=options)

@@ -3397,10 +3397,70 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
     caratteri di controllo o invisibili); 7) l'immagine di prima si nasconde quando parte la successiva. Test nuovi:
     unit `test_viewmodel_preview_output.py`, e2e (23 in `test_preview_page.py`) per Ancora, parole trigger, errori di
     lettura e una memoria del modulo rovinata.
+  - Prova reale dopo le correzioni il 2026-11-26 (stesse impostazioni e stesso limite, uscita nella cartella
+    `generated` del runtime di prova, log in `~/.cache/anima-merger-dev/m47b-after/real_run.log`): modulo ricordato
+    con il trigger `acl`; Avvia senza File dell'immagine passa il `--out` scelto dalla pagina
+    (`anima_baseV10_s1234_<data-ora>.png`) e mostra l'immagine (94 s), identica pixel per pixel a quella del
+    2026-11-21 con lo stesso seed; Ancora fa una seconda immagine con un seed nuovo e un nome nuovo (81 s);
+    l'immagine di prima si nasconde a ogni avvio.
   - Rimandato (review M4.7b, punto 9): `ImageView` riscala l'immagine in modo morbido a ogni ridimensionamento e
     ignora il `devicePixelRatio` (immagine morbida su schermi HiDPI, scatti con PNG molto grandi): scalare con un
     timer o in modo veloce durante il trascinamento, e leggere con `QImageReader.setScaledSize`.
-- Stato: M4.0-M4.4, M4.4d, M4.5, M4.6 (a, b, c, d), M4.7a, M4.7b e il codice comune delle pagine fatti.
+- Piano di M4.7c approvato il 2026-11-26: pagina Anteprima, modalità Griglia (`grid`), con la stessa parte base del
+  modulo dell'Immagine e fino a tre assi X, Y, Z. Decisioni dell'utente: 1) una fila di quattro pulsanti di modalità in
+  cima (Immagine, Griglia, Blocchi, Esplora; gli ultimi due spenti fino a M4.7d con il motivo), la parte base resta
+  cambiando modalità; 2) assi in Semplice: seed, passi, CFG, sampler, prompt (cerca e sostituisci), forza della LoRA N;
+  in Avanzata anche flow shift, modello (lista di checkpoint scelti con il selettore) e scala di alcuni blocchi (campo
+  dei blocchi e scelta della LoRA); gli assi del merge arrivano con M4.7e; 3) pulsante "N seed casuali" e numero di
+  celle aggiornato mentre si scrive, con il limite di 100; 4) la cartella della griglia la sceglie la pagina con
+  `resolve_grid_folder`, come l'immagine in M4.7b; 5) "Riprendi la griglia" dopo una griglia fermata o annullata, con
+  la stessa cartella, finché la pagina è aperta (dopo un riavvio: Storico, M4.9); 6) il risultato è il foglio
+  (`sheet.jpg`, uno per valore di Z, da scegliere) con Apri il foglio e Apri la cartella, senza visore delle celle;
+  7) assi e valori ricordati in QSettings con una chiave propria, senza la cartella.
+- M4.7c fatto il 2026-11-26: pagina Anteprima, modalità Griglia, in italiano e in inglese.
+  - Fila di pulsanti di modalità in cima (`ui/widgets/preview_mode_bar.py`): Immagine e Griglia; Blocchi ed Esplora
+    spenti con il motivo. Cambiando modalità la parte base del modulo resta; in Griglia la riga "File dell'immagine" si
+    nasconde (`PreviewFields.show_image_file`). Modalità, modulo e assi ricordati in QSettings (`preview/mode`,
+    `preview/grid-form`, `viewmodel/preview_grid_memory.py`).
+  - Assi X, Y, Z (`ui/preview_grid_fields.py`): nome, valori separati da virgole (spazi e virgola finale perdonati),
+    pulsante "Seed casuali" con il numero (fino a 20), asse checkpoint con i file scelti dalla finestra dei file
+    (`widgets/file_list.py`, un percorso con una virgola resta intero), riga dei blocchi e della LoRA per l'asse scala,
+    numero di immagini aggiornato con il limite di 100. Nomi offerti: seed, passi, CFG, sampler, prompt (cerca e
+    sostituisci), forza di ogni LoRA; in Avanzata anche flow shift, checkpoint e scala.
+  - Logica senza Qt: `preview_grid_form` (controlli di ogni valore con messaggi della pagina, poi
+    `preview.grid_axes.check_axes` così com'è), `preview_grid_validation` (la parte base senza il file dell'immagine,
+    gli assi, i file dell'asse checkpoint), `preview_grid_result` (fogli trovati per nome con `sheet_names`,
+    `can_resume`, frasi), `preview_output.grid_folder` (cartella nuova con `resolve_grid_folder`, cartella delle
+    immagini creata se manca). `preview_form.base_options` è la parte comune di `generate` e `grid`.
+  - Controlla = `grid --check` senza cartella; Avvia = lavoro della coda con la cartella scelta dalla pagina,
+    avanzamento e Annulla; a fine lavoro il foglio (uno per valore di Z, da scegliere nella lista) con Apri il foglio
+    e Apri la cartella; "Riprendi la griglia" dopo una griglia annullata, fermata o senza foglio rimette in coda lo
+    stesso lavoro con la stessa cartella (`ui/preview_grid_run.py`), finché la pagina è aperta.
+  - 34 schede della guida `grid` (29 opzioni e 5 limiti), `grid` passa tra i comandi con le schede scritte; numeri
+    controllati dal codice (100 immagini, 20 seed casuali, 512 pixel del foglio, 40 s del merge, 8 e 16 LoRA). Testi
+    italiani in `i18n/texts/it/grid.toml`.
+  - Test: unit `test_viewmodel_preview_grid_{form,validation,result,memory}.py` e `test_viewmodel_preview_output.py`
+    (copertura 100%); e2e `test_preview_grid.py` (14) con un figlio finto di `grid` (celle, fogli, ripresa dopo un
+    errore a metà).
+  - Prova reale il 2026-11-26 (limite di 13 GB, impostazioni `m47a`, runtime `m33`, log in
+    `~/.cache/anima-merger-dev/m47c/real_run.log`): griglia 2x2 seed 1234,42 per forza della LoRA `acl` 0.6,1 a 20
+    passi; Controlla in 1,5 s (2 caricamenti, stima 3 min); Avvia, prima cella dopo 96 s, Annulla: la cella scritta
+    resta e compare Riprendi; Riprendi con gli stessi argomenti in 141 s fa le 3 celle mancanti e il foglio, mostrato
+    nella pagina con le etichette giuste.
+  - Review (ecc:python-reviewer) il 2026-11-26, nessun problema critico; corretti su decisione dell'utente: 1) un
+    checkpoint dell'asse con una virgola nel percorso è rifiutato con un messaggio (`grid` legge ogni virgola come
+    fine di un valore; prima la pagina lo accettava e il lavoro falliva), scheda `grid.x` aggiornata; 2) assi oltre i
+    limiti della memoria (valori lunghissimi, più di 100 file) non vengono salvati invece di fermare la pagina con un
+    errore; 3) un Controlla dopo una griglia non nasconde più il foglio e Riprendi; 4) cambiando modalità, a pagina
+    ferma, si svuotano frase, righe e comando dell'altra modalità; 5) una griglia fermata prima di creare la sua
+    cartella non promette Riprendi ("premi di nuovo Avvia"); 6) Riprendi è spento, con il motivo, mentre un lavoro
+    della pagina gira o mancano runtime o modelli; 7) un nome d'asse sconosciuto nei dati ricordati viene scartato;
+    8) la scheda di X dice che la scala 1 non costa caricamenti. Test nuovi unit ed e2e (19 in `test_preview_grid.py`).
+  - Prova reale ripetuta dopo le correzioni il 2026-11-26 (log in `~/.cache/anima-merger-dev/m47c-after/real_run.log`):
+    stesso esito; Riprendi attivo con runtime e modelli pronti, 3 celle mancanti e foglio in 140 s.
+  - Rimandato (review M4.7c, punto L2): con un asse checkpoint il campo Checkpoint va comunque riempito (lo vuole
+    `grid`), ma la pagina non lo dice; aggiungere una riga sotto l'asse.
+- Stato: M4.0-M4.4, M4.4d, M4.5, M4.6 (a, b, c, d), M4.7a, M4.7b, M4.7c e il codice comune delle pagine fatti.
 
 ## M5. Rifinitura e release 0.1 (Fase 5, circa 1-2 giorni)
 

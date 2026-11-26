@@ -10,7 +10,7 @@ from anima_merger.core.errors import AnimaMergerError
 from anima_merger.runtime.paths import RuntimePaths
 from anima_merger.runtime.settings import Settings
 from anima_merger.viewmodel.preview_form import DEFAULTS, InvalidPreviewForm, PreviewForm
-from anima_merger.viewmodel.preview_output import start_image
+from anima_merger.viewmodel.preview_output import grid_folder, start_image
 
 NOW = datetime(2026, 11, 26, 10, 30, 0)
 
@@ -78,3 +78,37 @@ def test_a_folder_that_cannot_be_made_says_what_to_do(tmp_path: Path) -> None:
 
     with pytest.raises(InvalidPreviewForm, match="folder"):
         start_image(_form(), load=lambda: _context(tmp_path, blocker / "images"), clock=lambda: NOW)
+
+
+def test_a_grid_folder_is_new_and_named_as_grid_names_it(tmp_path: Path) -> None:
+    images = tmp_path / "images"
+
+    folder = grid_folder(_form(), load=lambda: _context(tmp_path, images), clock=lambda: NOW)
+
+    assert folder.parent == images and folder.name == "grid_base_20261126-103000"
+    assert images.is_dir() and not folder.exists()  # grid makes the folder itself
+
+
+def test_a_taken_grid_folder_name_gets_a_number(tmp_path: Path) -> None:
+    images = tmp_path / "images"
+    (images / "grid_base_20261126-103000").mkdir(parents=True)
+
+    folder = grid_folder(_form(), load=lambda: _context(tmp_path, images), clock=lambda: NOW)
+
+    assert folder.name == "grid_base_20261126-103000-2"
+
+
+def test_a_grid_folder_that_cannot_be_chosen_says_why(tmp_path: Path) -> None:
+    def broken() -> Context:
+        raise AnimaMergerError("the settings file is damaged")
+
+    with pytest.raises(InvalidPreviewForm, match="damaged"):
+        grid_folder(_form(), load=broken, clock=lambda: NOW)
+
+
+def test_a_folder_for_the_grids_that_cannot_be_made_says_what_to_do(tmp_path: Path) -> None:
+    blocker = tmp_path / "file"
+    blocker.write_bytes(b"x")
+
+    with pytest.raises(InvalidPreviewForm, match="holds the grids"):
+        grid_folder(_form(), load=lambda: _context(tmp_path, blocker / "images"), clock=lambda: NOW)

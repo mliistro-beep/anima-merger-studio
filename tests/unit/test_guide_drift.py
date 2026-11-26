@@ -17,11 +17,15 @@ from anima_merger.core.weights_presets import PRESETS
 from anima_merger.guide import Card, available_languages, from_core_reliability, load_guide
 from anima_merger.guide.card import weakest
 from anima_merger.jobs.display import human_size
+from anima_merger.preview.grid_axes import MAX_CELLS
+from anima_merger.preview.grid_estimate import MERGE_LOAD_SECONDS
+from anima_merger.preview.grid_sheet_job import TILE_SIDE
 from anima_merger.preview.request import MAX_LORAS as GENERATE_MAX_LORAS
 from anima_merger.preview.request import MAX_SEED, MAX_TEXT_TOKENS
 from anima_merger.runtime.model_catalog import CATALOG
 from anima_merger.viewmodel.preview_form import MAX_PAGE_LORAS
 from anima_merger.viewmodel.preview_formats import FORMATS
+from anima_merger.viewmodel.preview_grid_form import MAX_RANDOM_SEEDS
 from anima_merger.viewmodel.preview_prompt import CHARS_PER_TOKEN, PLACEHOLDER
 
 _NUMBER = re.compile(r"\d+")
@@ -201,6 +205,39 @@ EXPECTED_LABELS = {
     "generate.limit.token-limit": "probabile",
     "generate.limit.text-encoder-part": "probabile",
     "generate.limit.remembered": "certo",
+    "grid.model": "certo",
+    "grid.merge": "probabile",
+    "grid.method": "da_verificare",
+    "grid.weights": "da_verificare",
+    "grid.preset": "da_verificare",
+    "grid.random-seed": "certo",
+    "grid.low": "certo",
+    "grid.high": "certo",
+    "grid.new-blocks": "da_verificare",
+    "grid.prompt": "probabile",
+    "grid.negative": "probabile",
+    "grid.lora": "certo",
+    "grid.strength": "certo",
+    "grid.width": "probabile",
+    "grid.height": "probabile",
+    "grid.steps": "probabile",
+    "grid.cfg": "probabile",
+    "grid.seed": "probabile",
+    "grid.sampler": "probabile",
+    "grid.flow-shift": "da_verificare",
+    "grid.no-hash": "certo",
+    "grid.check": "certo",
+    "grid.x": "certo",
+    "grid.y": "certo",
+    "grid.z": "certo",
+    "grid.out": "certo",
+    "grid.scale-blocks": "da_verificare",
+    "grid.scale-lora": "certo",
+    "grid.queue": "certo",
+    "grid.limit.modes": "certo",
+    "grid.limit.cells": "certo",
+    "grid.limit.sheet": "probabile",
+    "grid.limit.resume": "certo",
 }
 
 
@@ -316,6 +353,12 @@ def test_numbers_of_the_code_appear_in_the_texts(language: str) -> None:
     for item in FORMATS:
         assert f"{item.width} x {item.height}" in guide.card("generate.limit.size-format").what
     assert PLACEHOLDER in guide.card("generate.limit.prompt-template").what
+    assert str(MAX_CELLS) in guide.card("grid.limit.cells").what
+    assert str(MAX_RANDOM_SEEDS) in guide.card("grid.x").what
+    assert str(TILE_SIDE) in guide.card("grid.limit.sheet").what
+    assert str(MERGE_LOAD_SECONDS) in guide.card("grid.merge").effect
+    assert str(MAX_PAGE_LORAS) in guide.card("grid.lora").what
+    assert str(GENERATE_MAX_LORAS) in guide.card("grid.lora").what
     for blocks in GENERATIONS:
         assert str(blocks) in guide.card("lora-resize.source-blocks").what
     for blocks in GENERATIONS:

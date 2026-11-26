@@ -396,6 +396,19 @@ Runtime and models window; `widgets/image_view.py` shows the image; `JobTracker.
 cards `guide/texts/{en,it}/generate.toml` (`generate` moved to the written commands), Italian texts
 `i18n/texts/it/preview.toml`.
 
+Since M4.7c: the Grid mode of the same page, which runs `grid` and `grid --check` as jobs. A row of mode buttons
+(`ui/widgets/preview_mode_bar.py`; Blocks and Explore off until M4.7d) switches between Image and Grid, the base of
+the form staying as it is (`PreviewFields.show_image_file` hides the image file in Grid mode). The axes are
+`ui/preview_grid_fields.py` (X, Y, Z: name, values, random seeds, a `widgets/file_list.py` of checkpoints for a model
+axis, the blocks and the LoRA of the scale axis, the number of images); `ui/preview_grid_run.py` builds the Check and
+Start jobs and keeps the last one for Resume; `ui/preview_grid_result.py` shows the sheets. Qt-free parts:
+`viewmodel/preview_grid_form.py` (`GridForm`, `axis_options`, `grid_args`/`grid_job`, the checks of each value in the
+words of the page, then `preview.grid_axes.check_axes`), `preview_grid_validation.py` (`validate_grid`),
+`preview_grid_result.py` (sheets by `preview.grid_sheet.sheet_names`, `can_resume`, headlines),
+`preview_grid_memory.py` (axes and mode in QSettings) and `preview_output.grid_folder` (the folder named with
+`cli_generate_output.resolve_grid_folder`). `preview_form.base_options` holds what `generate` and `grid` share. Guide
+cards `guide/texts/{en,it}/grid.toml` (`grid` moved to the written commands), Italian texts `i18n/texts/it/grid.toml`.
+
 Compared with the planned tree in `CLAUDE.md`:
 
 - Missing top-level files: none.

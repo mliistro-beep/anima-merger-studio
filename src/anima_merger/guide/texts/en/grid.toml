@@ -1,0 +1,296 @@
+# Explanations of the options of `grid` and of the Preview page, Grid mode. Reliability:
+# certo / probabile / da_verificare (to verify on Anima); the label of a card is the one of its
+# weakest claim. The same cards, with the same keys, exist in it/grid.toml.
+
+[[card]]
+key = "grid.model"
+kind = "option"
+title = "Checkpoint"
+what = "The Anima checkpoint of every image of the grid (.safetensors, only read): the same field as in the Image mode."
+effect = "A checkpoint axis replaces it with the checkpoints of the axis, one column, row or sheet each, and the LoRAs are checked against each one."
+when = "Choose the checkpoint you want to compare things on."
+reliability = "certo"
+
+[[card]]
+key = "grid.merge"
+kind = "option"
+title = "Temporary merge"
+what = "Instead of a checkpoint, two or more checkpoints merged in memory for the grid; the merged model is not saved."
+effect = "Each model load of a merge takes about 40 seconds more (probabile). On the Preview page it will come from the Merge page; in the terminal it is --merge A B instead of --model."
+when = "Use it to compare merges before you save the one you like."
+reliability = "probabile"
+
+[[card]]
+key = "grid.method"
+kind = "option"
+title = "Method of the temporary merge"
+what = "How the checkpoints of --merge are combined: the same methods as the Merge page."
+effect = "The same as on the Merge page, since the merge is the same code."
+when = "Only with --merge."
+reliability = "da_verificare"
+
+[[card]]
+key = "grid.weights"
+kind = "option"
+title = "Weights of the temporary merge"
+what = "The weights per block of --merge, written as on the Merge page."
+effect = "The same as the weights of the Merge page."
+when = "Only with --merge."
+reliability = "da_verificare"
+
+[[card]]
+key = "grid.preset"
+kind = "option"
+title = "Preset of the temporary merge"
+what = "A ready set of weights per block for --merge, as on the Merge page."
+effect = "The same as the presets of the Merge page."
+when = "Only with --merge, instead of --weights or --random-seed."
+reliability = "da_verificare"
+
+[[card]]
+key = "grid.random-seed"
+kind = "option"
+title = "Random weights of the temporary merge"
+what = "Weights per block drawn at random for --merge from this seed, as on the Merge page."
+effect = "The same seed gives the same weights. It is not the seed of the images: that is --seed, or a seed axis."
+when = "Only with --merge, instead of --weights or --preset."
+reliability = "certo"
+
+[[card]]
+key = "grid.low"
+kind = "option"
+title = "Lowest random weight"
+what = "The lowest weight --random-seed may draw, as on the Merge page."
+effect = "The same as on the Merge page."
+when = "Only with --merge and --random-seed."
+reliability = "certo"
+
+[[card]]
+key = "grid.high"
+kind = "option"
+title = "Highest random weight"
+what = "The highest weight --random-seed may draw, as on the Merge page."
+effect = "The same as on the Merge page."
+when = "Only with --merge and --random-seed."
+reliability = "certo"
+
+[[card]]
+key = "grid.new-blocks"
+kind = "option"
+title = "Blocks that only one model has"
+what = "With --merge of models of different generations: what the blocks that only the larger model has become, as on the Merge page."
+effect = "The same as on the Merge page."
+when = "Only with --merge."
+reliability = "da_verificare"
+
+[[card]]
+key = "grid.prompt"
+kind = "option"
+title = "Prompt"
+what = "What every image of the grid shows: the same field, template and trigger words as in the Image mode."
+effect = "A prompt axis changes one part of it in each image: see the card of X."
+when = "Write the prompt you want to compare things on."
+reliability = "probabile"
+
+[[card]]
+key = "grid.negative"
+kind = "option"
+title = "Negative prompt"
+what = "What to keep out of every image of the grid, as in the Image mode."
+effect = "The same in every image: no axis changes it."
+when = "As in the Image mode."
+reliability = "probabile"
+
+[[card]]
+key = "grid.lora"
+kind = "option"
+title = "LoRA"
+what = "A LoRA applied to every image of the grid, as in the Image mode: at most 8 on the page, 16 in the terminal."
+effect = "A strength axis changes the strength of one of them, and the scale axis changes some of its blocks."
+when = "Add the LoRAs you want in every image; put the one you study first."
+reliability = "certo"
+
+[[card]]
+key = "grid.strength"
+kind = "option"
+title = "Strength of a LoRA"
+what = "How strongly a LoRA is applied in every image, as in the Image mode."
+effect = "A strength axis of that LoRA replaces it in each image."
+when = "As in the Image mode."
+reliability = "certo"
+
+[[card]]
+key = "grid.width"
+kind = "option"
+title = "Width"
+what = "The width of every image of the grid, as in the Image mode."
+effect = "Larger images take longer: the time grows with the pixels (probabile)."
+when = "Keep the size of the Image mode, so the cells look like your images."
+reliability = "probabile"
+
+[[card]]
+key = "grid.height"
+kind = "option"
+title = "Height"
+what = "The height of every image of the grid, as in the Image mode."
+effect = "Larger images take longer: the time grows with the pixels (probabile)."
+when = "Keep the size of the Image mode, so the cells look like your images."
+reliability = "probabile"
+
+[[card]]
+key = "grid.steps"
+kind = "option"
+title = "Steps"
+what = "The sampling steps of every image, as in the Image mode."
+effect = "A steps axis replaces it in each image; it costs no model load."
+when = "As in the Image mode."
+reliability = "probabile"
+
+[[card]]
+key = "grid.cfg"
+kind = "option"
+title = "CFG"
+what = "How closely every image follows the prompt, as in the Image mode."
+effect = "A CFG axis replaces it in each image; it costs no model load."
+when = "As in the Image mode."
+reliability = "probabile"
+
+[[card]]
+key = "grid.seed"
+kind = "option"
+title = "Seed"
+what = "The starting noise of every image, as in the Image mode."
+effect = "A seed axis replaces it in each image: the same choices with other noise. It costs no model load."
+when = "Keep one seed when another axis is what you compare."
+reliability = "probabile"
+
+[[card]]
+key = "grid.sampler"
+kind = "option"
+title = "Sampler"
+what = "The sampler of every image, as in the Image mode."
+effect = "A sampler axis replaces it in each image; it costs no model load."
+when = "As in the Image mode."
+reliability = "probabile"
+
+[[card]]
+key = "grid.flow-shift"
+kind = "option"
+title = "Flow shift"
+what = "How the noise is spread over the steps in every image, as in the Image mode."
+effect = "A flow shift axis replaces it in each image; it costs no model load."
+when = "As in the Image mode."
+reliability = "da_verificare"
+
+[[card]]
+key = "grid.no-hash"
+kind = "option"
+title = "Do not compute the hashes"
+what = "Skips the SHA-256 of the checkpoint and of the LoRAs, written in the metadata of each image."
+effect = "The grid starts sooner and its images hold no hashes. The images themselves are the same."
+when = "Use it for quick grids; leave it off for a grid you keep."
+reliability = "certo"
+
+[[card]]
+key = "grid.check"
+kind = "option"
+title = "Check"
+what = "Shows the axes, the number of images, the model loads, an estimate of the time, the folder and the memory profile, then stops."
+effect = "Nothing is hashed, written or started. The estimate is not a promise: another card or memory profile changes it."
+when = "Before a large grid, to see how long it may take."
+reliability = "certo"
+
+[[card]]
+key = "grid.x"
+kind = "option"
+title = "X: what changes along the columns"
+what = "What changes from one column to the next, and its values separated by commas, such as the seed 1,2,3. Each combination of the values of X, Y and Z is one image. Random seeds puts up to 20 different seeds in the values."
+effect = "The names are: seed, steps, CFG, sampler, prompt (search and replace: the first value must be in the prompt, and each image has that text replaced by its value), and the strength of each LoRA; in Advanced mode also flow shift, checkpoint (files chosen with Add checkpoints...; a path with a comma cannot be used, since the command reads a comma as the end of a value) and the scale of some blocks. A change of seed, steps, CFG, sampler, flow shift or prompt costs no model load; a change of strength, checkpoint or scale costs one load per value, except the scale 1, which is the LoRA as it is."
+when = "Start with X alone, for example four random seeds, then add Y to compare two things at once."
+reliability = "certo"
+
+[[card]]
+key = "grid.y"
+kind = "option"
+title = "Y: what changes along the rows"
+what = "What changes from one row to the next, with its values, as for X. Not used leaves it out."
+effect = "The images are the combinations of X and Y: three values on X and four on Y make 12 images."
+when = "To see how two things work together, such as the strength of a LoRA against the CFG."
+reliability = "certo"
+
+[[card]]
+key = "grid.z"
+kind = "option"
+title = "Z: one sheet for each value"
+what = "A third thing that changes, with its values, as for X. Y must be used before Z."
+effect = "Each value of Z gets a sheet of its own, with the X and Y of that value."
+when = "Rarely: three axes multiply the images quickly."
+reliability = "certo"
+
+[[card]]
+key = "grid.out"
+kind = "option"
+title = "Folder of the grid"
+what = "The folder of the grid. The page makes a new one each time: grid_MODEL_DATE-TIME in the folder of the images of the settings, else in the generated folder of the data folder. In the terminal --out DIR chooses it."
+effect = "Each image is a PNG named by its place, such as cell_01-03.png, with everything needed to make it again in its metadata; grid.json holds the definition and sheet.jpg shows them all. Nothing is ever written over a file that exists."
+when = "Open it with Open the folder after the grid, to see the images full size."
+reliability = "certo"
+
+[[card]]
+key = "grid.scale-blocks"
+kind = "option"
+title = "Blocks of the scale axis"
+what = "With the scale axis: the blocks of the LoRA it scales, as blocks and ranges such as 12-15 or 8-11,16-19. The whole list is one selection, scaled together; the values of the axis are the scales, such as 0,0.5,1."
+effect = "Only the main blocks of the transformer are scaled: the other parts of the LoRA stay at full strength, so 0 does not remove the whole LoRA. What the command does is certain; how much a scaled block changes a real Anima image is da verificare su Anima."
+when = "To see what some blocks of a LoRA do, comparing them at 0, half and full strength."
+reliability = "da_verificare"
+
+[[card]]
+key = "grid.scale-lora"
+kind = "option"
+title = "LoRA of the scale axis"
+what = "Which LoRA of the list the scale axis scales, counting from 1."
+effect = "The other LoRAs stay as they are in every image."
+when = "Choose the LoRA you study."
+reliability = "certo"
+
+[[card]]
+key = "grid.queue"
+kind = "option"
+title = "Queue of grids"
+what = "In the terminal only: several grids from files, one per line, run one after the other."
+effect = "The page does not use it: each grid of the page is a job of the queue of the app."
+when = "For grids you leave running from the terminal, for example overnight."
+reliability = "certo"
+
+[[card]]
+key = "grid.limit.modes"
+kind = "limit"
+title = "The modes of the Preview page"
+what = "Image makes one image; Grid makes a grid of images while one to three things change. Blocks and Explore are shown but off: they come with a later version of the app."
+effect = "The checkpoint, the prompts, the LoRAs and the values stay the same when you change mode. The Image file is used only by the Image mode: a grid gets a folder of its own. Make one image first, then switch to Grid to compare a change."
+reliability = "certo"
+
+[[card]]
+key = "grid.limit.cells"
+kind = "limit"
+title = "Number of images"
+what = "A grid has at most 100 images: the line under the axes counts them, the values of X times those of Y times those of Z."
+effect = "The text encoder and the model are loaded once for all the images that share them, so a grid takes less than the same images made one at a time. Check gives an estimate of the whole grid. With many images, try a small grid first."
+reliability = "certo"
+
+[[card]]
+key = "grid.limit.sheet"
+kind = "limit"
+title = "The sheet"
+what = "When every image is made, the sheet sheet.jpg shows them all, each shrunk to 512 pixels on its longer side, the values of X across and those of Y down. With Z there is one sheet for each value of Z, chosen in the list above it."
+effect = "The letters are small and plain, the built-in font of Pillow: you will probably want the full images, in the folder of the grid, for a presentation. Compare at a glance on the sheet, then open the images you like."
+reliability = "probabile"
+
+[[card]]
+key = "grid.limit.resume"
+kind = "limit"
+title = "Resume the grid"
+what = "After a grid that was cancelled or stopped, or whose sheet is missing, Resume the grid queues the same grid with the same folder: the images already there stay and only the missing ones are made."
+effect = "The images of the group being made when the grid stopped are made again. It works while the page is open: after a restart of the app, the History of a later version will offer it. When a grid stopped, after you fixed what its message says."
+reliability = "certo"
