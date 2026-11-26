@@ -34,7 +34,10 @@ GRID_FILE_NAME = "grid.json"
 _GRID_TIME_FORMAT = "%Y%m%d-%H%M%S"
 
 
-def _given_output(out: Path) -> Path:
+def check_image_destination(out: Path) -> Path:
+    """`out` (an absolute path) when the image may be written there: a new .png in an existing,
+    writable folder with no unfinished image of an earlier run beside it. Else AnimaMergerError
+    (SafeWriteError included). The Preview page checks its file with it too."""
     destination = check_destination(out, overwrite=False, suffix=IMAGE_SUFFIX)
     check_folder_writable(destination)
     if os.path.lexists(partial_path(destination)):
@@ -74,7 +77,7 @@ def resolve_output(  # noqa: PLR0913 - what names the image: the choices and the
     """The path of the image to write; AnimaMergerError (SafeWriteError included) when no image
     can be written there."""
     if out is not None:
-        return _given_output(Path(os.path.abspath(out)))
+        return check_image_destination(Path(os.path.abspath(out)))
     name = image_file_name(model_stem, seed, clock())
     return free_image_path(_folder_of_images(settings, paths), name)
 

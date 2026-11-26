@@ -37,6 +37,8 @@ MAX_LORAS = 16
 # A prompt is passed three times on the command line (itself and in the two PNG texts, once
 # escaped): this keeps every argument far below the 128 KiB a system allows for one.
 MAX_PROMPT_CHARS = 4_000
+# The text encoder reads at most this many tokens of a prompt; the rest is cut (generate.py).
+MAX_TEXT_TOKENS = 512
 MIN_SIDE, MAX_SIDE = 256, 4096
 MAX_STEPS = 200
 MAX_CFG = 30.0

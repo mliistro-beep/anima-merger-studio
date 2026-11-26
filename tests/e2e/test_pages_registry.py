@@ -27,6 +27,7 @@ def test_the_built_pages_have_a_factory_and_the_others_use_the_placeholder() -> 
         "compatibility",
         "compat-fix",
         "convert",
+        "preview",
         "queue",
         "settings",
     }

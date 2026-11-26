@@ -1,0 +1,276 @@
+# Explanations of the options of `generate` and of the Preview page, Image mode. Reliability:
+# certo / probabile / da_verificare (to verify on Anima); the label of a card is the one of its
+# weakest claim. The same cards, with the same keys, exist in it/generate.toml.
+
+[[card]]
+key = "generate.model"
+kind = "option"
+title = "Checkpoint"
+what = "The Anima checkpoint that makes the image (.safetensors, only read)."
+effect = "Its block count (28, 40 or 52) is read from the file, and each LoRA must be made for the same generation. The text encoder and the VAE are not in the checkpoint: they are the two models of Runtime and models."
+when = "Choose the checkpoint you want to see, for example the one you just merged or baked."
+reliability = "certo"
+
+[[card]]
+key = "generate.merge"
+kind = "option"
+title = "Temporary merge"
+what = "Instead of a checkpoint, two or more checkpoints merged in memory while the model loads; the merged model is not saved."
+effect = "It lets you see a merge without writing a file of 4 GB or more first. It takes about 16 seconds more and about 6 GB of RAM instead of 5 GB with two checkpoints of 28 blocks, measured once (probabile). On the Preview page it will come from the Merge page; in the terminal it is --merge A B instead of --model."
+when = "Use it to try a merge, then save the one you like with the Merge page."
+reliability = "probabile"
+
+[[card]]
+key = "generate.method"
+kind = "option"
+title = "Method of the temporary merge"
+what = "How the checkpoints of --merge are combined: the same methods as the Merge page."
+effect = "See the card of the method on the Merge page: the effect is the same, since the merge is the same code."
+when = "Only with --merge."
+reliability = "da_verificare"
+
+[[card]]
+key = "generate.weights"
+kind = "option"
+title = "Weights of the temporary merge"
+what = "The weights per block of --merge, written as on the Merge page."
+effect = "The same as the weights of the Merge page. Here they are the weights of the merge, not of a LoRA: a LoRA of the preview only takes a strength."
+when = "Only with --merge."
+reliability = "da_verificare"
+
+[[card]]
+key = "generate.preset"
+kind = "option"
+title = "Preset of the temporary merge"
+what = "A ready set of weights per block for --merge, as on the Merge page."
+effect = "The same as the presets of the Merge page."
+when = "Only with --merge, instead of --weights or --random-seed."
+reliability = "da_verificare"
+
+[[card]]
+key = "generate.random-seed"
+kind = "option"
+title = "Random weights of the temporary merge"
+what = "Weights per block drawn at random for --merge from this seed, as on the Merge page."
+effect = "The same seed gives the same weights. It is not the seed of the image: that is --seed."
+when = "Only with --merge, instead of --weights or --preset."
+reliability = "certo"
+
+[[card]]
+key = "generate.low"
+kind = "option"
+title = "Lowest random weight"
+what = "The smallest weight --random-seed may draw for the temporary merge."
+effect = "The same as on the Merge page."
+when = "Only with --merge and --random-seed."
+reliability = "certo"
+
+[[card]]
+key = "generate.high"
+kind = "option"
+title = "Highest random weight"
+what = "The largest weight --random-seed may draw for the temporary merge."
+effect = "The same as on the Merge page."
+when = "Only with --merge and --random-seed."
+reliability = "certo"
+
+[[card]]
+key = "generate.new-blocks"
+kind = "option"
+title = "Extra blocks of the temporary merge"
+what = "What the blocks that only model A has get, when the checkpoints of --merge have different block counts."
+effect = "The same as on the Merge page."
+when = "Only with --merge of checkpoints of different generations."
+reliability = "da_verificare"
+
+[[card]]
+key = "generate.prompt"
+kind = "option"
+title = "Prompt"
+what = "What the image should show, up to 4000 characters."
+effect = "Anima reads tag prompts well (for example: 1girl, smile, outdoors). The prompt that is really sent is shown under the fields: the trigger words of the LoRAs come first, and the prompt template, if you wrote one, goes around it."
+when = "Always. Keep the most important words at the start."
+reliability = "probabile"
+
+[[card]]
+key = "generate.negative"
+kind = "option"
+title = "Negative prompt"
+what = "What to keep out of the image (optional), up to 4000 characters."
+effect = "The image is pushed away from these words as much as the CFG says; at a CFG of 1 the negative prompt does not count (probabile)."
+when = "Add what keeps coming out and you do not want, for example: lowres, blurry."
+reliability = "probabile"
+
+[[card]]
+key = "generate.lora"
+kind = "option"
+title = "LoRA"
+what = "A LoRA applied to the checkpoint while the image is made; the file is only read and the checkpoint is not changed. The page takes up to 8, the command up to 16."
+effect = "The LoRA is applied as in ComfyUI and Krita: only its image model part, with the scale alpha / rank of the file. A LoRA in PEFT format is accepted. It must be made for the same generation as the checkpoint: one for fewer blocks is refused and Check gives the ready remap line to make a copy for this checkpoint; one for more blocks is refused."
+when = "Add the LoRAs you want to see together; their order does not change the image."
+reliability = "certo"
+
+[[card]]
+key = "generate.strength"
+kind = "option"
+title = "Strength"
+what = "How strongly the LoRA is applied: 1 as made, 0 not at all, from -10 to 10; empty means 1."
+effect = "Lower values soften the LoRA, values above 1 push it further and can spoil the image; a negative value subtracts it."
+when = "Lower it when a LoRA takes over the image or two LoRAs fight."
+reliability = "certo"
+
+[[card]]
+key = "generate.width"
+kind = "option"
+title = "Width"
+what = "The width of the image in pixels: a multiple of 32 from 256 to 4096 (Advanced mode, with the Custom size)."
+effect = "Larger images take more time and memory; the image is never made smaller to fit. Far from one megapixel Anima composes worse (probabile)."
+when = "Use one of the ready-made sizes unless you need another shape."
+reliability = "probabile"
+
+[[card]]
+key = "generate.height"
+kind = "option"
+title = "Height"
+what = "The height of the image in pixels: a multiple of 32 from 256 to 4096 (Advanced mode, with the Custom size)."
+effect = "As for the width: larger takes more time and memory, and far from one megapixel Anima composes worse (probabile)."
+when = "Use one of the ready-made sizes unless you need another shape."
+reliability = "probabile"
+
+[[card]]
+key = "generate.steps"
+kind = "option"
+title = "Steps"
+what = "How many times the image is refined, from 1 to 200; empty means 30."
+effect = "More steps cost time in proportion and give less and less after about 30 (probabile)."
+when = "Lower it for quick tries, raise it a little for a final image."
+reliability = "probabile"
+
+[[card]]
+key = "generate.cfg"
+kind = "option"
+title = "CFG"
+what = "How closely the image follows the prompt against the negative prompt, from 0 to 30; empty means 6.5."
+effect = "Higher values follow the prompt more and can burn the colors; at 1 the negative prompt does not count and the image takes half the time (probabile)."
+when = "Raise it when the prompt is ignored, lower it when colors are too strong."
+reliability = "probabile"
+
+[[card]]
+key = "generate.seed"
+kind = "option"
+title = "Seed"
+what = "The starting noise of the image: a whole number from 0 to 4294967295; empty means 42. Random seed puts a new one in the field."
+effect = "The same seed with the same choices and files gives the same image on the same computer with the same memory profile (probabile); another seed gives another image."
+when = "Keep the seed when you compare a change (a strength, a LoRA, a merge); change it to see other images."
+reliability = "probabile"
+
+[[card]]
+key = "generate.sampler"
+kind = "option"
+title = "Sampler"
+what = "How the noise is taken away at each step."
+effect = "The image changes a little from one sampler to the other with the same seed."
+when = "Keep the default; choose euler to compare with another program."
+reliability = "probabile"
+
+[[card.values]]
+name = "er_sde"
+reliability = "probabile"
+text = "The default: it adds a little noise at each step and usually gives more detail."
+
+[[card.values]]
+name = "euler"
+reliability = "probabile"
+text = "The simplest and the most repeatable across programs, with slightly softer images."
+
+[[card]]
+key = "generate.flow-shift"
+kind = "option"
+title = "Flow shift"
+what = "How the noise is spread over the steps, above 0 and up to 20; empty means 3, the value Anima is used with."
+effect = "Its effect on Anima images has not been measured."
+when = "Change it only to experiment."
+reliability = "da_verificare"
+
+[[card]]
+key = "generate.out"
+kind = "option"
+title = "Image file"
+what = "The PNG to write (Advanced mode). Empty: the app names it MODEL_sSEED_DATE-TIME.png in the folder of the images of the settings, else in the generated folder of the data folder."
+effect = "The file must be new: nothing is ever written over a file that exists. The image is written to a .partial file first and renamed when it is complete; a run that is cancelled removes its unfinished image."
+when = "Leave it empty unless you want a name of your own. With a name of your own, Again with another seed stays off after the image: the file exists by then, and each new image needs a new name."
+reliability = "certo"
+
+[[card]]
+key = "generate.no-hash"
+kind = "option"
+title = "Do not compute the hashes"
+what = "Skips the SHA-256 of the checkpoint and of the LoRAs, written in the metadata of the image."
+effect = "The image starts sooner, since the files are not read once more, and its metadata holds no hashes. The image itself is the same."
+when = "Use it for many quick tries; leave it off for an image you keep."
+reliability = "certo"
+
+[[card]]
+key = "generate.check"
+kind = "option"
+title = "Check"
+what = "Shows what would be used and stops: the checkpoint and its blocks, each LoRA, the text encoder and the VAE, the size and the values, and the memory profile for the memory free now."
+effect = "Nothing is hashed, written or started. The memory is the free memory now: another program may take it before you start. If something is missing it says what to do."
+when = "Before the first image, or when an image fails."
+reliability = "certo"
+
+[[card]]
+key = "generate.limit.lora-list"
+kind = "limit"
+title = "LoRAs of the preview"
+what = "The page takes up to 8 LoRAs (the command up to 16): enough for a preview, and the list stays readable."
+effect = "Each row has the file, the strength and its trigger words. The block weights and the generation of a LoRA are not used here: a preview applies each LoRA whole, at its strength."
+reliability = "certo"
+
+[[card]]
+key = "generate.limit.triggers"
+kind = "limit"
+title = "Trigger words"
+what = "The words that call up a LoRA, put before the prompt (optional). When you choose a LoRA, the field proposes the likely trigger words of its training metadata, if it has any."
+effect = "A proposed word is a tag found in almost every caption that also appears in the name of the file or of a training folder: a guess, since nothing in a file says which tag the author meant, and a LoRA can have none. Change it or clear it as you like; the same word in two LoRAs is sent once. The words you write are remembered with the page, not with the file."
+reliability = "probabile"
+
+[[card]]
+key = "generate.limit.prompt-template"
+kind = "limit"
+title = "Templates of the prompt"
+what = "A text around the prompt, as the styles of Krita: {PROMPT} is where the prompt goes, for example masterpiece, {PROMPT}, best quality. The negative has its own template (Advanced mode, optional)."
+effect = "The prompt sent is the template with the trigger words and the prompt in place of {PROMPT}; a template without {PROMPT} takes the prompt at its end. Empty parts leave no double commas. What is sent is shown under the fields."
+reliability = "certo"
+
+[[card]]
+key = "generate.limit.size-format"
+kind = "limit"
+title = "Size of the image"
+what = "Three ready-made sizes of about one megapixel, multiples of 32: square 1024 x 1024 (the default), landscape 1216 x 832 and portrait 832 x 1216. Custom takes the width and the height of Advanced mode."
+effect = "These sizes keep Anima where it is used most, so the composition is good. The sizes Anima was trained at are not published, so this is a guess from the common use of models of this size."
+reliability = "probabile"
+
+[[card]]
+key = "generate.limit.token-limit"
+kind = "limit"
+title = "Length of the prompt for the text encoder"
+what = "The text encoder reads at most 512 tokens of the prompt (a token is a word or a piece of a word) and cuts the rest."
+effect = "What is past the limit has no effect on the image. The page has no tokenizer, so it shows an estimate of about 3 characters per token and warns when the prompt is near the limit; tag prompts with many commas use more tokens. The exact count is not known here."
+reliability = "probabile"
+
+[[card]]
+key = "generate.limit.text-encoder-part"
+kind = "limit"
+title = "LoRAs with a text encoder part"
+what = "A few LoRAs also change the text encoder. The preview applies only their image model part, as the model only loader of ComfyUI."
+effect = "For such a LoRA the image may differ a little from one made in Krita or ComfyUI with the whole LoRA; the row says so under the file. In the collection this was measured on, 1 LoRA in 293 had such a part."
+reliability = "probabile"
+
+[[card]]
+key = "generate.limit.remembered"
+kind = "limit"
+title = "What the page remembers"
+what = "The choices of the page are kept for the next time the app starts: checkpoint, prompts, templates, LoRAs with strength and trigger words, size, seed and values."
+effect = "The image file is not kept, since it must be a new file each time. The image itself keeps all the values in its metadata."
+reliability = "certo"

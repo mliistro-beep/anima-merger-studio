@@ -17,7 +17,12 @@ from anima_merger.core.weights_presets import PRESETS
 from anima_merger.guide import Card, available_languages, from_core_reliability, load_guide
 from anima_merger.guide.card import weakest
 from anima_merger.jobs.display import human_size
+from anima_merger.preview.request import MAX_LORAS as GENERATE_MAX_LORAS
+from anima_merger.preview.request import MAX_SEED, MAX_TEXT_TOKENS
 from anima_merger.runtime.model_catalog import CATALOG
+from anima_merger.viewmodel.preview_form import MAX_PAGE_LORAS
+from anima_merger.viewmodel.preview_formats import FORMATS
+from anima_merger.viewmodel.preview_prompt import CHARS_PER_TOKEN, PLACEHOLDER
 
 _NUMBER = re.compile(r"\d+")
 _OPTION_TOKEN = re.compile(r"--[a-z][a-z0-9-]*")
@@ -166,6 +171,36 @@ EXPECTED_LABELS = {
     "models.action": "certo",
     "models.limit.hash-check": "certo",
     "models.limit.download": "certo",
+    "generate.model": "certo",
+    "generate.merge": "probabile",
+    "generate.method": "da_verificare",
+    "generate.weights": "da_verificare",
+    "generate.preset": "da_verificare",
+    "generate.random-seed": "certo",
+    "generate.low": "certo",
+    "generate.high": "certo",
+    "generate.new-blocks": "da_verificare",
+    "generate.prompt": "probabile",
+    "generate.negative": "probabile",
+    "generate.lora": "certo",
+    "generate.strength": "certo",
+    "generate.width": "probabile",
+    "generate.height": "probabile",
+    "generate.steps": "probabile",
+    "generate.cfg": "probabile",
+    "generate.seed": "probabile",
+    "generate.sampler": "probabile",
+    "generate.flow-shift": "da_verificare",
+    "generate.out": "certo",
+    "generate.no-hash": "certo",
+    "generate.check": "certo",
+    "generate.limit.lora-list": "certo",
+    "generate.limit.triggers": "probabile",
+    "generate.limit.prompt-template": "certo",
+    "generate.limit.size-format": "probabile",
+    "generate.limit.token-limit": "probabile",
+    "generate.limit.text-encoder-part": "probabile",
+    "generate.limit.remembered": "certo",
 }
 
 
@@ -272,6 +307,15 @@ def test_numbers_of_the_code_appear_in_the_texts(language: str) -> None:
     assert f"{MIN_FREE_BYTES // 10**9} GB" in guide.card("setup.data-dir").effect
     for model in CATALOG:
         assert human_size(model.size) in guide.card("models.action").what
+    assert str(MAX_PAGE_LORAS) in guide.card("generate.limit.lora-list").what
+    assert str(MAX_PAGE_LORAS) in guide.card("generate.lora").what
+    assert str(GENERATE_MAX_LORAS) in guide.card("generate.lora").what
+    assert str(MAX_TEXT_TOKENS) in guide.card("generate.limit.token-limit").what
+    assert str(CHARS_PER_TOKEN) in guide.card("generate.limit.token-limit").effect
+    assert str(MAX_SEED) in guide.card("generate.seed").what
+    for item in FORMATS:
+        assert f"{item.width} x {item.height}" in guide.card("generate.limit.size-format").what
+    assert PLACEHOLDER in guide.card("generate.limit.prompt-template").what
     for blocks in GENERATIONS:
         assert str(blocks) in guide.card("lora-resize.source-blocks").what
     for blocks in GENERATIONS:

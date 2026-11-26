@@ -36,6 +36,7 @@ BUILT = {
     "Analysis",
     "Compatibility",
     "Fix conflict",
+    "Preview",
     "Convert",
     "Queue",
     "Settings",

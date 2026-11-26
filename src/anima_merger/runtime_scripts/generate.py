@@ -41,6 +41,7 @@ from anima_merger.preview.merge_job import (
 )
 from anima_merger.preview.merge_source import MergeSourceError, open_merged
 from anima_merger.preview.profile_choice import MIB, MemoryBudget, available_ram_mib
+from anima_merger.preview.request import MAX_TEXT_TOKENS
 from anima_merger.preview.samplers import denoiser_from_velocity, er_sde, euler, flow_sigmas
 from anima_merger.preview.script_run import (
     EXIT_FAILED,
@@ -58,7 +59,6 @@ from anima_merger.preview.script_run import (
 )
 
 LATENT_SCALE = 8
-MAX_TOKENS = 512
 MEMINFO = "/proc/meminfo"
 MAX_ERROR_CHARS = 600
 
@@ -94,8 +94,8 @@ def set_strategies(options: argparse.Namespace) -> None:
     from library import strategy_anima, strategy_base  # type: ignore[import-not-found]
 
     tokenize = strategy_anima.AnimaTokenizeStrategy(
-        qwen3_path=options.qwen3, t5_tokenizer_path=None, qwen3_max_length=MAX_TOKENS,
-        t5_max_length=MAX_TOKENS,
+        qwen3_path=options.qwen3, t5_tokenizer_path=None, qwen3_max_length=MAX_TEXT_TOKENS,
+        t5_max_length=MAX_TEXT_TOKENS,
     )  # fmt: skip
     strategy_base.TokenizeStrategy.set_strategy(tokenize)
     strategy_base.TextEncodingStrategy.set_strategy(strategy_anima.AnimaTextEncodingStrategy())

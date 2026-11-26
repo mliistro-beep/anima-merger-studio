@@ -32,6 +32,7 @@ from anima_merger.ui.compat_page import CompatPage
 from anima_merger.ui.job_worker import JobWorker
 from anima_merger.ui.lora_merge_page import LoraMergePage
 from anima_merger.ui.pages import PAGES, PageContext, PageSpec
+from anima_merger.ui.preview_page import PreviewPage
 from anima_merger.ui.queue_page import QueuePage
 from anima_merger.ui.runtime_dialog import RuntimeDialog
 from anima_merger.ui.settings_page import SettingsPage
@@ -126,6 +127,7 @@ class MainWindow(QWidget):
             self.use_in_compat_fix,
             self.check_in_compat,
             self.open_runtime_dialog,
+            store,
         )
         self.runtime_dialog: RuntimeDialog | None = None
         self._pages: dict[str, QWidget] = {}
@@ -166,6 +168,9 @@ class MainWindow(QWidget):
                 self.runtime_dialog.models_changed.connect(settings.refresh_models)
                 # The data folder of the download question follows the settings just saved.
                 settings.settings_saved.connect(self.runtime_dialog.refresh_after_save)
+            preview = self._pages.get("preview")
+            if isinstance(preview, PreviewPage):
+                self.runtime_dialog.models_changed.connect(preview.refresh_readiness)
         else:
             self.runtime_dialog.refresh()
         self.runtime_dialog.show()

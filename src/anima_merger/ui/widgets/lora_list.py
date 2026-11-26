@@ -28,6 +28,7 @@ from PySide6.QtWidgets import (
 
 from anima_merger.core.arch import GENERATIONS
 from anima_merger.i18n import N_, t
+from anima_merger.ui.background_call import BackgroundCall
 from anima_merger.ui.widgets.block_weights import BlockWeightsWidget
 from anima_merger.ui.widgets.help_card import HelpButton
 from anima_merger.ui.widgets.labels import plain_label
@@ -36,10 +37,17 @@ from anima_merger.ui.widgets.model_picker import ModelPicker
 from anima_merger.viewmodel.bake_form import BakeLoraRow, weights_is_default
 from anima_merger.viewmodel.lora_row_checks import lora_floor
 from anima_merger.viewmodel.model_summary import FileFacts
+from anima_merger.viewmodel.preview_triggers import suggested_triggers, triggers_text
 from anima_merger.viewmodel.weights_edit import NEUTRAL_TEXT
 
 _AUTOMATIC = N_("Automatic")
 _ALL_BLOCKS = N_("every block fully")
+_TRIGGERS_PLACEHOLDER = N_("optional; words put before the prompt, comma-separated")
+_TRIGGERS_HELP = ".limit.triggers"
+_TRIGGERS_UNREAD = N_(
+    "The trigger words of this file could not be read ({reason}). Write them yourself if it has "
+    "any."
+)
 
 
 @dataclass(frozen=True)
@@ -53,6 +61,11 @@ class LoraListSettings:
     add_tip: str  # the tooltip of Add LoRA
     no_layout: str  # why the weights button is off while no layout is known
     count_text: Callable[[int], str]  # the line under the list, for a number of rows
+    # The Preview page: only the strength (no block weights, no generation), a field for the
+    # trigger words proposed from the file, and a note about the file under its picker.
+    strength_only: bool = False
+    with_triggers: bool = False
+    file_note: Callable[[FileFacts | None], str] | None = None
 
 
 class WeightsDialog(QDialog):
@@ -112,6 +125,15 @@ class LoraRow(QFrame):
         for count in GENERATIONS:
             self.source_combo.addItem(t("{blocks} blocks", blocks=count), str(count))
         self._select_source(row.source_blocks)
+        self.triggers_edit = QLineEdit(row.triggers)
+        self.triggers_edit.setPlaceholderText(t(_TRIGGERS_PLACEHOLDER))
+        self.triggers_edit.setAccessibleName(t("Trigger words"))
+        self.note_label = plain_label(wrap=True)
+        self.note_label.setVisible(False)
+        self._suggester = BackgroundCall(self)
+        self._suggested_for = ""  # the file the words were proposed for (or kept, when given)
+        self._proposed = ""  # the words put in the field by the app, not typed
+        self._file_note = ""
         self.up_button = QPushButton(t("Up"))
         self.down_button = QPushButton(t("Down"))
         self.remove_button = QPushButton(t("Remove"))
@@ -120,12 +142,18 @@ class LoraRow(QFrame):
         self.remove_button.clicked.connect(lambda: self.remove_requested.emit(self))
         self._build(language, modes)
         self.picker.set_path(row.path)
+        # A row given with its file (remembered, or loaded) keeps its words as they are, even
+        # empty: they were the user's choice. Only a file picked later gets words proposed.
+        self._suggested_for = self.picker.path()
         self._show_weights()
         self.picker.picker.edit.textChanged.connect(lambda _text: self.changed.emit())
         self.picker.block_count_changed.connect(lambda _count: self.changed.emit())
         self.picker.cleared.connect(self.changed.emit)
         self.strength_edit.textChanged.connect(lambda _text: self.changed.emit())
         self.source_combo.currentIndexChanged.connect(lambda _index: self.changed.emit())
+        self.triggers_edit.textChanged.connect(lambda _text: self.changed.emit())
+        self.picker.facts_changed.connect(self._on_facts)
+        self._suggester.done.connect(self._on_suggested)
 
     def _build(self, language: Callable[[], str], modes: ModeController) -> None:
         prefix = self._settings.help_prefix
@@ -144,12 +172,26 @@ class LoraRow(QFrame):
         weights_host = QWidget()
         weights_host.setLayout(weights_box)
         weights_box.setContentsMargins(0, 0, 0, 0)
-        fields = (
-            ("strength", t("Strength"), self.strength_edit, f"{prefix}.strength", False),
-            ("lora-weights", t("Block weights"), weights_host, f"{prefix}.weights", True),
-            ("lora-source", t("Made for"), self.source_combo, f"{prefix}.source-blocks", True),
-        )
-        for number, (key, text, widget, help_key, advanced) in enumerate(fields, start=1):
+        grid.addWidget(self.note_label, 1, 1)
+        fields: list[tuple[str, str, QWidget, str, bool]] = [
+            ("strength", t("Strength"), self.strength_edit, f"{prefix}.strength", False)
+        ]
+        if self._settings.with_triggers:
+            help_key = f"{prefix}{_TRIGGERS_HELP}"
+            fields.append(("triggers", t("Trigger words"), self.triggers_edit, help_key, False))
+        if self._settings.strength_only:
+            for widget in (weights_host, self.source_combo):
+                widget.setParent(self)
+                widget.setVisible(False)
+        else:
+            fields += [
+                ("lora-weights", t("Block weights"), weights_host, f"{prefix}.weights", True),
+                ("lora-source", t("Made for"), self.source_combo, f"{prefix}.source-blocks", True),
+            ]
+        if not self._settings.with_triggers:
+            self.triggers_edit.setParent(self)
+            self.triggers_edit.setVisible(False)
+        for number, (key, text, widget, help_key, advanced) in enumerate(fields, start=2):
             label, help_button = plain_label(text), HelpButton(help_key, language)
             grid.addWidget(label, number, 0)
             grid.addWidget(widget, number, 1)
@@ -164,7 +206,45 @@ class LoraRow(QFrame):
             strength=self.strength_edit.text(),
             weights=self._weights,
             source_blocks=str(self.source_combo.currentData()),
+            triggers=self.triggers_edit.text(),
         )
+
+    def _on_facts(self) -> None:
+        """A file was read (or dropped): its note, and the trigger words it proposes while the
+        field is empty (off the window's thread: the header is read again). Words the app put
+        there for another file go away first; words the user typed stay."""
+        facts = self.picker.facts()
+        self._show_note("" if self._settings.file_note is None else self._settings.file_note(facts))
+        path = self.picker.path()
+        if not self._settings.with_triggers or path == self._suggested_for:
+            return
+        if self._proposed and self.triggers_edit.text() == self._proposed:
+            self.triggers_edit.setText("")
+        self._proposed = ""
+        if facts is None or not facts.is_lora or self.triggers_edit.text().strip():
+            return
+        self._suggested_for = path
+        self._suggester.start(lambda: suggested_triggers(path))
+
+    def _on_suggested(self, words: object) -> None:
+        if self.picker.path() != self._suggested_for or self.triggers_edit.text().strip():
+            return
+        if isinstance(words, BaseException):
+            reason = str(words) or type(words).__name__
+            self._show_note(self._file_note, t(_TRIGGERS_UNREAD, reason=reason))
+        elif isinstance(words, tuple) and words:
+            self._proposed = triggers_text(words)
+            self.triggers_edit.setText(self._proposed)
+
+    def _show_note(self, note: str, extra: str = "") -> None:
+        self._file_note = note
+        text = "\n".join(part for part in (note, extra) if part)
+        self.note_label.setText(text)
+        self.note_label.setVisible(bool(text))
+
+    def is_suggesting(self) -> bool:
+        """Whether the trigger words of the file are still being looked for."""
+        return self._suggester.is_running()
 
     def number_it(self, number: int, count: int) -> None:
         """The place in the list: the title, the names for screen readers and the move buttons."""

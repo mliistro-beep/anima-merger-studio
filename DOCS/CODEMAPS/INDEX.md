@@ -380,6 +380,22 @@ Unlink, Download only without a link). After a job the window reads again and em
 `SettingsPage.refresh_models` follows. `bootstrap.plan.running_app_source` is shared by `setup`, `generate` and the
 window. Guide cards `guide/texts/{en,it}/{setup,models}.toml`, Italian texts `i18n/texts/it/runtime.toml`.
 
+Since M4.7b: the Preview page, Image mode (`ui/preview_page.py`, `ui/preview_fields.py`; key `preview`), which runs
+`generate` and `generate --check` as jobs. Qt-free parts in `viewmodel/`: `preview_form.py` (`PreviewForm`,
+`generate_args`/`generate_job`, the number parsers, `DEFAULTS` read from `preview.request.GenerationRequest`, at most
+`MAX_PAGE_LORAS` = 8), `preview_prompt.py` (template `text {PROMPT} text`, trigger words before the prompt, token
+estimate against `preview.request.MAX_TEXT_TOKENS`, shared with `runtime_scripts/generate.py`), `preview_formats.py`
+(square, landscape, portrait at about 1 MP), `preview_validation.py` (`validate_form`, `prompt_notes`,
+`text_encoder_note`; the image file with `cli_generate_output.check_image_destination`), `preview_triggers.py`
+(likely triggers of `core.compat_prompt`), `preview_memory.py` (the form in the window's QSettings as checked JSON,
+`PageContext.store`), `preview_ready.py` (runtime install steps and the two models, off the thread),
+`preview_hidden.py`, `preview_output.py` (the `--out` file of Start, named as `generate` would name it with
+`cli_generate_output.resolve_output`), `preview_result.py`. `widgets/lora_list.py` gained `strength_only`, `with_triggers` and
+`file_note` in `LoraListSettings`; `widgets/job_progress.py` (progress and Cancel of one job) is shared with the
+Runtime and models window; `widgets/image_view.py` shows the image; `JobTracker.submit` returns the job id. Guide
+cards `guide/texts/{en,it}/generate.toml` (`generate` moved to the written commands), Italian texts
+`i18n/texts/it/preview.toml`.
+
 Compared with the planned tree in `CLAUDE.md`:
 
 - Missing top-level files: none.

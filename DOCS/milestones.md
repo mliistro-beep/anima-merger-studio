@@ -3335,8 +3335,72 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
     la finestra: ogni sezione dovrebbe dire il proprio errore e lasciare Scegli file attivo; 3) `choice_problem` legge
     la dimensione del file scelto nel thread della finestra (una sola `stat`, da commentare o spostare); 4) chiudendo
     l'app durante un lavoro della finestra parte una lettura che non serve più; 5) un lavoro della finestra in coda
-    dietro un lavoro di un'altra pagina non dice che sta aspettando.
-- Stato: M4.0-M4.4, M4.4d, M4.5, M4.6 (a, b, c, d), M4.7a e il codice comune delle pagine fatti.
+    dietro un lavoro di un'altra pagina non dice che sta aspettando; lo stesso per Controlla della pagina Anteprima,
+    che in più non ha Annulla nella pagina (solo nella pagina Coda): da sistemare insieme (review M4.7b, punto 8).
+- Piano di M4.7b approvato il 2026-11-21: pagina Anteprima, modalità Immagine (`generate`). Decisioni dell'utente:
+  1) sorgente solo `--model`; il merge temporaneo arriva in M4.7e dalla pagina Merge come riepilogo non modificabile
+  (niente secondo modulo del merge); 2) tre formati pronti attorno a 1 MP, multipli di 32: quadrato 1024x1024
+  (predefinito), orizzontale 1216x832, verticale 832x1216 (larghezza e altezza libere solo in Avanzata), "probabile"
+  perché i bucket di addestramento di Anima non sono pubblicati; 3) il modulo si ricorda tra un avvio e l'altro
+  (QSettings: prompt, negativo, modelli del prompt, seed, righe LoRA con forza e trigger); 4) modello del prompt e del
+  negativo facoltativi nella forma `testo {PROMPT} testo` (senza `{PROMPT}` il prompt va in fondo), e un campo Trigger
+  per riga LoRA, proposto dai probabili trigger dei metadati (`core/lora_tags`) e modificabile; prompt finale =
+  modello con `{PROMPT}` sostituito da "trigger, prompt" (parti vuote saltate), mostrato in sola lettura con una
+  stima dei token e un avviso vicino ai 512 token che lo script legge; al massimo 8 LoRA nella pagina (16 nella CLI);
+  5) le LoRA si applicano come in ComfyUI e Krita (solo la parte del modello, scala alpha/rank): nessuna scelta
+  "stile A1111 / ComfyUI"; la riga avvisa quando una LoRA ha una parte text encoder che non viene applicata.
+  - Semplice: checkpoint, prompt, negativo, LoRA (forza, trigger), seed con "Seed casuale", formato. Avanzata: passi,
+    CFG, sampler, flow shift, larghezza e altezza libere, file di uscita, "Non calcolare l'impronta", modelli del prompt.
+  - Controlla = `generate --check` (profilo di memoria, cosa manca, pulsante "Runtime e modelli..." quando manca il
+    runtime o un modello); Avvia = lavoro della coda con avanzamento e Annulla; risultato con l'immagine, Apri
+    l'immagine, Apri la cartella e "Rigenera con un altro seed".
+  - Il PNG registra solo il prompt finale; i trigger per file LoRA salvati per sempre sono della Libreria (M4.8).
+  - Dopo M4.7: forza separata per la parte text encoder delle LoRA (come `strength_clip` di ComfyUI), applicata davvero
+    (oggi riguarda 1 LoRA su 293 della raccolta, `80FantaStyleAnimaV2LYCO`); verificare come la applica Krita.
+- M4.7b fatto il 2026-11-21: pagina Anteprima, modalità Immagine, in italiano e in inglese.
+  - Pagina `preview` (`ui/preview_page.py`, `ui/preview_fields.py`) al posto del segnaposto. In alto dice se mancano il
+    runtime o i modelli (`viewmodel/preview_ready.py`, letto fuori dal thread della finestra quando la pagina si mostra
+    e dopo ogni lavoro della finestra Runtime e modelli) con il pulsante "Runtime e modelli...". Controlla esegue
+    `generate --check`; Avvia mette l'immagine in coda con l'avanzamento e Annulla nella pagina
+    (`widgets/job_progress.py`, condiviso con la finestra Runtime e modelli); a fine lavoro l'immagine
+    (`widgets/image_view.py`) con Apri l'immagine, Apri la cartella e "Ancora con un altro seed".
+  - Logica senza Qt: `preview_form` (argomenti di `generate`, valori predefiniti letti da `GenerationRequest`),
+    `preview_prompt` (modello `testo {PROMPT} testo`, trigger prima del prompt, stima dei token), `preview_formats`,
+    `preview_validation`, `preview_triggers` (trigger probabili dei metadati), `preview_memory` (il modulo in QSettings
+    come JSON controllato con pydantic, senza il file dell'immagine), `preview_hidden`, `preview_result`. La lista
+    LoRA ha in più "solo forza", il campo Trigger e la nota sul file (parte text encoder non applicata).
+  - `MAX_TEXT_TOKENS` (512) passa in `preview/request.py` e lo usano sia lo script sia la pagina;
+    `cli_generate_output.check_image_destination` (prima `_given_output`) controlla anche il file della pagina;
+    `JobTracker.submit` restituisce l'id del lavoro; `PageContext.store` porta il QSettings della finestra.
+  - 30 schede della guida `generate` (23 opzioni e 7 limiti della pagina); `generate` passa tra i comandi con le schede
+    scritte; numeri delle schede controllati dal codice (8 e 16 LoRA, 512 token, 3 caratteri per token, seed massimo,
+    i tre formati, `{PROMPT}`). Testi italiani in `i18n/texts/it/preview.toml`.
+  - Test: unit `test_viewmodel_preview_{formats,prompt,form,validation,result,ready,triggers,memory,hidden}.py` (copertura
+    100%); e2e `test_preview_page.py` (16) con un figlio finto di `generate` che scrive un PNG vero di 1x1.
+  - Prova reale il 2026-11-21 (limite di 13 GB di RAM, impostazioni di prova `m47a`, runtime di prova `m33`, uscita in
+    `~/.cache/anima-merger-dev/m47b`): la pagina vera guidata senza schermo con il lavoro vero; nessun avviso in alto
+    (runtime e modelli pronti); trigger `acl` proposto dai metadati della LoRA reale `acl_angelicacolombi` (epoca 9,
+    forza 0.8); prompt inviato con il modello `masterpiece, {PROMPT}, best quality`; Controlla in 1,4 s (profilo
+    standard, 5300 MiB di GPU stimati); Avvia in 105 s con l'avanzamento nella pagina (impronta, poi i 30 passi);
+    immagine 1024x1024 coerente con il prompt, mostrata nella pagina. Log in `real_run.log`.
+  - Test a schermo dell'utente superato il 2026-11-26; suite e2e intera: 590 passati, 1 saltato (Pillow).
+  - Review (ecc:python-reviewer) il 2026-11-26, nessun problema critico o grave; corretti su decisione dell'utente:
+    1) "Ancora con un altro seed" segue le stesse regole di Avvia ed è spento quando nel modulo c'è un File
+    dell'immagine (dopo la prima immagine il file esiste), con il motivo nel suggerimento e nella scheda
+    `generate.out`; 2) una riga LoRA ricordata o caricata tiene le sue parole trigger come sono, anche vuote: si
+    propongono solo per un file scelto dopo; 3) cambiando il file di una riga, le parole proposte dall'app per il file
+    di prima lasciano il posto a quelle del nuovo file, quelle scritte a mano restano; 4) un errore nella lettura
+    delle parole trigger si dice sotto la riga ("scrivile tu"); 5) un `OSError` nella lettura di runtime e modelli
+    diventa un messaggio chiaro; 6) Avvia passa sempre `--out`: il nome lo sceglie la pagina con lo stesso codice di
+    `generate` (`viewmodel/preview_output.py`, `resolve_output`, cartella creata se manca), così l'immagine si trova
+    senza rileggere la riga `Image written:` (resa sicura da mostrare, quindi diversa dal percorso vero se questo ha
+    caratteri di controllo o invisibili); 7) l'immagine di prima si nasconde quando parte la successiva. Test nuovi:
+    unit `test_viewmodel_preview_output.py`, e2e (23 in `test_preview_page.py`) per Ancora, parole trigger, errori di
+    lettura e una memoria del modulo rovinata.
+  - Rimandato (review M4.7b, punto 9): `ImageView` riscala l'immagine in modo morbido a ogni ridimensionamento e
+    ignora il `devicePixelRatio` (immagine morbida su schermi HiDPI, scatti con PNG molto grandi): scalare con un
+    timer o in modo veloce durante il trascinamento, e leggere con `QImageReader.setScaledSize`.
+- Stato: M4.0-M4.4, M4.4d, M4.5, M4.6 (a, b, c, d), M4.7a, M4.7b e il codice comune delle pagine fatti.
 
 ## M5. Rifinitura e release 0.1 (Fase 5, circa 1-2 giorni)
 

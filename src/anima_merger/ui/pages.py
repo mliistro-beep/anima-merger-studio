@@ -9,6 +9,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
+from PySide6.QtCore import QSettings
 from PySide6.QtWidgets import QWidget
 
 from anima_merger.i18n import N_, t
@@ -23,6 +24,7 @@ from anima_merger.ui.lora_merge_page import LoraMergePage
 from anima_merger.ui.lora_resize_page import LoraResizePage
 from anima_merger.ui.merge_page import MergePage
 from anima_merger.ui.placeholder_page import PlaceholderPage
+from anima_merger.ui.preview_page import PreviewPage
 from anima_merger.ui.queue_page import QueuePage
 from anima_merger.ui.settings_page import SettingsPage
 from anima_merger.ui.widgets.mode_switch import ModeController
@@ -48,6 +50,9 @@ class PageContext:
     check_in_compat: Callable[[tuple[BakeLoraRow, ...]], str] = lambda _rows: ""
     # Show the Runtime and models window (the runtime and the models of the previews)
     open_runtime: Callable[[], object] | None = None
+    # The window's QSettings, where a page may remember its form between runs (None: nothing
+    # is remembered)
+    store: QSettings | None = None
 
 
 type PageFactory = Callable[[PageContext], QWidget]
@@ -100,6 +105,10 @@ def _compat_fix_page(context: PageContext) -> QWidget:
 
 def _convert_page(context: PageContext) -> QWidget:
     return ConvertPage(context)
+
+
+def _preview_page(context: PageContext) -> QWidget:
+    return PreviewPage(context)
 
 
 def _queue_page(context: PageContext) -> QWidget:
@@ -165,6 +174,7 @@ PAGES: tuple[PageSpec, ...] = (
         "preview",
         N_("Preview"),
         N_("Generate sample images and grids to see what a change does."),
+        _preview_page,
     ),
     PageSpec(
         "convert",

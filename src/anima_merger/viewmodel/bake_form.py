@@ -68,6 +68,7 @@ class BakeLoraRow:
     strength: str = ""
     weights: str = ""
     source_blocks: str = ""
+    triggers: str = ""  # Preview only: the trigger words put before the prompt
 
 
 @dataclass(frozen=True)

@@ -27,7 +27,6 @@ from PySide6.QtWidgets import (
     QGroupBox,
     QHBoxLayout,
     QMessageBox,
-    QProgressBar,
     QPushButton,
     QScrollArea,
     QVBoxLayout,
@@ -35,7 +34,6 @@ from PySide6.QtWidgets import (
 )
 
 from anima_merger.i18n import N_, t
-from anima_merger.jobs.display import PERMILLE, progress_permille, progress_text
 from anima_merger.jobs.queue import JobSnapshot, JobStatus
 from anima_merger.jobs.spec import JobSpec
 from anima_merger.runtime.model_catalog import CATALOG, CatalogModel
@@ -44,6 +42,7 @@ from anima_merger.ui.background_call import BackgroundCall
 from anima_merger.ui.job_worker import JobWorker, WorkerClosed
 from anima_merger.ui.runtime_model_box import ModelBox
 from anima_merger.ui.widgets.help_card import HelpButton
+from anima_merger.ui.widgets.job_progress import JobProgress, snapshot_of
 from anima_merger.ui.widgets.labels import plain_label
 from anima_merger.ui.widgets.styles import ERROR_STYLE
 from anima_merger.viewmodel.runtime_models import (
@@ -142,15 +141,11 @@ class RuntimeDialog(QDialog):
         models_title.addWidget(plain_label(t("Models for the previews"), bold=True), 1)
         models_title.addWidget(self.verify_button)
         models_title.addWidget(HelpButton("models.limit.hash-check", language))
-        self.job_label = plain_label(wrap=True)
-        self.progress_bar = QProgressBar()
-        self.progress_bar.setRange(0, PERMILLE)
-        self.progress_bar.setFormat("%p%")
-        self.cancel_button = QPushButton(t("Cancel"))
-        self.cancel_button.clicked.connect(self.cancel)
-        progress_row = QHBoxLayout()
-        progress_row.addWidget(self.progress_bar, 1)
-        progress_row.addWidget(self.cancel_button)
+        self.job_box = JobProgress()
+        self.job_box.cancel_clicked.connect(self.cancel)
+        self.job_label = self.job_box.job_label
+        self.progress_bar = self.job_box.progress_bar
+        self.cancel_button = self.job_box.cancel_button
         self.message_label = plain_label(wrap=True)
         self.refresh_button = QPushButton(t("Read again"))
         self.refresh_button.setToolTip(t("Look at the runtime and the model files again."))
@@ -167,8 +162,7 @@ class RuntimeDialog(QDialog):
         layout.addLayout(models_title)
         for box in self.boxes.values():
             layout.addWidget(box)
-        layout.addWidget(self.job_label)
-        layout.addLayout(progress_row)
+        layout.addWidget(self.job_box)
         layout.addWidget(self.message_label)
         layout.addStretch(1)
         scroll = QScrollArea()
@@ -278,11 +272,9 @@ class RuntimeDialog(QDialog):
         self._apply_busy()
 
     def _on_snapshots(self, snapshots: object) -> None:
-        if self._job is None or not isinstance(snapshots, tuple):
-            return
-        for job in snapshots:
-            if isinstance(job, JobSnapshot) and job.job_id == self._job[0] and not job.ended:
-                self._show_job(job)
+        job = snapshot_of(snapshots, None if self._job is None else self._job[0])
+        if job is not None:
+            self._show_job(job)
 
     def _on_outcome(self, job: JobSnapshot) -> None:
         if self._job is None or job.job_id != self._job[0]:
@@ -296,15 +288,7 @@ class RuntimeDialog(QDialog):
         self.refresh()
 
     def _show_job(self, job: JobSnapshot | None) -> None:
-        running = job is not None
-        for widget in (self.job_label, self.progress_bar, self.cancel_button):
-            widget.setVisible(running)
-        if job is None:
-            return
-        progress = progress_text(job.progress)
-        self.job_label.setText(job.label if not progress else f"{job.label} - {progress}")
-        self.progress_bar.setValue(progress_permille(job.progress))
-        self.cancel_button.setEnabled(not job.cancel_requested)
+        self.job_box.show_job(job)
 
     def _apply_busy(self) -> None:
         free = self._job is None

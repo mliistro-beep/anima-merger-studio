@@ -60,12 +60,14 @@ class JobTracker(QObject):
     def is_busy(self) -> bool:
         return bool(self._jobs)
 
-    def submit(self, kind: str, spec: JobSpec, context: object = None) -> None:
-        """Queue `spec`. `WorkerClosed` goes on to the page when the window is closing."""
+    def submit(self, kind: str, spec: JobSpec, context: object = None) -> int:
+        """Queue `spec` and give its job id. `WorkerClosed` goes on to the page when the window
+        is closing."""
         job = self._worker.submit(spec)
         self._jobs[job.job_id] = _Tracked(kind, spec, context, [])
         if len(self._jobs) == 1:
             self.busy_changed.emit(True)
+        return job.job_id
 
     def _on_lines(self, job_id: int, lines: object) -> None:
         tracked = self._jobs.get(job_id)
