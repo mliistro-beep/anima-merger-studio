@@ -139,10 +139,17 @@ class JobWorker(QObject):
         if not any(job.status is JobStatus.WAITING for job in self.queue.snapshots()):
             return
         thread = _JobThread(self.queue, self._run, self._coalescer)
-        thread.finished.connect(lambda: self._on_thread_done(thread))
+        # A method of this QObject, not a lambda: Qt then queues the call to this object's
+        # thread, and the connection lives as long as the worker (a lambda's was seen lost).
+        thread.finished.connect(self._on_thread_finished)
         self._thread = thread
         thread.start()
         self._timer.start()
+
+    def _on_thread_finished(self) -> None:
+        thread = self._thread
+        if thread is not None and thread.isFinished():
+            self._on_thread_done(thread)
 
     def _on_thread_done(self, thread: _JobThread) -> None:
         if thread is not self._thread:  # already handled (shutdown, then the queued signal)
@@ -165,6 +172,10 @@ class JobWorker(QObject):
             self.outcome.emit(job)
 
     def _refresh(self) -> None:
+        thread = self._thread
+        if thread is not None and thread.isFinished():  # its `finished` was not delivered
+            self._on_thread_done(thread)
+            return
         batch = self._coalescer.take()
         for job_id, lines in batch.lines:
             self.lines_added.emit(job_id, lines)
