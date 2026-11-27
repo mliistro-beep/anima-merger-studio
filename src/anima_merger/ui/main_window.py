@@ -31,6 +31,7 @@ from anima_merger.ui.compat_fix_page import CompatFixPage
 from anima_merger.ui.compat_page import CompatPage
 from anima_merger.ui.job_worker import JobWorker
 from anima_merger.ui.lora_merge_page import LoraMergePage
+from anima_merger.ui.merge_page import MergePage
 from anima_merger.ui.pages import PAGES, PageContext, PageSpec
 from anima_merger.ui.preview_page import PreviewPage
 from anima_merger.ui.queue_page import QueuePage
@@ -42,6 +43,12 @@ from anima_merger.viewmodel.bake_form import BakeLoraRow
 from anima_merger.viewmodel.compat_fix_handoff import FixPair, replaced_files
 from anima_merger.viewmodel.compat_run import dropped_loras
 from anima_merger.viewmodel.modes import UiMode, mode_from_setting
+from anima_merger.viewmodel.preview_explore_form import (
+    ExploreForm,
+    merge_form_for,
+    replaces_merge_choices,
+)
+from anima_merger.viewmodel.preview_form import InvalidPreviewForm
 
 APP_NAME = "Anima Merger Studio"
 _GEOMETRY_KEY = "window/geometry"
@@ -128,6 +135,7 @@ class MainWindow(QWidget):
             self.check_in_compat,
             self.open_runtime_dialog,
             store,
+            self.use_in_merge,
         )
         self.runtime_dialog: RuntimeDialog | None = None
         self._pages: dict[str, QWidget] = {}
@@ -257,6 +265,37 @@ class MainWindow(QWidget):
             return t("Nothing was changed: the Compatibility page keeps its LoRAs.")
         page.measure_rows(rows)
         self.show_page("compatibility")
+        return ""
+
+    def use_in_merge(self, options: ExploreForm, weight_seed: int) -> str:
+        """Show the Merge page with the merge of one image of an exploration: its models,
+        method, random weights of `weight_seed` and bounds; its other choices stay. Returns ""
+        when done, else why nothing was changed."""
+        page = self._pages.get("merge")
+        if not isinstance(page, MergePage):
+            return t("This window has no Merge page.")
+        if page.recipe.is_loading():
+            return t(
+                "The Merge page is reading a recipe, which would put its own choices back. Wait "
+                "until the recipe is in the form, then press the button again."
+            )
+        current = page.fields.current_form()
+        try:
+            wanted = merge_form_for(current, options, weight_seed)
+        except InvalidPreviewForm as problem:
+            return str(problem)
+        names = ", ".join(Path(text).name for text in current.models())
+        if replaces_merge_choices(current, wanted) and not self._confirm_replace(
+            t(
+                "The Merge page has other models or weights ({names}). Replace its models, "
+                "method and weights with the merge of this image? Its precision, its file and "
+                "its other choices stay.",
+                names=names,
+            )
+        ):
+            return t("Nothing was changed: the Merge page keeps its models and weights.")
+        page.fields.set_form(wanted)
+        self.show_page("merge")
         return ""
 
     def show_page(self, key: str) -> None:

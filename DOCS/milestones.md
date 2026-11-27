@@ -3500,7 +3500,36 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
     pagina "occupata". Corretto in `ui/job_worker.py` (decisione dell'utente): `finished` collegato a un metodo del
     worker, e il timer che gira durante il lavoro chiude un thread finito il cui segnale non è arrivato. Test nuovo
     `tests/e2e/test_job_worker.py` (fallisce senza la correzione); la sequenza che riproduceva il guasto passa.
-- Stato: M4.0-M4.4, M4.4d, M4.5, M4.6 (a, b, c, d), M4.7a, M4.7b, M4.7c, M4.7d1 e il codice comune delle pagine fatti.
+- M4.7d2 fatto il 2026-11-27: pagina Anteprima, modalità Esplora, in italiano e in inglese.
+  - Pulsante Esplora attivo (ora le quattro modalità sono tutte fatte). In Esplora il campo Checkpoint si nasconde: i
+    checkpoint da unire si scelgono in una lista propria (al massimo 3, quanti ne tiene la pagina Merge), con metodo
+    (quelli della pagina Merge), peso più basso e più alto, tentativi (8), seed di esplorazione ("Nuovo seed"; un campo
+    vuoto riceve un seed all'avvio, che resta nel campo) e in Avanzata i blocchi nuovi. Opzioni ricordate in QSettings
+    (`preview/explore-form`).
+  - A fine esplorazione il foglio e la lista delle immagini con il loro seed dei pesi (`weight_seeds`, gli stessi di
+    `explore`); "Salva questo merge" apre la pagina Merge con modelli, metodo, pesi casuali con quel seed, limiti e
+    blocchi nuovi della corsa (`merge_form_for`; le altre scelte restano, e se la pagina Merge ha altri modelli l'app
+    chiede prima di sostituirli). Nulla si scrive finché non si preme Avvia nella pagina Merge.
+  - `job_args` accetta `path_lists` (un'opzione seguita da più file assoluti), per `--merge A B`; `common_options` è
+    la base senza checkpoint; `validate_form(..., with_checkpoint=False)`.
+  - 28 schede della guida `explore` (24 opzioni e 4 limiti), `explore` passa tra i comandi con le schede scritte; ora
+    `PENDING_COMMANDS` ha solo `gui`, `inspect`, `blockmap` e `recipe`.
+  - Test: unit `test_viewmodel_preview_explore_{form,more}.py`, `test_jobs_spec.py`; e2e `test_preview_explore.py` (7)
+    con un figlio finto di `explore`.
+  - Prova reale il 2026-11-27 (limite di 13 GB, log in `~/.cache/anima-merger-dev/m47d2/real_run.log`): `anima_baseV10`
+    con `anima_aestheticV11`, weighted_sum, 2 tentativi a 20 passi: Controlla in 1,5 s (2 caricamenti, stima 3 min),
+    Avvia in 193 s con il seed di esplorazione messo dalla pagina; foglio mostrato e immagini `wseed 665064` e
+    `wseed 476648`, gli stessi seed di `explore.txt`; "Salva questo merge" sulla seconda apre la pagina Merge con i due
+    modelli, weighted_sum, pesi casuali con seed 476648, limiti 0 e 1.
+  - Review (ecc:python-reviewer) il 2026-11-27, nessun problema critico o grave; corretti su decisione dell'utente:
+    1) "Salva questo merge" chiede prima di sostituire quando la pagina Merge aveva altri modelli (confrontati in
+    ordine e con i percorsi normalizzati, così uno scambio di ruoli conta) o altri pesi (metodo, modo, seed, limiti,
+    blocchi nuovi), e la domanda e la scheda dicono che cambiano modelli, metodo e pesi mentre precisione e file
+    restano; 2) i limiti dei pesi passano come scritti (0.00001 resta 0.00001); 3) i blocchi nuovi scelti in Avanzata
+    restano ricordati anche se poi si modifica in Semplice (il lavoro usa comunque il predefinito); 4) lo stesso
+    checkpoint due volte nella lista è rifiutato subito. Test nuovi unit ed e2e (11 in `test_preview_explore.py`).
+- Stato: M4.0-M4.4, M4.4d, M4.5, M4.6 (a, b, c, d), M4.7a, M4.7b, M4.7c, M4.7d1, M4.7d2 e il codice comune delle pagine
+  fatti.
 
 ## M5. Rifinitura e release 0.1 (Fase 5, circa 1-2 giorni)
 

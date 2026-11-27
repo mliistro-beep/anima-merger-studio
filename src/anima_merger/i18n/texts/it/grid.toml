@@ -66,10 +66,6 @@ source = "Make the grid. It runs in the background: the progress is shown below.
 text = "Fa la griglia. Lavora in background: l'avanzamento è mostrato qui sotto."
 
 [[text]]
-source = "Not in this version of the app yet: it comes with a later one."
-text = "Non ancora in questa versione dell'app: arriva con una versione successiva."
-
-[[text]]
 source = "Not used"
 text = "Non usato"
 
@@ -440,3 +436,187 @@ text = "La LoRA scelta da analizzare non è più nella lista. Scegline una in Lo
 [[text]]
 source = "The table {path} is not there, so the ranking cannot be shown. The scores are on the sheet too."
 text = "La tabella {path} non c'è, quindi la classifica non si può mostrare. I punteggi sono anche sul foglio."
+
+[[text]]
+source = "A weight must be a number from -{limit} to {limit}, written with a point, such as 0.3. Type one, or clear the field to use the default."
+text = "Un peso deve essere un numero da -{limit} a {limit}, scritto con il punto, per esempio 0.3. Scrivine uno, oppure svuota il campo per usare il predefinito."
+
+[[text]]
+source = "An exploration could be made with these choices. Nothing was started."
+text = "Con queste scelte si può fare un'esplorazione. Non è stato avviato nulla."
+
+[[text]]
+source = "Blocks only the larger model has"
+text = "Blocchi che ha solo il modello più grande"
+
+[[text]]
+source = "Check an exploration of {name}"
+text = "Controlla un'esplorazione di {name}"
+
+[[text]]
+source = "Checkpoints to merge"
+text = "Checkpoint da unire"
+
+[[text]]
+source = "Choose {low} or {high} checkpoints to merge (the Merge page, where a merge you like is saved, holds at most {high})."
+text = "Scegli {low} o {high} checkpoint da unire (la pagina Merge, dove si salva il merge che ti piace, ne tiene al massimo {high})."
+
+[[text]]
+source = "Exploration of a merge"
+text = "Esplorazione di un merge"
+
+[[text]]
+source = "Exploration of {name}"
+text = "Esplorazione di {name}"
+
+[[text]]
+source = "Explore seed"
+text = "Seed di esplorazione"
+
+[[text]]
+source = "Highest weight"
+text = "Peso più alto"
+
+[[text]]
+source = "Image to save"
+text = "Immagine da salvare"
+
+[[text]]
+source = "Image {number}: {label}"
+text = "Immagine {number}: {label}"
+
+[[text]]
+source = "Lowest weight"
+text = "Peso più basso"
+
+[[text]]
+source = "Make the merges and their images. It runs in the background: the progress is shown below."
+text = "Fa i merge e le loro immagini. Lavora in background: l'avanzamento è mostrato qui sotto."
+
+[[text]]
+source = "Merges with random weights, one image each, to find one you like."
+text = "Merge con pesi casuali, un'immagine ciascuno, per trovarne uno che ti piace."
+
+[[text]]
+source = "Method of the merge"
+text = "Metodo del merge"
+
+[[text]]
+source = "New seed"
+text = "Nuovo seed"
+
+[[text]]
+source = "Open the Merge page with the merge of the image chosen, ready to be saved."
+text = "Apre la pagina Merge con il merge dell'immagine scelta, pronto da salvare."
+
+[[text]]
+source = "Put a new explore seed in the field: other merges."
+text = "Mette un nuovo seed di esplorazione nel campo: altri merge."
+
+[[text]]
+source = "Resume the exploration"
+text = "Riprendi l'esplorazione"
+
+[[text]]
+source = "Save this merge"
+text = "Salva questo merge"
+
+[[text]]
+source = "See the merges, the explore seed, the number of images and an estimate of the time. Nothing is started."
+text = "Mostra i merge, il seed di esplorazione, il numero di immagini e una stima del tempo. Non si avvia nulla."
+
+[[text]]
+source = "The Merge page is reading a recipe, which would put its own choices back. Wait until the recipe is in the form, then press the button again."
+text = "La pagina Merge sta leggendo una ricetta, che rimetterebbe le sue scelte. Aspetta che la ricetta sia nel modulo, poi premi di nuovo il pulsante."
+
+[[text]]
+source = "The blocks only the larger model has must be {names}. Choose one in the list."
+text = "I blocchi che ha solo il modello più grande devono essere {names}. Scegline uno nella lista."
+
+[[text]]
+source = "The checkpoint {path} cannot be used. {problem}"
+text = "Il checkpoint {path} non si può usare. {problem}"
+
+[[text]]
+source = "The exploration cannot be made yet: read the problems below and fix what they say. Nothing was started."
+text = "L'esplorazione non si può ancora fare: leggi i problemi qui sotto e sistema quello che dicono. Non è stato avviato nulla."
+
+[[text]]
+source = "The exploration is ready: {folder}. Choose the image you like and press Save this merge: nothing is saved until you do."
+text = "L'esplorazione è pronta: {folder}. Scegli l'immagine che ti piace e premi Salva questo merge: non si salva nulla finché non lo fai."
+
+[[text]]
+source = "The exploration of {cells} merges is queued. Each image makes its merge and loads the model again; Check gives an estimate of the time, and the progress is shown below and in the Queue page."
+text = "L'esplorazione di {cells} merge è in coda. Ogni immagine fa il suo merge e ricarica il modello; Controlla dà una stima del tempo, e l'avanzamento è mostrato qui sotto e nella pagina Coda."
+
+[[text]]
+source = "The exploration stopped before it began; nothing was made. Read the lines below, fix what they say, then press Start again."
+text = "L'esplorazione si è fermata prima di cominciare; non è stato fatto nulla. Leggi le righe qui sotto, sistema quello che dicono, poi premi di nuovo Avvia."
+
+[[text]]
+source = "The exploration stopped before its end. Read the lines below, fix what they say, then Resume makes only the images that are missing ({folder})."
+text = "L'esplorazione si è fermata prima della fine. Leggi le righe qui sotto, sistema quello che dicono, poi Riprendi fa solo le immagini che mancano ({folder})."
+
+[[text]]
+source = "The exploration was cancelled before it began; nothing was made. Press Start again."
+text = "L'esplorazione è stata annullata prima di cominciare; non è stato fatto nulla. Premi di nuovo Avvia."
+
+[[text]]
+source = "The exploration was cancelled. The images made so far stay in {folder}; Resume makes the rest."
+text = "L'esplorazione è stata annullata. Le immagini fatte finora restano in {folder}; Riprendi fa le altre."
+
+[[text]]
+source = "The explore seed must be a whole number from 0 to {maximum}. Type one, press New seed, or clear the field to get a new one at Start."
+text = "Il seed di esplorazione deve essere un numero intero da 0 a {maximum}. Scrivine uno, premi Nuovo seed, oppure svuota il campo per averne uno nuovo all'avvio."
+
+[[text]]
+source = "The images of the exploration are made, but its sheet is not there. Resume builds it again without loading any model: {folder}"
+text = "Le immagini dell'esplorazione sono fatte, ma il suo foglio non c'è. Riprendi lo rifà senza caricare nessun modello: {folder}"
+
+[[text]]
+source = "The lowest weight {low} is above the highest {high}. Give a lowest weight that is not above the highest."
+text = "Il peso più basso {low} è sopra il più alto {high}. Dai un peso più basso che non superi il più alto."
+
+[[text]]
+source = "The method {method} merges from {low} to {high} checkpoints, and the list has {count}. Add or remove checkpoints, or choose another method."
+text = "Il metodo {method} unisce da {low} a {high} checkpoint, e la lista ne ha {count}. Aggiungi o togli checkpoint, oppure scegli un altro metodo."
+
+[[text]]
+source = "The tries must be a whole number from 1 to {maximum}. Type one, or clear the field to use {default}."
+text = "I tentativi devono essere un numero intero da 1 a {maximum}. Scrivine uno, oppure svuota il campo per usare {default}."
+
+[[text]]
+source = "This window has no Merge page."
+text = "Questa finestra non ha la pagina Merge."
+
+[[text]]
+source = "Tries"
+text = "Tentativi"
+
+[[text]]
+source = "empty: a new one at Start"
+text = "vuoto: uno nuovo all'avvio"
+
+[[text]]
+source = "{count} merges, one image each (at most {maximum}); each makes its merge and loads the model again."
+text = "{count} merge, un'immagine ciascuno (al massimo {maximum}); ognuno fa il suo merge e ricarica il modello."
+
+[[text]]
+source = "{method} is not a method of the merge. Choose one in the list."
+text = "{method} non è un metodo del merge. Scegline uno nella lista."
+
+[[text]]
+source = "{name} is not a checkpoint: choose files that end in {suffix}."
+text = "{name} non è un checkpoint: scegli file che finiscono in {suffix}."
+
+[[text]]
+source = "Nothing was changed: the Merge page keeps its models and weights."
+text = "Non è cambiato nulla: la pagina Merge tiene i suoi modelli e i suoi pesi."
+
+[[text]]
+source = "The Merge page has other models or weights ({names}). Replace its models, method and weights with the merge of this image? Its precision, its file and its other choices stay."
+text = "La pagina Merge ha altri modelli o pesi ({names}). Sostituire i suoi modelli, il metodo e i pesi con il merge di questa immagine? La precisione, il file e le altre sue scelte restano."
+
+[[text]]
+source = "{name} is in the list twice. Remove one: a merge needs different checkpoints."
+text = "{name} è nella lista due volte. Togline uno: un merge ha bisogno di checkpoint diversi."

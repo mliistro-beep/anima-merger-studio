@@ -30,6 +30,7 @@ from anima_merger.ui.settings_page import SettingsPage
 from anima_merger.ui.widgets.mode_switch import ModeController
 from anima_merger.viewmodel.bake_form import BakeLoraRow
 from anima_merger.viewmodel.compat_fix_handoff import FixPair
+from anima_merger.viewmodel.preview_explore_form import ExploreForm
 
 
 @dataclass(frozen=True)
@@ -53,6 +54,9 @@ class PageContext:
     # The window's QSettings, where a page may remember its form between runs (None: nothing
     # is remembered)
     store: QSettings | None = None
+    # Show the Merge page with the merge of an image of an exploration (the options of the run
+    # and the weight seed of the image; its other choices stay); "" or why not
+    use_in_merge: Callable[[ExploreForm, int], str] = lambda _form, _seed: ""
 
 
 type PageFactory = Callable[[PageContext], QWidget]

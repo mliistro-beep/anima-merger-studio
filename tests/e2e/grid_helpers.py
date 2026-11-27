@@ -11,7 +11,7 @@ sheets (`sheet.jpg`, or one `sheet_zNN.jpg` per Z value) and the `Grid written` 
 from anima_merger.preview.blocks_scores import CSV_HEADER
 from anima_merger.ui.preview_page import PreviewPage
 from anima_merger.viewmodel.preview_grid_form import GridAxisRow, GridForm
-from anima_merger.viewmodel.preview_grid_memory import BLOCKS_MODE, GRID_MODE
+from anima_merger.viewmodel.preview_grid_memory import BLOCKS_MODE, EXPLORE_MODE, GRID_MODE
 
 from . import fakes
 from .preview_helpers import PNG_1X1, settle
@@ -116,4 +116,38 @@ def blocks_child(*, delay: float = 0.02) -> object:
 
 def blocks_mode(page: PreviewPage) -> None:
     page.mode_bar.buttons[BLOCKS_MODE].click()
+    settle(page)
+
+
+_EXPLORE_CHILD = """
+args = sys.argv[1:]
+options = dict(arg.split("=", 1) for arg in args if arg.startswith("--") and "=" in arg)
+if "--check" in args:
+    ev(type="line", stream="out", text="Exploration: " + options.get("--count", "8") + " merges")
+    ev(type="exit", code=0)
+    sys.exit(0)
+out = options["--out"]
+os.makedirs(out, exist_ok=True)
+open(os.path.join(out, "grid.json"), "w").write("{}")
+count = int(options["--count"])
+for n in range(1, count + 1):
+    open(os.path.join(out, "cell_%02d.png" % n), "wb").write(PNG)
+    ev(type="progress", phase="Cells", done=n, total=count, unit="items")
+open(os.path.join(out, "sheet.jpg"), "wb").write(PNG)
+ev(type="line", stream="out", text="Grid written: " + out)
+ev(type="exit", code=0)
+"""
+
+
+def explore_child() -> object:
+    """The `run` of the worker: the fake `explore` (cells and a sheet)."""
+    header = f"PNG = bytes.fromhex({PNG_1X1.hex()!r})\n"
+    return fakes.run_script(fakes.PREAMBLE + header + _EXPLORE_CHILD)
+
+
+def explore_mode(page: PreviewPage, models: tuple[str, ...] = ()) -> None:
+    page.mode_bar.buttons[EXPLORE_MODE].click()
+    if models:
+        page.explore_fields.models.set_paths(models)
+        page.explore_fields.models.changed.emit()
     settle(page)

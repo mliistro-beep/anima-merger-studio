@@ -122,3 +122,17 @@ def test_a_block_analysis_gets_a_folder_with_its_own_prefix(tmp_path: Path) -> N
     )
 
     assert folder.name == "blocks_base_20261126-103000"
+
+
+def test_an_exploration_gets_a_folder_named_after_its_merge(tmp_path: Path) -> None:
+    images = tmp_path / "images"
+
+    folder = grid_folder(
+        _form(),
+        load=lambda: _context(tmp_path, images),
+        clock=lambda: NOW,
+        prefix="explore",
+        stem="merge_a",
+    )
+
+    assert folder.name == "explore_merge_a_20261126-103000"

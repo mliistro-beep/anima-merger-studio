@@ -131,3 +131,11 @@ def test_a_lora_with_a_text_encoder_part_gets_a_note() -> None:
     assert text_encoder_note(None) == ""
     assert text_encoder_note(plain) == ""
     assert "text encoder" in text_encoder_note(with_te)
+
+
+def test_without_the_checkpoint_it_is_neither_asked_nor_compared() -> None:
+    form = PreviewForm(prompt="x", loras=(BakeLoraRow("/l/a.safetensors"),))
+
+    problems = validate_form(form, 28, (40,), with_checkpoint=False)
+
+    assert not [p for p in problems if p.field == "checkpoint" or "blocks" in p.text]

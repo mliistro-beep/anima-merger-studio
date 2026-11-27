@@ -420,6 +420,19 @@ Advanced mode, a list of blocks. Qt-free: `viewmodel/preview_blocks_form.py` (`B
 (`preview/blocks-form`). `preview_output.grid_folder` takes the prefix of the command. Guide cards
 `guide/texts/{en,it}/blocks.toml` (`blocks` moved to the written commands).
 
+Since M4.7d2: the Explore mode of the same page, which runs `explore` and `explore --check`. `ui/preview_explore_fields.py`
+holds the checkpoints to merge (a `widgets/file_list.py`, at most 3, as the Merge page holds; the Checkpoint field is
+hidden with `PreviewFields.show_checkpoint`), method, bounds, tries, explore seed ("New seed", filled at Start) and, in
+Advanced mode, the new blocks. `SheetMode` gained `prepare`, `stem`, `choices` and `options`, `SheetSubmitted` keeps
+the choices and the options of the run, and `SheetResultBox` offers the images with "Save this merge", which calls
+`PageContext.use_in_merge` (`MainWindow.use_in_merge` fills the Merge page with `merge_form_for`, asking before
+replacing other models). Qt-free: `viewmodel/preview_explore_form.py` (`ExploreForm`, `explore_options`,
+`explore_args` with `--merge` as a list of files, `cell_weight_seeds`, `merge_form_for`),
+`preview_explore_validation.py`, `preview_explore_result.py`, the options in `preview_grid_memory.py`
+(`preview/explore-form`); `jobs/spec.job_args` gained `path_lists` (an option followed by several absolute files);
+`preview_form.common_options` is the base without the checkpoint; `validate_form(..., with_checkpoint=False)`. Guide
+cards `guide/texts/{en,it}/explore.toml` (`explore` moved to the written commands).
+
 Compared with the planned tree in `CLAUDE.md`:
 
 - Missing top-level files: none.

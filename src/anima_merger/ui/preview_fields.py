@@ -175,6 +175,11 @@ class PreviewFields(OperationFields):
         self._refresh()
         self.changed.emit()
 
+    def show_checkpoint(self, shown: bool) -> None:
+        """Show the Checkpoint row, or not (the Explore mode merges checkpoints of its own)."""
+        for widget in self._rows["checkpoint"]:
+            self._context.modes.set_wanted(widget, shown)
+
     def show_image_file(self, shown: bool) -> None:
         """Show the Image file row (the Image mode) or not (a grid gets a folder instead)."""
         for widget in self._rows["out"]:

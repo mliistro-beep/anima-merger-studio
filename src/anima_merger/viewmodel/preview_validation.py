@@ -140,13 +140,20 @@ def _output_problems(form: PreviewForm) -> list[FormProblem]:
 
 
 def validate_form(
-    form: PreviewForm, checkpoint_count: int | None, lora_counts: Sequence[int | None]
+    form: PreviewForm,
+    checkpoint_count: int | None,
+    lora_counts: Sequence[int | None],
+    *,
+    with_checkpoint: bool = True,
 ) -> tuple[FormProblem, ...]:
     """The problems of `form`, in the order of the page; empty when it can be run.
     `checkpoint_count` is the block count of the checkpoint and `lora_counts` the smallest
-    generation of each LoRA row (None: not known)."""
+    generation of each LoRA row (None: not known). Without the checkpoint (the Explore mode
+    merges its own models) it is neither asked for nor compared with the LoRAs."""
+    if not with_checkpoint:
+        checkpoint_count = None
     return (
-        *_checkpoint_problems(form, checkpoint_count),
+        *(_checkpoint_problems(form, checkpoint_count) if with_checkpoint else ()),
         *_text_problems(form),
         *_lora_problems(form, checkpoint_count, lora_counts),
         *_value_problems(form),

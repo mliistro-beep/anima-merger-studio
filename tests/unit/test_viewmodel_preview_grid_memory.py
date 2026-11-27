@@ -53,7 +53,7 @@ def test_a_value_too_long_is_not_taken() -> None:
 
 def test_the_mode_is_one_of_those_the_page_has() -> None:
     assert mode_from_text(GRID_MODE) == GRID_MODE
-    assert mode_from_text("explore") == IMAGE_MODE  # not made yet
+    assert mode_from_text("other") == IMAGE_MODE
     assert mode_from_text(None) == IMAGE_MODE
 
 

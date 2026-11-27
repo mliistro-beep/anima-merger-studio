@@ -95,18 +95,34 @@ def job_command(args: tuple[str, ...]) -> list[str]:
 type JobOption = str | tuple[str, str]  # `--flag`, or (`--name`, value) given as `--name=value`
 
 
+type PathList = tuple[str, Sequence[Path]]  # an option that takes several files (`--merge A B`)
+
+
 def job_args(
     command: str,
     *,
     options: Sequence[JobOption] = (),
     positionals: Sequence[str | Path] = (),
+    path_lists: Sequence[PathList] = (),
 ) -> tuple[str, ...]:
     """The arguments of a job built the safe way: `command`, the options (a value goes in the
     same argument as its name, `--name=value`, so a value that starts with `-` is no option),
-    then `--` and the positionals; a `Path` is made absolute, a `str` is passed as it is."""
+    the options that take several files (the name, then each file made absolute, which starts
+    with `/` and so is never read as an option), then `--` and the positionals; a `Path` is made
+    absolute, a `str` is passed as it is."""
     given = [_option(option) for option in options]
+    lists = [arg for path_list in path_lists for arg in _path_list(path_list)]
     tail = [os.path.abspath(p) if isinstance(p, Path) else p for p in positionals]
-    return (command, *given, *(("--", *tail) if tail else ()))
+    return (command, *given, *lists, *(("--", *tail) if tail else ()))
+
+
+def _path_list(path_list: PathList) -> list[str]:
+    name, paths = path_list
+    if not isinstance(name, str) or not name.startswith("--") or "=" in name or len(name) < 3:
+        raise InvalidJobSpec("An option of a job must be a long option name such as '--merge'")
+    if not paths or not all(isinstance(path, Path) for path in paths):
+        raise InvalidJobSpec(f"The option {name} needs one or more files")
+    return [name, *(os.path.abspath(path) for path in paths)]
 
 
 def _option(option: JobOption) -> str:

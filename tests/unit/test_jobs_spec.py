@@ -197,3 +197,34 @@ def test_the_parsers_take_no_abbreviated_options() -> None:
     )
     with pytest.raises(SystemExit):
         parsers[1].parse_args(["--summary", "a"])  # --summary-only abbreviated
+
+
+def test_job_args_gives_a_list_of_paths_after_its_option_made_absolute() -> None:
+    args = job_args(
+        "explore",
+        options=(("--prompt", "-a cat"),),
+        path_lists=(("--merge", (Path("a.safetensors"), Path("/m/b.safetensors"))),),
+    )
+
+    assert args == (
+        "explore",
+        "--prompt=-a cat",
+        "--merge",
+        str(Path.cwd() / "a.safetensors"),
+        "/m/b.safetensors",
+    )
+
+
+@pytest.mark.parametrize(
+    "path_list",
+    [("merge", (Path("/a"),)), ("--merge", ()), ("--merge", ("/a",))],
+)
+def test_job_args_refuses_a_badly_formed_list_of_paths(path_list: object) -> None:
+    with pytest.raises(InvalidJobSpec):
+        job_args("explore", path_lists=(path_list,))  # type: ignore[arg-type]
+
+
+def test_a_file_whose_name_starts_with_a_dash_stays_a_value_in_a_list_of_paths() -> None:
+    args = job_args("explore", path_lists=(("--merge", (Path("-x.safetensors"),)),))
+
+    assert args == ("explore", "--merge", str(Path.cwd() / "-x.safetensors"))

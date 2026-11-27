@@ -1,16 +1,19 @@
-"""The Preview page: one image (`generate`), a grid (`grid`) or a block analysis (`blocks`).
+"""The Preview page: one image (`generate`), a grid (`grid`), a block analysis (`blocks`) or an
+exploration of merges (`explore`).
 
-A thin page: the fields are in `preview_fields` (the base of every mode), `preview_grid_fields`
-and `preview_blocks_fields`, the checks and the words in `viewmodel/preview_*`, the runs that
-end with a sheet in `preview_sheet_run` (described by `preview_sheet_modes`), the life of the jobs
-in `job_tracker` and the form check (debounced, off the window's thread) in `form_gate`. A row of
-buttons at the top chooses the mode (`widgets/preview_mode_bar`); the base of the form stays when
-the mode changes. The page says whether an image can be made at all (the runtime and the two
-models, read off the thread when the page is shown) and offers the Runtime and models window.
-Check runs the command with `--check`; Start queues the job and follows its progress with
-Cancel. An image ends with buttons to open it, open its folder or make another one with a new
-seed; a grid or an analysis ends with its sheet, and Resume when it did not end. The form, the
-options of each mode and the mode are remembered between runs in the window's QSettings.
+A thin page: the fields are in `preview_fields` (the base of every mode), `preview_grid_fields`,
+`preview_blocks_fields` and `preview_explore_fields`, the checks and the words in
+`viewmodel/preview_*`, the runs that end with a sheet in `preview_sheet_run` (described by
+`preview_sheet_modes`), the life of the jobs in `job_tracker` and the form check (debounced, off
+the window's thread) in `form_gate`. A row of buttons at the top chooses the mode
+(`widgets/preview_mode_bar`); the base of the form stays when the mode changes. The page says
+whether an image can be made at all (the runtime and the two models, read off the thread when the
+page is shown) and offers the Runtime and models window. Check runs the command with `--check`;
+Start queues the job and follows its progress with Cancel. An image ends with buttons to open it,
+open its folder or make another one with a new seed; a grid, an analysis or an exploration ends
+with its sheet, and Resume when it did not end; an exploration also offers to save the merge of
+an image on the Merge page. The form, the options of each mode and the mode are remembered
+between runs in the window's QSettings.
 """
 
 from collections.abc import Callable
@@ -36,9 +39,14 @@ from anima_merger.ui.form_gate import FormGate
 from anima_merger.ui.job_tracker import JobEnd, JobTracker, RunButton, set_run_state
 from anima_merger.ui.job_worker import WorkerClosed
 from anima_merger.ui.preview_blocks_fields import BlocksFields
+from anima_merger.ui.preview_explore_fields import ExploreFields
 from anima_merger.ui.preview_fields import PreviewFields
 from anima_merger.ui.preview_grid_fields import GridFields
-from anima_merger.ui.preview_sheet_modes import blocks_sheet_mode, grid_sheet_mode
+from anima_merger.ui.preview_sheet_modes import (
+    blocks_sheet_mode,
+    explore_sheet_mode,
+    grid_sheet_mode,
+)
 from anima_merger.ui.preview_sheet_result import SheetResultBox
 from anima_merger.ui.preview_sheet_run import SheetRun, SheetSubmitted
 from anima_merger.ui.widgets.command_view import CommandView
@@ -52,6 +60,8 @@ from anima_merger.ui.widgets.styles import ERROR_STYLE
 from anima_merger.viewmodel.form_checks import FormProblem
 from anima_merger.viewmodel.preview_blocks_form import BlocksForm
 from anima_merger.viewmodel.preview_blocks_validation import validate_blocks
+from anima_merger.viewmodel.preview_explore_form import ExploreForm
+from anima_merger.viewmodel.preview_explore_validation import validate_explore
 from anima_merger.viewmodel.preview_form import (
     InvalidPreviewForm,
     PreviewForm,
@@ -61,10 +71,13 @@ from anima_merger.viewmodel.preview_form import (
 from anima_merger.viewmodel.preview_grid_form import GridForm
 from anima_merger.viewmodel.preview_grid_memory import (
     BLOCKS_MODE,
+    EXPLORE_MODE,
     GRID_MODE,
     IMAGE_MODE,
     blocks_from_text,
     blocks_to_text,
+    explore_from_text,
+    explore_to_text,
     grid_from_text,
     grid_to_text,
     mode_from_text,
@@ -88,6 +101,7 @@ if TYPE_CHECKING:
 MEMORY_KEY = "preview/image-form"
 GRID_KEY = "preview/grid-form"
 BLOCKS_KEY = "preview/blocks-form"
+EXPLORE_KEY = "preview/explore-form"
 MODE_KEY = "preview/mode"
 CHECK, START = "check", "start"
 _CHECK_TIPS: Final = {
@@ -100,11 +114,18 @@ _CHECK_TIPS: Final = {
         "See the groups of blocks, the number of images and an estimate of the time. Nothing is "
         "started."
     ),
+    EXPLORE_MODE: N_(
+        "See the merges, the explore seed, the number of images and an estimate of the time. "
+        "Nothing is started."
+    ),
 }
 _START_TIPS: Final = {
     IMAGE_MODE: N_("Make the image. It runs in the background: the progress is shown below."),
     GRID_MODE: N_("Make the grid. It runs in the background: the progress is shown below."),
     BLOCKS_MODE: N_("Make the analysis. It runs in the background: the progress is shown below."),
+    EXPLORE_MODE: N_(
+        "Make the merges and their images. It runs in the background: the progress is shown below."
+    ),
 }
 _CHECK_HELP: Final = {IMAGE_MODE: "generate.check", GRID_MODE: "grid.check"}
 _READING_TIP = N_("A file is being read. Wait a moment.")
@@ -117,7 +138,9 @@ _AGAIN_OUT_TIP = N_(
 )
 
 type OpenUrl = Callable[[QUrl], object]
-type Snapshot = tuple[str, PreviewForm, GridForm, BlocksForm, int | None, tuple[int | None, ...]]
+type Snapshot = tuple[
+    str, PreviewForm, GridForm, BlocksForm, ExploreForm, int | None, tuple[int | None, ...]
+]
 type Submission = tuple[JobSpec, object]
 
 
@@ -146,16 +169,18 @@ class PreviewPage(QWidget):
         self.fields = PreviewFields(context)
         self.grid_fields = GridFields(context)
         self.blocks_fields = BlocksFields(context)
+        self.explore_fields = ExploreFields(context)
         self.tracker = JobTracker(context.worker, self)
         self._reader = BackgroundCall(self)
         self._build()
         self.gate = FormGate(self._snapshot, self._compute, self.todo_label, self)
         self._restore()
-        for fields in (self.fields, self.grid_fields, self.blocks_fields):
+        for fields in (self.fields, self.grid_fields, self.blocks_fields, self.explore_fields):
             fields.changed.connect(self._on_fields_changed)
         self.mode_bar.mode_chosen.connect(self.set_mode)
         for run in self.runs.values():
             run.box.resume_clicked.connect(lambda run=run: self.resume(run))
+        self.explore_result.save_requested.connect(self.save_merge)
         self.gate.changed.connect(self._refresh)
         self.tracker.ended.connect(self._on_ended)
         self.tracker.busy_changed.connect(lambda _busy: self._refresh())
@@ -170,6 +195,7 @@ class PreviewPage(QWidget):
             self._follow_loras()
             self.grid_fields.set_grid(grid_from_text(store.value(GRID_KEY)))
             self.blocks_fields.set_blocks(blocks_from_text(store.value(BLOCKS_KEY)))
+            self.explore_fields.set_explore(explore_from_text(store.value(EXPLORE_KEY)))
         self._apply_mode(mode_from_text(None if store is None else store.value(MODE_KEY)))
 
     # -- building -----------------------------------------------------------------------------
@@ -210,9 +236,11 @@ class PreviewPage(QWidget):
         language = self._context.language
         self.grid_result = SheetResultBox(self._open, language, GRID_MODE)
         self.blocks_result = SheetResultBox(self._open, language, BLOCKS_MODE)
+        self.explore_result = SheetResultBox(self._open, language, EXPLORE_MODE)
         self.runs = {
             GRID_MODE: SheetRun(grid_sheet_mode(self.grid_fields), self.grid_result),
             BLOCKS_MODE: SheetRun(blocks_sheet_mode(self.blocks_fields), self.blocks_result),
+            EXPLORE_MODE: SheetRun(explore_sheet_mode(self.explore_fields), self.explore_result),
         }
         self._run_of_kind = {
             kind: run
@@ -223,6 +251,7 @@ class PreviewPage(QWidget):
         self.mode_fields: dict[str, QWidget] = {
             GRID_MODE: self.grid_fields,
             BLOCKS_MODE: self.blocks_fields,
+            EXPLORE_MODE: self.explore_fields,
         }
 
     def _build_image_buttons(self) -> None:
@@ -298,6 +327,7 @@ class PreviewPage(QWidget):
         self.mode = mode
         self.mode_bar.set_mode(mode)
         self.fields.show_image_file(mode == IMAGE_MODE)
+        self.fields.show_checkpoint(mode != EXPLORE_MODE)  # Explore merges its own checkpoints
         for key, widget in self.mode_fields.items():
             widget.setVisible(key == mode)
         self.image_box.setVisible(mode == IMAGE_MODE)
@@ -351,17 +381,20 @@ class PreviewPage(QWidget):
             self.fields.current_form(),
             self.grid_fields.current_grid(),
             self.blocks_fields.current_blocks(),
+            self.explore_fields.current_explore(),
             self.fields.checkpoint_count(),
             self.fields.lora_counts(),
         )
 
     @staticmethod
     def _compute(snapshot: object) -> tuple[FormProblem, ...]:
-        mode, form, grid, blocks, checkpoint, loras = cast(Snapshot, snapshot)
+        mode, form, grid, blocks, explore, checkpoint, loras = cast(Snapshot, snapshot)
         if mode == GRID_MODE:
             return validate_grid(form, grid, checkpoint, loras)
         if mode == BLOCKS_MODE:
             return validate_blocks(form, blocks, checkpoint, loras)
+        if mode == EXPLORE_MODE:
+            return validate_explore(form, explore, loras)
         return validate_form(form, checkpoint, loras)
 
     def is_checking_form(self) -> bool:
@@ -386,6 +419,7 @@ class PreviewPage(QWidget):
         texts = (
             (GRID_KEY, grid_to_text(self.grid_fields.current_grid())),
             (BLOCKS_KEY, blocks_to_text(self.blocks_fields.current_blocks())),
+            (EXPLORE_KEY, explore_to_text(self.explore_fields.stored_explore())),
         )
         for key, text in texts:
             if text is not None:  # past the limits of what is kept: the last text stays
@@ -475,6 +509,15 @@ class PreviewPage(QWidget):
         last = run.last_job()
         if last is not None and run.box.resume_button.isEnabled():
             self._submit(run.mode.start_kind, last)
+
+    def save_merge(self, weight_seed: int) -> None:
+        """Show the Merge page with the merge of the image of `weight_seed`, from the options
+        the exploration was started with (not those of the form now)."""
+        last = self.runs[EXPLORE_MODE].last_job()
+        options = None if last is None else last[1].options
+        if not isinstance(options, ExploreForm):
+            return
+        self.explore_result.show_save_message(self._context.use_in_merge(options, weight_seed))
 
     def resume_grid(self) -> None:
         self.resume(self.runs[GRID_MODE])

@@ -32,7 +32,11 @@ from anima_merger.ui.widgets.styles import ERROR_STYLE
 type OpenUrl = Callable[[QUrl], object]
 type RankRow = tuple[str, str, str, str]  # label, blocks, share of the effect, pixels changed
 
-_RESUME: Final = {"grid": N_("Resume the grid"), "blocks": N_("Resume the analysis")}
+_RESUME: Final = {
+    "grid": N_("Resume the grid"),
+    "blocks": N_("Resume the analysis"),
+    "explore": N_("Resume the exploration"),
+}
 _RANK_HEADERS: Final = (N_("Group"), N_("Blocks"), N_("Share of the effect"), N_("Pixels changed"))
 
 
@@ -40,6 +44,7 @@ class SheetResultBox(QWidget):
     """Qt state: the only mutable part. `command` (`grid`, `blocks`) names its cards."""
 
     resume_clicked = Signal()
+    save_requested = Signal(int)  # the weight seed of the image chosen (an exploration)
 
     def __init__(
         self,
@@ -65,6 +70,7 @@ class SheetResultBox(QWidget):
         self.resume_button.clicked.connect(self.resume_clicked.emit)
         self.resume_help = HelpButton(f"{command}.limit.resume", language)
         self._build_ranking(command, language)
+        self._build_choices(language)
         buttons = QHBoxLayout()
         buttons.addWidget(self.open_sheet_button)
         buttons.addWidget(self.open_folder_button)
@@ -76,6 +82,7 @@ class SheetResultBox(QWidget):
         column.setContentsMargins(0, 0, 0, 0)
         column.addWidget(self.sheet_combo)
         column.addWidget(self.ranking_box)
+        column.addWidget(self.choice_box)
         column.addWidget(self.sheet_view)
         column.addLayout(buttons)
         self.show_result(None, (), resumable=False)
@@ -101,6 +108,42 @@ class SheetResultBox(QWidget):
         column.addWidget(self.ranking_label)
         self.ranking_box.setVisible(False)
 
+    def _build_choices(self, language: Callable[[], str]) -> None:
+        self.choice_combo = QComboBox()
+        self.choice_combo.setAccessibleName(t("Image to save"))
+        self.save_button = QPushButton(t("Save this merge"))
+        self.save_button.setToolTip(
+            t("Open the Merge page with the merge of the image chosen, ready to be saved.")
+        )
+        self.save_button.clicked.connect(self._save)
+        self.save_label = plain_label(wrap=True)
+        self.choice_box = QWidget()
+        row = QHBoxLayout(self.choice_box)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.addWidget(self.choice_combo, 1)
+        row.addWidget(self.save_button)
+        row.addWidget(HelpButton("explore.limit.save", language))
+        row.addWidget(self.save_label, 1)
+        self.choice_box.setVisible(False)
+
+    def show_choices(self, choices: Sequence[tuple[str, int]]) -> None:
+        """The images of an exploration, to save the merge of one (none: hidden)."""
+        self.choice_combo.clear()
+        for text, seed in choices:
+            self.choice_combo.addItem(text, seed)
+        self.show_save_message("")
+        self.choice_box.setVisible(bool(choices))
+
+    def show_save_message(self, text: str) -> None:
+        self.save_label.setText(text)
+        self.save_label.setStyleSheet(ERROR_STYLE if text else "")
+        self.save_label.setVisible(bool(text))
+
+    def _save(self) -> None:
+        seed = self.choice_combo.currentData()
+        if isinstance(seed, int):
+            self.save_requested.emit(seed)
+
     def sheets(self) -> tuple[Path, ...]:
         return self._sheets
 
@@ -125,6 +168,7 @@ class SheetResultBox(QWidget):
         self.resume_button.setVisible(resumable)
         self.resume_help.setVisible(resumable)
         self.show_ranking((), "")
+        self.show_choices(())
         self.setVisible(folder is not None)
 
     def show_ranking(self, rows: Sequence[RankRow], problem: str) -> None:

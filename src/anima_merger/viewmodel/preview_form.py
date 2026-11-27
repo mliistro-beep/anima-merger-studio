@@ -323,17 +323,22 @@ def output_options(form: PreviewForm) -> list[JobOption]:
     return [("--out", str(target))]
 
 
-def base_options(form: PreviewForm) -> list[JobOption]:
-    """The options `generate` and `grid` share: the model, the texts, the LoRAs and the values,
-    and `--no-hash` (not `--out`, which is a file for one and a folder for the other)."""
-    checkpoint = form.checkpoint.strip()
-    if not checkpoint:
-        raise InvalidPreviewForm(t("There is no checkpoint. Choose the checkpoint"), "checkpoint")
-    options: list[JobOption] = [("--model", os.path.abspath(checkpoint))]
-    options += [*text_options(form), *_loras(form), *_values(form)]
+def common_options(form: PreviewForm) -> list[JobOption]:
+    """The options every preview command shares: the texts, the LoRAs, the values and
+    `--no-hash` (not the model, which `explore` gives as a merge, nor `--out`)."""
+    options: list[JobOption] = [*text_options(form), *_loras(form), *_values(form)]
     if form.no_hash:
         options.append("--no-hash")
     return options
+
+
+def base_options(form: PreviewForm) -> list[JobOption]:
+    """The options `generate`, `grid` and `blocks` share: the checkpoint, then
+    `common_options`."""
+    checkpoint = form.checkpoint.strip()
+    if not checkpoint:
+        raise InvalidPreviewForm(t("There is no checkpoint. Choose the checkpoint"), "checkpoint")
+    return [("--model", os.path.abspath(checkpoint)), *common_options(form)]
 
 
 def generate_args(form: PreviewForm, *, check: bool = False) -> tuple[str, ...]:

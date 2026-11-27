@@ -19,6 +19,7 @@ from anima_merger.guide import Card, available_languages, from_core_reliability,
 from anima_merger.guide.card import weakest
 from anima_merger.jobs.display import human_size
 from anima_merger.preview.blocks_scores import CHANGED_THRESHOLD
+from anima_merger.preview.explore_seeds import DEFAULT_COUNT
 from anima_merger.preview.grid_axes import MAX_CELLS
 from anima_merger.preview.grid_estimate import MERGE_LOAD_SECONDS
 from anima_merger.preview.grid_sheet_job import TILE_SIDE
@@ -26,6 +27,7 @@ from anima_merger.preview.request import MAX_LORAS as GENERATE_MAX_LORAS
 from anima_merger.preview.request import MAX_SEED, MAX_TEXT_TOKENS
 from anima_merger.runtime.model_catalog import CATALOG
 from anima_merger.viewmodel.preview_blocks_form import MAX_GROUPS
+from anima_merger.viewmodel.preview_explore_form import MAX_EXPLORE_MODELS
 from anima_merger.viewmodel.preview_form import MAX_PAGE_LORAS
 from anima_merger.viewmodel.preview_formats import FORMATS
 from anima_merger.viewmodel.preview_grid_form import MAX_RANDOM_SEEDS
@@ -264,6 +266,34 @@ EXPECTED_LABELS = {
     "blocks.limit.ranking": "da_verificare",
     "blocks.limit.sheet": "probabile",
     "blocks.limit.resume": "certo",
+    "explore.merge": "certo",
+    "explore.method": "da_verificare",
+    "explore.low": "probabile",
+    "explore.high": "probabile",
+    "explore.count": "probabile",
+    "explore.explore-seed": "certo",
+    "explore.new-blocks": "da_verificare",
+    "explore.weights": "certo",
+    "explore.preset": "certo",
+    "explore.random-seed": "certo",
+    "explore.prompt": "probabile",
+    "explore.negative": "probabile",
+    "explore.lora": "certo",
+    "explore.strength": "certo",
+    "explore.width": "probabile",
+    "explore.height": "probabile",
+    "explore.steps": "probabile",
+    "explore.cfg": "probabile",
+    "explore.seed": "probabile",
+    "explore.sampler": "probabile",
+    "explore.flow-shift": "da_verificare",
+    "explore.no-hash": "certo",
+    "explore.check": "certo",
+    "explore.out": "certo",
+    "explore.limit.cells": "certo",
+    "explore.limit.save": "da_verificare",
+    "explore.limit.sheet": "probabile",
+    "explore.limit.resume": "certo",
 }
 
 
@@ -390,6 +420,10 @@ def test_numbers_of_the_code_appear_in_the_texts(language: str) -> None:
     assert str(MAX_CELLS) in guide.card("blocks.limit.cells").what
     assert str(CHANGED_THRESHOLD) in guide.card("blocks.limit.ranking").what
     assert f"{VALUE_LIMIT:g}" in guide.card("blocks.value").what
+    assert str(MAX_EXPLORE_MODELS) in guide.card("explore.merge").what
+    assert str(DEFAULT_COUNT) in guide.card("explore.count").what
+    assert str(MAX_CELLS) in guide.card("explore.count").what
+    assert str(MERGE_LOAD_SECONDS) in guide.card("explore.count").effect
     for blocks in GENERATIONS:
         assert str(blocks) in guide.card("lora-resize.source-blocks").what
     for blocks in GENERATIONS:

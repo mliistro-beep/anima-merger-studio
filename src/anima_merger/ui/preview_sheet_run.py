@@ -21,14 +21,19 @@ from anima_merger.viewmodel.preview_form import PreviewForm
 from anima_merger.viewmodel.preview_grid_result import can_resume, grid_sheets
 from anima_merger.viewmodel.preview_output import grid_folder
 
+type Choice = tuple[str, int]  # the words of an image of an exploration, and its weight seed
+
 
 @dataclass(frozen=True)
 class SheetSubmitted:
-    """What a run was given: its folder and its axes (to find its sheets), its images."""
+    """What a run was given: its folder and its axes (to find its sheets), its images, and for
+    an exploration the images to choose from and the options it was started with."""
 
     folder: Path
     axes: tuple[Axis, ...]
     cells: int
+    choices: tuple[Choice, ...] = ()
+    options: object = None
 
 
 @dataclass(frozen=True)
@@ -45,6 +50,12 @@ class SheetMode:
     start_headline: Callable[[JobSnapshot, Path, Sequence[Path], bool], str]
     queued_text: Callable[[bool, int], str]
     ranking: Callable[[Path], tuple[Sequence[RankRow], str]] | None = None
+    # An exploration: fill what Start needs (the explore seed), the model part of the folder
+    # name, the images to choose from, and the options to keep with the run.
+    prepare: Callable[[], None] | None = None
+    stem: Callable[[], str] | None = None
+    choices: Callable[[], tuple[Choice, ...]] | None = None
+    options: Callable[[], object] | None = None
 
     @property
     def check_kind(self) -> str:
@@ -69,10 +80,20 @@ class SheetRun:
 
     def start_job(self, base: PreviewForm) -> tuple[JobSpec, SheetSubmitted]:
         """The job of a new run in a new folder; InvalidPreviewForm when it cannot be made."""
-        self.mode.build(base, None, False)  # the form is checked before a folder is made
-        folder = grid_folder(base, prefix=self.mode.prefix)
-        submitted = SheetSubmitted(folder, self.mode.axes(), self.mode.cells())
-        return self.mode.build(base, folder, False), submitted
+        mode = self.mode
+        if mode.prepare is not None:
+            mode.prepare()
+        mode.build(base, None, False)  # the form is checked before a folder is made
+        stem = None if mode.stem is None else mode.stem()
+        folder = grid_folder(base, prefix=mode.prefix, stem=stem)
+        submitted = SheetSubmitted(
+            folder,
+            mode.axes(),
+            mode.cells(),
+            () if mode.choices is None else mode.choices(),
+            None if mode.options is None else mode.options(),
+        )
+        return mode.build(base, folder, False), submitted
 
     def last_job(self) -> tuple[JobSpec, SheetSubmitted] | None:
         """The run Resume queues again, or None before the first one."""
@@ -96,4 +117,6 @@ class SheetRun:
         self.box.show_result(submitted.folder, sheets, resumable=resumable)
         if self.mode.ranking is not None and sheets:
             self.box.show_ranking(*self.mode.ranking(submitted.folder))
+        if sheets:
+            self.box.show_choices(submitted.choices)
         return self.mode.start_headline(end.job, submitted.folder, sheets, resumable)

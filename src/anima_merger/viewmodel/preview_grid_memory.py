@@ -15,6 +15,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from anima_merger.preview.grid_axes import MAX_CELLS, strength_number
 from anima_merger.viewmodel.preview_blocks_form import BlocksForm
+from anima_merger.viewmodel.preview_explore_form import MAX_EXPLORE_MODELS, ExploreForm
 from anima_merger.viewmodel.preview_grid_form import (
     ADVANCED_NAMES,
     SIMPLE_NAMES,
@@ -26,7 +27,8 @@ MEMORY_VERSION: Final = 1
 IMAGE_MODE: Final = "image"
 GRID_MODE: Final = "grid"
 BLOCKS_MODE: Final = "blocks"
-MODES: Final = (IMAGE_MODE, GRID_MODE, BLOCKS_MODE)  # the modes made so far; Explore: M4.7d2
+EXPLORE_MODE: Final = "explore"
+MODES: Final = (IMAGE_MODE, GRID_MODE, BLOCKS_MODE, EXPLORE_MODE)
 _MAX_NAME_CHARS: Final = 32
 _MAX_VALUES_CHARS: Final = 4096
 _MAX_PATH_CHARS: Final = 4096
@@ -138,6 +140,41 @@ def blocks_from_text(text: object) -> BlocksForm:
     except ValidationError:
         return BlocksForm()
     return BlocksForm(stored.lora, stored.groups, stored.value, stored.blocks, stored.lora_path)
+
+
+class _StoredExplore(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="ignore", strict=True)
+
+    version: int = Field(ge=MEMORY_VERSION, le=MEMORY_VERSION)
+    models: tuple[Annotated[str, Field(max_length=_MAX_PATH_CHARS)], ...] = Field(
+        default=(), max_length=MAX_EXPLORE_MODELS
+    )
+    method: str = Field(default=ExploreForm().method, max_length=_MAX_NAME_CHARS)
+    low: str = Field(default="", max_length=_MAX_NAME_CHARS)
+    high: str = Field(default="", max_length=_MAX_NAME_CHARS)
+    count: str = Field(default="", max_length=_MAX_NAME_CHARS)
+    explore_seed: str = Field(default="", max_length=_MAX_NAME_CHARS)
+    new_blocks: str = Field(default=ExploreForm().new_blocks, max_length=_MAX_NAME_CHARS)
+
+
+def explore_to_text(form: ExploreForm) -> str | None:
+    """The options of the Explore mode as the text to keep, or None past the limits."""
+    try:
+        stored = _StoredExplore(version=MEMORY_VERSION, **form.__dict__)
+    except ValidationError:
+        return None
+    return stored.model_dump_json()
+
+
+def explore_from_text(text: object) -> ExploreForm:
+    """The options saved in `text`, or the defaults when it cannot be trusted."""
+    if not isinstance(text, str) or not text:
+        return ExploreForm()
+    try:
+        stored = _StoredExplore.model_validate_json(text)
+    except ValidationError:
+        return ExploreForm()
+    return ExploreForm(**stored.model_dump(exclude={"version"}))
 
 
 def mode_from_text(text: object) -> str:

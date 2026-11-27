@@ -46,8 +46,8 @@ def test_the_mode_buttons_switch_to_grid_and_keep_the_form(
     assert not page.fields.output.isVisible()  # a grid gets a folder, not an image file
     assert page.fields.prompt_edit.toPlainText() == "1girl"
     assert page.mode_bar.buttons["blocks"].isEnabled()
-    assert not page.mode_bar.buttons["explore"].isEnabled()
-    assert "later" in page.mode_bar.buttons["explore"].toolTip()
+    assert page.mode_bar.buttons["explore"].isEnabled()
+    assert "random weights" in page.mode_bar.buttons["explore"].toolTip()
     page.mode_bar.buttons[IMAGE_MODE].click()
     assert page.fields.output.isVisible() and not page.grid_fields.isVisible()
 

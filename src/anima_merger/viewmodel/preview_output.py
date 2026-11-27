@@ -76,10 +76,12 @@ def grid_folder(
     load: Callable[[], Context] = load_context,
     clock: Callable[[], datetime] = datetime.now,
     prefix: str = GRID_PREFIX,
+    stem: str | None = None,
 ) -> Path:
     """The absolute folder of a new grid (`prefix`: `blocks` or `explore` for those runs, which
-    are grids too); InvalidPreviewForm when none can be chosen."""
-    stem = Path(form.checkpoint.strip()).stem
+    are grids too; `stem`: the model part of the name, else the checkpoint's);
+    InvalidPreviewForm when none can be chosen."""
+    stem = Path(form.checkpoint.strip()).stem if stem is None else stem
     try:
         context = load()
         folder = resolve_grid_folder(None, context.settings, context.paths, stem, clock, prefix)
