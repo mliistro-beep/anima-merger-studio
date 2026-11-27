@@ -1,0 +1,205 @@
+# Spiegazioni delle opzioni di `blocks` e della pagina Anteprima, modalità Blocchi. Affidabilità:
+# certo / probabile / da_verificare (da verificare su Anima); l'etichetta di una scheda è quella
+# della sua affermazione più debole. Le stesse schede, con le stesse chiavi, sono in en/blocks.toml.
+
+[[card]]
+key = "blocks.model"
+kind = "option"
+title = "Checkpoint"
+what = "Il checkpoint Anima di ogni immagine dell'analisi (.safetensors, solo letto): lo stesso campo della modalità Immagine."
+effect = "La LoRA analizzata deve essere fatta per la sua generazione, come nella modalità Immagine."
+when = "Scegli il checkpoint con cui usi la LoRA."
+reliability = "certo"
+
+[[card]]
+key = "blocks.prompt"
+kind = "option"
+title = "Prompt"
+what = "Che cosa mostra ogni immagine dell'analisi, come nella modalità Immagine."
+effect = "Quali blocchi contano dipende dal prompt: un blocco che forma i volti fa poco in un'immagine senza volti."
+when = "Scrivi un prompt in cui la LoRA mostra il suo effetto, poi provane uno o due altri."
+reliability = "probabile"
+
+[[card]]
+key = "blocks.negative"
+kind = "option"
+title = "Prompt negativo"
+what = "Che cosa tenere fuori da ogni immagine dell'analisi, come nella modalità Immagine."
+effect = "Lo stesso in ogni immagine."
+when = "Come nella modalità Immagine."
+reliability = "probabile"
+
+[[card]]
+key = "blocks.lora"
+kind = "option"
+title = "LoRA"
+what = "Le LoRA del modulo: quella scelta in LoRA analizzata viene studiata, le altre restano applicate in ogni immagine, anche in quella con la LoRA analizzata spenta."
+effect = "Al massimo 8 nella pagina, 16 nel terminale, dove la prima --lora è quella analizzata."
+when = "Tieni solo le LoRA che usi sempre insieme a lei, così le immagini sono come quando la usi."
+reliability = "certo"
+
+[[card]]
+key = "blocks.strength"
+kind = "option"
+title = "Forza di una LoRA"
+what = "Quanto forte viene applicata ogni LoRA, come nella modalità Immagine. L'immagine di riferimento usa la LoRA analizzata alla sua forza."
+effect = "La LoRA analizzata non può essere a 0: non verrebbe applicata e tutte le immagini sarebbero uguali."
+when = "Dai alla LoRA analizzata la forza a cui la usi."
+reliability = "certo"
+
+[[card]]
+key = "blocks.width"
+kind = "option"
+title = "Larghezza"
+what = "La larghezza di ogni immagine dell'analisi, come nella modalità Immagine."
+effect = "Le immagini più grandi richiedono più tempo: il tempo cresce con i pixel (probabile)."
+when = "Tieni la misura della modalità Immagine."
+reliability = "probabile"
+
+[[card]]
+key = "blocks.height"
+kind = "option"
+title = "Altezza"
+what = "L'altezza di ogni immagine dell'analisi, come nella modalità Immagine."
+effect = "Le immagini più grandi richiedono più tempo: il tempo cresce con i pixel (probabile)."
+when = "Tieni la misura della modalità Immagine."
+reliability = "probabile"
+
+[[card]]
+key = "blocks.steps"
+kind = "option"
+title = "Passi"
+what = "I passi di campionamento di ogni immagine, come nella modalità Immagine."
+effect = "Meno passi rendono l'analisi più veloce, ma le immagini devono sembrare finite per essere confrontate."
+when = "Come nella modalità Immagine; prova meno passi, per esempio 20, per fare più in fretta, e controlla che le immagini sembrino ancora finite."
+reliability = "probabile"
+
+[[card]]
+key = "blocks.cfg"
+kind = "option"
+title = "CFG"
+what = "Quanto ogni immagine segue il prompt, come nella modalità Immagine."
+effect = "Lo stesso in ogni immagine."
+when = "Come nella modalità Immagine."
+reliability = "probabile"
+
+[[card]]
+key = "blocks.seed"
+kind = "option"
+title = "Seed"
+what = "Il rumore di partenza di ogni immagine, lo stesso in tutte, come nella modalità Immagine."
+effect = "Il risultato vale per questo seed: un altro seed può ordinare i gruppi in modo diverso."
+when = "Fai l'analisi con due o tre seed prima di fidarti della classifica."
+reliability = "probabile"
+
+[[card]]
+key = "blocks.sampler"
+kind = "option"
+title = "Sampler"
+what = "Il sampler di ogni immagine, come nella modalità Immagine."
+effect = "Lo stesso in ogni immagine."
+when = "Come nella modalità Immagine."
+reliability = "probabile"
+
+[[card]]
+key = "blocks.flow-shift"
+kind = "option"
+title = "Flow shift"
+what = "Come il rumore viene distribuito sui passi, come nella modalità Immagine."
+effect = "Lo stesso in ogni immagine."
+when = "Come nella modalità Immagine."
+reliability = "da_verificare"
+
+[[card]]
+key = "blocks.no-hash"
+kind = "option"
+title = "Non calcolare le impronte"
+what = "Salta lo SHA-256 del checkpoint e delle LoRA, scritto nei metadati di ogni immagine."
+effect = "L'analisi parte prima e le sue immagini non hanno impronte. Le immagini sono le stesse."
+when = "Usalo per analisi veloci."
+reliability = "certo"
+
+[[card]]
+key = "blocks.check"
+kind = "option"
+title = "Controlla"
+what = "Mostra i gruppi di blocchi, il numero di immagini, i caricamenti del modello, una stima del tempo, la cartella e il profilo di memoria, poi si ferma."
+effect = "Non si calcola nessuna impronta, non si scrive e non si avvia nulla. La stima non è una promessa."
+when = "Prima dell'analisi, per vedere i gruppi e quanto tempo può richiedere."
+reliability = "certo"
+
+[[card]]
+key = "blocks.value"
+kind = "option"
+title = "Valore"
+what = "Per quanto vengono moltiplicati i blocchi di ogni gruppo, da -10 a 10: 0 li toglie (il predefinito), 0.5 li dimezza, un valore negativo li sottrae. 1 non cambierebbe nulla e viene rifiutato."
+effect = "Moltiplica i pesi lora_up di quei blocchi, il che equivale a una forza propria per loro nel modo in cui sd-scripts applica una LoRA (probabile; la corrispondenza con altri programmi è da verificare su Anima)."
+when = "Tieni 0 per vedere che cosa fa ogni gruppo; prova 0.5 per vedere un cambiamento più morbido."
+reliability = "da_verificare"
+
+[[card]]
+key = "blocks.groups"
+kind = "option"
+title = "Gruppi"
+what = "In quante serie di blocchi consecutivi si dividono i blocchi in cui la LoRA ha pesi, il più possibile uguali, un'immagine ciascuna (predefinito 4, al massimo 98)."
+effect = "Più gruppi dicono con più precisione dove lavora la LoRA, ma ogni gruppo è un'immagine in più, e ogni immagine ricarica il modello."
+when = "Comincia con 4; poi dividi il gruppo che conta di più con una lista di blocchi in modalità Avanzata."
+reliability = "certo"
+
+[[card]]
+key = "blocks.blocks"
+kind = "option"
+title = "Blocchi da provare"
+what = "Al posto dei gruppi (modalità Avanzata): blocchi scelti da te, come blocchi e intervalli, per esempio 0-10,18-27; ogni voce fa un'immagine."
+effect = "I blocchi di una voce in cui la LoRA non ha pesi vengono lasciati fuori; una voce senza nessuno di essi, o oltre l'ultimo blocco, viene rifiutata prima di partire. Si scalano solo i blocchi principali del transformer: le altre parti della LoRA restano a piena forza."
+when = "Dopo una prima analisi a gruppi, per guardare da vicino il gruppo che contava."
+reliability = "certo"
+
+[[card]]
+key = "blocks.out"
+kind = "option"
+title = "Cartella dell'analisi"
+what = "La cartella dell'analisi. La pagina ne crea una nuova ogni volta: blocks_MODEL_DATE-TIME nella cartella delle immagini delle impostazioni, altrimenti nella cartella generated della cartella dati. Nel terminale la sceglie --out DIR."
+effect = "Contiene le immagini, un'immagine della differenza per ciascuna, blocks.csv con i punteggi e il foglio. Non si scrive mai sopra un file che esiste."
+when = "Aprila con Apri la cartella dopo l'analisi."
+reliability = "certo"
+
+[[card]]
+key = "blocks.limit.analysed"
+kind = "limit"
+title = "LoRA analizzata"
+what = "La LoRA della lista di cui si studiano i blocchi. La pagina la mette per prima nel comando, perché il comando studia la prima LoRA; le altre restano applicate in ogni immagine."
+effect = "L'analisi fa un'immagine di riferimento (la LoRA così com'è), un'immagine per ogni gruppo di blocchi portato al valore, e una con la LoRA spenta. Confrontandole si vede dove la LoRA fa il suo lavoro. Aggiungi prima la LoRA alla lista: la modalità Blocchi ne ha bisogno."
+reliability = "certo"
+
+[[card]]
+key = "blocks.limit.cells"
+kind = "limit"
+title = "Numero di immagini"
+what = "I gruppi, o le voci della lista, più il riferimento e la LoRA spenta: al massimo 100 immagini."
+effect = "Ogni immagine ricarica il modello, perché la LoRA viene fusa nei pesi mentre si carica, quindi un'analisi richiede più tempo di una griglia con altrettante immagini. Controlla dà una stima. Con molte immagini, prova prima 4 gruppi."
+reliability = "certo"
+
+[[card]]
+key = "blocks.limit.ranking"
+kind = "limit"
+title = "Quali blocchi contano"
+what = "I gruppi in ordine di quota dell'effetto: quanto cambia l'immagine cambiando quei blocchi, rispetto a quanto la cambia togliere tutta la LoRA (100% è altrettanto). Pixel cambiati è la parte dell'immagine in cui un colore differisce di più di 8 su 255."
+effect = "Il calcolo è certo, ma è un solo seed e un solo prompt, e una differenza di pixel non è quanto un'immagine sia bella: è una guida (probabile). Quali blocchi portano lo stile e quali il contenuto su Anima è da verificare su Anima. Quando la LoRA spenta è uguale al riferimento, la quota non è nota. Ripeti con un altro seed o prompt prima di decidere."
+reliability = "da_verificare"
+
+[[card]]
+key = "blocks.limit.sheet"
+kind = "limit"
+title = "Il foglio"
+what = "Quando tutte le immagini sono fatte, il foglio sheet.jpg le mostra in fila, ognuna con sotto la sua differenza dal riferimento (nero è nessuna differenza, bianco una grande) e i suoi punteggi; una fila di più di 4 immagini va a capo."
+effect = "Le scritte sono piccole e semplici, il carattere interno di Pillow: apri la cartella per le immagini intere (probabile che ti servano per giudicare i dettagli). Cerca i gruppi le cui immagini cambiano di più."
+reliability = "probabile"
+
+[[card]]
+key = "blocks.limit.resume"
+kind = "limit"
+title = "Riprendi l'analisi"
+what = "Dopo un'analisi annullata o fermata, o il cui foglio manca, Riprendi mette in coda la stessa analisi con la stessa cartella: le immagini già fatte restano e si fanno solo quelle che mancano."
+effect = "Funziona finché la pagina è aperta: dopo un riavvio dell'app la offrirà lo Storico di una versione successiva. Quando ci sono già tutte le immagini, rifà solo i punteggi e il foglio, senza caricare un modello."
+reliability = "certo"

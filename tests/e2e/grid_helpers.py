@@ -1,4 +1,4 @@
-"""Helpers of the Grid mode tests: a child that stands in for `grid`, and the page in Grid mode.
+"""Helpers of the Grid and Blocks mode tests: children that stand in for `grid` and `blocks`.
 
 The child speaks the `--events` protocol like the real command and never loads torch: with
 `--check` it prints a summary line; else it makes the `--out` folder with a `grid.json`, writes
@@ -8,9 +8,10 @@ sheets (`sheet.jpg`, or one `sheet_zNN.jpg` per Z value) and the `Grid written` 
 `fail_early` every run stops before the folder is made, as a grid refused by its own checks.
 """
 
+from anima_merger.preview.blocks_scores import CSV_HEADER
 from anima_merger.ui.preview_page import PreviewPage
 from anima_merger.viewmodel.preview_grid_form import GridAxisRow, GridForm
-from anima_merger.viewmodel.preview_grid_memory import GRID_MODE
+from anima_merger.viewmodel.preview_grid_memory import BLOCKS_MODE, GRID_MODE
 
 from . import fakes
 from .preview_helpers import PNG_1X1, settle
@@ -76,3 +77,43 @@ def grid_mode(page: PreviewPage, form: GridForm) -> None:
 
 def seeds(values: str) -> GridForm:
     return GridForm(x=GridAxisRow("seed", values))
+
+
+_BLOCKS_CHILD = """
+args = sys.argv[1:]
+options = dict(arg.split("=", 1) for arg in args if arg.startswith("--") and "=" in arg)
+if "--check" in args:
+    ev(type="line", stream="out", text="Block analysis: 6 cells")
+    ev(type="exit", code=0)
+    sys.exit(0)
+out = options["--out"]
+os.makedirs(out, exist_ok=True)
+open(os.path.join(out, "grid.json"), "w").write("{}")
+tried = len(options["--blocks"].split(",")) if "--blocks" in options else int(options["--groups"])
+count = tried + 2
+for n in range(1, count + 1):
+    open(os.path.join(out, "cell_%02d.png" % n), "wb").write(PNG)
+    ev(type="progress", phase="Cells", done=n, total=count, unit="items")
+    time.sleep(DELAY)
+rows = [HEADER, "1,ref,,,0.000,0.00,"]
+for n in range(tried):
+    share = "%.4f" % ((n + 1) / (tried + 1))
+    rows.append("%d,blocks %d @0,%d,0,1.000,5.00,%s" % (n + 2, n, n, share))
+rows.append("%d,off,,,9.000,50.00,1.0000" % count)
+open(os.path.join(out, "blocks.csv"), "w").write("\\n".join(rows) + "\\n")
+open(os.path.join(out, "sheet.jpg"), "wb").write(PNG)
+ev(type="line", stream="out", text="Grid written: " + out)
+ev(type="exit", code=0)
+"""
+
+
+def blocks_child(*, delay: float = 0.02) -> object:
+    """The `run` of the worker: the fake `blocks` (cells, a table where the last group has the
+    largest share, the sheet)."""
+    header = f"DELAY = {delay}\nHEADER = {CSV_HEADER!r}\nPNG = bytes.fromhex({PNG_1X1.hex()!r})\n"
+    return fakes.run_script(fakes.PREAMBLE + header + _BLOCKS_CHILD)
+
+
+def blocks_mode(page: PreviewPage) -> None:
+    page.mode_bar.buttons[BLOCKS_MODE].click()
+    settle(page)

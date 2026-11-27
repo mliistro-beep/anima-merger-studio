@@ -3460,7 +3460,47 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
     stesso esito; Riprendi attivo con runtime e modelli pronti, 3 celle mancanti e foglio in 140 s.
   - Rimandato (review M4.7c, punto L2): con un asse checkpoint il campo Checkpoint va comunque riempito (lo vuole
     `grid`), ma la pagina non lo dice; aggiungere una riga sotto l'asse.
-- Stato: M4.0-M4.4, M4.4d, M4.5, M4.6 (a, b, c, d), M4.7a, M4.7b, M4.7c e il codice comune delle pagine fatti.
+- Piano di M4.7d approvato il 2026-11-26: modalità Blocchi (`blocks`) ed Esplora (`explore`) della pagina Anteprima,
+  come la Griglia (lavoro della coda, cartella scelta dalla pagina con il prefisso del comando, avanzamento e Annulla,
+  foglio, Riprendi). Blocchi: in Semplice numero di gruppi (4) e valore (0); in Avanzata una lista di blocchi al posto
+  dei gruppi; risultato con il foglio e una tabella da `blocks.csv` ordinata per quota dell'effetto. Decisioni
+  dell'utente: 1) due consegne, M4.7d1 Blocchi e M4.7d2 Esplora, un commit ciascuna; 2) menu "LoRA analizzata", che la
+  pagina mette per prima nel comando; 3) Esplora con una sua lista di checkpoint da unire (finestra dei file) al posto
+  del campo Checkpoint, metodo, pesi minimo e massimo, tentativi (8) e seed di esplorazione mostrato e ricordato;
+  4) "Salva questo merge" su una cella scelta apre la pagina Merge compilata (modelli, metodo, `--random-seed`,
+  minimo, massimo).
+- M4.7d1 fatto il 2026-11-26: pagina Anteprima, modalità Blocchi, in italiano e in inglese.
+  - Pulsante Blocchi attivo nella barra delle modalità. Opzioni (`ui/preview_blocks_fields.py`): "LoRA analizzata"
+    (la pagina la mette per prima nel comando, le altre restano applicate), gruppi (4), valore (0), in Avanzata la
+    lista di blocchi al posto dei gruppi, numero di immagini con il riferimento e la LoRA spenta. Ricordate in
+    QSettings (`preview/blocks-form`).
+  - Codice comune delle modalità con il foglio: `ui/preview_sheet_run.py` (`SheetMode`, `SheetRun`, prima
+    `preview_grid_run.py`), `ui/preview_sheet_result.py` (`SheetResultBox`, prima `preview_grid_result.py`, con la
+    tabella della classifica), `ui/preview_sheet_modes.py`; la pagina tiene un registro delle modalità.
+  - Logica senza Qt: `preview_blocks_form` (controlli della LoRA analizzata, della forza 0, del valore, 1 compreso,
+    dei gruppi fino a 98 e della lista), `preview_blocks_validation`, `preview_blocks_result` (`blocks.csv` letto come
+    dato esterno: dimensione, intestazione, numeri finiti e non negativi; gruppi in ordine di quota),
+    `preview_output.grid_folder` con il prefisso del comando.
+  - 23 schede della guida `blocks` (18 opzioni e 5 limiti), `blocks` passa tra i comandi con le schede scritte.
+  - Test: unit `test_viewmodel_preview_blocks_{form,validation,result}.py`; e2e `test_preview_blocks.py` (8) con un
+    figlio finto di `blocks`.
+  - Prova reale il 2026-11-26 (limite di 13 GB, log in `~/.cache/anima-merger-dev/m47d1/real_run.log`): LoRA `acl` a
+    0.8 su `anima_baseV10`, 3 gruppi, 20 passi: Controlla in 1,5 s (5 caricamenti, stima 4 min 10 s), Avvia in 243 s;
+    foglio mostrato e tabella con i gruppi 0-9 (107%), 10-18 (105%), 19-27 (47%).
+  - Review (ecc:python-reviewer) il 2026-11-26, nessun problema critico; corretti su decisione dell'utente: 1) in
+    Semplice la lista di blocchi nascosta non si usa (prima prendeva il posto dei gruppi senza vedersi); 2) un campo
+    enorme in `blocks.csv` (errore di `csv`) diventa il messaggio "tabella non valida"; 3) la LoRA analizzata segue
+    il file e non il posto nella lista (ricordata anche in QSettings): se il file esce dalla lista nessuna è scelta e
+    la pagina blocca Avvia dicendolo; 4) errore mypy in un test; 5) se `blocks.csv` manca la pagina lo dice; 6) il
+    menu "LoRA analizzata" si rifà solo quando cambiano i file; 7) test nuovi e scheda "Passi" senza l'affermazione
+    "20 bastano spesso".
+  - Guasto trovato con la suite completa (2026-11-27): `test_queue_page.py` andava in timeout solo dopo molti test
+    e2e (riprodotto con i file dal 12 al 27, non da solo). Il lavoro risultava finito, ma `JobWorker` non lo chiudeva:
+    il segnale `finished` del thread era collegato a una lambda e la chiamata andava persa, quindi niente `outcome` e
+    pagina "occupata". Corretto in `ui/job_worker.py` (decisione dell'utente): `finished` collegato a un metodo del
+    worker, e il timer che gira durante il lavoro chiude un thread finito il cui segnale non è arrivato. Test nuovo
+    `tests/e2e/test_job_worker.py` (fallisce senza la correzione); la sequenza che riproduceva il guasto passa.
+- Stato: M4.0-M4.4, M4.4d, M4.5, M4.6 (a, b, c, d), M4.7a, M4.7b, M4.7c, M4.7d1 e il codice comune delle pagine fatti.
 
 ## M5. Rifinitura e release 0.1 (Fase 5, circa 1-2 giorni)
 

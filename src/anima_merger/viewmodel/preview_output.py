@@ -19,6 +19,7 @@ from pathlib import Path
 
 from anima_merger.cli_generate_context import Context, load_context
 from anima_merger.cli_generate_output import resolve_grid_folder, resolve_output
+from anima_merger.cli_grid_plan import GRID_PREFIX
 from anima_merger.core.errors import AnimaMergerError
 from anima_merger.i18n import N_, t
 from anima_merger.viewmodel.preview_form import (
@@ -74,12 +75,14 @@ def grid_folder(
     *,
     load: Callable[[], Context] = load_context,
     clock: Callable[[], datetime] = datetime.now,
+    prefix: str = GRID_PREFIX,
 ) -> Path:
-    """The absolute folder of a new grid; InvalidPreviewForm when none can be chosen."""
+    """The absolute folder of a new grid (`prefix`: `blocks` or `explore` for those runs, which
+    are grids too); InvalidPreviewForm when none can be chosen."""
     stem = Path(form.checkpoint.strip()).stem
     try:
         context = load()
-        folder = resolve_grid_folder(None, context.settings, context.paths, stem, clock)
+        folder = resolve_grid_folder(None, context.settings, context.paths, stem, clock, prefix)
     except AnimaMergerError as problem:
         raise InvalidPreviewForm(str(problem), _FIELD) from problem
     _make_folder(folder.parent, holds_grids=True)

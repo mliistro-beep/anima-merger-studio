@@ -1,7 +1,7 @@
 """The row of modes at the top of the Preview page: Image, Grid, Blocks and Explore.
 
-One button per mode, one of them pressed. Blocks and Explore are shown but off until they are
-made (M4.7d), with the reason in their tooltip, so that the page says what it will hold.
+One button per mode, one of them pressed. Explore is shown but off until it is
+made, with the reason in its tooltip, so that the page says what it will hold.
 """
 
 from collections.abc import Callable
@@ -12,18 +12,19 @@ from PySide6.QtWidgets import QButtonGroup, QHBoxLayout, QPushButton, QWidget
 
 from anima_merger.i18n import N_, t
 from anima_merger.ui.widgets.help_card import HelpButton
-from anima_merger.viewmodel.preview_grid_memory import GRID_MODE, IMAGE_MODE, MODES
+from anima_merger.viewmodel.preview_grid_memory import BLOCKS_MODE, GRID_MODE, IMAGE_MODE, MODES
 
-_KEYS: Final = (IMAGE_MODE, GRID_MODE, "blocks", "explore")
+_KEYS: Final = (IMAGE_MODE, GRID_MODE, BLOCKS_MODE, "explore")
 _TITLES: Final = {
     IMAGE_MODE: N_("Image"),
     GRID_MODE: N_("Grid"),
-    "blocks": N_("Blocks"),
+    BLOCKS_MODE: N_("Blocks"),
     "explore": N_("Explore"),
 }
 _TIPS: Final = {
     IMAGE_MODE: N_("One image with the choices below."),
     GRID_MODE: N_("The same image again and again while one to three things change."),
+    BLOCKS_MODE: N_("Which blocks of a LoRA matter for an image."),
 }
 _NOT_YET = N_("Not in this version of the app yet: it comes with a later one.")
 

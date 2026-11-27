@@ -90,10 +90,6 @@ source = "Put this many different random seeds in the values."
 text = "Mette nei valori questo numero di seed casuali diversi."
 
 [[text]]
-source = "Queue the same grid in the same folder: only the missing images are made."
-text = "Mette in coda la stessa griglia nella stessa cartella: si fanno solo le immagini che mancano."
-
-[[text]]
 source = "Random seeds"
 text = "Seed casuali"
 
@@ -128,10 +124,6 @@ text = "Forza della LoRA {number}"
 [[text]]
 source = "The folder for the images, which holds the grids, could not be made: {folder} ({reason}). Choose another folder for the images in the settings"
 text = "Non è stato possibile creare la cartella delle immagini, che contiene le griglie: {folder} ({reason}). Scegli un'altra cartella per le immagini nelle impostazioni"
-
-[[text]]
-source = "The folder of the grid, with each image full size."
-text = "La cartella della griglia, con ogni immagine a grandezza piena."
 
 [[text]]
 source = "The grid cannot be made yet: read the problems below and fix what they say. Nothing was started."
@@ -292,3 +284,159 @@ text = "La griglia è stata annullata prima di cominciare; non è stato fatto nu
 [[text]]
 source = "{axis}: the path of {value} has a comma, and the grid command reads a comma as the end of a value. Rename the file or its folder without commas, or move it."
 text = "{axis}: il percorso di {value} ha una virgola, e il comando grid legge una virgola come la fine di un valore. Rinomina il file o la sua cartella senza virgole, oppure spostalo."
+
+[[text]]
+source = "A block analysis could be made with these choices. Nothing was started."
+text = "Con queste scelte si può fare un'analisi dei blocchi. Non è stato avviato nulla."
+
+[[text]]
+source = "Add the LoRA to analyse: the Blocks mode needs at least one LoRA."
+text = "Aggiungi la LoRA da analizzare: la modalità Blocchi ha bisogno di almeno una LoRA."
+
+[[text]]
+source = "Block analysis"
+text = "Analisi dei blocchi"
+
+[[text]]
+source = "Block analysis with {name}"
+text = "Analisi dei blocchi con {name}"
+
+[[text]]
+source = "Blocks to try"
+text = "Blocchi da provare"
+
+[[text]]
+source = "Check a block analysis with {name}"
+text = "Controlla un'analisi dei blocchi con {name}"
+
+[[text]]
+source = "Group"
+text = "Gruppo"
+
+[[text]]
+source = "Groups ranked by the share of the effect"
+text = "Gruppi in ordine di quota dell'effetto"
+
+[[text]]
+source = "LoRA analysed"
+text = "LoRA analizzata"
+
+[[text]]
+source = "LoRA {number} is not in the list. Choose the LoRA to analyse in the list."
+text = "La LoRA {number} non è nella lista. Scegli nella lista la LoRA da analizzare."
+
+[[text]]
+source = "LoRA {number}: {name}"
+text = "LoRA {number}: {name}"
+
+[[text]]
+source = "Make the analysis. It runs in the background: the progress is shown below."
+text = "Fa l'analisi. Lavora in background: l'avanzamento è mostrato qui sotto."
+
+[[text]]
+source = "Pixels changed"
+text = "Pixel cambiati"
+
+[[text]]
+source = "Queue the same run in the same folder: only the missing images are made."
+text = "Mette in coda lo stesso lavoro nella stessa cartella: si fanno solo le immagini che mancano."
+
+[[text]]
+source = "Resume the analysis"
+text = "Riprendi l'analisi"
+
+[[text]]
+source = "See the groups of blocks, the number of images and an estimate of the time. Nothing is started."
+text = "Mostra i gruppi di blocchi, il numero di immagini e una stima del tempo. Non si avvia nulla."
+
+[[text]]
+source = "Share of the effect"
+text = "Quota dell'effetto"
+
+[[text]]
+source = "The LoRA analysed has strength 0, so it is not applied and every image would be the same. Give it the strength you use it at, such as 1."
+text = "La LoRA analizzata ha forza 0, quindi non viene applicata e tutte le immagini sarebbero uguali. Dalle la forza a cui la usi, per esempio 1."
+
+[[text]]
+source = "The analysis cannot be made yet: read the problems below and fix what they say. Nothing was started."
+text = "L'analisi non si può ancora fare: leggi i problemi qui sotto e sistema quello che dicono. Non è stato avviato nulla."
+
+[[text]]
+source = "The analysis of {cells} images is queued. Each image loads the model again; Check gives an estimate of the time, and the progress is shown below and in the Queue page."
+text = "L'analisi di {cells} immagini è in coda. Ogni immagine ricarica il modello; Controlla dà una stima del tempo, e l'avanzamento è mostrato qui sotto e nella pagina Coda."
+
+[[text]]
+source = "The analysis stopped before it began; nothing was made. Read the lines below, fix what they say, then press Start again."
+text = "L'analisi si è fermata prima di cominciare; non è stato fatto nulla. Leggi le righe qui sotto, sistema quello che dicono, poi premi di nuovo Avvia."
+
+[[text]]
+source = "The analysis stopped before its end. Read the lines below, fix what they say, then Resume makes only the images that are missing ({folder})."
+text = "L'analisi si è fermata prima della fine. Leggi le righe qui sotto, sistema quello che dicono, poi Riprendi fa solo le immagini che mancano ({folder})."
+
+[[text]]
+source = "The analysis was cancelled before it began; nothing was made. Press Start again."
+text = "L'analisi è stata annullata prima di cominciare; non è stato fatto nulla. Premi di nuovo Avvia."
+
+[[text]]
+source = "The analysis was cancelled. The images made so far stay in {folder}; Resume makes the rest."
+text = "L'analisi è stata annullata. Le immagini fatte finora restano in {folder}; Riprendi fa le altre."
+
+[[text]]
+source = "The block analysis is ready: {folder}"
+text = "L'analisi dei blocchi è pronta: {folder}"
+
+[[text]]
+source = "The folder of the run, with each image full size."
+text = "La cartella del lavoro, con ogni immagine a grandezza piena."
+
+[[text]]
+source = "The groups must be a whole number from 1 to {maximum}. Type one, or clear the field to use {default}."
+text = "I gruppi devono essere un numero intero da 1 a {maximum}. Scrivine uno, oppure svuota il campo per usare {default}."
+
+[[text]]
+source = "The images of the analysis are made, but its sheet is not there. Resume builds it again without loading any model: {folder}"
+text = "Le immagini dell'analisi sono fatte, ma il suo foglio non c'è. Riprendi lo rifà senza caricare nessun modello: {folder}"
+
+[[text]]
+source = "The value 1 leaves the blocks as they are, so every image would be the same as the reference. Use another value, such as 0 (remove them) or 0.5 (halve them)."
+text = "Il valore 1 lascia i blocchi come sono, quindi ogni immagine sarebbe uguale al riferimento. Usa un altro valore, per esempio 0 (li toglie) o 0.5 (li dimezza)."
+
+[[text]]
+source = "The value must be a number from -{limit} to {limit}, written with a point: 0 removes the blocks, 0.5 halves them. Type one, or clear the field to use 0."
+text = "Il valore deve essere un numero da -{limit} a {limit}, scritto con il punto: 0 toglie i blocchi, 0.5 li dimezza. Scrivine uno, oppure svuota il campo per usare 0."
+
+[[text]]
+source = "Value"
+text = "Valore"
+
+[[text]]
+source = "Which blocks matter"
+text = "Quali blocchi contano"
+
+[[text]]
+source = "Which blocks of a LoRA matter for an image."
+text = "Quali blocchi di una LoRA contano per un'immagine."
+
+[[text]]
+source = "Write the blocks to try as blocks and ranges, such as {example}: each item makes one image, at most {maximum}."
+text = "Scrivi i blocchi da provare come blocchi e intervalli, per esempio {example}: ogni voce fa un'immagine, al massimo {maximum}."
+
+[[text]]
+source = "no file yet"
+text = "ancora nessun file"
+
+[[text]]
+source = "{count} images with the reference and the LoRA off (at most {maximum}); each loads the model again."
+text = "{count} immagini con il riferimento e la LoRA spenta (al massimo {maximum}); ognuna ricarica il modello."
+
+[[text]]
+source = "{path} is not the table this app writes, so the ranking cannot be shown. Look at the sheet, or delete the file and Resume the analysis to make it again."
+text = "{path} non è la tabella che scrive questa app, quindi la classifica non si può mostrare. Guarda il foglio, oppure cancella il file e riprendi l'analisi per rifarlo."
+
+[[text]]
+source = "The LoRA chosen to analyse is no longer in the list. Choose one in LoRA analysed."
+text = "La LoRA scelta da analizzare non è più nella lista. Scegline una in LoRA analizzata."
+
+[[text]]
+source = "The table {path} is not there, so the ranking cannot be shown. The scores are on the sheet too."
+text = "La tabella {path} non c'è, quindi la classifica non si può mostrare. I punteggi sono anche sul foglio."

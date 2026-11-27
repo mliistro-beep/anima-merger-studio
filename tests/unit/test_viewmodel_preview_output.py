@@ -112,3 +112,13 @@ def test_a_folder_for_the_grids_that_cannot_be_made_says_what_to_do(tmp_path: Pa
 
     with pytest.raises(InvalidPreviewForm, match="holds the grids"):
         grid_folder(_form(), load=lambda: _context(tmp_path, blocker / "images"), clock=lambda: NOW)
+
+
+def test_a_block_analysis_gets_a_folder_with_its_own_prefix(tmp_path: Path) -> None:
+    images = tmp_path / "images"
+
+    folder = grid_folder(
+        _form(), load=lambda: _context(tmp_path, images), clock=lambda: NOW, prefix="blocks"
+    )
+
+    assert folder.name == "blocks_base_20261126-103000"

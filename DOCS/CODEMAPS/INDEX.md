@@ -400,14 +400,25 @@ Since M4.7c: the Grid mode of the same page, which runs `grid` and `grid --check
 (`ui/widgets/preview_mode_bar.py`; Blocks and Explore off until M4.7d) switches between Image and Grid, the base of
 the form staying as it is (`PreviewFields.show_image_file` hides the image file in Grid mode). The axes are
 `ui/preview_grid_fields.py` (X, Y, Z: name, values, random seeds, a `widgets/file_list.py` of checkpoints for a model
-axis, the blocks and the LoRA of the scale axis, the number of images); `ui/preview_grid_run.py` builds the Check and
-Start jobs and keeps the last one for Resume; `ui/preview_grid_result.py` shows the sheets. Qt-free parts:
+axis, the blocks and the LoRA of the scale axis, the number of images); the Check and Start jobs, Resume and the
+sheets are those of `ui/preview_sheet_run.py` and `ui/preview_sheet_result.py` (see M4.7d1). Qt-free parts:
 `viewmodel/preview_grid_form.py` (`GridForm`, `axis_options`, `grid_args`/`grid_job`, the checks of each value in the
 words of the page, then `preview.grid_axes.check_axes`), `preview_grid_validation.py` (`validate_grid`),
 `preview_grid_result.py` (sheets by `preview.grid_sheet.sheet_names`, `can_resume`, headlines),
 `preview_grid_memory.py` (axes and mode in QSettings) and `preview_output.grid_folder` (the folder named with
 `cli_generate_output.resolve_grid_folder`). `preview_form.base_options` holds what `generate` and `grid` share. Guide
 cards `guide/texts/{en,it}/grid.toml` (`grid` moved to the written commands), Italian texts `i18n/texts/it/grid.toml`.
+
+Since M4.7d1: the Blocks mode of the same page, which runs `blocks` and `blocks --check`. The runs that end with a
+sheet share `ui/preview_sheet_run.py` (`SheetMode` says what differs: kinds, job builder, axes, cells, sentences,
+the ranking reader; `SheetRun` keeps the last job for Resume) and `ui/preview_sheet_result.py` (`SheetResultBox`:
+sheets, Open, Resume, and the ranking table of a block analysis); `ui/preview_sheet_modes.py` builds the Grid and
+Blocks modes. `ui/preview_blocks_fields.py` holds "LoRA analysed" (put first in the command), groups, value and, in
+Advanced mode, a list of blocks. Qt-free: `viewmodel/preview_blocks_form.py` (`BlocksForm`, `blocks_options`,
+`blocks_args`/`blocks_job`, `blocks_cell_count`), `preview_blocks_validation.py`, `preview_blocks_result.py` (reads
+`blocks.csv` as outside data, `ranked_rows`, headlines), and the options in `preview_grid_memory.py`
+(`preview/blocks-form`). `preview_output.grid_folder` takes the prefix of the command. Guide cards
+`guide/texts/{en,it}/blocks.toml` (`blocks` moved to the written commands).
 
 Compared with the planned tree in `CLAUDE.md`:
 
