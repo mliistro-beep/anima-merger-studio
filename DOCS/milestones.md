@@ -3622,6 +3622,7 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
   - Secondo test a schermo dell'utente riuscito. Review finale (10 punti): corretti 1-9. Rimandato: Salva, Invio e Sfoglia
     controllano la cartella nel thread della finestra (può bloccarsi su un disco di rete che non risponde).
   - Stato: fatto. Le immagini di `m33-generated` sono state eliminate.
+- Prompt: una virgola all'inizio del testo non si raddoppia più dopo le parole chiave (`compose_prompt`).
 - Stato: M4.0-M4.4, M4.4d, M4.5, M4.6 (a, b, c, d), M4.7a, M4.7b, M4.7c, M4.7d1, M4.7d2, M4.7e1, M4.7e2, M4.7f e il
   codice comune delle pagine fatti.
 

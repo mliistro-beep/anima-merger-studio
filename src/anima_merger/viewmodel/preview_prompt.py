@@ -56,7 +56,10 @@ def _fill(template: str, body: str) -> str:
 
 def compose_prompt(template: str, prompt: str, triggers: Sequence[str]) -> str:
     """The prompt as `generate` gets it: the trigger words, then the prompt, in the template."""
-    parts = [*joined_triggers(triggers), prompt.strip()]
+    words = joined_triggers(triggers)
+    body = prompt.strip()
+    # A comma typed before the first word would double the one that follows the trigger words.
+    parts = [*words, body.lstrip(_EDGES) if words else body]
     return _fill(template, SEPARATOR.join(part for part in parts if part))
 
 

@@ -63,3 +63,14 @@ def test_the_estimate_grows_with_the_text_and_warns_near_the_limit() -> None:
     assert not near_token_limit(short)
     assert near_token_limit(long_text)
     assert 0 < TOKEN_WARNING_SHARE < 1
+
+
+def test_a_comma_at_the_start_of_the_prompt_is_not_doubled_after_the_trigger_words() -> None:
+    assert compose_prompt("", ", smile", ("my",)) == "my, smile"
+    assert compose_prompt("", " , , smile", ("my",)) == "my, smile"
+    assert compose_prompt("", ",", ("my",)) == "my"
+
+
+def test_the_text_typed_is_otherwise_kept_as_it_is() -> None:
+    assert compose_prompt("", ", a,, b", ()) == ", a,, b"
+    assert compose_prompt("", "a,, b,\nc,", ("my",)) == "my, a,, b,\nc,"
