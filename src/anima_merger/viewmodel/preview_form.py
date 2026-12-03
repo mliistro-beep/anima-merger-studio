@@ -20,7 +20,7 @@ from typing import Final
 
 from anima_merger.core.errors import AnimaMergerError
 from anima_merger.i18n import t
-from anima_merger.jobs.spec import JobOption, JobSpec, job_args
+from anima_merger.jobs.spec import JobOption, JobSpec, PathList, job_args
 from anima_merger.preview.output_name import IMAGE_SUFFIX
 from anima_merger.preview.request import (
     MAX_CFG,
@@ -41,6 +41,7 @@ from anima_merger.viewmodel.bake_form import (
     group_options,
 )
 from anima_merger.viewmodel.preview_formats import DEFAULT_FORMAT, size_of
+from anima_merger.viewmodel.preview_merge import TemporaryMerge, merge_parts, merge_stem
 from anima_merger.viewmodel.preview_prompt import compose_negative, compose_prompt
 
 MAX_PAGE_LORAS: Final = 8  # the page's own limit (decision of the user); `generate` takes 16
@@ -94,6 +95,7 @@ class PreviewForm:
     flow_shift: str = ""
     out: str = ""
     no_hash: bool = False
+    merge: TemporaryMerge | None = None  # from the Merge page, in the place of the checkpoint
 
 
 # -- numbers -------------------------------------------------------------------------------------
@@ -332,27 +334,65 @@ def common_options(form: PreviewForm) -> list[JobOption]:
     return options
 
 
+def refuse_merge(form: PreviewForm) -> None:
+    """InvalidPreviewForm, on the checkpoint field, when the form holds a temporary merge: the
+    Blocks mode analyses one checkpoint."""
+    if form.merge is not None:
+        raise InvalidPreviewForm(
+            t(
+                "The Blocks mode works on one checkpoint, not on a temporary merge. Press Use a "
+                "checkpoint, or save the merge on the Merge page and choose its file."
+            ),
+            "checkpoint",
+        )
+
+
 def base_options(form: PreviewForm) -> list[JobOption]:
-    """The options `generate`, `grid` and `blocks` share: the checkpoint, then
-    `common_options`."""
+    """The options `blocks` takes: the checkpoint, then `common_options` (no temporary merge:
+    an analysis works on one checkpoint)."""
+    refuse_merge(form)
     checkpoint = form.checkpoint.strip()
     if not checkpoint:
         raise InvalidPreviewForm(t("There is no checkpoint. Choose the checkpoint"), "checkpoint")
     return [("--model", os.path.abspath(checkpoint)), *common_options(form)]
 
 
+def source_parts(form: PreviewForm) -> tuple[list[JobOption], tuple[PathList, ...]]:
+    """What `generate` and `grid` make the image from, then `common_options`: the temporary
+    merge (`--merge A B` and its options) when there is one, else the checkpoint."""
+    if form.merge is None:
+        return base_options(form), ()
+    options, path_lists = merge_parts(form.merge)
+    return [*options, *common_options(form)], path_lists
+
+
+def model_stem(form: PreviewForm) -> str:
+    """The model part of the names of the files, as the commands name them."""
+    if form.merge is not None:
+        return merge_stem(form.merge)
+    return Path(form.checkpoint.strip()).stem
+
+
+def source_name(form: PreviewForm) -> str:
+    """The model in the label of a job: the checkpoint's file, or the files of the merge."""
+    if form.merge is not None:
+        return " + ".join(Path(model).name for model in form.merge.models)
+    return Path(form.checkpoint.strip()).name
+
+
 def generate_args(form: PreviewForm, *, check: bool = False) -> tuple[str, ...]:
     """The arguments of the `generate` job for `form` (`--check`: only what would be used)."""
-    options = [*base_options(form), *output_options(form)]
+    options, path_lists = source_parts(form)
+    options += output_options(form)
     if check:
         options.append("--check")
-    return job_args("generate", options=options)
+    return job_args("generate", options=options, path_lists=path_lists)
 
 
 def generate_job(form: PreviewForm, *, check: bool = False) -> JobSpec:
     """The job to queue: its label for the Queue page and the arguments of `generate_args`."""
     args = generate_args(form, check=check)
-    name = Path(form.checkpoint.strip()).name
+    name = source_name(form)
     label = (
         t("Check an image with {name}", name=name) if check else t("Image with {name}", name=name)
     )

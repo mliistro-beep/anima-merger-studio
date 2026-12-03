@@ -433,6 +433,19 @@ replacing other models). Qt-free: `viewmodel/preview_explore_form.py` (`ExploreF
 `preview_form.common_options` is the base without the checkpoint; `validate_form(..., with_checkpoint=False)`. Guide
 cards `guide/texts/{en,it}/explore.toml` (`explore` moved to the written commands).
 
+Since M4.7e1: a temporary merge from the Merge page. Its "Try in the Preview" button calls
+`PageContext.try_in_preview`; `MainWindow.try_in_preview` checks the Merge form (all but the output) and hands a
+`viewmodel/preview_merge.TemporaryMerge` (models, method, `WeightsChoice`, new blocks, block count of model A) to
+`PreviewPage.receive_merge`; the output file and the precision of the Merge form do not stop it.
+`PreviewForm.merge` holds it (not remembered); `PreviewFields` shows its summary in the place of the Checkpoint field
+with "Use a checkpoint". `preview_form.source_parts` gives `--merge A B` and its options to `generate` and `grid`
+(`base_options`, the checkpoint only, is what `blocks` takes; `refuse_merge` refuses a merge there); `model_stem` and
+`source_name` name files and jobs; `validate_form` checks the models of the merge and compares the LoRAs with model A;
+Explore drops it. In Grid mode (Advanced) the axes of the merge (weight, method, preset) take the place of the model
+axis; `viewmodel/preview_grid_merge.py` checks their rules against the merge in the words of the page
+(`check_merge_axes`), gives the merge the command gets (`merge_for_axes`: no weights with a weight axis) and the line
+the page shows about it (`merge_axis_notes`); they are not remembered.
+
 Compared with the planned tree in `CLAUDE.md`:
 
 - Missing top-level files: none.

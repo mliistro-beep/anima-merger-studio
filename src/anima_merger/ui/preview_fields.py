@@ -40,6 +40,7 @@ from anima_merger.viewmodel.preview_form import (
 )
 from anima_merger.viewmodel.preview_formats import CUSTOM, FORMATS
 from anima_merger.viewmodel.preview_hidden import hidden_note
+from anima_merger.viewmodel.preview_merge import TemporaryMerge, merge_summary
 from anima_merger.viewmodel.preview_prompt import PLACEHOLDER, estimated_tokens
 from anima_merger.viewmodel.preview_validation import prompt_notes, text_encoder_note
 
@@ -102,7 +103,10 @@ class PreviewFields(OperationFields):
         self._rows: dict[str, list[QWidget]] = {}
         self._grid = QGridLayout(self)
         self._grid.setColumnStretch(1, 1)
+        self._merge: TemporaryMerge | None = None
+        self._source_shown = True  # the mode shows a source (Explore has its own list)
         self._build_model()
+        self._build_merge()
         self._build_texts()
         self._build_loras()
         self._build_image()
@@ -133,6 +137,7 @@ class PreviewFields(OperationFields):
             flow_shift=self.flow_shift_edit.text(),
             out=self.output.path(),
             no_hash=self.no_hash_check.isChecked(),
+            merge=self._merge,
         )
 
     def checkpoint_count(self) -> int | None:
@@ -176,9 +181,25 @@ class PreviewFields(OperationFields):
         self.changed.emit()
 
     def show_checkpoint(self, shown: bool) -> None:
-        """Show the Checkpoint row, or not (the Explore mode merges checkpoints of its own)."""
+        """Show the source of the images (the Checkpoint row, or the temporary merge), or not
+        (the Explore mode merges checkpoints of its own)."""
+        self._source_shown = shown
+        self._show_source()
+
+    def set_merge(self, merge: TemporaryMerge | None) -> None:
+        """Make the images from a temporary merge (from the Merge page), or from the checkpoint
+        again (None); one change is announced."""
+        self._merge = merge
+        self.merge_label.setText("" if merge is None else merge_summary(merge))
+        self._show_source()
+        self._on_change()
+
+    def _show_source(self) -> None:
+        merging = self._merge is not None
         for widget in self._rows["checkpoint"]:
-            self._context.modes.set_wanted(widget, shown)
+            self._context.modes.set_wanted(widget, self._source_shown and not merging)
+        for widget in self._rows["merge"]:
+            self._context.modes.set_wanted(widget, self._source_shown and merging)
 
     def show_image_file(self, shown: bool) -> None:
         """Show the Image file row (the Image mode) or not (a grid gets a folder instead)."""
@@ -197,6 +218,20 @@ class PreviewFields(OperationFields):
         self.checkpoint.block_count_changed.connect(lambda _count: self._on_change())
         self.checkpoint.cleared.connect(self._on_change)
         self._row("checkpoint", t("Checkpoint"), self.checkpoint, "generate.model", advanced=False)
+
+    def _build_merge(self) -> None:
+        self.merge_label = plain_label(wrap=True)
+        self.use_checkpoint_button = QPushButton(t("Use a checkpoint"))
+        self.use_checkpoint_button.setToolTip(
+            t("Leave the temporary merge and make the images from the Checkpoint field again.")
+        )
+        self.use_checkpoint_button.clicked.connect(lambda: self.set_merge(None))
+        self.merge_box = QWidget()
+        row = QHBoxLayout(self.merge_box)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.addWidget(self.merge_label, 1)
+        row.addWidget(self.use_checkpoint_button)
+        self._row("merge", t("Model"), self.merge_box, "generate.merge", advanced=False)
 
     def _build_texts(self) -> None:
         self.prompt_edit = _text_box(

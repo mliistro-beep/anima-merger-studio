@@ -35,8 +35,10 @@ from anima_merger.viewmodel.preview_grid_form import (
     GridForm,
     axis_names,
     cell_count,
+    merge_notes,
     random_seeds,
 )
+from anima_merger.viewmodel.preview_merge import TemporaryMerge
 
 if TYPE_CHECKING:
     from anima_merger.ui.pages import PageContext
@@ -50,6 +52,9 @@ _TITLES: Final = {
     "flow_shift": N_("Flow shift"),
     "model": N_("Checkpoint"),
     SCALE_NAME: N_("Scale of some blocks"),
+    "weight": N_("Weight of the merge"),
+    "method": N_("Method of the merge"),
+    "preset": N_("Preset of the merge"),
 }
 _HINTS: Final = {
     "seed": "1,2,3",
@@ -58,6 +63,9 @@ _HINTS: Final = {
     "sampler": "er_sde,euler",
     "flow_shift": "2,3,4",
     SCALE_NAME: "0,0.5,1",
+    "weight": "0.3,0.5,0.7",
+    "method": "weighted_sum,slerp",
+    "preset": "flat,ramp_up",
 }
 _PROMPT_HINT: Final = N_("red,blue,green (the first one is in the prompt)")
 _STRENGTH_HINT: Final = "0.4,0.8,1.2"
@@ -174,6 +182,7 @@ class GridFields(QWidget):
         super().__init__(parent)
         self._context = context
         self._lora_count = 0
+        self._merge: TemporaryMerge | None = None
         self.axis_rows = {flag: AxisRow(flag) for flag in ("x", "y", "z")}
         self.scale_blocks_edit = QLineEdit()
         self.scale_blocks_edit.setAccessibleName(t("Blocks the scale axis changes"))
@@ -181,6 +190,7 @@ class GridFields(QWidget):
         self.scale_lora_combo = QComboBox()
         self.scale_lora_combo.setAccessibleName(t("LoRA the scale axis changes"))
         self.cells_label = plain_label(wrap=True)
+        self.merge_note_label = plain_label(wrap=True)
         self._build()
         self.set_grid(GridForm())
         for row in self.axis_rows.values():
@@ -211,6 +221,7 @@ class GridFields(QWidget):
         grid.addWidget(self.scale_box, 4, 1)
         grid.addWidget(self.cells_label, 5, 1)
         grid.addWidget(HelpButton("grid.limit.cells", language), 5, 2)
+        grid.addWidget(self.merge_note_label, 6, 1)
 
     # -- reading and filling ----------------------------------------------------------------
 
@@ -238,6 +249,12 @@ class GridFields(QWidget):
         self._fill_scale_loras(form.scale_lora)
         self._on_change()
 
+    def set_merge(self, merge: TemporaryMerge | None) -> None:
+        """The images come from a temporary merge (the axes of the merge are offered) or not."""
+        if merge != self._merge:
+            self._merge = merge
+            self._offer()
+
     def set_lora_count(self, count: int) -> None:
         """The LoRAs of the form changed: offer a strength and a scale for each."""
         if count == self._lora_count:
@@ -250,7 +267,7 @@ class GridFields(QWidget):
 
     def _names(self) -> tuple[str, ...]:
         advanced = self._context.modes.mode() is UiMode.ADVANCED
-        return axis_names(self._lora_count, advanced=advanced)
+        return axis_names(self._lora_count, advanced=advanced, merging=self._merge is not None)
 
     def _offer(self) -> None:
         names = self._names()
@@ -291,3 +308,6 @@ class GridFields(QWidget):
             )
         self.cells_label.setText(text)
         self.cells_label.setVisible(bool(text))
+        note = "\n".join(merge_notes(self._merge, form))
+        self.merge_note_label.setText(note)
+        self.merge_note_label.setVisible(bool(note))

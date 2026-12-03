@@ -278,3 +278,11 @@ title = "Nessun preset, in parole semplici"
 what = "Nessun preset: i metodi automatici calcolano da soli il rapporto. Con una miscela devi scegliere un preset (o scrivere i pesi in modalità avanzata)."
 effect = "Senza preset e senza pesi, una miscela non può partire."
 reliability = "certo"
+
+[[card]]
+key = "merge.limit.preview"
+kind = "limit"
+title = "Prova nell'Anteprima"
+what = "Apre la pagina Anteprima con il merge di questo modulo come merge temporaneo: i modelli, il metodo, i pesi e i blocchi che ha solo il modello più grande. La precisione e il file d'uscita non si usano: il merge si fa in memoria e non si salva nulla."
+effect = "Immagini e griglie si fanno poi dal merge, mostrato al posto del campo Checkpoint; Usa un checkpoint torna indietro. Il merge si rifà ogni volta che il modello si carica (per ogni immagine e, in una griglia, per ogni cambio di peso, metodo, preset o forza), circa 16-40 s in più (probabile). La modalità Blocchi ha bisogno di un checkpoint, ed Esplora ha la sua lista. Il merge temporaneo non si tiene quando l'app si chiude. Il modulo non deve avere problemi, a parte il file d'uscita e la precisione."
+reliability = "probabile"

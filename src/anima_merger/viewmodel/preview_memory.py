@@ -63,6 +63,7 @@ def forget_output(form: PreviewForm) -> PreviewForm:
 def form_to_text(form: PreviewForm) -> str:
     values = {**forget_output(form).__dict__, "version": MEMORY_VERSION}
     values.pop("out")
+    values.pop("merge")  # a temporary merge lives while the app is open (decision of the user)
     values["loras"] = [
         {"path": row.path, "strength": row.strength, "triggers": row.triggers} for row in form.loras
     ]

@@ -278,3 +278,11 @@ title = "No preset, in plain words"
 what = "No preset: the automatic methods work out their own ratio. With a blend you must choose a preset (or write the weights in Advanced mode)."
 effect = "Without a preset and without weights, a blend cannot start."
 reliability = "certo"
+
+[[card]]
+key = "merge.limit.preview"
+kind = "limit"
+title = "Try in the Preview"
+what = "Opens the Preview page with the merge of this form as a temporary merge: the models, the method, the weights and the blocks only the larger model has. The precision and the output file are not used: the merge is made in memory and nothing is saved."
+effect = "Images and grids are then made from the merge, shown in the place of the Checkpoint field; Use a checkpoint goes back. The merge is made again each time the model loads (for every image, and in a grid for every change of weight, method, preset or strength), about 16 to 40 s more (probabile). The Blocks mode needs one checkpoint, and Explore has its own list. The temporary merge is not kept when the app is closed. The form must have no problems, apart from the output file and the precision."
+reliability = "probabile"

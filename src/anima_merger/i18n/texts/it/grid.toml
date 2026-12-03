@@ -620,3 +620,127 @@ text = "La pagina Merge ha altri modelli o pesi ({names}). Sostituire i suoi mod
 [[text]]
 source = "{name} is in the list twice. Remove one: a merge needs different checkpoints."
 text = "{name} è nella lista due volte. Togline uno: un merge ha bisogno di checkpoint diversi."
+
+[[text]]
+source = "Fix the Merge page first, then press the button again: {problem}"
+text = "Sistema prima la pagina Merge, poi premi di nuovo il pulsante: {problem}"
+
+[[text]]
+source = "Leave the temporary merge and make the images from the Checkpoint field again."
+text = "Lascia il merge temporaneo e fa di nuovo le immagini dal campo Checkpoint."
+
+[[text]]
+source = "Open the Preview page with this merge as a temporary merge: images and grids are made from it in memory, and nothing is saved."
+text = "Apre la pagina Anteprima con questo merge come merge temporaneo: immagini e griglie si fanno da lui in memoria, e non si salva nulla."
+
+[[text]]
+source = "Preset of the merge"
+text = "Preset del merge"
+
+[[text]]
+source = "Temporary merge: {models}, {method}, {weights}. Nothing is saved."
+text = "Merge temporaneo: {models}, {method}, {weights}. Non si salva nulla."
+
+[[text]]
+source = "The Blocks mode works on one checkpoint, not on a temporary merge. Press Use a checkpoint, or save the merge on the Merge page and choose its file."
+text = "La modalità Blocchi lavora su un checkpoint, non su un merge temporaneo. Premi Usa un checkpoint, oppure salva il merge nella pagina Merge e scegli il suo file."
+
+[[text]]
+source = "The method {method} merges from {low} to {high} models, and the Merge page has {count}. Choose the models there first."
+text = "Il metodo {method} unisce da {low} a {high} modelli, e la pagina Merge ne ha {count}. Scegli prima lì i modelli."
+
+[[text]]
+source = "The method {method} needs weights, and the Merge page gives none. Choose a preset, write the weights or give a random seed there first."
+text = "Il metodo {method} ha bisogno di pesi, e la pagina Merge non ne dà. Scegli prima lì un preset, scrivi i pesi o dai un seed casuale."
+
+[[text]]
+source = "The model {path} of the temporary merge cannot be used. {problem}"
+text = "Il modello {path} del merge temporaneo non si può usare. {problem}"
+
+[[text]]
+source = "This window has no Preview page."
+text = "Questa finestra non ha la pagina Anteprima."
+
+[[text]]
+source = "Try in the Preview"
+text = "Prova nell'Anteprima"
+
+[[text]]
+source = "Use a checkpoint"
+text = "Usa un checkpoint"
+
+[[text]]
+source = "Weight of the merge"
+text = "Peso del merge"
+
+[[text]]
+source = "automatic weights"
+text = "pesi automatici"
+
+[[text]]
+source = "preset {name}"
+text = "preset {name}"
+
+[[text]]
+source = "random weights, seed {seed}"
+text = "pesi casuali, seed {seed}"
+
+[[text]]
+source = "weights {text}"
+text = "pesi {text}"
+
+[[text]]
+source = "{axis}: {value} cannot be used. The weights of the merge are numbers from -{maximum} to {maximum}, written with a point (such as 0.3)."
+text = "{axis}: {value} non si può usare. I pesi del merge sono numeri da -{maximum} a {maximum}, scritti con il punto (per esempio 0.3)."
+
+[[text]]
+source = "{axis}: {value} is not a method. Use {names}."
+text = "{axis}: {value} non è un metodo. Usa {names}."
+
+[[text]]
+source = "{axis}: {value} is not a preset. Use {names}."
+text = "{axis}: {value} non è un preset. Usa {names}."
+
+[[text]]
+source = "the weights written on the Merge page"
+text = "i pesi scritti nella pagina Merge"
+
+[[text]]
+source = "the random weights of the Merge page"
+text = "i pesi casuali della pagina Merge"
+
+[[text]]
+source = "{axis}: the method {method} merges from {low} to {high} models, and the temporary merge has {count}. Remove it from the axis, or change the models on the Merge page."
+text = "{axis}: il metodo {method} unisce da {low} a {high} modelli, e il merge temporaneo ne ha {count}. Toglilo dall'asse, o cambia i modelli nella pagina Merge."
+
+[[text]]
+source = "{axis}: the method {method} needs weights, and the temporary merge gives none. Add a weight or preset axis, or choose the weights on the Merge page."
+text = "{axis}: il metodo {method} ha bisogno di pesi, e il merge temporaneo non ne dà. Aggiungi un asse peso o preset, o scegli i pesi nella pagina Merge."
+
+[[text]]
+source = "{axis}: the preset axis replaces the preset of the merge, but the merge has {given}. Choose a preset there (any one: the axis replaces it) and press Try in the Preview again, or choose another axis."
+text = "{axis}: l'asse preset sostituisce il preset del merge, ma il merge ha {given}. Scegli lì un preset (uno qualsiasi: l'asse lo sostituisce) e premi di nuovo Prova nell'Anteprima, o scegli un altro asse."
+
+[[text]]
+source = "The weights of the Merge page are not used in this grid: the weight axis gives one global weight to the whole merge."
+text = "I pesi della pagina Merge non si usano in questa griglia: l'asse peso dà un solo peso globale a tutto il merge."
+
+[[text]]
+source = "The lower value of the Merge page, {low}, holds for the presets of the axis that use one."
+text = "Il valore inferiore della pagina Merge, {low}, vale per i preset dell'asse che ne usano uno."
+
+[[text]]
+source = "{axis} changes the checkpoint, but the images come from a temporary merge. Choose another axis, or press Use a checkpoint."
+text = "{axis} cambia il checkpoint, ma le immagini vengono da un merge temporaneo. Scegli un altro asse, o premi Usa un checkpoint."
+
+[[text]]
+source = "{axis} changes a temporary merge, but the images come from a checkpoint. Choose another axis, or press Try in the Preview on the Merge page."
+text = "{axis} cambia un merge temporaneo, ma le immagini vengono da un checkpoint. Scegli un altro asse, o premi Prova nell'Anteprima nella pagina Merge."
+
+[[text]]
+source = "{axis}: both the weight axis and the preset axis set the weights of the merge. Use the weight axis or the preset axis, not both."
+text = "{axis}: l'asse peso e l'asse preset danno entrambi i pesi del merge. Usa l'asse peso o l'asse preset, non tutti e due."
+
+[[text]]
+source = "{axis}: the lower value of the Merge page, {low}, must be a number from -{maximum} to the upper value, {high}, for the presets that use it. Change or clear it on the Merge page (choose a preset that uses it to write there) and press Try in the Preview again."
+text = "{axis}: il valore inferiore della pagina Merge, {low}, deve essere un numero da -{maximum} al valore superiore, {high}, per i preset che lo usano. Cambialo o cancellalo nella pagina Merge (per scriverci scegli un preset che lo usa) e premi di nuovo Prova nell'Anteprima."

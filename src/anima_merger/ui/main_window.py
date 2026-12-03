@@ -42,6 +42,8 @@ from anima_merger.ui.widgets.mode_switch import ModeController
 from anima_merger.viewmodel.bake_form import BakeLoraRow
 from anima_merger.viewmodel.compat_fix_handoff import FixPair, replaced_files
 from anima_merger.viewmodel.compat_run import dropped_loras
+from anima_merger.viewmodel.merge_form import InvalidMergeForm, MergeForm
+from anima_merger.viewmodel.merge_validation import validate_form as validate_merge
 from anima_merger.viewmodel.modes import UiMode, mode_from_setting
 from anima_merger.viewmodel.preview_explore_form import (
     ExploreForm,
@@ -49,6 +51,7 @@ from anima_merger.viewmodel.preview_explore_form import (
     replaces_merge_choices,
 )
 from anima_merger.viewmodel.preview_form import InvalidPreviewForm
+from anima_merger.viewmodel.preview_merge import temporary_merge
 
 APP_NAME = "Anima Merger Studio"
 _GEOMETRY_KEY = "window/geometry"
@@ -57,6 +60,7 @@ _MODE_KEY = "window/mode"
 _DEFAULT_SIZE = (1100, 700)
 _SIDEBAR_WIDTH = 190
 _CALLS_WAIT_MS = 2000  # how long closing waits for the background calls (never for ever)
+_NOT_PREVIEWED = ("out", "precision")  # fields of the Merge page a preview does not use
 
 
 STOPPING_TEXT = N_("Stopping jobs...")
@@ -136,6 +140,7 @@ class MainWindow(QWidget):
             self.open_runtime_dialog,
             store,
             self.use_in_merge,
+            self.try_in_preview,
         )
         self.runtime_dialog: RuntimeDialog | None = None
         self._pages: dict[str, QWidget] = {}
@@ -296,6 +301,28 @@ class MainWindow(QWidget):
             return t("Nothing was changed: the Merge page keeps its models and weights.")
         page.fields.set_form(wanted)
         self.show_page("merge")
+        return ""
+
+    def try_in_preview(self, form: MergeForm, counts: tuple[int | None, ...]) -> str:
+        """Show the Preview page with the merge of the Merge page as a temporary merge. Returns
+        "" when done, else why nothing was sent: a problem of that form (the output file and
+        the precision do not matter: the preview merges in memory and saves nothing), or a merge
+        that cannot be made."""
+        page = self._pages.get("preview")
+        if not isinstance(page, PreviewPage):
+            return t("This window has no Preview page.")
+        problems = [p for p in validate_merge(form, counts) if p.field not in _NOT_PREVIEWED]
+        if problems:
+            return t(
+                "Fix the Merge page first, then press the button again: {problem}",
+                problem=problems[0].text,
+            )
+        try:
+            merge = temporary_merge(form, counts[0] if counts else None)
+        except InvalidMergeForm as problem:
+            return str(problem)
+        page.receive_merge(merge)
+        self.show_page("preview")
         return ""
 
     def show_page(self, key: str) -> None:

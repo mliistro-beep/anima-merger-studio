@@ -16,7 +16,7 @@ key = "generate.merge"
 kind = "option"
 title = "Temporary merge"
 what = "Instead of a checkpoint, two or more checkpoints merged in memory while the model loads; the merged model is not saved."
-effect = "It lets you see a merge without writing a file of 4 GB or more first. It takes about 16 seconds more and about 6 GB of RAM instead of 5 GB with two checkpoints of 28 blocks, measured once (probabile). On the Preview page it will come from the Merge page; in the terminal it is --merge A B instead of --model."
+effect = "It lets you see a merge without writing a file of 4 GB or more first. It takes about 16 seconds more and about 6 GB of RAM instead of 5 GB with two checkpoints of 28 blocks, measured once (probabile). On the Preview page it comes from the Merge page (Try in the Preview) and is shown in the place of the Checkpoint field, with Use a checkpoint to go back; in the terminal it is --merge A B instead of --model."
 when = "Use it to try a merge, then save the one you like with the Merge page."
 reliability = "probabile"
 

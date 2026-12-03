@@ -19,7 +19,7 @@ from anima_merger.i18n import t
 from anima_merger.preview.request import MAX_TEXT_TOKENS
 from anima_merger.viewmodel.form_checks import FormProblem, capital, file_problems
 from anima_merger.viewmodel.lora_row_checks import file_of_row_problems, strength_problems
-from anima_merger.viewmodel.model_summary import FileFacts
+from anima_merger.viewmodel.model_summary import FileFacts, ModelPathError, check_model_path
 from anima_merger.viewmodel.preview_form import (
     MAX_PAGE_LORAS,
     InvalidPreviewForm,
@@ -69,7 +69,16 @@ def _text_problems(form: PreviewForm) -> list[FormProblem]:
     return _caught(lambda: text_options(form))
 
 
-def _too_large_text(number: int, found: int, checkpoint: int) -> str:
+def _too_large_text(number: int, found: int, checkpoint: int, *, merging: bool) -> str:
+    if merging:
+        return t(
+            "LoRA {number} holds at least {found} blocks but the temporary merge has {checkpoint} "
+            "(those of its model A): a LoRA for more blocks than the model is refused. Merge "
+            "models with enough blocks on the Merge page, or choose another LoRA.",
+            number=number,
+            found=found,
+            checkpoint=checkpoint,
+        )
     return t(
         "LoRA {number} holds at least {found} blocks but the checkpoint has {checkpoint}: a "
         "LoRA for more blocks than the checkpoint is refused. Choose a checkpoint with enough "
@@ -101,9 +110,8 @@ def _lora_problems(
         unusable = file_of_row_problems(row, index, count)
         problems += unusable or strength_problems(row, index)
         if not unusable and count is not None and checkpoint is not None and count > checkpoint:
-            problems.append(
-                FormProblem(f"lora-{index}", _too_large_text(index + 1, count, checkpoint))
-            )
+            text = _too_large_text(index + 1, count, checkpoint, merging=form.merge is not None)
+            problems.append(FormProblem(f"lora-{index}", text))
     return problems
 
 
@@ -139,6 +147,24 @@ def _output_problems(form: PreviewForm) -> list[FormProblem]:
     return []
 
 
+def _merge_problems(form: PreviewForm) -> list[FormProblem]:
+    """Each model of a temporary merge: a `.safetensors` file that exists."""
+    if form.merge is None:
+        return []
+    problems = []
+    for path in form.merge.models:
+        try:
+            check_model_path(path)
+        except ModelPathError as problem:
+            text = t(
+                "The model {path} of the temporary merge cannot be used. {problem}",
+                path=path,
+                problem=str(problem),
+            )
+            problems.append(FormProblem("merge", text))
+    return problems
+
+
 def validate_form(
     form: PreviewForm,
     checkpoint_count: int | None,
@@ -149,14 +175,19 @@ def validate_form(
     """The problems of `form`, in the order of the page; empty when it can be run.
     `checkpoint_count` is the block count of the checkpoint and `lora_counts` the smallest
     generation of each LoRA row (None: not known). Without the checkpoint (the Explore mode
-    merges its own models) it is neither asked for nor compared with the LoRAs."""
-    if not with_checkpoint:
+    merges its own models) it is neither asked for nor compared with the LoRAs. A temporary
+    merge takes the place of the checkpoint: the LoRAs are compared with its model A."""
+    if form.merge is not None:
+        with_checkpoint = False
+        checkpoint_count = form.merge.block_count
+    elif not with_checkpoint:
         checkpoint_count = None
     return (
         *(_checkpoint_problems(form, checkpoint_count) if with_checkpoint else ()),
         *_text_problems(form),
         *_lora_problems(form, checkpoint_count, lora_counts),
         *_value_problems(form),
+        *_merge_problems(form),
         *_output_problems(form),
     )
 

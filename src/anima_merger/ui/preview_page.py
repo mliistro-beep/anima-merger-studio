@@ -84,6 +84,7 @@ from anima_merger.viewmodel.preview_grid_memory import (
 )
 from anima_merger.viewmodel.preview_grid_validation import validate_grid
 from anima_merger.viewmodel.preview_memory import form_from_text, form_to_text
+from anima_merger.viewmodel.preview_merge import TemporaryMerge
 from anima_merger.viewmodel.preview_output import start_image
 from anima_merger.viewmodel.preview_ready import Readiness, read_readiness, readiness_text
 from anima_merger.viewmodel.preview_result import (
@@ -400,8 +401,17 @@ class PreviewPage(QWidget):
     def is_checking_form(self) -> bool:
         return self.gate.is_checking()
 
+    def receive_merge(self, merge: TemporaryMerge) -> None:
+        """Make the images from a temporary merge of the Merge page. The Blocks and Explore
+        modes do not take one, so the page goes to the Image mode from them."""
+        self.fields.set_merge(merge)
+        if self.mode in (BLOCKS_MODE, EXPLORE_MODE):
+            self.set_mode(IMAGE_MODE)
+
     def _follow_loras(self) -> None:
-        loras = self.fields.current_form().loras
+        form = self.fields.current_form()
+        loras = form.loras
+        self.grid_fields.set_merge(form.merge)
         self.grid_fields.set_lora_count(len(loras))
         self.blocks_fields.set_loras(loras)
 

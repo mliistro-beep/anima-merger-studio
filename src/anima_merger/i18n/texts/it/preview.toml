@@ -364,3 +364,7 @@ text = "Non è stato possibile leggere le parole trigger di questo file ({reason
 [[text]]
 source = "The folder for the images could not be made: {folder} ({reason}). Choose another folder for the images in the settings, or an Image file in Advanced"
 text = "Non è stato possibile creare la cartella delle immagini: {folder} ({reason}). Scegli un'altra cartella per le immagini nelle impostazioni, oppure un File dell'immagine in Avanzata"
+
+[[text]]
+source = "LoRA {number} holds at least {found} blocks but the temporary merge has {checkpoint} (those of its model A): a LoRA for more blocks than the model is refused. Merge models with enough blocks on the Merge page, or choose another LoRA."
+text = "La LoRA {number} contiene almeno {found} blocchi ma il merge temporaneo ne ha {checkpoint} (quelli del suo modello A): una LoRA per più blocchi del modello è rifiutata. Unisci nella pagina Merge modelli con abbastanza blocchi, o scegli un'altra LoRA."

@@ -3528,8 +3528,60 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
     restano; 2) i limiti dei pesi passano come scritti (0.00001 resta 0.00001); 3) i blocchi nuovi scelti in Avanzata
     restano ricordati anche se poi si modifica in Semplice (il lavoro usa comunque il predefinito); 4) lo stesso
     checkpoint due volte nella lista è rifiutato subito. Test nuovi unit ed e2e (11 in `test_preview_explore.py`).
-- Stato: M4.0-M4.4, M4.4d, M4.5, M4.6 (a, b, c, d), M4.7a, M4.7b, M4.7c, M4.7d1, M4.7d2 e il codice comune delle pagine
-  fatti.
+- Piano di M4.7e approvato il 2026-11-27: passaggi verso l'Anteprima. 1) Dalla pagina Merge, "Prova nell'Anteprima":
+  il merge del modulo (modelli, metodo, pesi manuali, preset o casuali, limiti, blocchi nuovi; non precisione e file)
+  diventa un merge temporaneo, mostrato al posto del campo Checkpoint come riepilogo in sola lettura con "Usa un
+  checkpoint"; `generate` e `grid` ricevono `--merge A B` e le opzioni del merge; in Griglia (Avanzata) gli assi del
+  merge: peso globale, metodo, preset. 2) Dalla Compatibilità, "Prova nell'Anteprima" per la coppia misurata (le due
+  LoRA con le loro forze, modalità Immagine). 3) Da Correggi conflitto, dopo una correzione finita, la LoRA di
+  riferimento e quella nuova. Per 2 e 3 l'app chiede prima di sostituire altre LoRA. Decisioni dell'utente: 1) due
+  consegne, M4.7e1 merge temporaneo e assi del merge, M4.7e2 passaggi delle LoRA; 2) il merge temporaneo non si
+  ricorda tra un avvio e l'altro; 3) in Blocchi con un merge temporaneo Avvia si spegne con il motivo (tornare a un
+  checkpoint o salvare il merge); 4) Esplora resta con la sua lista.
+- M4.7e1 fatto il 2026-11-27: merge temporaneo dalla pagina Merge, in italiano e in inglese (da rivedere).
+  - Pulsante "Prova nell'Anteprima" nella pagina Merge (scheda `merge.limit.preview`): controlla il modulo (tutto
+    tranne il file d'uscita) e passa all'Anteprima un `TemporaryMerge` (`viewmodel/preview_merge.py`: modelli, metodo,
+    pesi letti con `weights_choice` della pagina Merge, blocchi nuovi; non precisione e file). Un modulo con problemi
+    lo dice sotto il pulsante e la pagina resta.
+  - Nell'Anteprima il riepilogo del merge prende il posto del campo Checkpoint, con "Usa un checkpoint"; Immagine e
+    Griglia passano `--merge A B` e le opzioni del merge (`source_parts`), con i file chiamati `merge_A`; Blocchi lo
+    rifiuta con il motivo e, se il merge arriva mentre è aperta Blocchi o Esplora, la pagina passa a Immagine. Il
+    merge non si ricorda tra un avvio e l'altro. In Griglia (Avanzata) gli assi del merge: peso, metodo, preset, al
+    posto dell'asse checkpoint, con i controlli di metodi e preset.
+  - Schede aggiornate (`generate.merge`, `grid.merge`, `grid.x`) e nuova `merge.limit.preview`.
+  - Test: unit `test_viewmodel_preview_merge.py`, `test_viewmodel_preview_with_merge.py`; e2e `test_preview_merge.py` (5, poi 8).
+  - Prova reale il 2026-11-27 (limite di 13 GB, log in `~/.cache/anima-merger-dev/m47e1/real_run.log`): pagina Merge
+    con `anima_baseV10` + `anima_aestheticV11`, preset flat a 0.5; "Prova nell'Anteprima" apre l'Anteprima con il
+    riepilogo del merge; Avvia passa `--merge` con `--method`, `--preset`, `--high` e il file
+    `merge_anima_baseV10_s1234_<data-ora>.png`, immagine pronta e mostrata in 118 s.
+  - Correzioni dopo la revisione (stato sempre "da rivedere"):
+    - Griglia: un asse metodo vuole metodi che accettano i modelli del merge e, se il merge non dà pesi e non c'è
+      un asse peso o preset, metodi che non ne hanno bisogno (come `cli_grid_parser._check_methods`); le regole
+      degli assi peso e preset con i pesi della pagina Merge sono dette con le parole della pagina (asse peso solo
+      senza pesi, asse preset solo al posto di un preset); il limite dell'asse peso è `MAX_WEIGHT` dei pesi.
+      Scheda `grid.x` aggiornata.
+    - Il `TemporaryMerge` tiene i blocchi del modello A (`block_count`, dal selettore della pagina Merge): le LoRA
+      dell'Anteprima si confrontano con quelli, e una LoRA per più blocchi è rifiutata con il motivo.
+    - "Prova nell'Anteprima" non si ferma per la precisione (oltre che per il file d'uscita): l'anteprima non salva.
+    - `preview_form.refuse_merge` usata da `base_options` e `blocks_options`; Esplora ignora il merge della pagina
+      (`validate_explore` lo toglie), e la memoria della griglia non riporta gli assi peso, metodo e preset.
+    - Test: `test_viewmodel_preview_merge_axes.py`, `test_viewmodel_preview_merge_parser.py` (gli argomenti della
+      pagina letti dal vero parser di `generate` e `grid`, con i loro controlli) e 3 e2e in più (8).
+  - Seconda revisione, corretta il 2026-12-02 (stato sempre "da rivedere"; test scritti prima):
+    - L'asse peso prende il posto dei pesi della pagina Merge (che non passano al comando) e la pagina lo dice sotto
+      il conto delle immagini; prima era rifiutato, quindi non si poteva usare con Blend, slerp e add_difference.
+      Asse peso e asse preset insieme sono rifiutati (la richiesta non ammette due modi di dare i pesi).
+    - Con un asse preset il valore inferiore scritto nella pagina Merge, che `flat` non usa, vale per i preset
+      dell'asse che lo usano, con una riga che lo dice; se non va bene (sopra quello superiore) è rifiutato prima.
+    - Un asse rimasto dall'altra sorgente (checkpoint con un merge; peso, metodo o preset senza) è rifiutato con le
+      parole della pagina. Le regole degli assi del merge sono in `viewmodel/preview_grid_merge.py`.
+    - Schede `merge.limit.preview` e `grid.x` corrette; il messaggio sotto "Prova nell'Anteprima" sparisce quando il
+      modulo cambia; il riepilogo accorcia i pesi scritti a mano.
+    - Prova reale headless del 2026-12-03 (RTX 3060, limite 13 GB, merge di base V10 e aesthetic V11, 1024x1024, 20
+      passi), dalla pagina Merge alla griglia: asse peso 0 e 0,7 in 190 s, asse preset `flat` e `ramp_up` con valore
+      inferiore 0,2 in 204 s. Le note della pagina c'erano e i metadati delle immagini hanno i pesi attesi.
+- Stato: M4.0-M4.4, M4.4d, M4.5, M4.6 (a, b, c, d), M4.7a, M4.7b, M4.7c, M4.7d1, M4.7d2, M4.7e1 e il codice comune
+  delle pagine fatti.
 
 ## M5. Rifinitura e release 0.1 (Fase 5, circa 1-2 giorni)
 

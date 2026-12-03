@@ -77,6 +77,8 @@ def grid_to_text(form: GridForm) -> str | None:
 
 
 def _is_known(name: str) -> bool:
+    """A name the page offers without a temporary merge: the axes of a merge (weight, method,
+    preset) are dropped, since the merge itself is not remembered."""
     return name in (*SIMPLE_NAMES, *ADVANCED_NAMES) or strength_number(name) is not None
 
 

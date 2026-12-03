@@ -83,6 +83,7 @@ class MergePage(QWidget):
     def __init__(self, context: "PageContext", parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._language = context.language
+        self._try_in_preview = context.try_in_preview
         self._written: Path | None = None
         self.recipe_dialog: RecipeDialog | None = None
         self.fields = MergeFields(context)
@@ -128,10 +129,21 @@ class MergePage(QWidget):
             RunButton(self.check_button, t(_CHECK_TIP)),
             RunButton(self.start_button, t(_START_TIP)),
         )
+        self.preview_button = QPushButton(t("Try in the Preview"))
+        self.preview_button.setToolTip(
+            t(
+                "Open the Preview page with this merge as a temporary merge: images and grids "
+                "are made from it in memory, and nothing is saved."
+            )
+        )
+        self.preview_button.clicked.connect(self.try_in_preview)
+        self.preview_label = plain_label(wrap=True)
         buttons = QHBoxLayout()
         buttons.addWidget(self.load_button)
         buttons.addWidget(HelpButton("merge.check", self._language))
         buttons.addStretch(1)
+        buttons.addWidget(self.preview_button)
+        buttons.addWidget(HelpButton("merge.limit.preview", self._language))
         buttons.addWidget(self.check_button)
         buttons.addWidget(self.start_button)
         self.recipe_label = plain_label(wrap=True)
@@ -150,6 +162,7 @@ class MergePage(QWidget):
         column.addWidget(self.fields)
         column.addWidget(self.todo_label)
         column.addLayout(buttons)
+        column.addWidget(self.preview_label)
         column.addWidget(self.recipe_label)
         column.addWidget(self.check_headline_label)
         column.addWidget(self.check_view)
@@ -166,6 +179,16 @@ class MergePage(QWidget):
         for widget in (self.check_headline_label, self.check_view, self.show_recipe_button):
             widget.setVisible(False)
 
+    def try_in_preview(self) -> None:
+        """Hand the merge of the form to the Preview page; say why when nothing was sent."""
+        text = self._try_in_preview(self.fields.current_form(), self.fields.block_counts())
+        self._say_preview(text)
+
+    def _say_preview(self, text: str) -> None:
+        self.preview_label.setText(text)
+        self.preview_label.setStyleSheet(ERROR_STYLE if text else "")
+        self.preview_label.setVisible(bool(text))
+
     # -- what can be done now ------------------------------------------------------------------
 
     def _snapshot(self) -> Snapshot:
@@ -181,6 +204,7 @@ class MergePage(QWidget):
         return self.gate.is_checking()
 
     def _on_fields_changed(self) -> None:
+        self._say_preview("")  # what was said is about the form before
         self.gate.invalidate()
         self.recipe.update_notes()
         self._refresh()

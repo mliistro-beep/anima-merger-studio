@@ -61,6 +61,7 @@ EXPECTED_LABELS = {
     "merge.limit.method-cosine-a": "da_verificare",
     "merge.limit.method-cosine-b": "da_verificare",
     "merge.limit.no-preset": "certo",
+    "merge.limit.preview": "probabile",
     "bake.out": "certo",
     "bake.checkpoint": "certo",
     "bake.lora": "probabile",

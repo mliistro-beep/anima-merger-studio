@@ -26,6 +26,7 @@ from anima_merger.viewmodel.preview_form import (
     DEFAULTS,
     InvalidPreviewForm,
     PreviewForm,
+    model_stem,
     parse_seed,
     preview_target,
 )
@@ -53,7 +54,7 @@ def start_image(
     if given is not None:
         return given
     seed = parse_seed(form.seed, "seed")
-    stem = Path(form.checkpoint.strip()).stem
+    stem = model_stem(form)
     try:
         context = load()
         path = resolve_output(
@@ -81,7 +82,7 @@ def grid_folder(
     """The absolute folder of a new grid (`prefix`: `blocks` or `explore` for those runs, which
     are grids too; `stem`: the model part of the name, else the checkpoint's);
     InvalidPreviewForm when none can be chosen."""
-    stem = Path(form.checkpoint.strip()).stem if stem is None else stem
+    stem = model_stem(form) if stem is None else stem
     try:
         context = load()
         folder = resolve_grid_folder(None, context.settings, context.paths, stem, clock, prefix)

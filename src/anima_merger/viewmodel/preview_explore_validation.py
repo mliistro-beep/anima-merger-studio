@@ -1,8 +1,8 @@
 """What the Preview page checks in Explore mode before Check and Start, in plain words (no Qt).
 
 The base is checked as in the Image mode (`preview_validation.validate_form`) without the
-Checkpoint field, which Explore does not use (it merges the checkpoints of its own list), and
-without the image file; then the options of the merge and of the tries
+Checkpoint field and the temporary merge, which Explore does not use (it merges the checkpoints of
+its own list), and without the image file; then the options of the merge and of the tries
 (`preview_explore_form.explore_options`, the first problem), then each checkpoint of the list:
 a `.safetensors` file that exists. Whether they can be merged together is left to Check.
 """
@@ -35,7 +35,8 @@ def validate_explore(
     base: PreviewForm, form: ExploreForm, lora_counts: Sequence[int | None]
 ) -> tuple[FormProblem, ...]:
     """The problems of the exploration, in the order of the page; empty when it can be run."""
-    base_problems = validate_form(replace(base, out=""), None, lora_counts, with_checkpoint=False)
+    own = replace(base, out="", merge=None)  # Explore merges its own list
+    base_problems = validate_form(own, None, lora_counts, with_checkpoint=False)
     try:
         explore_options(form)
     except InvalidPreviewForm as problem:

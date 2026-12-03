@@ -5,7 +5,8 @@ group of blocks scaled to a value (0 removes them), and one with the LoRA off. I
 first `--lora`, so the page puts the LoRA chosen in "LoRA analysed" first and keeps the others
 in their order (they stay in every image). The groups are a number (default 4); in Advanced mode
 a list of blocks such as 0-10,18-27 can take their place. The base of the form is the one of the
-Image mode (`preview_form.base_options`).
+Image mode (`preview_form.base_options`), always with a checkpoint: a temporary merge from the
+Merge page is refused (`preview_form.refuse_merge`), since the analysis works on one file.
 """
 
 import math
@@ -30,7 +31,12 @@ from anima_merger.preview.block_ranges import (
 )
 from anima_merger.preview.grid_axes import MAX_CELLS
 from anima_merger.viewmodel.bake_form import InvalidBakeForm, parse_strength
-from anima_merger.viewmodel.preview_form import InvalidPreviewForm, PreviewForm, base_options
+from anima_merger.viewmodel.preview_form import (
+    InvalidPreviewForm,
+    PreviewForm,
+    base_options,
+    refuse_merge,
+)
 
 MAX_GROUPS: Final = MAX_CELLS - EXTRA_CELLS
 _WHOLE = re.compile(r"[0-9]{1,3}")
@@ -152,7 +158,9 @@ def blocks_cell_count(form: BlocksForm) -> int | None:
 
 
 def blocks_options(base: PreviewForm, form: BlocksForm) -> list[JobOption]:
-    """`--value` and `--groups` or `--blocks`; InvalidPreviewForm with the field of the problem."""
+    """`--value` and `--groups` or `--blocks`; InvalidPreviewForm with the field of the problem
+    (a temporary merge first: an analysis works on one checkpoint)."""
+    refuse_merge(base)
     _analysed(base, form)
     options: list[JobOption] = [("--value", repr(_value(form)))]
     if form.blocks.strip():

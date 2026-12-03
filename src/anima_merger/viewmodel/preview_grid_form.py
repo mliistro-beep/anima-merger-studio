@@ -1,11 +1,12 @@
 """The Grid mode of the Preview page: the axes and the arguments of the `grid` job (no Qt).
 
-The grid takes the base of the Image mode (`preview_form.base_options`: the checkpoint, the
-prompts, the LoRAs and the values) and up to three axes, X, Y and Z, each a name and its values
-(`grid --x NAME=V1,V2`). The values are typed separated by commas; spaces around them and a comma
-at the end are forgiven. The model axis takes files chosen one by one instead; a path with a
-comma is refused, since `grid` reads every comma as the end of a value. Each value is checked
-here with a message in the words of the page, then the rules of the command
+The grid takes the base of the Image mode (`preview_form.source_parts`: the checkpoint or a
+temporary merge, the prompts, the LoRAs and the values) and up to three axes, X, Y and Z, each a
+name and its values (`grid --x NAME=V1,V2`). The values are typed separated by commas; spaces
+around them and a comma at the end are forgiven. The model axis takes files chosen one by one
+instead; a path with a comma is refused, since `grid` reads every comma as the end of a value. Each
+value is checked here with a message in the words of the page, then the rules of the axes of a
+temporary merge (`preview_grid_merge`), then the rules of the command
 (`preview.grid_axes.check_axes`) are applied as they are.
 """
 
@@ -13,15 +14,19 @@ import os
 import re
 import secrets
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Final
 
+from anima_merger.core.methods_registry import METHODS
+from anima_merger.core.weights_names import MAX_WEIGHT
+from anima_merger.core.weights_presets import PRESETS
 from anima_merger.i18n import N_, t
 from anima_merger.jobs.spec import JobOption, JobSpec, job_args
 from anima_merger.preview.block_ranges import BlockListError, parse_block_selection
 from anima_merger.preview.grid_axes import (
     MAX_CELLS,
+    MERGE_NAMES,
     MODEL_SUFFIX,
     SCALE_LIMIT,
     SCALE_NAME,
@@ -41,13 +46,21 @@ from anima_merger.preview.request import (
 from anima_merger.viewmodel.preview_form import (
     InvalidPreviewForm,
     PreviewForm,
-    base_options,
     final_prompt,
     parse_cfg,
     parse_flow_shift,
     parse_seed,
     parse_steps,
+    source_name,
+    source_parts,
 )
+from anima_merger.viewmodel.preview_grid_merge import (
+    axis_problem,
+    check_merge_axes,
+    merge_axis_notes,
+    merge_for_axes,
+)
+from anima_merger.viewmodel.preview_merge import TemporaryMerge, weight_flags
 
 SIMPLE_NAMES: Final = ("seed", "steps", "cfg", "sampler", "prompt")
 ADVANCED_NAMES: Final = ("flow_shift", "model", SCALE_NAME)
@@ -69,6 +82,10 @@ _REFUSED: Final = {
     "strength": N_(
         "{axis}: {value} cannot be used. The strengths are numbers from -{maximum} to "
         "{maximum}, written with a point (such as 0.8)."
+    ),
+    "weight": N_(
+        "{axis}: {value} cannot be used. The weights of the merge are numbers from -{maximum} to "
+        "{maximum}, written with a point (such as 0.3)."
     ),
     SCALE_NAME: N_(
         "{axis}: {value} cannot be used. The scales are numbers from -{maximum} to {maximum}, "
@@ -96,24 +113,20 @@ class GridForm:
         return (("x", self.x), ("y", self.y), ("z", self.z))
 
 
-def axis_names(lora_count: int, *, advanced: bool) -> tuple[str, ...]:
-    """The names the page offers: a strength for each LoRA, and more in Advanced mode."""
+def axis_names(lora_count: int, *, advanced: bool, merging: bool = False) -> tuple[str, ...]:
+    """The names the page offers: a strength for each LoRA, and more in Advanced mode; with a
+    temporary merge the axes of the merge (weight, method, preset) instead of the model axis."""
     strengths = tuple(f"strength{number}" for number in range(1, lora_count + 1))
-    return (*SIMPLE_NAMES, *strengths, *(ADVANCED_NAMES if advanced else ()))
+    if not advanced:
+        return (*SIMPLE_NAMES, *strengths)
+    extra = tuple(name for name in ADVANCED_NAMES if not (merging and name == "model"))
+    return (*SIMPLE_NAMES, *strengths, *extra, *(MERGE_NAMES if merging else ()))
 
 
 def _values(row: GridAxisRow) -> tuple[str, ...]:
     if row.name == "model":
         return tuple(os.path.abspath(path.strip()) for path in row.models if path.strip())
     return tuple(value.strip() for value in row.values.split(",") if value.strip())
-
-
-def _field(flag: str) -> str:
-    return f"axis-{flag}"
-
-
-def _problem(flag: str, text: str) -> InvalidPreviewForm:
-    return InvalidPreviewForm(text, _field(flag))
 
 
 def used_axes(grid: GridForm) -> tuple[Axis, ...]:
@@ -125,11 +138,11 @@ def used_axes(grid: GridForm) -> tuple[Axis, ...]:
         if not row.name:
             if flag == "x":
                 text = t("Choose what changes along X (the columns), for example the seed.")
-                raise _problem(flag, text)
+                raise axis_problem(flag, text)
             gap = True
             continue
         if gap:
-            raise _problem(flag, t("Z is set while Y is empty. Fill Y first, or clear Z."))
+            raise axis_problem(flag, t("Z is set while Y is empty. Fill Y first, or clear Z."))
         if row.name in (other.name for other in axes):
             text = t(
                 "{name} is chosen twice, on two axes. Put all its values on one axis and choose "
@@ -137,14 +150,14 @@ def used_axes(grid: GridForm) -> tuple[Axis, ...]:
                 name=row.name,
                 axis=flag.upper(),
             )
-            raise _problem(flag, text)
+            raise axis_problem(flag, text)
         values = _values(row)
         if not values:
             text = t(
                 "{axis} has no values. Write them separated by commas, such as 1,2,3.",
                 axis=flag.upper(),
             )
-            raise _problem(flag, text)
+            raise axis_problem(flag, text)
         axes.append(Axis(flag, row.name, values))
     return tuple(axes)
 
@@ -161,20 +174,36 @@ def cell_count(grid: GridForm) -> int | None:
     return total
 
 
+def merge_notes(merge: TemporaryMerge | None, grid: GridForm) -> tuple[str, ...]:
+    """What the page says about the weights of `merge` with these axes; nothing while the axes
+    cannot be read."""
+    try:
+        axes = used_axes(grid)
+    except InvalidPreviewForm:
+        return ()
+    return merge_axis_notes(merge, axes)
+
+
 # -- the values of one axis ------------------------------------------------------------------
 
 
-def _plain_number(value: str) -> float:
+def _plain_number(value: str, limit: float = SCALE_LIMIT) -> float:
     number = float(value) if _PLAIN_NUMBER.fullmatch(value) else float("nan")
-    if not abs(number) <= SCALE_LIMIT:  # NaN fails too
+    if not abs(number) <= limit:  # NaN fails too
         raise ValueError(value)
     return number
+
+
+def _weight(value: str) -> float:
+    """A global weight of the merge, within the limit of every weight (`core.weights_names`)."""
+    return _plain_number(value, MAX_WEIGHT)
 
 
 _READERS: Final[dict[str, tuple[Callable[[str], float | int | None], float]]] = {
     "seed": (lambda value: parse_seed(value, "seed"), MAX_SEED),
     "steps": (lambda value: parse_steps(value, "steps"), MAX_STEPS),
     "cfg": (lambda value: parse_cfg(value, "cfg"), MAX_CFG),
+    "weight": (_weight, MAX_WEIGHT),
     "flow_shift": (lambda value: parse_flow_shift(value, "flow-shift"), MAX_FLOW_SHIFT),
     "strength": (_plain_number, SCALE_LIMIT),
     SCALE_NAME: (_plain_number, SCALE_LIMIT),
@@ -194,7 +223,7 @@ def _numbers(axis: Axis, kind: str) -> None:
             number = read(value)  # never None: the values are not empty
         except (InvalidPreviewForm, ValueError):
             text = t(_REFUSED[kind], axis=axis.flag.upper(), value=value, maximum=_shown(maximum))
-            raise _problem(axis.flag, text) from None
+            raise axis_problem(axis.flag, text) from None
         if number in seen:
             text = t(
                 "{axis}: {first} and {second} are the same value, which would make the same "
@@ -203,7 +232,7 @@ def _numbers(axis: Axis, kind: str) -> None:
                 first=seen[number],
                 second=value,
             )
-            raise _problem(axis.flag, text)
+            raise axis_problem(axis.flag, text)
         seen[number] = value
 
 
@@ -216,7 +245,7 @@ def _check_strength(base: PreviewForm, axis: Axis) -> None:
             axis=axis.flag.upper(),
             number=number,
         )
-        raise _problem(axis.flag, text)
+        raise axis_problem(axis.flag, text)
     _numbers(axis, "strength")
 
 
@@ -227,19 +256,31 @@ def _check_texts(base: PreviewForm, axis: Axis) -> None:
             "each value once.",
             axis=axis.flag.upper(),
         )
-        raise _problem(axis.flag, text)
+        raise axis_problem(axis.flag, text)
     for value in axis.values:
         _check_text(base, axis, value)
 
 
 def _check_text(base: PreviewForm, axis: Axis, value: str) -> None:
     flag = axis.flag.upper()
+    if axis.name == "method" and value not in METHODS:
+        names = ", ".join(METHODS)
+        text = t(
+            "{axis}: {value} is not a method. Use {names}.", axis=flag, value=value, names=names
+        )
+        raise axis_problem(axis.flag, text)
+    if axis.name == "preset" and value not in PRESETS:
+        names = ", ".join(PRESETS)
+        text = t(
+            "{axis}: {value} is not a preset. Use {names}.", axis=flag, value=value, names=names
+        )
+        raise axis_problem(axis.flag, text)
     if axis.name == "sampler" and value not in SAMPLERS:
         names = ", ".join(SAMPLERS)
         text = t(
             "{axis}: {value} is not a sampler. Use {names}.", axis=flag, value=value, names=names
         )
-        raise _problem(axis.flag, text)
+        raise axis_problem(axis.flag, text)
     if axis.name == "model" and "," in value:
         text = t(
             "{axis}: the path of {value} has a comma, and the grid command reads a comma as the "
@@ -247,7 +288,7 @@ def _check_text(base: PreviewForm, axis: Axis, value: str) -> None:
             axis=flag,
             value=Path(value).name,
         )
-        raise _problem(axis.flag, text)
+        raise axis_problem(axis.flag, text)
     if axis.name == "model" and not value.endswith(MODEL_SUFFIX):
         text = t(
             "{axis}: {value} is not a checkpoint: choose files that end in {suffix}.",
@@ -255,7 +296,7 @@ def _check_text(base: PreviewForm, axis: Axis, value: str) -> None:
             value=Path(value).name,
             suffix=MODEL_SUFFIX,
         )
-        raise _problem(axis.flag, text)
+        raise axis_problem(axis.flag, text)
     if axis.name == "prompt" and value == axis.values[0] and value not in final_prompt(base):
         text = t(
             "{axis}: the first value, {value}, is not in the prompt. It is the text each value "
@@ -264,7 +305,7 @@ def _check_text(base: PreviewForm, axis: Axis, value: str) -> None:
             axis=flag,
             value=value,
         )
-        raise _problem(axis.flag, text)
+        raise axis_problem(axis.flag, text)
 
 
 def _check_axis(base: PreviewForm, axis: Axis) -> None:
@@ -289,7 +330,7 @@ def _scale_options(base: PreviewForm, grid: GridForm, axes: Sequence[Axis]) -> l
             "The scale axis cannot go with a model axis: the blocks a LoRA has weights in depend "
             "on the model. Keep one checkpoint and make a grid for each."
         )
-        raise _problem(flag, text)
+        raise axis_problem(flag, text)
     blocks = grid.scale_blocks.strip()
     try:
         parse_block_selection(blocks)
@@ -298,7 +339,7 @@ def _scale_options(base: PreviewForm, grid: GridForm, axes: Sequence[Axis]) -> l
             "Write the blocks the scale axis changes as blocks and ranges, such as 12-15 or "
             "8-11,16-19."
         )
-        raise _problem(flag, text) from None
+        raise axis_problem(flag, text) from None
     lora = grid.scale_lora.strip()
     if not (lora.isascii() and lora.isdigit() and 1 <= int(lora) <= len(base.loras)):
         text = t(
@@ -306,7 +347,7 @@ def _scale_options(base: PreviewForm, grid: GridForm, axes: Sequence[Axis]) -> l
             "LoRAs of the list.",
             number=lora,
         )
-        raise _problem(flag, text)
+        raise axis_problem(flag, text)
     return [("--scale-blocks", blocks), ("--scale-lora", lora)]
 
 
@@ -319,6 +360,7 @@ def axis_options(base: PreviewForm, grid: GridForm) -> list[JobOption]:
     axes = used_axes(grid)
     for axis in axes:
         _check_axis(base, axis)
+    check_merge_axes(base.merge, axes)
     scale = _scale_options(base, grid, axes)
     total = cell_count(grid) or 0
     if total > MAX_CELLS:
@@ -328,18 +370,20 @@ def axis_options(base: PreviewForm, grid: GridForm) -> list[JobOption]:
             count=total,
             maximum=MAX_CELLS,
         )
-        raise _problem("x", text)
+        raise axis_problem("x", text)
     facts = AxisFacts(
         prompt=final_prompt(base),
         lora_count=len(base.loras),
-        merging=False,
-        weight_options=(),
+        merging=base.merge is not None,
+        weight_options=(
+            () if base.merge is None else weight_flags(merge_for_axes(base.merge, axes))
+        ),
         scale_blocks=bool(scale),
     )
     try:
         check_axes(axes, facts)
     except AxisError as problem:  # a rule of the command the page does not word itself
-        raise _problem("x", str(problem)) from problem
+        raise axis_problem("x", str(problem)) from problem
     return [*((f"--{a.flag}", f"{a.name}={','.join(a.values)}") for a in axes), *scale]
 
 
@@ -348,19 +392,23 @@ def grid_args(
 ) -> tuple[str, ...]:
     """The arguments of the `grid` job: the base, the axes, the folder (none for a check, which
     then shows where a new grid would go)."""
-    options = [*base_options(base), *axis_options(base, grid)]
+    axes = axis_options(base, grid)
+    if base.merge is not None:
+        base = replace(base, merge=merge_for_axes(base.merge, used_axes(grid)))
+    options, path_lists = source_parts(base)
+    options += axes
     if folder is not None:
         options.append(("--out", str(folder)))
     if check:
         options.append("--check")
-    return job_args("grid", options=options)
+    return job_args("grid", options=options, path_lists=path_lists)
 
 
 def grid_job(
     base: PreviewForm, grid: GridForm, folder: Path | None, *, check: bool = False
 ) -> JobSpec:
     args = grid_args(base, grid, folder, check=check)
-    name = Path(base.checkpoint.strip()).name
+    name = source_name(base)
     label = t("Check a grid with {name}", name=name) if check else t("Grid with {name}", name=name)
     return JobSpec(label, args)
 

@@ -17,7 +17,7 @@ key = "generate.merge"
 kind = "option"
 title = "Merge temporaneo"
 what = "Al posto di un checkpoint, due o più checkpoint uniti in memoria mentre il modello si carica; il modello unito non viene salvato."
-effect = "Permette di vedere un merge senza prima scrivere un file da 4 GB o più. Costa circa 16 secondi in più e circa 6 GB di RAM invece di 5 GB con due checkpoint da 28 blocchi, misurato una volta (probabile). Nella pagina Anteprima arriverà dalla pagina Merge; nel terminale è --merge A B al posto di --model."
+effect = "Permette di vedere un merge senza prima scrivere un file da 4 GB o più. Costa circa 16 secondi in più e circa 6 GB di RAM invece di 5 GB con due checkpoint da 28 blocchi, misurato una volta (probabile). Nella pagina Anteprima arriva dalla pagina Merge (Prova nell'Anteprima) e si vede al posto del campo Checkpoint, con Usa un checkpoint per tornare indietro; nel terminale è --merge A B al posto di --model."
 when = "Usalo per provare un merge, poi salva quello che ti piace con la pagina Merge."
 reliability = "probabile"
 
