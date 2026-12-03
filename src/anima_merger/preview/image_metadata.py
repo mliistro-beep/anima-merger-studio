@@ -13,6 +13,7 @@ from dataclasses import dataclass
 
 from anima_merger.core.escape import escape_surrogates
 from anima_merger.preview.block_ranges import runs_text, value_text
+from anima_merger.preview.noise_version import NOISE_VERSION
 from anima_merger.preview.request import GenerationRequest, LoraUse, MergeUse
 
 APP_NAME = "Anima Merger Studio"
@@ -23,7 +24,7 @@ SETTINGS_KEY = "anima_merger_studio"
 @dataclass(frozen=True)
 class ImageMetadata:
     parameters: str
-    settings: str  # JSON: generator, version, request, and sha256 when known
+    settings: str  # JSON: generator, version, noise, request, and sha256 when known
 
 
 def merge_label(use: MergeUse) -> str:
@@ -120,7 +121,12 @@ def _settings(request: GenerationRequest, version: str, hashes: Mapping[str, str
     }
     if request.merge is not None:
         entry["merge"] = _merge_entry(request.merge, hashes)
-    settings: dict[str, object] = {"generator": APP_NAME, "version": version, "request": entry}
+    settings: dict[str, object] = {
+        "generator": APP_NAME,
+        "version": version,
+        "noise": NOISE_VERSION,
+        "request": entry,
+    }
     if hashes:
         settings["sha256"] = {escape_surrogates(name): digest for name, digest in hashes.items()}
     return json.dumps(settings)

@@ -468,3 +468,7 @@ Since M4.7f the folder of the images is in plain sight: `runtime/images_dir.py` 
 `images_folder`, `risky_place`), `viewmodel/images_folder.py` (texts, `folder_usage`) and
 `ui/widgets/images_folder.py` (`ImagesFolderBar` in the Preview page, `ImagesFolderBox` in Settings). Tests:
 `test_runtime_images_dir.py`, `test_viewmodel_images_folder.py`, `tests/e2e/test_images_folder.py`.
+
+The generator draws the noise of ComfyUI (`preview/samplers.py`: `comfy_noise_generator`,
+`offset_first_sigma`); `preview/noise_version.py` is written in `grid.json` and in the PNG metadata, and
+`preview/grid_folder.py` refuses to resume an unfinished grid that has another noise.

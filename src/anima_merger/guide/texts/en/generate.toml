@@ -160,7 +160,7 @@ key = "generate.seed"
 kind = "option"
 title = "Seed"
 what = "The starting noise of the image: a whole number from 0 to 4294967295; empty means 42. Random seed puts a new one in the field."
-effect = "The same seed with the same choices and files gives the same image on the same computer with the same memory profile (probabile); another seed gives another image."
+effect = "The same seed with the same choices and files gives the same image on the same computer with the same memory profile (probabile); another seed gives another image. The noise is the one of ComfyUI: with the same model, text, size, steps, CFG, sampler and flow shift (in ComfyUI the simple scheduler) you get the image of ComfyUI and Krita, with small differences in the details (probabile: measured once per sampler, at 25 steps, on an NVIDIA card). ER-SDE images made with a version of the app older than this noise come out different with the same seed; Euler ones change little."
 when = "Keep the seed when you compare a change (a strength, a LoRA, a merge); change it to see other images."
 reliability = "probabile"
 
@@ -170,18 +170,18 @@ kind = "option"
 title = "Sampler"
 what = "How the noise is taken away at each step."
 effect = "The image changes a little from one sampler to the other with the same seed."
-when = "Keep the default; choose euler to compare with another program."
+when = "Keep the default. To compare with ComfyUI or Krita use the same sampler in both programs."
 reliability = "probabile"
 
 [[card.values]]
 name = "er_sde"
 reliability = "probabile"
-text = "The default: it adds a little noise at each step and usually gives more detail."
+text = "The default: it adds a little noise at each step and usually gives more detail. The noise is drawn on the graphics card, as in ComfyUI: on a card of another kind the same seed may give another image."
 
 [[card.values]]
 name = "euler"
 reliability = "probabile"
-text = "The simplest and the most repeatable across programs, with slightly softer images."
+text = "The simplest: it adds no noise during the steps, so it depends less on the graphics card; slightly softer images."
 
 [[card]]
 key = "generate.flow-shift"

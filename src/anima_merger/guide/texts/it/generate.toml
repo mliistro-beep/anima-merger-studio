@@ -161,7 +161,7 @@ key = "generate.seed"
 kind = "option"
 title = "Seed"
 what = "Il rumore di partenza dell'immagine: un numero intero da 0 a 4294967295; vuoto vale 42. Seed casuale ne mette uno nuovo nel campo."
-effect = "Lo stesso seed con le stesse scelte e gli stessi file dà la stessa immagine sullo stesso computer con lo stesso profilo di memoria (probabile); un altro seed dà un'altra immagine."
+effect = "Lo stesso seed con le stesse scelte e gli stessi file dà la stessa immagine sullo stesso computer con lo stesso profilo di memoria (probabile); un altro seed dà un'altra immagine. Il rumore è quello di ComfyUI: con lo stesso modello, testo, dimensioni, passi, CFG, sampler e flow shift (in ComfyUI lo scheduler simple) si ottiene la stessa immagine di ComfyUI e Krita, con piccole differenze nei dettagli (probabile: misurato una volta per sampler, a 25 passi, su una scheda NVIDIA). Le immagini ER-SDE fatte con una versione dell'app precedente a questo rumore vengono diverse con lo stesso seed; quelle Euler cambiano poco."
 when = "Tieni il seed quando confronti una modifica (una forza, una LoRA, un merge); cambialo per vedere altre immagini."
 reliability = "probabile"
 
@@ -171,18 +171,18 @@ kind = "option"
 title = "Sampler"
 what = "Come si toglie il rumore a ogni passo."
 effect = "Con lo stesso seed l'immagine cambia un poco da un sampler all'altro."
-when = "Tieni quello predefinito; scegli euler per confrontarti con un altro programma."
+when = "Tieni quello predefinito. Per confrontarti con ComfyUI o Krita usa lo stesso sampler nei due programmi."
 reliability = "probabile"
 
 [[card.values]]
 name = "er_sde"
 reliability = "probabile"
-text = "Il predefinito: aggiunge un po' di rumore a ogni passo e di solito dà più dettaglio."
+text = "Il predefinito: aggiunge un po' di rumore a ogni passo e di solito dà più dettaglio. Il rumore si estrae sulla scheda video, come in ComfyUI: su una scheda di altro tipo lo stesso seed può dare un'altra immagine."
 
 [[card.values]]
 name = "euler"
 reliability = "probabile"
-text = "Il più semplice e il più ripetibile tra programmi diversi, con immagini un po' più morbide."
+text = "Il più semplice: non aggiunge rumore durante i passi, quindi dipende meno dalla scheda video; immagini un po' più morbide."
 
 [[card]]
 key = "generate.flow-shift"

@@ -228,3 +228,11 @@ def test_the_help_says_when_the_hashes_were_taken_and_what_a_missing_gpu_means(
     assert "are those of the files when they were hashed, just before the generation" in out
     assert "no usable GPU" in out and "on the CPU" in out and "hours (probabile)" in out
     assert "ending in .safetensors, in lowercase" in out
+
+
+def test_the_short_help_of_the_sampler_agrees_with_the_long_one(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert cli.main(["generate", "--help"]) == 0
+
+    assert "most repeatable" not in " ".join(capsys.readouterr().out.split())

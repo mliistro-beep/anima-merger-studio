@@ -153,7 +153,7 @@ def add_generate_options(
     parser.add_argument(
         "--sampler",
         choices=SAMPLER_NAMES,
-        help="er_sde (default, more detail) or euler (simplest, most repeatable)",
+        help="er_sde (default, more detail) or euler (simplest, no noise added)",
     )
     parser.add_argument(
         "--flow-shift",

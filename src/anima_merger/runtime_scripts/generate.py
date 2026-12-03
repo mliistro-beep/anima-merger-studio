@@ -42,7 +42,13 @@ from anima_merger.preview.merge_job import (
 from anima_merger.preview.merge_source import MergeSourceError, open_merged
 from anima_merger.preview.profile_choice import MIB, MemoryBudget, available_ram_mib
 from anima_merger.preview.request import MAX_TEXT_TOKENS
-from anima_merger.preview.samplers import denoiser_from_velocity, er_sde, euler, flow_sigmas
+from anima_merger.preview.samplers import (
+    comfy_noise_generator,
+    denoiser_from_velocity,
+    er_sde,
+    euler,
+    flow_sigmas,
+)
 from anima_merger.preview.script_run import (
     EXIT_FAILED,
     PARTIAL_SUFFIX,
@@ -310,7 +316,8 @@ def sample(
         profile.width // LATENT_SCALE,
     )
     seed_generator = torch.Generator(device="cpu").manual_seed(options.seed)
-    latents = ami.randn_tensor(shape, generator=seed_generator, device=device, dtype=torch.bfloat16)
+    # float32 noise drawn on the CPU, as ComfyUI does: the same seed, the same image
+    latents = ami.randn_tensor(shape, generator=seed_generator, device=device, dtype=torch.float32)
     padding_mask = torch.zeros(1, 1, shape[-2], shape[-1], dtype=torch.bfloat16, device=device)
     use_cfg = options.cfg != 1.0
     done = [0]
@@ -331,9 +338,10 @@ def sample(
     sigmas = flow_sigmas(options.steps, options.flow_shift, device)
     if options.sampler == "euler":
         return euler(velocity, latents, sigmas).to(torch.bfloat16)
-    noise_generator = torch.Generator().manual_seed(options.seed + 1)
+    noise_generator = comfy_noise_generator(options.seed, device)
     denoise = denoiser_from_velocity(velocity)
-    return er_sde(denoise, latents, sigmas, noise_generator).to(torch.bfloat16)
+    image = er_sde(denoise, latents, sigmas, noise_generator, flow_shift=options.flow_shift)
+    return image.to(torch.bfloat16)
 
 
 def save(

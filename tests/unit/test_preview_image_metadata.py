@@ -11,6 +11,7 @@ from anima_merger.preview.image_metadata import (
     image_metadata,
     png_texts,
 )
+from anima_merger.preview.noise_version import NOISE_VERSION
 from anima_merger.preview.request import GenerationRequest, LoraUse
 
 REQUEST = GenerationRequest(
@@ -50,6 +51,7 @@ def test_the_settings_hold_the_whole_request_with_file_names_only() -> None:
 
     assert settings == {
         "generator": "Anima Merger Studio",
+        "noise": NOISE_VERSION,
         "version": "1.2",
         "request": {
             "checkpoint": "anima_base.safetensors",

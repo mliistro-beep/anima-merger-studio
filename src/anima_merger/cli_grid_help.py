@@ -106,7 +106,9 @@ PNG is already there are skipped and the rest are made. Without --out the defaul
 each time, so nothing would be resumed: the message of a stopped run then gives the folder to pass
 with --out. A folder with another definition, or whose model files are not the same files any
 more (another path, size or time), is refused, with the advice to choose another folder or to put
-the same file back; nothing in it is changed. An image is written after its group of cells is
+the same file back; nothing in it is changed. So is a folder that still misses
+images and was begun with an older version of the app, which drew another noise (the same seed
+gives another image now). An image is written after its group of cells is
 sampled, so if the run stops while a group is being sampled the cells of that group, not yet
 written, are lost and made again at the next run; the written ones stay. Ctrl+C (a closed terminal
 or a 'kill' too) stops the script, removes the unfinished image of this run (never a finished

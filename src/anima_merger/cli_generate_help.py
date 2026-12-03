@@ -50,7 +50,11 @@ image made from the saved file, in the one test made on two checkpoints of 28 bl
 The values. Defaults are 1024x1024, 30 steps, CFG 6.5, sampler er_sde, seed 42, flow shift 3.
 The same seed with the same values and files gives the same image on the same machine with the
 same memory profile (probabile): the profile depends on the memory that is free, and another
-profile or another machine can change the details.
+profile or another machine can change the details. The noise is the one of ComfyUI: the same model,
+text, size, steps, CFG, sampler and flow shift (there with the 'simple' scheduler) give the image
+of ComfyUI and Krita with small differences in the details (probabile: measured once per sampler
+at 25 steps on an NVIDIA card). ER-SDE images made with a version older than this noise come out
+different with the same seed; Euler ones change little.
   --width, --height   multiples of 32 from 256 to 4096. Larger images take more time and memory;
                       the image is never made smaller to fit.
   --steps             how many times the image is refined, 1 to 200. More steps cost time
@@ -63,8 +67,8 @@ profile or another machine can change the details.
                       used with. Change it only to experiment (da verificare su Anima).
   --seed              a whole number from 0 to 4294967295: the starting noise.
   --sampler           er_sde (default) adds a little noise at each step and usually gives more
-                      detail; euler is the simplest and the most repeatable across programs, with
-                      slightly softer images (probabile).
+                      detail; euler is the simplest, adds no noise during the steps (so it depends
+                      less on the graphics card) and is slightly softer (probabile).
   --prompt, --negative  up to 4000 characters each. A text that starts with a dash must be
                       written with an equals sign: --prompt=-text.
 

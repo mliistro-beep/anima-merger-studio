@@ -3622,6 +3622,14 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
   - Secondo test a schermo dell'utente riuscito. Review finale (10 punti): corretti 1-9. Rimandato: Salva, Invio e Sfoglia
     controllano la cartella nel thread della finestra (può bloccarsi su un disco di rete che non risponde).
   - Stato: fatto. Le immagini di `m33-generated` sono state eliminate.
+- Rumore come ComfyUI (approvato il 2026-12-03, portato da Anima LoRA Studio `3de3f8a`): rumore iniziale float32, rumore dei
+  passi ER-SDE dal generatore sul dispositivo (`comfy_noise_generator`), primo sigma di ComfyUI. `preview/noise_version.py`
+  in `grid.json` e nei metadati PNG; una griglia incompleta con un altro rumore non si riprende.
+  - Prova reale (RTX 3060, anima_malestyle_base, 1024x1024, 25 passi, CFG 6,5, seed 12345), differenza media su 255 dalle
+    immagini di riferimento di ComfyUI: ER-SDE 10,99 (67,45 con il rumore vecchio, immagine di LoRA Studio), Euler 13,25; dopo lo schedule ER-SDE 8,75, Euler 13,33.
+  - Dalla review: schedule `simple` di ComfyUI (uguale a prima per 20, 25, 40, 50 passi; diverso fino a 0,0018 per 28 e 30),
+    primo sigma esatto per ogni flow shift, `flow_shift` obbligatorio in `er_sde`.
+  - Non fatto: confronto con ComfyUI a 30 passi (server di Krita chiuso); lo schedule è verificato sui numeri da un test.
 - Prompt: una virgola all'inizio del testo non si raddoppia più dopo le parole chiave (`compose_prompt`).
 - Stato: M4.0-M4.4, M4.4d, M4.5, M4.6 (a, b, c, d), M4.7a, M4.7b, M4.7c, M4.7d1, M4.7d2, M4.7e1, M4.7e2, M4.7f e il
   codice comune delle pagine fatti.
