@@ -240,7 +240,9 @@ class MergeFields(QWidget):
         self.weights = BlockWeightsWidget(28)
         self.weights.weights_changed.connect(lambda _weights: self._on_change())
         self._row("weights", t("Block weights"), self.weights, "merge.weights", advanced=True)
-        self.seed_edit = self._text_row("seed", t("Random seed"), "merge.random-seed", "42", True)
+        self.seed_edit = self._text_row(
+            "seed", t("Seed of random weights"), "merge.random-seed", "42", True
+        )
         self.low_edit = self._text_row("low", t("Lower value"), "merge.low", "0", True)
         self.high_edit = self._text_row("high", t("Upper value"), "merge.high", "1", False)
         self.bounds_note = self._note("bounds-note")

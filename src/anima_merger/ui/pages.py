@@ -65,6 +65,8 @@ class PageContext:
     # Show the Preview page, in the Image mode, with these two LoRAs instead of its list (it asks
     # before other LoRAs are lost; its other choices stay); "" or why not
     loras_in_preview: Callable[[LoraHandoff], str] = lambda _pair: ""
+    # Show the Settings page with the Images folder field ready to be changed
+    change_images_folder: Callable[[], object] = lambda: None
 
 
 type PageFactory = Callable[[PageContext], QWidget]

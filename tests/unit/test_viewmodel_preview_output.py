@@ -1,5 +1,7 @@
 """The image file Start gives `generate`: the one of the form, or a new name chosen by the page."""
 
+import errno
+from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
 
@@ -136,3 +138,16 @@ def test_an_exploration_gets_a_folder_named_after_its_merge(tmp_path: Path) -> N
     )
 
     assert folder.name == "explore_merge_a_20261126-103000"
+
+
+@pytest.mark.parametrize("make", [start_image, grid_folder])
+def test_a_folder_that_vanishes_under_the_check_is_said_in_the_words_of_the_page(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, make: Callable[..., Path]
+) -> None:
+    def refuse(*_: object, **__: object) -> None:
+        raise OSError(errno.EROFS, "Read-only file system")
+
+    monkeypatch.setattr(Path, "mkdir", refuse)
+
+    with pytest.raises(InvalidPreviewForm, match="Read-only"):
+        make(_form(), load=lambda: _context(tmp_path, tmp_path / "images"), clock=lambda: NOW)

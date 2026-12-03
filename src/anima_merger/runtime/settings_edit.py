@@ -20,6 +20,7 @@ from anima_merger.runtime.data_dir import (
     default_data_dir,
 )
 from anima_merger.runtime.data_dir_access import check_config_dir_access, check_data_dir_access
+from anima_merger.runtime.images_dir import unusable_reason
 from anima_merger.runtime.model_catalog import CATALOG, CatalogModel
 from anima_merger.runtime.model_check import ModelState, file_facts, model_state
 from anima_merger.runtime.paths import RuntimePaths
@@ -71,6 +72,10 @@ class ModelRow:
     advice: str  # what to do; empty when the model is ready
 
 
+class ImagesFolderRefused(SettingsError):
+    """Images cannot be saved in the folder typed: choosing another one is the only way."""
+
+
 def edit_settings(
     settings: Settings,
     *,
@@ -108,14 +113,39 @@ def edit_settings(
     if edited.data_dir is not None and edited.data_dir != settings.data_dir:
         check_data_dir(edited.data_dir)
     if edited.images_dir is not None and _exists_but_not_folder(edited.images_dir):
-        raise SettingsError(
+        raise ImagesFolderRefused(
             t(
                 "Images folder: {path}: this is not a folder, so images cannot be saved in it. "
                 "Give the full path of a folder, or leave it empty for the default",
                 path=repr(str(edited.images_dir)),
             )
         )
+    if edited.images_dir is not None and edited.images_dir != settings.images_dir:
+        _check_images_dir(edited.images_dir)  # the saved one may be on a disk not connected now
     return edited
+
+
+def _check_images_dir(folder: Path) -> None:
+    code = unusable_reason(folder)
+    if code is None:
+        return
+    values = {"path": repr(str(folder)), "reason": os.strerror(code)}
+    if os.path.isdir(folder):
+        raise ImagesFolderRefused(
+            t(
+                "Images folder: {path}: images cannot be saved in this folder ({reason}). It was "
+                "not saved and the folder of before stays in use. Choose a folder you can write in",
+                **values,
+            )
+        )
+    raise ImagesFolderRefused(
+        t(
+            "Images folder: {path}: this folder is not there and cannot be made ({reason}). It "
+            "was not saved and the folder of before stays in use. Choose a folder inside one you "
+            "can write in, for example your home folder",
+            **values,
+        )
+    )
 
 
 @dataclass(frozen=True)
@@ -156,6 +186,18 @@ def save_edits(
         warnings = _check_new_data_dir(edited.data_dir, settings_path)
     save_settings(settings_path, edited)
     return SavedEdits(edited, changed, warnings)
+
+
+def save_images_dir(settings_path: Path, images_dir: str) -> SavedEdits:
+    """Save the images folder alone; the other choices stay as they are in the file."""
+    current = load_settings(settings_path)
+    return save_edits(
+        settings_path,
+        data_dir="" if current.data_dir is None else str(current.data_dir),
+        images_dir=images_dir,
+        gpu_index=current.gpu_index,
+        explanation_language=current.explanation_language,
+    )
 
 
 def settings_warnings(settings_path: Path) -> tuple[str, ...]:
@@ -202,7 +244,7 @@ def _path_or_none(text: str) -> str | None:
 
 
 def _exists_but_not_folder(path: Path) -> bool:
-    return os.path.lexists(path) and not path.is_dir()
+    return os.path.lexists(path) and not os.path.isdir(path)
 
 
 def describe_data_dir(

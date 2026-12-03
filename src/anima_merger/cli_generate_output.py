@@ -4,8 +4,8 @@ With `--out` the file is checked like the destinations of the other commands (a 
 right suffix in an existing, writable folder), and an unfinished `NAME.png.partial` beside it
 refuses the name too: the script writes the image to that file first, and the app removes it when
 a run does not finish, so it must be sure the file is its own. Without `--out` the image goes in
-the folder of the images of the settings, else in the `generated` folder of the data folder, with a
-name made of the model, the seed and the time (`preview/output_name.py`).
+the folder of the images (`runtime/images_dir.py`: the one of the settings, else the default), with
+a name made of the model, the seed and the time (`preview/output_name.py`).
 """
 
 import os
@@ -26,8 +26,26 @@ from anima_merger.preview.output_name import (
     safe_stem,
 )
 from anima_merger.preview.script_run import partial_path
+from anima_merger.runtime.images_dir import images_folder, unusable_reason
 from anima_merger.runtime.paths import RuntimePaths
 from anima_merger.runtime.settings import Settings
+
+
+class ImagesFolderNotMakeable(AnimaMergerError):
+    """The folder of the images is not there and could not be made. The page says it in its own
+    words, from `folder` and `reason`."""
+
+    def __init__(self, folder: Path, code: int) -> None:
+        self.folder = folder
+        self.reason = os.strerror(code)
+        super().__init__(
+            message(
+                folder,
+                f"the folder for the images could not be made ({self.reason})",
+                "Choose another one in the settings file ('images_dir'), or use --out",
+            )
+        )
+
 
 Clock = Callable[[], datetime]
 GRID_FILE_NAME = "grid.json"
@@ -52,8 +70,13 @@ def check_image_destination(out: Path) -> Path:
 
 
 def _folder_of_images(settings: Settings, paths: RuntimePaths) -> Path:
-    folder = settings.images_dir if settings.images_dir is not None else paths.generated_dir
-    if os.path.lexists(folder) and not folder.is_dir():
+    folder = images_folder(settings, paths)
+    if not os.path.lexists(folder):
+        problem = unusable_reason(folder)  # it is made with the first image
+        if problem is not None:
+            raise ImagesFolderNotMakeable(folder, problem)
+        return folder
+    if not os.path.isdir(folder):
         raise AnimaMergerError(
             message(
                 folder,
@@ -61,8 +84,7 @@ def _folder_of_images(settings: Settings, paths: RuntimePaths) -> Path:
                 "Choose another one in the settings file ('images_dir'), or use --out",
             )
         )
-    if folder.is_dir():
-        check_folder_writable(folder / "image")
+    check_folder_writable(folder / "image")
     return folder
 
 

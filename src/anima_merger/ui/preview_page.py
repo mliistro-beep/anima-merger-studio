@@ -52,6 +52,7 @@ from anima_merger.ui.preview_sheet_run import SheetRun, SheetSubmitted
 from anima_merger.ui.widgets.command_view import CommandView
 from anima_merger.ui.widgets.help_card import HelpButton
 from anima_merger.ui.widgets.image_view import ImageView
+from anima_merger.ui.widgets.images_folder import ImagesFolderBar
 from anima_merger.ui.widgets.job_progress import JobProgress, snapshot_of
 from anima_merger.ui.widgets.labels import plain_label
 from anima_merger.ui.widgets.preview_mode_bar import PreviewModeBar
@@ -214,6 +215,9 @@ class PreviewPage(QWidget):
         ready_row.addWidget(self.ready_label, 1)
         ready_row.addWidget(self.runtime_button)
         self.ready_box.setVisible(False)
+        self.images_bar = ImagesFolderBar(
+            self._context.language, self._open, self._context.change_images_folder
+        )
         self.todo_label = ProblemList(t("Before you can start:"))
         self.check_button = QPushButton(t("Check"))
         self.check_button.clicked.connect(lambda: self._submit(self._kinds()[0]))
@@ -295,6 +299,7 @@ class PreviewPage(QWidget):
         column.addWidget(self.mode_bar)
         for widget in (self.ready_box, self.fields, *self.mode_fields.values(), self.todo_label):
             column.addWidget(widget)
+        column.addWidget(self.images_bar)
         column.addLayout(buttons)
         for widget in (self.job_box, self.result_label, self.image_box):
             column.addWidget(widget)
@@ -452,6 +457,8 @@ class PreviewPage(QWidget):
         return blocker
 
     def _refresh(self) -> None:
+        chosen = self.fields.current_form().out if self.mode == IMAGE_MODE else ""
+        self.images_bar.set_out(chosen)
         busy = self.tracker.is_busy()
         set_run_state(self._run_buttons, busy=busy, blocker=self._blocker())
         again_blocker = self._again_blocker()
@@ -554,6 +561,7 @@ class PreviewPage(QWidget):
             self._job_id = None
             self.job_box.show_job(None)
             self.refresh_readiness()
+            self.images_bar.refresh()  # the first image makes the folder
         run = self._run_of_kind.get(end.kind)
         if run is not None:
             self.result_label.setText(run.ended(end))

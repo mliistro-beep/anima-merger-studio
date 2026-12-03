@@ -44,7 +44,7 @@ Operations available today:
 Since M3.1 there is also `src/anima_merger/runtime/` (no Qt, no command yet): `data_dir.py` (default data
 and config folders per operating system, `ANIMA_MERGER_DATA_DIR`, `check_data_dir`, `DataDirError`),
 `paths.py` (`RuntimePaths`: `venv/`, `sd-scripts/`, `models/`, `markers/`, `generated/`, `work/`, `logs/`;
-`create_folders`) and `settings.py` (`Settings` and `LinkedModel`, strict frozen pydantic models;
+`create_folders`; `pictures` and `default_images_dir` since M4.7f) and `settings.py` (`Settings` and `LinkedModel`, strict frozen pydantic models;
 `load_settings`, `save_settings`; `SettingsError`, `InvalidSettings`, `UnsupportedSettingsVersion`).
 `data_dir.py` and `paths.py` import only the standard library and stdlib-only core modules, because the
 launcher will run them before the venv exists. Tests: `tests/unit/test_runtime_*.py`.
@@ -463,3 +463,8 @@ Compared with the planned tree in `CLAUDE.md`:
 - Missing tests: `tests/fixtures/`.
 - `DOCS/milestones.md`, `DOCS/anima-format.md`, `DOCS/CONTRIBUTING.md` exist; `PLAN.md` is at the
   root.
+
+Since M4.7f the folder of the images is in plain sight: `runtime/images_dir.py` (`pictures_dir`,
+`images_folder`, `risky_place`), `viewmodel/images_folder.py` (texts, `folder_usage`) and
+`ui/widgets/images_folder.py` (`ImagesFolderBar` in the Preview page, `ImagesFolderBox` in Settings). Tests:
+`test_runtime_images_dir.py`, `test_viewmodel_images_folder.py`, `tests/e2e/test_images_folder.py`.

@@ -1,5 +1,6 @@
 """Editing the settings from the settings page: text in, a valid `Settings` or a plain error."""
 
+import errno
 import hashlib
 from pathlib import Path
 
@@ -422,3 +423,30 @@ def test_the_settings_warnings_include_a_config_folder_others_may_write(tmp_path
 
 def test_there_are_no_settings_warnings_for_a_private_folder(tmp_path: Path) -> None:
     assert settings_warnings(tmp_path / "settings.json") == ()
+
+
+def test_a_new_images_folder_that_cannot_be_made_is_refused_and_an_old_one_is_kept(
+    tmp_path: Path,
+) -> None:
+    (tmp_path / "file").write_bytes(b"x")
+    folder = tmp_path / "file" / "pics"
+    choices = {"data_dir": "", "gpu_index": None, "explanation_language": None}
+
+    with pytest.raises(SettingsError, match="cannot be made"):
+        edit_settings(Settings(), images_dir=str(folder), **choices)  # type: ignore[arg-type]
+
+    kept = edit_settings(
+        Settings(images_dir=folder),  # a disk that is not connected now, for example
+        images_dir=str(folder),
+        **choices,  # type: ignore[arg-type]
+    )
+    assert kept.images_dir == folder
+
+
+def test_an_images_folder_that_cannot_be_written_is_refused(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(settings_edit, "unusable_reason", lambda _folder: errno.EACCES)
+
+    with pytest.raises(SettingsError, match="cannot be saved in this folder"):
+        edit(images_dir=str(tmp_path))

@@ -3599,7 +3599,30 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
   - Pulizia del 2026-12-03 in `~/.cache/anima-merger-dev/` (approvata dall'utente): eliminati `m33` (runtime e cartella
     dati di prova), `m47e1`, `m47e2`, `dl`, `whl` e i `.safetensors` di `m45a`, `m45b`, `m45c` e `m46d`; le voci sopra
     che li citano descrivono file che non ci sono più. Le immagini di `m33/data/generated` sono in `m33-generated`.
-- Stato: M4.0-M4.4, M4.4d, M4.5, M4.6 (a, b, c, d), M4.7a, M4.7b, M4.7c, M4.7d1, M4.7d2, M4.7e1, M4.7e2 e il
+- M4.7f approvato il 2026-12-03 (cartella delle immagini più chiara) con le decisioni: A) cartella predefinita
+  `Immagini/Anima Merger Studio`; B) passo a parte dopo M4.7e2.
+  - `runtime/images_dir.py`: cartella delle immagini del sistema (`user-dirs.dirs` su Linux, `Pictures` altrove), scelta
+    della cartella e posti a rischio (cache, file temporanei). Senza una cartella delle immagini resta `generated`.
+    Vale anche per `generate`, `grid`, `blocks` ed `explore` dal terminale; `generated` non si sposta e non si cancella.
+  - Impostazioni: cartella in uso, spazio occupato (contato fuori dal thread della finestra, al massimo 50000 voci),
+    avviso per cache e file temporanei, cartella vecchia con i file rimasti. Anteprima: riga "Le immagini vanno in" con
+    "Apri la cartella" e "Cambia...", in tutte le modalità. Testi in `viewmodel/images_folder.py`, widget in
+    `ui/widgets/images_folder.py`; scheda `setup.limit.images-folder` e schede `*.out` corrette.
+  - Prova reale del 2026-12-03 dal terminale (`generate` senza `--out`): cartella creata e immagine 1024x1024 scritta in
+    `Immagini/Anima Merger Studio` in 1 min 44 s. Review fatta (10 punti; approvati 1-9, il 10 rimandato).
+  - Pulsante accanto a Seed in Anteprima: "Seed casuale" (la pagina Merge usa ora la sorgente "Seed of random weights").
+  - Correzioni della review: aiuti da terminale, letture del disco fuori dal thread della finestra (dopo 200 ms dall'ultimo
+    tasto), "Apri la cartella" spento se la cartella non c'è e messaggio se non si apre, cache e temporanei raggiunti da
+    collegamenti e `/run/user`, controllo della cartella da creare prima dell'avvio, avviso sul campo vuoto, spiegazioni
+    dei pulsanti, `user-dirs.dirs` letto come una shell. Con `ANIMA_MERGER_DATA_DIR` le immagini restano in `generated`.
+  - Rimandato: cartella Immagini spostata su Windows (OneDrive) e macOS, non provabile qui; la scheda lo dice.
+  - Dal primo test a schermo (un percorso scritto ma non salvato sembrava attivo): riga "Non ancora salvata" nelle
+    Impostazioni e nell'Anteprima, salvataggio immediato della sola cartella con Sfoglia o Invio, rifiuto di una cartella
+    che non si può creare o scrivere. Per provare dal launcher: prima `anima-merger setup --reinstall-app`.
+  - Secondo test a schermo dell'utente riuscito. Review finale (10 punti): corretti 1-9. Rimandato: Salva, Invio e Sfoglia
+    controllano la cartella nel thread della finestra (può bloccarsi su un disco di rete che non risponde).
+  - Stato: fatto. Le immagini di `m33-generated` sono state eliminate.
+- Stato: M4.0-M4.4, M4.4d, M4.5, M4.6 (a, b, c, d), M4.7a, M4.7b, M4.7c, M4.7d1, M4.7d2, M4.7e1, M4.7e2, M4.7f e il
   codice comune delle pagine fatti.
 
 ## M5. Rifinitura e release 0.1 (Fase 5, circa 1-2 giorni)

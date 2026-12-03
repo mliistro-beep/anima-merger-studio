@@ -32,12 +32,15 @@ from anima_merger.runtime.language import effective_language
 from anima_merger.runtime.model_check import ModelState
 from anima_merger.runtime.settings import MAX_GPU_INDEX, Settings, load_settings
 from anima_merger.runtime.settings_edit import (
+    ImagesFolderRefused,
     SavedEdits,
     describe_data_dir,
     linked_model_rows,
     save_edits,
+    save_images_dir,
     settings_warnings,
 )
+from anima_merger.ui.widgets.images_folder import ImagesFolderBox
 from anima_merger.ui.widgets.labels import plain_label
 from anima_merger.ui.widgets.path_picker import PathPicker
 
@@ -64,8 +67,10 @@ _TIPS = {
         "app starts."
     ),
     "images": N_(
-        "Where the generated preview images are saved. Leave it empty to use the images "
-        "folder inside the data folder."
+        "Where the generated preview images are saved. Leave it empty to use the folder "
+        "Anima Merger Studio among your pictures. The line below says which folder is in use. "
+        "A folder chosen with Browse, or written and confirmed with Enter, is saved at once; "
+        "otherwise press Save."
     ),
     "gpu": N_(
         "Which graphics card makes the previews, when the computer has more than one "
@@ -76,6 +81,13 @@ _TIPS = {
         "follows the language of the system. A change applies the next time the app starts."
     ),
 }
+
+
+def _images_note(saved: SavedEdits) -> tuple[str, ...]:
+    folder = saved.settings.images_dir
+    if folder is None or os.path.isdir(folder):
+        return ()
+    return (t("The images folder is not there yet: it is made with the first image."),)
 
 
 class SettingsPage(QWidget):
@@ -117,6 +129,13 @@ class SettingsPage(QWidget):
     def _build(self) -> None:
         self.data_dir_picker = PathPicker(t("Data folder"), "folder", t("Default folder"))
         self.images_dir_picker = PathPicker(t("Images folder"), "folder", t("Default folder"))
+        self.images_box = ImagesFolderBox(current_language)
+        self.images_dir_picker.edit.textChanged.connect(
+            lambda _text: self.images_box.set_typed(self.images_dir_picker.path())
+        )
+        # A folder chosen on purpose (Browse, Enter) is saved at once, and alone.
+        self.images_dir_picker.browsed.connect(lambda _path: self._save_images_dir())
+        self.images_dir_picker.edit.returnPressed.connect(self._save_images_dir)
         self.data_dir_note = plain_label(wrap=True)
         self.gpu_spin = QSpinBox()
         self.gpu_spin.setRange(-1, MAX_GPU_INDEX)
@@ -142,6 +161,7 @@ class SettingsPage(QWidget):
         form.addRow(plain_label(t("Data folder")), self.data_dir_picker)
         form.addRow("", self.data_dir_note)
         form.addRow(plain_label(t("Images folder")), self.images_dir_picker)
+        form.addRow("", self.images_box)
         form.addRow(plain_label(t("Graphics card")), self.gpu_spin)
         form.addRow(plain_label(t("Language")), self.language_combo)
         buttons = QHBoxLayout()
@@ -193,6 +213,7 @@ class SettingsPage(QWidget):
             widget.setEnabled(enabled)
 
     def _show_settings(self, settings: Settings) -> None:
+        self.images_box.set_saved(settings.images_dir)
         self.data_dir_picker.set_path("" if settings.data_dir is None else str(settings.data_dir))
         self.images_dir_picker.set_path(
             "" if settings.images_dir is None else str(settings.images_dir)
@@ -200,6 +221,8 @@ class SettingsPage(QWidget):
         self.gpu_spin.setValue(
             self.gpu_spin.minimum() if settings.gpu_index is None else settings.gpu_index
         )
+        if self.images_box.isVisible():  # else it reads the folder when it is shown
+            self.images_box.refresh()
         self._fill_languages(settings)
         self.data_dir_note.setText(
             describe_data_dir(settings, sys.platform, self._environment, Path.home())
@@ -258,16 +281,37 @@ class SettingsPage(QWidget):
                 explanation_language=self.language_combo.currentData(),
             )
         except AnimaMergerError as exc:
-            self._show_error(str(exc))
+            self._save_failed(exc)
             return
         self.reload()
         self.message_label.setText(self._saved_text(saved))
         self._show_warnings(saved.warnings)
         self.settings_saved.emit(saved.settings)
 
+    def _save_failed(self, problem: AnimaMergerError) -> None:
+        if isinstance(problem, ImagesFolderRefused):
+            self.images_box.set_refused()
+        self._show_error(str(problem))
+
+    def _save_images_dir(self) -> None:
+        """Save the images folder alone: the other fields keep what was typed and not saved."""
+        try:
+            saved = save_images_dir(self.settings_path, self.images_dir_picker.path())
+        except AnimaMergerError as exc:
+            self._save_failed(exc)
+            return
+        self.settings = saved.settings
+        folder = saved.settings.images_dir
+        self.images_box.set_saved(folder)
+        self.images_dir_picker.set_path("" if folder is None else str(folder))
+        self.images_box.refresh()
+        self.message_label.setStyleSheet("")
+        self.message_label.setText(" ".join((t("Images folder saved."), *_images_note(saved))))
+        self.settings_saved.emit(saved.settings)
+
     def _saved_text(self, saved: SavedEdits) -> str:
         """`Saved.` and, in whole sentences, what only applies at the next start of the app."""
-        sentences = [t("Saved.")]
+        sentences = [t("Saved."), *_images_note(saved)]
         if saved.data_dir_changed:
             sentences.append(t(_DATA_DIR_NOTE))
         if effective_language(saved.settings, self._locale_name()) != current_language():

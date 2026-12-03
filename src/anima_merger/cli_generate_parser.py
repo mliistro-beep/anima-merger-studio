@@ -25,6 +25,7 @@ from anima_merger.cli_merge_options import (
     add_new_blocks,
 )
 from anima_merger.cli_merge_usage import check_merge_args
+from anima_merger.runtime.paths import DEFAULT_IMAGES_HELP
 
 SAMPLER_NAMES = ("er_sde", "euler")
 IMAGE_SUFFIX = ".png"
@@ -124,8 +125,7 @@ def add_generate_options(
             metavar="FILE",
             help="the PNG to write; it must end in .png, must not exist (nothing is ever "
             "overwritten) and its folder must exist. Default: MODEL_sSEED_DATE-TIME.png in the "
-            "folder of the images of the settings, else in the 'generated' folder of the data "
-            "folder",
+            f"folder of the images of the settings, else {DEFAULT_IMAGES_HELP}",
         )
     add_lora_options(parser, GENERATE_TEXTS, strength_only=True)
     if with_merge:

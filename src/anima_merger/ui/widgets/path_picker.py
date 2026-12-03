@@ -19,6 +19,7 @@ PickerMode = Literal["folder", "file", "save"]  # save: a file that does not exi
 
 class PathPicker(QWidget):
     path_changed = Signal(str)  # after Browse or when editing finishes
+    browsed = Signal(str)  # after Browse only: a whole path, chosen on purpose
 
     def __init__(
         self,
@@ -78,3 +79,4 @@ class PathPicker(QWidget):
         if chosen:
             self.set_path(chosen)
             self.path_changed.emit(chosen)
+            self.browsed.emit(chosen)

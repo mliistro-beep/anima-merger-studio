@@ -42,7 +42,7 @@ source = "Weights preset"
 text = "Preset dei pesi"
 
 [[text]]
-source = "Random seed"
+source = "Seed of random weights"
 text = "Seme dei pesi casuali"
 
 [[text]]

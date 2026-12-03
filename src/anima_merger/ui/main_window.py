@@ -143,6 +143,7 @@ class MainWindow(QWidget):
             self.use_in_merge,
             self.try_in_preview,
             self.loras_in_preview,
+            self.change_images_folder,
         )
         self.runtime_dialog: RuntimeDialog | None = None
         self._pages: dict[str, QWidget] = {}
@@ -150,6 +151,9 @@ class MainWindow(QWidget):
             self._pages[spec.key] = spec.build(context)
             self.sidebar.addItem(t(spec.title))
             self.stack.addWidget(self._pages[spec.key])
+        settings, preview = self._pages.get("settings"), self._pages.get("preview")
+        if isinstance(settings, SettingsPage) and isinstance(preview, PreviewPage):
+            settings.images_box.unsaved.connect(preview.images_bar.set_unsaved)
         self.sidebar.currentRowChanged.connect(self.stack.setCurrentIndex)
         body = QHBoxLayout()
         body.addWidget(self.sidebar)
@@ -346,6 +350,13 @@ class MainWindow(QWidget):
         page.receive_loras(sent)
         self.show_page("preview")
         return ""
+
+    def change_images_folder(self) -> None:
+        """Show the Settings page with its Images folder field ready to be changed."""
+        page = self._pages.get("settings")
+        if isinstance(page, SettingsPage):
+            self.show_page("settings")
+            page.images_dir_picker.edit.setFocus()
 
     def show_page(self, key: str) -> None:
         self.sidebar.setCurrentRow(self._keys.index(key))

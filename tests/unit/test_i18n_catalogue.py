@@ -578,3 +578,10 @@ def test_a_raw_literal_in_a_problem_or_an_error_is_flagged_and_a_wrapped_one_is_
         "7",
         "9",
     ]
+
+
+def test_the_seed_button_of_the_preview_is_not_named_after_the_weights_of_the_merge() -> None:
+    texts = catalogue_of("it").texts
+
+    assert texts["Random seed"] == "Seed casuale"
+    assert texts["Seed of random weights"] == "Seme dei pesi casuali"

@@ -6,6 +6,7 @@ from collections import Counter
 import pytest
 
 from anima_merger.bootstrap.hardware import MIN_FREE_BYTES
+from anima_merger.cli import main
 from anima_merger.cli_blocks_parser import DEFAULT_GROUPS, VALUE_LIMIT
 from anima_merger.cli_extract_parser import DEFAULT_RANK as EXTRACT_DEFAULT_RANK
 from anima_merger.core.arch import GENERATIONS
@@ -26,6 +27,8 @@ from anima_merger.preview.grid_sheet_job import TILE_SIDE
 from anima_merger.preview.request import MAX_LORAS as GENERATE_MAX_LORAS
 from anima_merger.preview.request import MAX_SEED, MAX_TEXT_TOKENS
 from anima_merger.runtime.model_catalog import CATALOG
+from anima_merger.runtime.paths import IMAGES_FOLDER_NAME
+from anima_merger.viewmodel.images_folder import MAX_COUNTED
 from anima_merger.viewmodel.preview_blocks_form import MAX_GROUPS
 from anima_merger.viewmodel.preview_explore_form import MAX_EXPLORE_MODELS
 from anima_merger.viewmodel.preview_form import MAX_PAGE_LORAS
@@ -180,6 +183,7 @@ EXPECTED_LABELS = {
     "setup.data-dir": "certo",
     "setup.reinstall-app": "certo",
     "setup.limit.window": "certo",
+    "setup.limit.images-folder": "certo",
     "models.action": "certo",
     "models.limit.hash-check": "certo",
     "models.limit.download": "certo",
@@ -451,3 +455,26 @@ def test_every_method_has_a_plain_words_card_with_the_label_of_the_registry(lang
     for name, info in METHODS.items():
         card = guide.card(f"merge.limit.method-{name.replace('_', '-')}")
         assert card.reliability == from_core_reliability(info.reliability), name
+
+
+@pytest.mark.parametrize("language", available_languages())
+def test_the_images_folder_cards_use_the_name_and_the_limit_of_the_code(language: str) -> None:
+    guide = load_guide(language)
+    card = guide.card("setup.limit.images-folder")
+
+    assert IMAGES_FOLDER_NAME in card.what
+    assert str(MAX_COUNTED) in card.effect
+    assert "ANIMA_MERGER_DATA_DIR" in card.what
+    for key in ("generate.out", "grid.out", "blocks.out", "explore.out"):
+        assert IMAGES_FOLDER_NAME in guide.card(key).what
+
+
+@pytest.mark.parametrize("command", ["generate", "grid", "blocks", "explore"])
+def test_the_help_of_the_terminal_names_the_default_folder_of_the_images(
+    command: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert main([command, "--help"]) == 0
+
+    text = " ".join(capsys.readouterr().out.split())
+    assert IMAGES_FOLDER_NAME in text
+    assert "else in the 'generated' folder" not in text

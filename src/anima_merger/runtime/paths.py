@@ -4,7 +4,7 @@ venv/        the Python environment with torch (made by the installer)
 sd-scripts/  the generation code at a fixed commit (made by the installer)
 models/      models the app downloaded; linked ones stay where the user keeps them
 markers/     one file per finished install step
-generated/   preview images
+generated/   preview images, when there is no folder of pictures (`default_images_dir`)
 work/        temporary files of a job (never in /tmp, which may be in RAM)
 logs/        logs of the installer and of the generations
 """
@@ -16,13 +16,22 @@ from pathlib import Path
 from anima_merger.core.messages import message
 from anima_merger.runtime.data_dir import WINDOWS, DataDirError
 
+IMAGES_FOLDER_NAME = "Anima Merger Studio"
+# For the help of the terminal, after "the folder of the images of the settings, else".
+DEFAULT_IMAGES_HELP = (
+    f"the folder '{IMAGES_FOLDER_NAME}' among your pictures ('generated' in the data folder when "
+    "there is no folder of pictures, or when ANIMA_MERGER_DATA_DIR is set)"
+)
+
 
 @dataclass(frozen=True)
 class RuntimePaths:
-    """Where each part of the data folder `root` is (`platform` as in `sys.platform`)."""
+    """Where each part of the data folder `root` is (`platform` as in `sys.platform`);
+    `pictures` is the folder of pictures of the user, outside `root`, when there is one."""
 
     root: Path
     platform: str = field(default=sys.platform)
+    pictures: Path | None = None
 
     def __post_init__(self) -> None:
         if not self.root.is_absolute():
@@ -60,6 +69,13 @@ class RuntimePaths:
     @property
     def generated_dir(self) -> Path:
         return self.root / "generated"
+
+    @property
+    def default_images_dir(self) -> Path:
+        """Where the images go when the user chose no folder."""
+        if self.pictures is None:
+            return self.generated_dir
+        return self.pictures / IMAGES_FOLDER_NAME
 
     @property
     def work_dir(self) -> Path:

@@ -126,6 +126,10 @@ source = "Put a random seed in the field: a new image."
 text = "Mette un seed casuale nel campo: un'immagine nuova."
 
 [[text]]
+source = "Random seed"
+text = "Seed casuale"
+
+[[text]]
 source = "Sampler"
 text = "Sampler"
 
