@@ -173,3 +173,11 @@ title = "Check the pair again, in plain words"
 what = "After a fix that finished, Check the pair again opens the Compatibility page with the reference and the new LoRA, to measure the pair again."
 effect = "The two LoRAs replace the list of that page (it asks first when the list has other files), at strength 1 and with the generation chosen here; then press Check there. With the side output, the amount 1 and every direction the cosine of the pair goes to about 0 (certo). The light of that page also weighs the overlap and the strengths, so a light that stays yellow is possible, for example when only some blocks were corrected. The measures are certain; that the images are better is to verify on Anima: generate a test image with both LoRAs before you trust the result."
 reliability = "da_verificare"
+
+[[card]]
+key = "compat-fix.limit.preview"
+kind = "limit"
+title = "Try in the Preview"
+what = "After a fix that finished, opens the Preview page, in Image mode, with the reference and the new LoRA at strength 1."
+effect = "The two LoRAs replace the list of that page (it asks first when other LoRAs or repeated rows would go; the strength of a LoRA already there is replaced without asking); the checkpoint, the prompt and its other choices stay, and nothing starts by itself. The new LoRA takes the trigger words the LoRA before the fix had in that list; the words of any other LoRA that was not there are proposed from its file when they are found there: look at them before you start. A generation chosen by hand is not carried (certo). To judge the fix, make an image with the new LoRA, then put the LoRA before the fix in its place and make it again with the same seed and prompt; whether the fix makes the images better is to verify on Anima."
+reliability = "da_verificare"

@@ -70,6 +70,7 @@ from anima_merger.viewmodel.epochs_form import validate_form as validate_epochs
 from anima_merger.viewmodel.epochs_run import EpochsResult, compare_epoch_files, summary_text
 from anima_merger.viewmodel.form_checks import FormProblem
 from anima_merger.viewmodel.model_summary import FileFacts
+from anima_merger.viewmodel.preview_handoff import LoraHandoff, pair_handoff
 from anima_merger.viewmodel.progress_box import ProgressBox
 
 if TYPE_CHECKING:
@@ -106,6 +107,7 @@ class CompatPage(QWidget):
             context.use_in_lora_merge
         )
         self._use_in_compat_fix: Callable[[FixPair], str] = context.use_in_compat_fix
+        self._loras_in_preview: Callable[[LoraHandoff], str] = context.loras_in_preview
         self._box: ProgressBox | None = None
         self.result: Result | None = None
         self.suggestion_buttons: list[QPushButton] = []
@@ -210,6 +212,16 @@ class CompatPage(QWidget):
         self.pair_combo = QComboBox()
         self.pair_combo.setAccessibleName(t("Pair shown in the maps"))
         self.pair_combo.currentIndexChanged.connect(self._show_pair)
+        self.preview_button = QPushButton(t("Try in the Preview"))
+        self.preview_button.setToolTip(
+            t(
+                "Open the Preview page in Image mode with the two LoRAs of this pair and the "
+                "strengths of the check. They replace the LoRAs now in its list (it asks first "
+                "when that list has other files); nothing starts by itself."
+            )
+        )
+        self.preview_button.clicked.connect(self.send_to_preview)
+        self.preview_label = plain_label(wrap=True)  # why nothing was sent
         self.shares_view = HeatmapView()
         self.overlap_view = HeatmapView()
         self.no_map_label = plain_label(wrap=True)
@@ -219,10 +231,17 @@ class CompatPage(QWidget):
         head.addWidget(plain_label(t("Heat maps of the pair")))
         head.addWidget(self.pair_combo, 1)
         head.addWidget(HelpButton("compat.heatmap", self._language))
+        head.addWidget(self.preview_button)
+        head.addWidget(HelpButton("compat.limit.preview", self._language))
         column = QVBoxLayout(self.maps_box)
         column.setContentsMargins(0, 0, 0, 0)
         column.addLayout(head)
-        for widget in (self.shares_view, self.overlap_view, self.no_map_label):
+        for widget in (
+            self.preview_label,
+            self.shares_view,
+            self.overlap_view,
+            self.no_map_label,
+        ):
             column.addWidget(widget)
 
     # -- the form ------------------------------------------------------------------------------
@@ -420,6 +439,7 @@ class CompatPage(QWidget):
         self.report_view.setPlainText("\n".join(result.lines))
 
     def _show_pair(self, *_unused: object) -> None:
+        self._say_preview("")  # what was said is about the pair before
         index = self.pair_combo.currentIndex()
         result = self.result if isinstance(self.result, CompatResult) else None
         pair = (
@@ -508,6 +528,21 @@ class CompatPage(QWidget):
     def _send_fix(self, pair: FixPair) -> None:
         """Hand the pair to the Fix conflict page; say why when nothing was changed."""
         self.send_label.setText(self._use_in_compat_fix(pair))
+
+    def send_to_preview(self) -> None:
+        """Hand the pair chosen to the Preview page; say why when nothing was changed."""
+        index = self.pair_combo.currentIndex()
+        result = self.result
+        if not isinstance(result, CompatResult) or not 0 <= index < len(result.pairs):
+            return
+        pair = result.report.pairs[index]
+        sent = pair_handoff(result.rows, pair.a, pair.b)
+        if sent is not None:
+            self._say_preview(self._loras_in_preview(sent))
+
+    def _say_preview(self, text: str) -> None:
+        self.preview_label.setText(text)
+        self.preview_label.setVisible(bool(text))
 
     def measure_rows(self, rows: tuple[BakeLoraRow, ...]) -> None:
         """Show the mode of the LoRAs used together with these rows (a hand-over: Check the pair

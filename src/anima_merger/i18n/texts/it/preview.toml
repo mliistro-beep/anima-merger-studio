@@ -368,3 +368,35 @@ text = "Non è stato possibile creare la cartella delle immagini: {folder} ({rea
 [[text]]
 source = "LoRA {number} holds at least {found} blocks but the temporary merge has {checkpoint} (those of its model A): a LoRA for more blocks than the model is refused. Merge models with enough blocks on the Merge page, or choose another LoRA."
 text = "La LoRA {number} contiene almeno {found} blocchi ma il merge temporaneo ne ha {checkpoint} (quelli del suo modello A): una LoRA per più blocchi del modello è rifiutata. Unisci nella pagina Merge modelli con abbastanza blocchi, o scegli un'altra LoRA."
+
+[[text]]
+source = "Filled from the Compatibility page: the two LoRAs, with the strengths of the check. Look at the trigger words. Complete the form, then press Start."
+text = "Riempito dalla pagina Compatibilità: le due LoRA, con le forze del controllo. Guarda le parole chiave. Completa il modulo, poi premi Avvia."
+
+[[text]]
+source = "Filled from the Fix conflict page: the reference and the new LoRA, at strength 1. Look at the trigger words. Complete the form, then press Start."
+text = "Riempito dalla pagina Correggi conflitto: il riferimento e la nuova LoRA, a forza 1. Guarda le parole chiave. Completa il modulo, poi premi Avvia."
+
+[[text]]
+source = "The block weights of {names} are not carried: the Preview uses the whole LoRA, so the image does not match the check exactly."
+text = "I pesi per blocco di {names} non passano: l'Anteprima usa la LoRA intera, quindi l'immagine non corrisponde del tutto al controllo."
+
+[[text]]
+source = "The generation chosen by hand for {names} is not carried: the Preview reads it from the file."
+text = "La generazione scelta a mano per {names} non passa: l'Anteprima la legge dal file."
+
+[[text]]
+source = "These LoRAs would be taken out of the list of the Preview page: {names}. Replace the list with the two LoRAs sent? The other choices of that page stay."
+text = "Queste LoRA uscirebbero dalla lista della pagina Anteprima: {names}. Sostituire la lista con le due LoRA inviate? Le altre scelte di quella pagina restano."
+
+[[text]]
+source = "Nothing was changed: the Preview page keeps its LoRAs."
+text = "Non è cambiato niente: la pagina Anteprima tiene le sue LoRA."
+
+[[text]]
+source = "Open the Preview page in Image mode with the two LoRAs of this pair and the strengths of the check. They replace the LoRAs now in its list (it asks first when that list has other files); nothing starts by itself."
+text = "Apre la pagina Anteprima in modalità Immagine con le due LoRA di questa coppia e le forze del controllo. Prendono il posto delle LoRA ora nella sua lista (chiede prima quando la lista ha altri file); non parte niente da solo."
+
+[[text]]
+source = "Open the Preview page in Image mode with the reference and the new LoRA at strength 1, to make a test image. They replace the LoRAs now in its list (it asks first when that list has other files); nothing starts by itself."
+text = "Apre la pagina Anteprima in modalità Immagine con il riferimento e la nuova LoRA a forza 1, per fare un'immagine di prova. Prendono il posto delle LoRA ora nella sua lista (chiede prima quando la lista ha altri file); non parte niente da solo."

@@ -83,6 +83,7 @@ from anima_merger.viewmodel.preview_grid_memory import (
     mode_from_text,
 )
 from anima_merger.viewmodel.preview_grid_validation import validate_grid
+from anima_merger.viewmodel.preview_handoff import LoraHandoff
 from anima_merger.viewmodel.preview_memory import form_from_text, form_to_text
 from anima_merger.viewmodel.preview_merge import TemporaryMerge
 from anima_merger.viewmodel.preview_output import start_image
@@ -407,6 +408,11 @@ class PreviewPage(QWidget):
         self.fields.set_merge(merge)
         if self.mode in (BLOCKS_MODE, EXPLORE_MODE):
             self.set_mode(IMAGE_MODE)
+
+    def receive_loras(self, sent: LoraHandoff) -> None:
+        """Show the two LoRAs of another page in the Image mode; every other choice stays."""
+        self.fields.receive_loras(sent)
+        self.set_mode(IMAGE_MODE)
 
     def _follow_loras(self) -> None:
         form = self.fields.current_form()

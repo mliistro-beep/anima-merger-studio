@@ -155,3 +155,11 @@ title = "The heat map of the epochs"
 what = "One row per epoch, labelled with its epoch number (or #N, its position in the order used), and one column per block: the share of the energy of the update of that epoch in the block."
 effect = "Every row splits 100 over the blocks, so the map shows where each epoch puts its change, not how large it is (the norm is in the table of the report). A block that gets warmer in the later rows is where the training concentrated: that is what the sign of concentrated growth measures. Hover a cell to read its value. The numbers are certo; whether a growing share means overcooking, and what each block does on Anima, is to verify on Anima."
 reliability = "da_verificare"
+
+[[card]]
+key = "compat.limit.preview"
+kind = "limit"
+title = "Try in the Preview"
+what = "Opens the Preview page, in Image mode, with the two LoRAs of the pair chosen here and the strengths of the check, to see what the pair does in a real image."
+effect = "The two LoRAs replace the list of that page (it asks first when other LoRAs or repeated rows would go; the strength of a LoRA already there is replaced without asking); the checkpoint, the prompt and its other choices stay, and nothing starts by itself. The trigger words of a LoRA that was not in that list are proposed from its file when they are found there: look at them, because without its words a character may not appear. The block weights of the check and a generation chosen by hand are not carried: the Preview uses the whole LoRA, so with block weights the image does not match the check exactly (certo). That the light says how the images look is to verify on Anima: make the image with both LoRAs, then with each alone and the same seed, and compare."
+reliability = "da_verificare"

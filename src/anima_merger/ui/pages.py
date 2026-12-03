@@ -32,6 +32,7 @@ from anima_merger.viewmodel.bake_form import BakeLoraRow
 from anima_merger.viewmodel.compat_fix_handoff import FixPair
 from anima_merger.viewmodel.merge_form import MergeForm
 from anima_merger.viewmodel.preview_explore_form import ExploreForm
+from anima_merger.viewmodel.preview_handoff import LoraHandoff
 
 
 @dataclass(frozen=True)
@@ -61,6 +62,9 @@ class PageContext:
     # Show the Preview page with the merge of the Merge page as a temporary merge (the form and
     # the block counts of its models); "" or why not
     try_in_preview: Callable[[MergeForm, tuple[int | None, ...]], str] = lambda _f, _c: ""
+    # Show the Preview page, in the Image mode, with these two LoRAs instead of its list (it asks
+    # before other LoRAs are lost; its other choices stay); "" or why not
+    loras_in_preview: Callable[[LoraHandoff], str] = lambda _pair: ""
 
 
 type PageFactory = Callable[[PageContext], QWidget]

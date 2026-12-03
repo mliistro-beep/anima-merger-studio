@@ -446,6 +446,12 @@ axis; `viewmodel/preview_grid_merge.py` checks their rules against the merge in 
 (`check_merge_axes`), gives the merge the command gets (`merge_for_axes`: no weights with a weight axis) and the line
 the page shows about it (`merge_axis_notes`); they are not remembered.
 
+Since M4.7e2: the LoRA hand-overs to the Preview. `CompatPage.send_to_preview` (the pair chosen in the combo) and
+`CompatFixPage.send_to_preview` (reference and LoRA written) call `PageContext.loras_in_preview`;
+`MainWindow.loras_in_preview` asks before other LoRAs are lost and calls `PreviewPage.receive_loras` (Image mode).
+`viewmodel/preview_handoff.py`: `LoraHandoff`, `pair_handoff`, `fixed_handoff`, `lost_loras`, `received` (file and strength, words kept for files already
+there or of the LoRA before a fix, places whose words are proposed), `handoff_note` (what was not carried). `LoraList.set_rows(propose=...)`.
+
 Compared with the planned tree in `CLAUDE.md`:
 
 - Missing top-level files: none.

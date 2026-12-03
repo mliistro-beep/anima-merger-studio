@@ -51,6 +51,7 @@ from anima_merger.viewmodel.preview_explore_form import (
     replaces_merge_choices,
 )
 from anima_merger.viewmodel.preview_form import InvalidPreviewForm
+from anima_merger.viewmodel.preview_handoff import LoraHandoff, lost_loras
 from anima_merger.viewmodel.preview_merge import temporary_merge
 
 APP_NAME = "Anima Merger Studio"
@@ -141,6 +142,7 @@ class MainWindow(QWidget):
             store,
             self.use_in_merge,
             self.try_in_preview,
+            self.loras_in_preview,
         )
         self.runtime_dialog: RuntimeDialog | None = None
         self._pages: dict[str, QWidget] = {}
@@ -322,6 +324,26 @@ class MainWindow(QWidget):
         except InvalidMergeForm as problem:
             return str(problem)
         page.receive_merge(merge)
+        self.show_page("preview")
+        return ""
+
+    def loras_in_preview(self, sent: LoraHandoff) -> str:
+        """Show the Preview page, in the Image mode, with the LoRAs `sent` instead of its
+        list; its other choices stay and nothing starts. Returns "" when done, else why nothing
+        was changed."""
+        page = self._pages.get("preview")
+        if not isinstance(page, PreviewPage):
+            return t("This window has no Preview page.")
+        lost = lost_loras(page.fields.current_form().loras, sent.rows)
+        if lost and not self._confirm_replace(
+            t(
+                "These LoRAs would be taken out of the list of the Preview page: {names}. Replace "
+                "the list with the two LoRAs sent? The other choices of that page stay.",
+                names=", ".join(lost),
+            )
+        ):
+            return t("Nothing was changed: the Preview page keeps its LoRAs.")
+        page.receive_loras(sent)
         self.show_page("preview")
         return ""
 

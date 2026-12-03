@@ -104,6 +104,8 @@ class LoraRow(QFrame):
         row: BakeLoraRow,
         settings: LoraListSettings,
         parent: QWidget | None = None,
+        *,
+        propose: bool = False,
     ) -> None:
         super().__init__(parent)
         self._settings = settings
@@ -143,8 +145,9 @@ class LoraRow(QFrame):
         self._build(language, modes)
         self.picker.set_path(row.path)
         # A row given with its file (remembered, or loaded) keeps its words as they are, even
-        # empty: they were the user's choice. Only a file picked later gets words proposed.
-        self._suggested_for = self.picker.path()
+        # empty: they were the user's choice. Only a file picked later gets words proposed, or a
+        # file handed over by another page (`propose`).
+        self._suggested_for = "" if propose else self.picker.path()
         self._show_weights()
         self.picker.picker.edit.textChanged.connect(lambda _text: self.changed.emit())
         self.picker.block_count_changed.connect(lambda _count: self.changed.emit())
@@ -246,6 +249,12 @@ class LoraRow(QFrame):
         """Whether the trigger words of the file are still being looked for."""
         return self._suggester.is_running()
 
+    def is_awaiting_words(self) -> bool:
+        """Whether the words of its file were not looked for yet, or the search still runs (the
+        empty field is then not a choice of the user)."""
+        path = self.picker.path()
+        return bool(path) and (path != self._suggested_for or self.is_suggesting())
+
     def number_it(self, number: int, count: int) -> None:
         """The place in the list: the title, the names for screen readers and the move buttons."""
         self.title_label.setText(t("LoRA {number}", number=number))
@@ -330,6 +339,10 @@ class LoraList(QWidget):
         """The rows as widgets, in order (for the page and the tests)."""
         return tuple(self._rows)
 
+    def awaiting_words(self) -> tuple[int, ...]:
+        """The places of the rows whose trigger words are still to be looked for."""
+        return tuple(i for i, row in enumerate(self._rows) if row.is_awaiting_words())
+
     def pickers(self) -> list[ModelPicker]:
         return [row.picker for row in self._rows]
 
@@ -355,11 +368,19 @@ class LoraList(QWidget):
         for row in self._rows:
             row.set_block_count(count)
 
-    def add_row(self, row: BakeLoraRow | None = None) -> bool:
-        """Add a row at the end; False when the list is full."""
+    def add_row(self, row: BakeLoraRow | None = None, *, propose: bool = False) -> bool:
+        """Add a row at the end; False when the list is full. `propose`: look for the trigger
+        words of the file it is given with."""
         if len(self._rows) >= self._settings.maximum:
             return False
-        widget = LoraRow(self._language, self._modes, row or BakeLoraRow(), self._settings, self)
+        widget = LoraRow(
+            self._language,
+            self._modes,
+            row or BakeLoraRow(),
+            self._settings,
+            self,
+            propose=propose,
+        )
         widget.set_block_count(self._block_count)
         widget.changed.connect(self._notify)
         widget.move_requested.connect(self._move)
@@ -370,15 +391,16 @@ class LoraList(QWidget):
         self._notify()
         return True
 
-    def set_rows(self, rows: Sequence[BakeLoraRow]) -> None:
+    def set_rows(self, rows: Sequence[BakeLoraRow], *, propose: Sequence[int] = ()) -> None:
         """Show exactly `rows` (at most the maximum: the form never holds more). One change is
-        announced at the end."""
+        announced at the end. `propose` are the places of the rows whose trigger words are to be
+        looked for."""
         self._loading = True
         try:
             for widget in tuple(self._rows):
                 self._drop(widget)
-            for row in rows[: self._settings.maximum]:
-                self.add_row(row)
+            for index, row in enumerate(rows[: self._settings.maximum]):
+                self.add_row(row, propose=index in propose)
         finally:
             self._loading = False
         self._refresh()

@@ -155,3 +155,11 @@ title = "La mappa a calore delle epoche"
 what = "Una riga per epoca, con il suo numero di epoca (oppure #N, la sua posizione nell'ordine usato), e una colonna per blocco: la quota dell'energia dell'aggiornamento di quell'epoca nel blocco."
 effect = "Ogni riga divide 100 tra i blocchi, quindi la mappa mostra dove ogni epoca mette la sua modifica, non quanto è grande (la norma è nella tabella del rapporto). Un blocco che si scalda nelle righe successive è dove l'addestramento si è concentrato: è quello che misura il segno della crescita concentrata. Passa il mouse su una cella per leggerne il valore. I numeri sono certi; se una quota che cresce significhi stracottura, e cosa fa ogni blocco su Anima, è da verificare su Anima."
 reliability = "da_verificare"
+
+[[card]]
+key = "compat.limit.preview"
+kind = "limit"
+title = "Prova nell'Anteprima"
+what = "Apre la pagina Anteprima, in modalità Immagine, con le due LoRA della coppia scelta qui e le forze del controllo, per vedere cosa fa la coppia in un'immagine vera."
+effect = "Le due LoRA prendono il posto della lista di quella pagina (chiede prima se altre LoRA o righe ripetute uscirebbero; la forza di una LoRA già presente è sostituita senza chiedere); il checkpoint, il prompt e le altre scelte restano, e non parte niente da solo. Le parole chiave di una LoRA che non era in quella lista sono proposte dal suo file, quando ci sono: guardale, perché senza le sue parole un personaggio può non comparire. I pesi per blocco del controllo e una generazione scelta a mano non passano: l'Anteprima usa la LoRA intera, quindi con dei pesi per blocco l'immagine non corrisponde del tutto al controllo (certo). Che la luce dica come saranno le immagini è da verificare su Anima: fai l'immagine con tutte e due le LoRA, poi con ognuna da sola e lo stesso seed, e confronta."
+reliability = "da_verificare"

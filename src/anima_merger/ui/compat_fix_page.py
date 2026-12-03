@@ -51,6 +51,7 @@ from anima_merger.viewmodel.compat_fix_result import (
 from anima_merger.viewmodel.compat_fix_validation import FileState, validate_form
 from anima_merger.viewmodel.form_checks import FormProblem
 from anima_merger.viewmodel.merge_recipe import recipe_report
+from anima_merger.viewmodel.preview_handoff import LoraHandoff, fixed_handoff
 
 if TYPE_CHECKING:
     from anima_merger.ui.pages import PageContext
@@ -69,6 +70,11 @@ _CHECK_AGAIN_TIP = N_(
     "Open the Compatibility page with the reference and the new LoRA, to measure the pair again. "
     "They replace the LoRAs now in its list (it asks first when that list has other files)."
 )
+_PREVIEW_TIP = N_(
+    "Open the Preview page in Image mode with the reference and the new LoRA at strength 1, to "
+    "make a test image. They replace the LoRAs now in its list (it asks first when that list has "
+    "other files); nothing starts by itself."
+)
 
 type Snapshot = tuple[CompatFixForm, FileState, FileState]
 
@@ -85,6 +91,7 @@ class CompatFixPage(OperationPage[CompatFixFields, LoadedCompatFixRecipe]):
 
     def __init__(self, context: "PageContext", parent: QWidget | None = None) -> None:
         self._check_in_compat: Callable[[tuple[BakeLoraRow, ...]], str] = context.check_in_compat
+        self._loras_in_preview: Callable[[LoraHandoff], str] = context.loras_in_preview
         self._started: CompatFixForm | None = None  # the form of the last start accepted
         self._pending: CompatFixForm | None = None  # the form of a start being submitted
         super().__init__(context, parent)
@@ -170,6 +177,11 @@ class CompatFixPage(OperationPage[CompatFixFields, LoadedCompatFixRecipe]):
         line.setContentsMargins(0, 0, 0, 0)
         line.addWidget(self.check_again_button)
         line.addWidget(HelpButton("compat-fix.limit.check-again", self._language))
+        self.preview_button = QPushButton(t("Try in the Preview"))
+        self.preview_button.setToolTip(t(_PREVIEW_TIP))
+        self.preview_button.clicked.connect(self.send_to_preview)
+        line.addWidget(self.preview_button)
+        line.addWidget(HelpButton("compat-fix.limit.preview", self._language))
         line.addStretch(1)
         self.check_again_box.setVisible(False)
         self.check_again_label = plain_label(wrap=True)
@@ -190,6 +202,14 @@ class CompatFixPage(OperationPage[CompatFixFields, LoadedCompatFixRecipe]):
             return
         rows = check_again_rows(self._started, self._written)
         self.check_again_label.setText(self._check_in_compat(rows))
+
+    def send_to_preview(self) -> None:
+        """Open the Preview page with the reference and the LoRA just written; say why when
+        nothing was changed."""
+        if self._written is None or self._started is None:
+            return
+        sent = fixed_handoff(self._started, self._written)
+        self.check_again_label.setText(self._loras_in_preview(sent))
 
     def refusal(self) -> str:
         """Why a hand-over cannot fill the form now (a recipe is being read into it, and would

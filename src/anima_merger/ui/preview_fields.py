@@ -39,6 +39,7 @@ from anima_merger.viewmodel.preview_form import (
     final_prompt,
 )
 from anima_merger.viewmodel.preview_formats import CUSTOM, FORMATS
+from anima_merger.viewmodel.preview_handoff import LoraHandoff, handoff_note, received
 from anima_merger.viewmodel.preview_hidden import hidden_note
 from anima_merger.viewmodel.preview_merge import TemporaryMerge, merge_summary
 from anima_merger.viewmodel.preview_prompt import PLACEHOLDER, estimated_tokens
@@ -104,6 +105,7 @@ class PreviewFields(OperationFields):
         self._grid = QGridLayout(self)
         self._grid.setColumnStretch(1, 1)
         self._merge: TemporaryMerge | None = None
+        self._handed: frozenset[str] = frozenset()  # the files the hand-over line is about
         self._source_shown = True  # the mode shows a source (Explore has its own list)
         self._build_model()
         self._build_merge()
@@ -179,6 +181,18 @@ class PreviewFields(OperationFields):
             self._loading = False
         self._refresh()
         self.changed.emit()
+
+    def receive_loras(self, sent: LoraHandoff) -> None:
+        """Show these LoRAs of another page instead of the list, with a line that says what was
+        not carried; the line goes when one of the files leaves the list."""
+        got = received(self.lora_list.rows(), sent, self.lora_list.awaiting_words())
+        self._handed = frozenset()
+        self.lora_list.set_rows(got.rows, propose=got.propose)
+        self._handed = self._lora_paths()
+        self._show_note(self.handoff_label, handoff_note(sent))
+
+    def _lora_paths(self) -> frozenset[str]:
+        return frozenset(row.path for row in self.lora_list.rows())
 
     def show_checkpoint(self, shown: bool) -> None:
         """Show the source of the images (the Checkpoint row, or the temporary merge), or not
@@ -281,6 +295,7 @@ class PreviewFields(OperationFields):
         self._grid.addWidget(plain_label(t("LoRAs"), bold=True), self._grid.rowCount(), 0)
         self._grid.addWidget(self.lora_list, self._grid.rowCount(), 0, 1, 3)
         self.duplicate_label = self._note("duplicates")
+        self.handoff_label = self._note("handoff")
 
     def _build_image(self) -> None:
         self.format_combo = QComboBox()
@@ -382,3 +397,6 @@ class PreviewFields(OperationFields):
         simple = self._context.modes.mode() is UiMode.SIMPLE
         self._show_note(self.hidden_note, hidden_note(form) if simple else "")
         self._show_note(self.duplicate_label, " ".join(duplicate_row_notes(form.loras)))
+        if not self._handed or not self._handed <= self._lora_paths():
+            self._handed = frozenset()
+            self._show_note(self.handoff_label, "")

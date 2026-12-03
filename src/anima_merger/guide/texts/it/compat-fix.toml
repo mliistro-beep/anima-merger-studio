@@ -173,3 +173,11 @@ title = "Controlla di nuovo la coppia, in parole semplici"
 what = "Dopo una correzione finita, Controlla di nuovo la coppia apre la pagina Compatibilità con il riferimento e la nuova LoRA, per misurare di nuovo la coppia."
 effect = "Le due LoRA prendono il posto della lista di quella pagina (chiede prima quando la lista ha altri file), a forza 1 e con la generazione scelta qui; poi premi Controlla lì. Con il lato output, la quantità 1 e tutte le direzioni il coseno della coppia va circa a 0 (certo). La luce di quella pagina pesa anche la sovrapposizione e le forze, quindi è possibile che resti gialla, per esempio quando sono stati corretti solo alcuni blocchi. Le misure sono certe; che le immagini siano migliori è da verificare su Anima: genera un'immagine di prova con tutte e due le LoRA prima di fidarti del risultato."
 reliability = "da_verificare"
+
+[[card]]
+key = "compat-fix.limit.preview"
+kind = "limit"
+title = "Prova nell'Anteprima"
+what = "Dopo una correzione finita, apre la pagina Anteprima, in modalità Immagine, con il riferimento e la nuova LoRA a forza 1."
+effect = "Le due LoRA prendono il posto della lista di quella pagina (chiede prima se altre LoRA o righe ripetute uscirebbero; la forza di una LoRA già presente è sostituita senza chiedere); il checkpoint, il prompt e le altre scelte restano, e non parte niente da solo. La nuova LoRA prende le parole chiave che la LoRA di prima della correzione aveva in quella lista; quelle di ogni altra LoRA che non c'era sono proposte dal suo file, quando ci sono: guardale prima di avviare. Una generazione scelta a mano non passa (certo). Per giudicare la correzione fai un'immagine con la nuova LoRA, poi metti al suo posto la LoRA di prima della correzione e rifalla con lo stesso seed e lo stesso prompt; se la correzione migliora le immagini è da verificare su Anima."
+reliability = "da_verificare"

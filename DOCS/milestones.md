@@ -3580,8 +3580,27 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
     - Prova reale headless del 2026-12-03 (RTX 3060, limite 13 GB, merge di base V10 e aesthetic V11, 1024x1024, 20
       passi), dalla pagina Merge alla griglia: asse peso 0 e 0,7 in 190 s, asse preset `flat` e `ramp_up` con valore
       inferiore 0,2 in 204 s. Le note della pagina c'erano e i metadati delle immagini hanno i pesi attesi.
-- Stato: M4.0-M4.4, M4.4d, M4.5, M4.6 (a, b, c, d), M4.7a, M4.7b, M4.7c, M4.7d1, M4.7d2, M4.7e1 e il codice comune
-  delle pagine fatti.
+- Piano dettagliato di M4.7e2 approvato il 2026-12-03 con le decisioni: A) i pesi per blocco e la generazione scelta a
+  mano non passano all'Anteprima, che lo dice; B) le parole chiave si propongono per le LoRA nuove nella lista, quelle
+  di un file già presente restano; C) da Correggi conflitto passano solo il riferimento e la LoRA nuova.
+- M4.7e2 fatto il 2026-12-03: passaggi delle LoRA all'Anteprima, in italiano e in inglese (da rivedere).
+  - "Prova nell'Anteprima" accanto alla coppia scelta in Compatibilità (forze del controllo) e accanto a "Controlla di
+    nuovo la coppia" in Correggi conflitto (forza 1): l'Anteprima si apre in modalità Immagine con le due LoRA, chiede
+    prima di togliere altri file, tiene le altre scelte e non avvia niente. Una riga dice cosa non passa, finché i due
+    file restano nella lista. Regole in `viewmodel/preview_handoff.py`; `LoraList.set_rows(..., propose=...)` cerca le parole
+    chiave di una riga che arriva già con il file. Schede `compat.limit.preview` e `compat-fix.limit.preview`.
+  - Review corretta il 2026-12-03 (test scritti prima): parole chiave ancora in ricerca riproposte se il passaggio si
+    ripete; la LoRA corretta prende le parole dell'originale; domanda anche per le righe ripetute; la riga nomina la
+    pagina e i file. Prova reale ripetuta dopo le correzioni.
+  - Prova reale headless del 2026-12-03 (due LoRA di stile, paesaggio, base V10, 20 passi): coppia di Compatibilità in
+    110 s, correzione e riferimento in 75 s, con domanda, forze e note attese. Limite già esistente: le parole chiave si
+    cercano anche dal nome del file, quindi `LobosStyleAnima` non ne dà e la sua correzione `lobos_fixed` dà `lobos`.
+  - Test a schermo dell'utente il 2026-12-03: tutto a posto.
+  - Pulizia del 2026-12-03 in `~/.cache/anima-merger-dev/` (approvata dall'utente): eliminati `m33` (runtime e cartella
+    dati di prova), `m47e1`, `m47e2`, `dl`, `whl` e i `.safetensors` di `m45a`, `m45b`, `m45c` e `m46d`; le voci sopra
+    che li citano descrivono file che non ci sono più. Le immagini di `m33/data/generated` sono in `m33-generated`.
+- Stato: M4.0-M4.4, M4.4d, M4.5, M4.6 (a, b, c, d), M4.7a, M4.7b, M4.7c, M4.7d1, M4.7d2, M4.7e1, M4.7e2 e il
+  codice comune delle pagine fatti.
 
 ## M5. Rifinitura e release 0.1 (Fase 5, circa 1-2 giorni)
 
