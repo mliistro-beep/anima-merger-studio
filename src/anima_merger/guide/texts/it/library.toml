@@ -148,3 +148,11 @@ title = "Sposta nel cestino, Tieni solo questa epoca"
 what = "Spostano nel cestino del sistema dei file di epoche dell'addestramento: l'epoca selezionata, oppure tutte le altre."
 effect = "Non viene cancellato nulla: la domanda elenca i file e la loro dimensione, e puoi ripristinarli dal cestino (lo spazio si libera quando svuoti il cestino). L'epoca scelta non viene mai spostata. Un file con dati propri (Solo questo file) è segnalato: i suoi dati restano in attesa, e tornano se ripristini il file e scansioni. Vengono spostati solo file della Libreria. Quando il sistema non ha un cestino per quei file (per esempio su alcuni dischi esterni o di rete) non viene spostato nulla e la pagina lo dice."
 reliability = "certo"
+
+[[card]]
+key = "library.limit.pictures"
+kind = "limit"
+title = "Immagini di una LoRA"
+what = "La scheda Immagini mostra le immagini che la Scansione ha trovato per l'epoca selezionata (o, con Tutte le epoche, per l'intero addestramento). Le cerca in tre posti e le legge soltanto: lì non viene scritto nulla e non viene scaricato nulla."
+effect = "Accanto al file: un'immagine con il nome del file della LoRA (acl.png, acl.preview.png; anche .jpg e .webp), certo. Campione: le immagini che lo strumento di addestramento (kohya sd-scripts) ha salvato nella cartella sample dell'addestramento, associate all'epoca dal nome del file (e000002 = epoca 2), certo; un campione fatto per passi, o di un'epoca il cui file non c'è più, appartiene all'intero addestramento. Fatta da questa app o da Anima LoRA Studio: un'immagine i cui metadati nominano la LoRA; certo quando l'immagine e la Libreria conoscono entrambe lo SHA-256 del file e coincide, probabile quando l'abbinamento è solo per nome del file (un altro file può avere lo stesso nome; le immagini di Anima LoRA Studio non hanno mai lo SHA-256). Le immagini sono cercate nella cartella delle immagini di questa app (fino a 4 cartelle più in basso) e nelle cartelle sample. Fai clic su un'immagine per vedere prompt, seed e affidabilità; doppio clic per aprirla con il visualizzatore del sistema. Un'immagine aggiunta dopo l'ultima scansione compare dopo la prossima Scansione."
+reliability = "certo"

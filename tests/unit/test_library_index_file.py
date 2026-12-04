@@ -175,5 +175,5 @@ def test_an_index_of_version_1_is_read_and_written_back_as_the_current_version(
     index = load_index(path)
     save_index(path, index)
 
-    assert index.version == INDEX_VERSION == 2 and index.scanned_at_ns is None
-    assert json.loads(path.read_text(encoding="utf-8"))["version"] == 2
+    assert index.version == INDEX_VERSION == 3 and index.scanned_at_ns is None
+    assert json.loads(path.read_text(encoding="utf-8"))["version"] == 3

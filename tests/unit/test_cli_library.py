@@ -2,12 +2,18 @@
 
 import json
 import shutil
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from pathlib import Path
+from typing import Any
 
 import pytest
 
+from anima_merger import cli_library
 from anima_merger.cli import main
+from anima_merger.library.scan import rebase_scan
 from tests.unit.library_helpers import make_epoch
+from tests.unit.picture_helpers import merger_texts, write_png
 
 
 @pytest.fixture
@@ -331,3 +337,87 @@ def test_words_given_twice_are_kept_once(home: Path, capsys: pytest.CaptureFixtu
     run(capsys, "set", str(epoch), "--triggers", "acl, acl,alice", "--tags", "red,red")
     out = run(capsys, "show", str(epoch))[1]
     assert "Trigger words: acl, alice (yours)" in out and "Tags: red (yours)" in out
+
+
+def test_a_scan_finds_the_pictures_and_show_lists_them(
+    home: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    lib = loras(home)
+    write_png(lib / "acl" / "sample" / "acl_e000001_00_20261122083834_42.png")
+    write_png(lib / "acl" / "acl.preview.png")
+    images = home / "Pictures" / "Anima Merger Studio"
+    write_png(images / "a.png", merger_texts({"acl.safetensors": None}, prompt="1girl"))
+    run(capsys, "folders", "add", str(lib))
+
+    code, out, _ = run(capsys, "scan")
+    assert code == 0 and "3 pictures of the LoRAs" in out
+
+    code, out, _ = run(capsys, "show", str(lib / "acl" / "acl-000001.safetensors"))
+    assert code == 0
+    assert "Pictures (3):" in out
+    assert "* sample of epoch 1, seed 42 (certain):" in out
+    assert "  acl.safetensors: beside the file (certain):" in out
+    assert (
+        "  acl.safetensors: made by Anima Merger Studio, same file name (probable), seed 42, "
+        'prompt "1girl":' in out
+    )
+    assert str(images / "a.png") in out
+
+
+def test_show_says_when_a_training_has_no_picture(
+    home: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    lib = ready(home, capsys)
+
+    _, out, _ = run(capsys, "show", str(lib / "ink" / "ink.safetensors"))
+
+    assert "Pictures: none found" in out
+
+
+def test_a_stopped_scan_does_not_look_for_pictures(
+    home: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    lib = loras(home)
+    write_png(lib / "acl" / "acl.png")
+    run(capsys, "folders", "add", str(lib))
+
+    @contextmanager
+    def stopped() -> Iterator[Callable[[], bool]]:
+        yield lambda: True
+
+    monkeypatch.setattr("anima_merger.cli_library._ctrl_c_stops", stopped)
+
+    code, out, _ = run(capsys, "scan")
+
+    assert code == 0 and "pictures of the LoRAs" not in out and "stopped" in out
+    assert json.loads(index_path(home).read_text(encoding="utf-8"))["pictures"] == []
+
+
+def test_a_scan_stopped_while_looking_for_pictures_keeps_the_files(
+    home: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    lib = loras(home)
+    run(capsys, "folders", "add", str(lib))
+    stop_after_files: list[bool] = []
+
+    @contextmanager
+    def stopped_later() -> Iterator[Callable[[], bool]]:
+        yield lambda: bool(stop_after_files)
+
+    def pictures(*args: object, **kwargs: object) -> object:
+        raise AssertionError("not reached")
+
+    real_rebase = rebase_scan
+
+    def rebase(*args: Any, **kwargs: Any) -> Any:
+        stop_after_files.append(True)
+        return real_rebase(*args, **kwargs)
+
+    monkeypatch.setattr(cli_library, "_ctrl_c_stops", stopped_later)
+    monkeypatch.setattr(cli_library, "rebase_scan", rebase)
+    monkeypatch.setattr(cli_library, "scan_pictures", pictures)
+
+    code, out, _ = run(capsys, "scan")
+
+    assert code == 0 and "3 files read" in out
+    assert "Looking for pictures was stopped" in out and "Scan stopped" not in out

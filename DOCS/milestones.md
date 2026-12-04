@@ -3746,7 +3746,7 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
       scansione) e medi (lettura vecchia sopra una scrittura, evidenziazione della riga, messaggi d'errore senza
       consiglio, scansione annullata prima di partire). Restano aperti: nessun avviso per una cartella molto ampia
       (`/` o la home); nessun lock tra processi tra il comando da terminale e la finestra.
-  - M4.8b2 implementato il 2026-12-04:
+  - M4.8b2 implementato il 2026-12-04, commit `3513217`:
     - dal dettaglio della Libreria: Analizza (la pagina Analisi riceve il file, non parte), Prova nell'Anteprima e
       Aggiungi a Compatibilità (la LoRA viene aggiunta all'elenco, non lo sostituisce: in una Libreria si scelgono
       più LoRA una dopo l'altra; un file già presente non si ripete; elenco pieno = messaggio con cosa fare; una
@@ -3771,6 +3771,37 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
       aperti: un collegamento dentro una cartella della Libreria che porta fuori fa spostare il file vero (è un
       file che la Libreria mostra); le parole proposte dall'app di una riga diventano "scritte" quando l'elenco
       dell'Anteprima viene ricostruito (come già nei passaggi da Compatibilità).
+  - Piano di M4.8c approvato il 2026-12-04 (un commit): immagini di una LoRA da tre fonti, solo lette (accanto al
+    file `nome.preview.png`/`nome.png|jpg|jpeg|webp`, certo; campioni di sd-scripts in `sample/`
+    `{nome}_e{epoca}_{nn}_{data}_{seed}.png` associati all'epoca, certo; immagini generate da questa app e da Lora
+    Studio, per SHA-256 quando noto = certo, altrimenti per nome del file = probabile); testi dei PNG letti durante la
+    Scansione e tenuti nell'indice; scheda Immagini nel dettaglio (miniature dell'epoca o di tutte, clic = prompt,
+    seed e fonte, doppio clic = visualizzatore); `library show` elenca le immagini. Decisioni: 1) solo nella scheda,
+    niente colonna di miniature; 2) ricerca durante la Scansione; 3) abbinamento per nome mostrato come probabile;
+    4) "Usa queste impostazioni nell'Anteprima" rimandato allo Storico (M4.9).
+  - M4.8c implementato il 2026-12-04:
+    - `library/png_text.py` (testi tEXt/zTXt/iTXt prima dei dati immagine, limiti per file non fidati),
+      `library/picture_facts.py` (campione di sd-scripts dal nome, immagine di questa app o di Lora Studio dai
+      metadati, immagine accanto), `library/pictures_scan.py` (cartelle dei file, loro `sample`, cartella immagini
+      dell'app fino a 4 livelli; riuso per dimensione e data), `library/pictures_match.py` (abbinamento all'epoca);
+      indice versione 3 con `pictures`;
+    - `library scan` cerca le immagini dopo i file (non se la scansione è stata fermata) e dice quante;
+      `library show` le elenca con l'affidabilità (`*` = del file mostrato);
+    - scheda Immagini nel dettaglio: miniature caricate una alla volta, Tutte le epoche, clic = dettagli (prompt,
+      seed, affidabilità, percorso), doppio clic = visualizzatore del sistema, messaggio se il file non c'è più;
+      scheda della guida `library.limit.pictures`;
+    - prova reale (2026-12-04, sola lettura, indice in `~/.cache/anima-merger-dev/m48c`): `~/LoRA/Anima` e Krita
+      `loras/_anima`, 401 file, 100 addestramenti; 179 immagini (150 campioni, 28 di Anima LoRA Studio, 1 di questa
+      app, nessuna accanto ai file Anima); seconda scansione 2,1 s; nessun file scritto nelle cartelle vere
+      (controllo con `find -newer`); scheda Immagini vista con 25 immagini di `bn7_dani_skye_backup`.
+    - revisione (python-reviewer): corretti un JSON annidato all'infinito che faceva fallire la scansione
+      (RecursionError), cartelle, pipe e dispositivi con nome `.png` (mai aperti), il riuso di un'immagine che ha
+      cambiato ruolo, le miniature di immagini enormi (oltre 24 Mpx o 64 MB niente miniatura), la scheda rifatta due
+      volte a ogni selezione, un tetto di 4 MB di testo per file e solo le chiavi usate, i nomi confrontati nella
+      stessa forma, `acl.preview.safetensors`, e il messaggio quando si ferma solo la ricerca delle immagini.
+      Restano aperti: i PNG senza LoRA vengono riletti a ogni scansione (pochi byte ciascuno, ma non sono tenuti in
+      memoria nell'indice); `pictures_of_run` scorre tutte le immagini a ogni selezione (veloce con le 179 reali);
+      gli eventi di avanzamento sono uno per immagine.
 - Stato: M4.0-M4.4, M4.4d, M4.5, M4.6 (a, b, c, d), M4.7a, M4.7b, M4.7c, M4.7d1, M4.7d2, M4.7e1, M4.7e2, M4.7f e il
   codice comune delle pagine fatti.
 

@@ -45,6 +45,8 @@ class ScanOutcome:
     unreadable_folders: tuple[Path, ...]
     cancelled: bool
     skipped: tuple[Path, ...] = ()  # files whose name cannot be kept (control characters)
+    pictures: int | None = None  # pictures of the LoRAs found after the files; None: not looked
+    pictures_stopped: bool = False  # the search of pictures was stopped: the old ones are kept
 
 
 def _unchanged(old: FileFacts | None, path: Path) -> FileFacts | None:

@@ -33,6 +33,7 @@ from anima_merger.core.errors import AnimaMergerError
 from anima_merger.core.hashing import sha256_of_file
 from anima_merger.i18n import t
 from anima_merger.library.model import LibraryIndex
+from anima_merger.library.pictures_match import FoundPicture, pictures_of_run
 from anima_merger.library.runs import Run, file_record_of
 from anima_merger.runtime.settings import Settings
 from anima_merger.ui.background_call import BackgroundCall
@@ -293,9 +294,14 @@ class LibraryPage(QWidget):
     def _show_training(self) -> None:
         run = self.selected_run()
         self.detail.blockSignals(True)
-        self.detail.show_run(run, self._selected_file)
+        self.detail.show_run(run, self._selected_file, self._pictures(run))
         self.detail.blockSignals(False)
         self._file_changed(self.detail.selected_path())
+
+    def _pictures(self, run: Run | None) -> tuple[FoundPicture, ...]:
+        if run is None or self.state is None:
+            return ()
+        return pictures_of_run(self.state.index, run)
 
     def _epoch_picked(self, path: object) -> None:
         """The user selected another epoch: ask before it drops changes of the file alone."""
@@ -304,7 +310,7 @@ class LibraryPage(QWidget):
             t("Your changes to this file are not saved. Drop them?")
         ):
             self.detail.blockSignals(True)
-            self.detail.show_run(run, self._selected_file)  # the form keeps what was typed
+            self.detail.show_run(run, self._selected_file, self._pictures(run))  # keeps the form
             self.detail.blockSignals(False)
             return
         if self.user_box.would_drop_edits(run, facts):

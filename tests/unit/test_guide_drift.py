@@ -201,6 +201,7 @@ EXPECTED_LABELS = {
     "library.limit.waiting": "certo",
     "library.limit.send": "certo",
     "library.limit.trash": "certo",
+    "library.limit.pictures": "certo",
     "generate.model": "certo",
     "generate.merge": "probabile",
     "generate.method": "da_verificare",

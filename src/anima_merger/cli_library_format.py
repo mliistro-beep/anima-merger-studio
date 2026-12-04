@@ -122,6 +122,16 @@ def scan_lines(outcome: ScanOutcome, runs: int) -> list[str]:
             f"{plural(files_waiting, 'file with your data is', 'files with your data are')} gone:"
             " the data wait (see 'list --missing')."
         )
+    if outcome.pictures is not None:
+        lines.append(
+            f"{plural(outcome.pictures, 'picture of the LoRAs', 'pictures of the LoRAs')} "
+            "(beside the files, training samples, images of this app and of Anima LoRA Studio)."
+        )
+    if outcome.pictures_stopped:
+        lines.append(
+            "Looking for pictures was stopped: the files are up to date, the pictures are those "
+            "of the last scan. Scan again to look for them."
+        )
     if outcome.cancelled:
         lines.append(SCAN_CANCELLED)
     return lines

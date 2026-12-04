@@ -511,3 +511,13 @@ Since M4.8b2 the Library page hands the selected epoch to other pages and moves 
 The Preview LoRA list asks `viewmodel/preview_triggers.found_triggers` (Library words first) through
 `LoraListSettings.find_triggers`. The page is split into `ui/library_filters.py` and `ui/library_scan.py`.
 Tests: `test_viewmodel_library_{handoff,trash,triggers}.py`, `tests/e2e/test_library_actions.py`.
+
+Since M4.8c the Library keeps the pictures of its LoRAs (`LibraryIndex.pictures`, index version 3):
+`library/png_text.py` (`read_png_texts`, bounded), `library/picture_facts.py` (`picture_from_texts`,
+`sample_name`, `beside_picture`), `library/pictures_scan.py` (`scan_pictures`, run by `library scan`
+after the files, with `_images_dir` in `cli_library.py`), `library/pictures_match.py`
+(`pictures_of_run`, `FoundPicture`); `cli_library_pictures.py` (`picture_lines` of `library show`);
+`viewmodel/library_pictures.py` (`picture_cards`, `pictures_note`) and `ui/library_pictures_tab.py`
+(the Pictures tab of `LibraryDetailView`). Tests: `test_library_{png_text,picture_facts,pictures_scan,
+pictures_match}.py`, `test_cli_library_pictures.py`, `test_viewmodel_library_pictures.py`,
+`tests/e2e/test_library_pictures.py` (helpers in `tests/unit/picture_helpers.py`).

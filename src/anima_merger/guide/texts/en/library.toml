@@ -148,3 +148,11 @@ title = "Move to the trash, Keep only this epoch"
 what = "They move epoch files of the training to the trash of the system: the selected epoch, or every other one."
 effect = "Nothing is deleted: the question lists the files and their size, and you can put them back from the trash (the space is freed when the trash is emptied). The chosen epoch is never moved. A file with data of its own (Only this file) is said: its data wait, and come back if you restore the file and scan. Only files of the Library are ever moved. When the system has no trash for those files (for example on some external or network disks) nothing is moved and the page says so."
 reliability = "certo"
+
+[[card]]
+key = "library.limit.pictures"
+kind = "limit"
+title = "Pictures of a LoRA"
+what = "The Pictures tab shows the pictures Scan found for the selected epoch (or, with All epochs, for the whole training). It looks in three places and only reads them: nothing is written there and nothing is downloaded."
+effect = "Beside the file: a picture with the name of the LoRA file (acl.png, acl.preview.png; .jpg and .webp too), certain. Sample: the images the training tool (kohya sd-scripts) saved in the sample folder of the training, matched to the epoch by their file name (e000002 = epoch 2), certain; a sample made by steps, or of an epoch whose file is gone, belongs to the whole training. Made by this app or by Anima LoRA Studio: an image whose own metadata name the LoRA; certain when the image and the Library both know the SHA-256 of the file and they are the same, probable when they are matched only by the file name (another file may have the same name; images of Anima LoRA Studio never have the SHA-256). Images are searched in the images folder of this app (4 folders down) and in the sample folders. Click a picture for its prompt, seed and reliability; double-click to open it with the viewer of the system. A picture added after the last scan appears after the next Scan."
+reliability = "certo"

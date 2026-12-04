@@ -23,7 +23,7 @@ from anima_merger.core.escape import FORBIDDEN_CATEGORIES
 from anima_merger.i18n import t
 from anima_merger.runtime.settings import AbsolutePath
 
-INDEX_VERSION: Final = 2  # 2: the last complete scan (version 1 is read too)
+INDEX_VERSION: Final = 3  # 2: the last complete scan; 3: pictures (older ones are read too)
 # Raised whenever what is read from a header changes: every file is then read again.
 READER_VERSION: Final = 2
 
@@ -39,6 +39,8 @@ MAX_WORD_CHARS: Final = 200
 MAX_TOP_TAGS: Final = 40
 MAX_SETTINGS: Final = 200
 MAX_VARIANTS: Final = 16
+MAX_PICTURES: Final = 50_000
+MAX_PICTURE_LORAS: Final = 32
 
 _SHA256 = re.compile(r"[0-9a-f]{64}")
 _STRICT = ConfigDict(frozen=True, extra="forbid", strict=True)
@@ -138,6 +140,41 @@ class FileFacts(BaseModel):
         return self.path.name
 
 
+PictureKind = Literal["beside", "sample", "generated"]
+
+
+class PictureLora(BaseModel):
+    """A LoRA a generated picture was made with: its file name, and its SHA-256 when saved."""
+
+    model_config = _STRICT
+
+    name: FileName
+    sha256: Sha256 | None = None
+
+
+class PictureFacts(BaseModel):
+    """A picture found for the Library (`library.pictures`), read again when it changes.
+
+    `beside`: next to a LoRA file with its name. `sample`: made by the training tool in the
+    `sample` folder, its run and epoch (or step) from its name. `generated`: made by this app or
+    by Anima LoRA Studio, with the LoRAs in its own metadata. Texts are escaped and shortened.
+    """
+
+    model_config = _STRICT
+
+    path: AbsolutePath
+    size: Count
+    mtime_ns: Count
+    kind: PictureKind
+    run_name: Line | None = None
+    epoch: Count | None = None
+    steps: Count | None = None
+    seed: Count | None = None
+    prompt: Line | None = None
+    generator: Line | None = None
+    loras: tuple[PictureLora, ...] = Field(default=(), max_length=MAX_PICTURE_LORAS)
+
+
 class UserData(BaseModel):
     """What the user wrote; `triggers` None means "use the words proposed from the file"."""
 
@@ -202,6 +239,7 @@ class LibraryIndex(BaseModel):
     # the folders and the time (ns since the epoch) of the last scan that was not cancelled
     scanned_folders: tuple[AbsolutePath, ...] = Field(default=(), max_length=MAX_FILES)
     scanned_at_ns: int | None = Field(default=None, ge=0)
+    pictures: tuple[PictureFacts, ...] = Field(default=(), max_length=MAX_PICTURES)
 
     @field_validator("version")
     @classmethod

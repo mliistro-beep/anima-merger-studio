@@ -42,6 +42,7 @@ from anima_merger.cli_library_format import (
     show_lines,
     state_lines,
 )
+from anima_merger.cli_library_pictures import picture_lines
 from anima_merger.cli_run import guarded
 from anima_merger.core.blockmap.labels import read_labels
 from anima_merger.core.hashing import sha256_of_file
@@ -60,11 +61,14 @@ from anima_merger.library.edit import (
 from anima_merger.library.index_file import index_path_for, load_index, save_index
 from anima_merger.library.labels_import import import_labels
 from anima_merger.library.model import LibraryIndex
+from anima_merger.library.pictures_match import pictures_of_run
+from anima_merger.library.pictures_scan import scan_pictures
 from anima_merger.library.runs import file_record_of, run_of, runs_of
 from anima_merger.library.scan import rebase_scan, scan_library
 from anima_merger.library.search import LibraryQuery, search
 from anima_merger.runtime.data_dir import settings_file
 from anima_merger.runtime.data_dir_access import prepare_data_dir
+from anima_merger.runtime.images_dir import images_folder, pictures_dir
 from anima_merger.runtime.paths import RuntimePaths
 from anima_merger.runtime.settings import (
     Settings,
@@ -104,6 +108,14 @@ def _indexed(index: LibraryIndex, text: str) -> Path:
     real = given.resolve()
     found = next((item.path for item in index.files if item.path.resolve() == real), None)
     return given if found is None else found
+
+
+def _images_dir(settings: Settings, index_path: Path) -> Path:
+    """The folder of this app's images, where generated pictures of the LoRAs are looked for."""
+    paths = RuntimePaths(
+        index_path.parent, _PLATFORM, pictures_dir(_PLATFORM, os.environ, Path.home())
+    )
+    return images_folder(settings, paths)
 
 
 def _hash(path: Path) -> str:
@@ -182,10 +194,27 @@ def _scan() -> int:
                 cancel=stop,
                 progress=moved,
             )
+            pictures = None
+            if not outcome.cancelled and not stop():
+                found = scan_pictures(
+                    index,
+                    _images_dir(settings, index_path),
+                    cancel=stop,
+                    progress=progress_for(sys.stderr, "Looking for pictures"),
+                )
+                index, pictures = (
+                    found.index,
+                    None if found.cancelled else len(found.index.pictures),
+                )
     finally:
         clear_progress(sys.stderr)
     _save(settings, index)
-    saved = dataclasses.replace(outcome, index=index)
+    saved = dataclasses.replace(
+        outcome,
+        index=index,
+        pictures=pictures,
+        pictures_stopped=not outcome.cancelled and pictures is None,
+    )
     print_lines(scan_lines(saved, len(runs_of(index))))
     return EXIT_OK
 
@@ -216,6 +245,7 @@ def _show(args: argparse.Namespace) -> int:
         raise not_in_library(path)
     facts = next(item for item in run.files if item.path == path)
     print_lines(show_lines(run, facts, file_record_of(index, path)))
+    print_lines(picture_lines(pictures_of_run(index, run), path))
     return EXIT_OK
 
 

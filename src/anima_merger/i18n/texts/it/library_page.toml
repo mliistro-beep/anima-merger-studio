@@ -632,3 +632,104 @@ text = "Non è stato possibile leggere la tua Libreria LoRA, quindi queste parol
 [[text]]
 source = "{done} The Library could not be updated ({problem}): it still lists them until the next scan. Press Scan."
 text = "{done} Non è stato possibile aggiornare la Libreria ({problem}): li elenca ancora fino alla prossima scansione. Premi Scansiona."
+
+[[text]]
+source = " (seed {seed})"
+text = " (seed {seed})"
+
+[[text]]
+source = "All epochs"
+text = "Tutte le epoche"
+
+[[text]]
+source = "Beside the file"
+text = "Accanto al file"
+
+[[text]]
+source = "Beside the file: a picture with the name of the LoRA file, put there by you or by the tool that downloaded it."
+text = "Accanto al file: un'immagine con il nome del file della LoRA, messa lì da te o dallo strumento che l'ha scaricata."
+
+[[text]]
+source = "Made by {generator}"
+text = "Fatta da {generator}"
+
+[[text]]
+source = "Made by {generator} with a LoRA of the same file name: it is probably this file, but another file may have the same name."
+text = "Fatta da {generator} con una LoRA dallo stesso nome di file: probabilmente è questo file, ma un altro file può avere lo stesso nome."
+
+[[text]]
+source = "Made by {generator} with a LoRA that has the same SHA-256 as this file: it is this very file."
+text = "Fatta da {generator} con una LoRA che ha lo stesso SHA-256 di questo file: è proprio questo file."
+
+[[text]]
+source = "No picture for this epoch."
+text = "Nessuna immagine per questa epoca."
+
+[[text]]
+source = "No picture for this epoch; {count} for the whole training: tick All epochs."
+text = "Nessuna immagine per questa epoca; {count} per l'intero addestramento: spunta Tutte le epoche."
+
+[[text]]
+source = "No picture for this training."
+text = "Nessuna immagine per questo addestramento."
+
+[[text]]
+source = "Pictures"
+text = "Immagini"
+
+[[text]]
+source = "Pictures are looked for by Scan: beside the LoRA files, in the sample folder of the training, and among the images of this app."
+text = "Le immagini vengono cercate dalla Scansione: accanto ai file delle LoRA, nella cartella sample dell'addestramento e tra le immagini di questa app."
+
+[[text]]
+source = "Prompt: {prompt}"
+text = "Prompt: {prompt}"
+
+[[text]]
+source = "Reliability: {label}"
+text = "Affidabilità: {label}"
+
+[[text]]
+source = "Sample made by the training tool at {when}{seed}, from its file name in the sample folder."
+text = "Campione fatto dallo strumento di addestramento, {when}{seed}, riconosciuto dal nome del file nella cartella sample."
+
+[[text]]
+source = "Sample of epoch {epoch}"
+text = "Campione dell'epoca {epoch}"
+
+[[text]]
+source = "Sample of step {steps}"
+text = "Campione del passo {steps}"
+
+[[text]]
+source = "Seed: {seed}"
+text = "Seed: {seed}"
+
+[[text]]
+source = "Show the pictures of every epoch of the training, not only of the selected one."
+text = "Mostra le immagini di tutte le epoche dell'addestramento, non solo di quella selezionata."
+
+[[text]]
+source = "The picture could not be opened: {path}. It may have been moved or deleted; press Scan to look for the pictures again."
+text = "Non è stato possibile aprire l'immagine: {path}. Forse è stata spostata o cancellata; premi Scansiona per cercare di nuovo le immagini."
+
+[[text]]
+source = "epoch {epoch}"
+text = "epoca {epoch}"
+
+[[text]]
+source = "step {steps}"
+text = "passo {steps}"
+
+[[text]]
+source = "the training"
+text = "l'addestramento"
+
+[[text]]
+source = "{count} pictures; the first {shown} are shown."
+text = "{count} immagini; sono mostrate le prime {shown}."
+
+[[plural]]
+source = "{count} picture."
+plural = "{count} pictures."
+forms = ["{count} immagine.", "{count} immagini."]
