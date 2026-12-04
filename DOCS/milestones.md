@@ -3842,7 +3842,7 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
       fuori da Civitai, l'avanzamento anche per i file saltati, `--site` spiegato (non accende Civitai) e il proxy
       del sistema nominato nella guida. Restano: un sottodominio di civitai.com o civitai.red è accettato come il
       sito stesso; oltre 50.000 risposte si tengono le più recenti anche se sono "non trovato".
-  - M4.8d2 implementato il 2026-12-04 (da rivedere):
+  - M4.8d2 implementato il 2026-12-04, commit 3b691e6:
     - Impostazioni: casella "Cerca le LoRA della Libreria su Civitai" (spenta) e scelta del sito ("civitai.com, poi
       civitai.red" proposto, solo .com, solo .red), salvate subito come le cartelle (`ui/widgets/civitai_sites.py`,
       `viewmodel/library_civitai.set_civitai_sites`); la pagina Libreria prende la scelta subito;
@@ -3864,6 +3864,23 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
       operazioni.
 - Stato: M4.0-M4.4, M4.4d, M4.5, M4.6 (a, b, c, d), M4.7a, M4.7b, M4.7c, M4.7d1, M4.7d2, M4.7e1, M4.7e2, M4.7f e il
   codice comune delle pagine fatti.
+
+- Decisione dell'utente (2026-12-04): lo scaricamento da Civitai si farà più avanti, ma va fatto. Comprende il file,
+  la registrazione della descrizione e delle parole trigger di Civitai nella Libreria, la chiave API (nelle
+  Impostazioni e nel portachiavi di sistema, mai in chat; su civitai.red serve per scaricare) e la cartella dove
+  salvare (mai le cartelle di LoRA dell'utente). Prova del 2026-12-04: la ricerca per hash risponde senza chiave
+  su .com e .red anche per LoRA per adulti; il caso "visibile solo su .red" non è ancora provato.
+
+- Piano di M4.9 Storico approvato il 2026-12-04: a) `history/` e `anima-merger history`, registro con una voce per
+  ogni operazione finita, fallita o annullata (tipo, sorgenti con hash, file scritti, durata, esito), scritto dal
+  comando stesso; b) pagina Storico (elenco, ricerca, filtri, dettaglio; Carica nella pagina, Apri la cartella,
+  Riprendi la griglia, Togli dallo Storico senza toccare i file); c) apertura di un `.safetensors` o di un PNG da
+  fuori, con ricetta o impostazioni caricate nella pagina o nell'Anteprima, anche dalla scheda Immagini della
+  Libreria; d) avviso nella Libreria prima di mettere nel cestino una sorgente di un file creato dall'app (per hash).
+  Decisioni: 1) "Aggiungi file..." per i file precedenti, nessuna scansione automatica; 2) anteprime e griglie nello
+  Storico, una voce ciascuna con miniatura; 3) per ora solo il testo `parameters` di A1111/Forge, SuperMerger e
+  ComfyUI dopo la 0.1; 4) si tengono le ultime 10.000 voci; 5) percorsi completi nel registro, nella cartella dati
+  dell'app, mai nei file condivisi.
 
 ## M5. Rifinitura e release 0.1 (Fase 5, circa 1-2 giorni)
 
