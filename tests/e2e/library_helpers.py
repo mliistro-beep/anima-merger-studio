@@ -5,15 +5,19 @@ import sys
 from collections.abc import Callable
 from pathlib import Path
 
+from PySide6.QtWidgets import QTableWidget
 from pytestqt.qtbot import QtBot
 
 from anima_merger.jobs.events import JobEvent
 from anima_merger.jobs.runner import JobResult, run_command
 from anima_merger.jobs.spec import JobSpec
+from anima_merger.runtime.settings import Settings, save_settings
 from anima_merger.ui.library_page import LibraryPage
 from anima_merger.ui.main_window import MainWindow
 from anima_merger.ui.settings_page import SettingsPage
 from tests.unit.library_helpers import make_epoch
+
+from .conftest import MakeWindow
 
 _CHILD = """
 import sys
@@ -71,3 +75,27 @@ def names(page: LibraryPage) -> list[str]:
 
 def select(page: LibraryPage, name: str) -> None:
     page.table.selectRow(names(page).index(name))
+
+
+def index_file(tmp_path: Path) -> Path:
+    return tmp_path / "datadir" / "library.json"
+
+
+def scanned_window(
+    make_window: MakeWindow, qtbot: QtBot, settings_path: Path, tmp_path: Path
+) -> tuple[MainWindow, LibraryPage, Path]:
+    """A window whose Library has the trainings of `loras`, scanned."""
+    lib = loras(tmp_path)
+    save_settings(settings_path, Settings(library_dirs=(lib,)))
+    window = make_window(run_library)
+    window.show()
+    page = library_page(window)
+    wait_idle(qtbot, page)
+    page.scan()
+    wait_idle(qtbot, page)
+    return window, page, lib
+
+
+def cell(table: QTableWidget, row: int, column: int) -> str:
+    item = table.item(row, column)
+    return "" if item is None else item.text()

@@ -37,13 +37,23 @@ from anima_merger.ui.widgets.model_picker import ModelPicker
 from anima_merger.viewmodel.bake_form import BakeLoraRow, weights_is_default
 from anima_merger.viewmodel.lora_row_checks import lora_floor
 from anima_merger.viewmodel.model_summary import FileFacts
-from anima_merger.viewmodel.preview_triggers import suggested_triggers, triggers_text
+from anima_merger.viewmodel.preview_triggers import (
+    FoundTriggers,
+    suggested_triggers,
+    triggers_text,
+)
 from anima_merger.viewmodel.weights_edit import NEUTRAL_TEXT
 
 _AUTOMATIC = N_("Automatic")
 _ALL_BLOCKS = N_("every block fully")
 _TRIGGERS_PLACEHOLDER = N_("optional; words put before the prompt, comma-separated")
 _TRIGGERS_HELP = ".limit.triggers"
+_FROM_LIBRARY = N_("Trigger words from your LoRA Library.")
+_NONE_IN_LIBRARY = N_("Your LoRA Library says this LoRA has no trigger word.")
+_LIBRARY_UNREAD = N_(
+    "Your LoRA Library could not be read, so these words are proposed from the file. Open the "
+    "LoRA Library page to see why."
+)
 _TRIGGERS_UNREAD = N_(
     "The trigger words of this file could not be read ({reason}). Write them yourself if it has "
     "any."
@@ -66,6 +76,9 @@ class LoraListSettings:
     strength_only: bool = False
     with_triggers: bool = False
     file_note: Callable[[FileFacts | None], str] | None = None
+    # Where the trigger words of a file are looked for (off the window's thread): the Preview
+    # asks the LoRA Library first. None: only the words proposed from the file.
+    find_triggers: Callable[[str], FoundTriggers] | None = None
 
 
 class WeightsDialog(QDialog):
@@ -227,7 +240,11 @@ class LoraRow(QFrame):
         if facts is None or not facts.is_lora or self.triggers_edit.text().strip():
             return
         self._suggested_for = path
-        self._suggester.start(lambda: suggested_triggers(path))
+        find = self._settings.find_triggers
+        if find is None:
+            self._suggester.start(lambda: FoundTriggers(suggested_triggers(path), False))
+        else:
+            self._suggester.start(lambda: find(path))
 
     def _on_suggested(self, words: object) -> None:
         if self.picker.path() != self._suggested_for or self.triggers_edit.text().strip():
@@ -235,9 +252,16 @@ class LoraRow(QFrame):
         if isinstance(words, BaseException):
             reason = str(words) or type(words).__name__
             self._show_note(self._file_note, t(_TRIGGERS_UNREAD, reason=reason))
-        elif isinstance(words, tuple) and words:
-            self._proposed = triggers_text(words)
-            self.triggers_edit.setText(self._proposed)
+        elif isinstance(words, FoundTriggers):
+            if words.from_library and words.words:
+                self._show_note(self._file_note, t(_FROM_LIBRARY))
+            elif words.from_library:
+                self._show_note(self._file_note, t(_NONE_IN_LIBRARY))
+            elif words.library_unread:
+                self._show_note(self._file_note, t(_LIBRARY_UNREAD))
+            if words.words:
+                self._proposed = triggers_text(words.words)
+                self.triggers_edit.setText(self._proposed)
 
     def _show_note(self, note: str, extra: str = "") -> None:
         self._file_note = note

@@ -132,7 +132,7 @@ PASS_THROUGH = frozenset(
         ("core/messages.py", "problem"),
         ("core/messages.py", "advice"),
         # the labels of the filter choices: the N_ tables of viewmodel/library_table.py
-        ("ui/library_page.py", "label"),
+        ("ui/library_filters.py", "label"),
     }
 )
 # `t(x.title)` and `t(x.summary)`: the `PageSpec` fields, which hold `N_` texts (pages.py).

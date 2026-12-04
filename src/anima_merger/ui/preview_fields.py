@@ -9,6 +9,7 @@ estimate of its length for the text encoder; a note lists the advanced values Si
 """
 
 import secrets
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 from PySide6.QtWidgets import (
@@ -29,6 +30,7 @@ from anima_merger.ui.widgets.labels import plain_label
 from anima_merger.ui.widgets.lora_list import LoraList, LoraListSettings
 from anima_merger.ui.widgets.model_picker import ModelPicker
 from anima_merger.ui.widgets.path_picker import PathPicker
+from anima_merger.viewmodel.library_handoff import rows_with
 from anima_merger.viewmodel.lora_row_checks import duplicate_row_notes
 from anima_merger.viewmodel.modes import UiMode
 from anima_merger.viewmodel.preview_form import (
@@ -43,6 +45,7 @@ from anima_merger.viewmodel.preview_handoff import LoraHandoff, handoff_note, re
 from anima_merger.viewmodel.preview_hidden import hidden_note
 from anima_merger.viewmodel.preview_merge import TemporaryMerge, merge_summary
 from anima_merger.viewmodel.preview_prompt import PLACEHOLDER, estimated_tokens
+from anima_merger.viewmodel.preview_triggers import found_triggers
 from anima_merger.viewmodel.preview_validation import prompt_notes, text_encoder_note
 
 if TYPE_CHECKING:
@@ -65,7 +68,7 @@ def _count_text(count: int) -> str:
     )
 
 
-def _list_settings() -> LoraListSettings:
+def _list_settings(settings_path: Path) -> LoraListSettings:
     return LoraListSettings(
         "generate",
         MAX_PAGE_LORAS,
@@ -76,6 +79,7 @@ def _list_settings() -> LoraListSettings:
         strength_only=True,
         with_triggers=True,
         file_note=text_encoder_note,
+        find_triggers=lambda path: found_triggers(path, settings_path),
     )
 
 
@@ -191,6 +195,19 @@ class PreviewFields(OperationFields):
         self._handed = self._lora_paths()
         self._show_note(self.handoff_label, handoff_note(sent))
 
+    def add_lora(self, path: Path) -> bool:
+        """Add the LoRA at `path` to the list (in its first empty row, else at the end), its
+        trigger words looked for; a file already there stays as it is. False: the list is full."""
+        current = self.lora_list.rows()
+        rows = rows_with(current, path, MAX_PAGE_LORAS)
+        if rows is None:
+            return False
+        if rows != current:
+            added = next(i for i, row in enumerate(rows) if row.path == str(path))
+            propose = tuple(sorted({*self.lora_list.awaiting_words(), added}))
+            self.lora_list.set_rows(rows, propose=propose)
+        return True
+
     def _lora_paths(self) -> frozenset[str]:
         return frozenset(row.path for row in self.lora_list.rows())
 
@@ -290,7 +307,9 @@ class PreviewFields(OperationFields):
         return edit
 
     def _build_loras(self) -> None:
-        self.lora_list = LoraList(self._context.language, self._context.modes, _list_settings())
+        self.lora_list = LoraList(
+            self._context.language, self._context.modes, _list_settings(self._context.settings_path)
+        )
         self.lora_list.changed.connect(self._on_change)
         self._grid.addWidget(plain_label(t("LoRAs"), bold=True), self._grid.rowCount(), 0)
         self._grid.addWidget(self.lora_list, self._grid.rowCount(), 0, 1, 3)

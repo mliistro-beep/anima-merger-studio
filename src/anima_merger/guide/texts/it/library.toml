@@ -132,3 +132,19 @@ title = "Dati in attesa"
 what = "I tuoi dati su un addestramento o un file che la scansione non ha trovato: la cartella è stata spostata, rinominata o cancellata, o il suo disco non è collegato."
 effect = "Restano: la scansione successiva li ridà quando ritrova il file dal suo contenuto (SHA-256), anche con un altro nome o in un'altra cartella. Dimentica li cancella per sempre; i dati il cui file c'è non vengono mai toccati. Dimenticali solo quando l'addestramento non c'è davvero più; prima collega il disco e scansiona."
 reliability = "certo"
+
+[[card]]
+key = "library.limit.send"
+kind = "limit"
+title = "Analizza, Prova nell'Anteprima, Aggiungi a Compatibilità"
+what = "Passano l'epoca selezionata a un'altra pagina: Analisi la riceve come file da analizzare; Anteprima e Compatibilità la aggiungono al loro elenco di LoRA, alla forza predefinita (un file già presente non viene aggiunto due volte)."
+effect = "Non parte nulla: la pagina si apre già compilata e premi tu il suo pulsante. L'Anteprima usa prima le parole trigger che hai scritto nella Libreria; senza quelle propone quelle del file. Una pagina che sta lavorando non viene cambiata: aspetta che finisca, o annulla. Scegli più LoRA una dopo l'altra per provarle insieme."
+reliability = "certo"
+
+[[card]]
+key = "library.limit.trash"
+kind = "limit"
+title = "Sposta nel cestino, Tieni solo questa epoca"
+what = "Spostano nel cestino del sistema dei file di epoche dell'addestramento: l'epoca selezionata, oppure tutte le altre."
+effect = "Non viene cancellato nulla: la domanda elenca i file e la loro dimensione, e puoi ripristinarli dal cestino (lo spazio si libera quando svuoti il cestino). L'epoca scelta non viene mai spostata. Un file con dati propri (Solo questo file) è segnalato: i suoi dati restano in attesa, e tornano se ripristini il file e scansioni. Vengono spostati solo file della Libreria. Quando il sistema non ha un cestino per quei file (per esempio su alcuni dischi esterni o di rete) non viene spostato nulla e la pagina lo dice."
+reliability = "certo"

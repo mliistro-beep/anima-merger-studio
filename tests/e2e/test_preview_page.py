@@ -132,12 +132,12 @@ def test_cleared_trigger_words_are_not_proposed_again_after_a_restart(
 def test_trigger_words_that_cannot_be_read_are_said(
     make_window: MakeWindow, qtbot: QtBot, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from anima_merger.ui.widgets import lora_list
+    from anima_merger.viewmodel import preview_triggers
 
     def broken(_path: str) -> tuple[str, ...]:
         raise ValueError("odd metadata")
 
-    monkeypatch.setattr(lora_list, "suggested_triggers", broken)
+    monkeypatch.setattr(preview_triggers, "suggested_triggers", broken)
     checkpoint, lora = make_files(tmp_path / "models")
     window = make_window(generate_child(tmp_path))
     window.show()

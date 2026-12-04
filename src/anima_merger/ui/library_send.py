@@ -1,0 +1,80 @@
+"""A LoRA of the Library handed to the Preview, Analysis or Compatibility page.
+
+The window calls `send_lora` with its pages; the page receives the file and is shown, nothing
+starts. A page that is working is not changed (a change of its fields would stop the work):
+the answer says to wait. Returns "" when done, else why nothing was changed.
+"""
+
+from collections.abc import Callable, Mapping
+from pathlib import Path
+
+from PySide6.QtWidgets import QWidget
+
+from anima_merger.i18n import t
+from anima_merger.ui.analysis_page import AnalysisPage
+from anima_merger.ui.compat_page import CompatPage
+from anima_merger.ui.preview_page import PreviewPage
+from anima_merger.viewmodel.analysis_form import AnalysisMode
+from anima_merger.viewmodel.compat_form import MAX_LORAS as MAX_COMPAT_LORAS
+from anima_merger.viewmodel.library_handoff import SendTarget, full_text, page_name, rows_with
+from anima_merger.viewmodel.preview_form import MAX_PAGE_LORAS
+from anima_merger.viewmodel.preview_grid_memory import IMAGE_MODE
+
+
+def _busy(target: SendTarget) -> str:
+    return t(
+        "The {page} page is working. Wait until it ends, or cancel it there, then send the LoRA "
+        "again.",
+        page=page_name(target),
+    )
+
+
+def _to_preview(page: QWidget, path: Path) -> str:
+    if not isinstance(page, PreviewPage):
+        return t("This window has no Preview page.")
+    # A preview that runs goes on: it uses the form as it was when it started.
+    if not page.fields.add_lora(path):
+        return full_text(SendTarget.PREVIEW, MAX_PAGE_LORAS)
+    page.set_mode(IMAGE_MODE)
+    return ""
+
+
+def _to_analysis(page: QWidget, path: Path) -> str:
+    if not isinstance(page, AnalysisPage):
+        return t("This window has no Analysis page.")
+    if page.is_running():
+        return _busy(SendTarget.ANALYSIS)
+    page.fields.set_mode(AnalysisMode.FILE)
+    page.fields.file.set_path(str(path))
+    return ""
+
+
+def _to_compat(page: QWidget, path: Path) -> str:
+    if not isinstance(page, CompatPage):
+        return t("This window has no Compatibility page.")
+    if page.is_running():
+        return _busy(SendTarget.COMPAT)
+    rows = rows_with(page.fields.current_form().loras, path, MAX_COMPAT_LORAS)
+    if rows is None:
+        return full_text(SendTarget.COMPAT, MAX_COMPAT_LORAS)
+    page.measure_rows(rows)
+    return ""
+
+
+_SENDERS: dict[SendTarget, Callable[[QWidget, Path], str]] = {
+    SendTarget.PREVIEW: _to_preview,
+    SendTarget.ANALYSIS: _to_analysis,
+    SendTarget.COMPAT: _to_compat,
+}
+
+
+def send_lora(
+    pages: Mapping[str, QWidget], show_page: Callable[[str], None], target: SendTarget, path: Path
+) -> str:
+    page = pages.get(target.value)
+    if page is None:
+        return t("This window has no {page} page.", page=page_name(target))
+    problem = _SENDERS[target](page, path)
+    if not problem:
+        show_page(target.value)
+    return problem

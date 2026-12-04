@@ -518,3 +518,117 @@ text = "Le tue modifiche a questo file non sono salvate. Lasciarle perdere?"
 [[text]]
 source = "{reason}. Check that the data folder of the app exists, has free space and can be written, then try again"
 text = "{reason}. Controlla che la cartella dati dell'app esista, abbia spazio libero e si possa scrivere, poi riprova"
+
+[[text]]
+source = "- {name}: your data on this file will wait"
+text = "- {name}: i tuoi dati su questo file resteranno in attesa"
+
+[[text]]
+source = "Add this LoRA to the list of the Compatibility page, to measure it with others."
+text = "Aggiunge questa LoRA all'elenco della pagina Compatibilità, per misurarla con altre."
+
+[[text]]
+source = "Add this LoRA to the list of the Preview page, with its trigger words."
+text = "Aggiunge questa LoRA all'elenco della pagina Anteprima, con le sue parole trigger."
+
+[[text]]
+source = "Add to Compatibility"
+text = "Aggiungi a Compatibilità"
+
+[[text]]
+source = "Keep only this epoch..."
+text = "Tieni solo questa epoca..."
+
+[[text]]
+source = "Move every other epoch of this training to the trash, after a question. The chosen epoch always stays."
+text = "Sposta nel cestino tutte le altre epoche di questo addestramento, dopo una domanda. L'epoca scelta resta sempre."
+
+[[text]]
+source = "Move this epoch to the trash of the system, after a question."
+text = "Sposta questa epoca nel cestino del sistema, dopo una domanda."
+
+[[text]]
+source = "Move to the trash..."
+text = "Sposta nel cestino..."
+
+[[text]]
+source = "Nothing is deleted: you can put the files back from the trash. The space is freed when the trash is emptied."
+text = "Non viene cancellato nulla: puoi ripristinare i file dal cestino. Lo spazio si libera quando svuoti il cestino."
+
+[[text]]
+source = "Nothing was moved: this system has no trash for these files, or they cannot be moved (they may be read-only, or gone). Move them with your file manager if you want."
+text = "Non è stato spostato nulla: questo sistema non ha un cestino per questi file, oppure non si possono spostare (forse sono in sola lettura, o non ci sono più). Se vuoi, spostali con il tuo gestore di file."
+
+[[text]]
+source = "Open this file in the Analysis page."
+text = "Apre questo file nella pagina Analisi."
+
+[[text]]
+source = "The chosen epoch {name} stays where it is."
+text = "L'epoca scelta {name} resta dov'è."
+
+[[text]]
+source = "The list of the {page} page is full ({maximum} LoRAs). Take a LoRA out of it, then send this one again."
+text = "L'elenco della pagina {page} è pieno ({maximum} LoRA). Togline una, poi manda di nuovo questa."
+
+[[text]]
+source = "The {page} page is working. Wait until it ends, or cancel it there, then send the LoRA again."
+text = "La pagina {page} sta lavorando. Aspetta che finisca, o annulla lì, poi manda di nuovo la LoRA."
+
+[[text]]
+source = "There is no other epoch to move."
+text = "Non c'è un'altra epoca da spostare."
+
+[[text]]
+source = "This window has no Analysis page."
+text = "Questa finestra non ha la pagina Analisi."
+
+[[text]]
+source = "This window has no {page} page."
+text = "Questa finestra non ha la pagina {page}."
+
+[[text]]
+source = "Trigger words from your LoRA Library."
+text = "Parole trigger dalla tua Libreria LoRA."
+
+[[text]]
+source = "Try in Preview"
+text = "Prova nell'Anteprima"
+
+[[text]]
+source = "Your LoRA Library says this LoRA has no trigger word."
+text = "Secondo la tua Libreria LoRA questa LoRA non ha parole trigger."
+
+[[text]]
+source = "{done} These could not be moved: {names}."
+text = "{done} Questi non si sono potuti spostare: {names}."
+
+[[text]]
+source = "{name} is the chosen epoch, so it is not moved. Choose another epoch first, or press Show the last epoch."
+text = "{name} è l'epoca scelta, quindi non viene spostata. Prima scegli un'altra epoca, oppure premi Mostra l'ultima epoca."
+
+[[plural]]
+source = "Move {count} file ({size}) to the trash?"
+plural = "Move {count} files ({size}) to the trash?"
+forms = ["Spostare {count} file ({size}) nel cestino?", "Spostare {count} file ({size}) nel cestino?"]
+
+[[plural]]
+source = "{count} file moved to the trash."
+plural = "{count} files moved to the trash."
+forms = ["{count} file spostato nel cestino.", "{count} file spostati nel cestino."]
+
+[[text]]
+source = "No epoch of this training is left: it leaves the Library, and your data on it wait until a file of it is found again."
+text = "Di questo addestramento non resta nessuna epoca: esce dalla Libreria, e i tuoi dati su di esso restano in attesa finché un suo file non viene ritrovato."
+
+[[text]]
+source = "Wait until your change is saved, then press Scan."
+text = "Aspetta che la modifica sia salvata, poi premi Scansiona."
+
+[[text]]
+source = "Your LoRA Library could not be read, so these words are proposed from the file. Open the LoRA Library page to see why."
+text = "Non è stato possibile leggere la tua Libreria LoRA, quindi queste parole sono proposte dal file. Apri la pagina Libreria LoRA per vedere perché."
+
+[[text]]
+source = "{done} The Library could not be updated ({problem}): it still lists them until the next scan. Press Scan."
+text = "{done} Non è stato possibile aggiornare la Libreria ({problem}): li elenca ancora fino alla prossima scansione. Premi Scansiona."

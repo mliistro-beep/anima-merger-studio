@@ -502,3 +502,12 @@ the scan as a Queue job `library scan`, no write while it runs), `ui/library_det
 Guide cards `library.limit.*`; Italian texts in `i18n/texts/it/library_page.toml`. Tests:
 `test_viewmodel_library_*.py`, `tests/e2e/test_library_page.py` with `library_helpers.py` (a child that runs
 the real `library` command).
+
+Since M4.8b2 the Library page hands the selected epoch to other pages and moves epochs to the trash:
+`viewmodel/library_handoff.py` (`SendTarget`, `rows_with`, `full_text`), `ui/library_send.py`
+(`send_lora`, called by `MainWindow.send_from_library` through `PageContext.send_from_library`),
+`ui/library_actions.py` (the buttons), `PreviewFields.add_lora`; `viewmodel/library_trash.py`
+(`trash_plan`, `trash_question`, `trash_files` with a move function, `QFile.moveToTrash` in the page).
+The Preview LoRA list asks `viewmodel/preview_triggers.found_triggers` (Library words first) through
+`LoraListSettings.find_triggers`. The page is split into `ui/library_filters.py` and `ui/library_scan.py`.
+Tests: `test_viewmodel_library_{handoff,trash,triggers}.py`, `tests/e2e/test_library_actions.py`.

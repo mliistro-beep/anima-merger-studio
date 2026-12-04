@@ -199,6 +199,8 @@ EXPECTED_LABELS = {
     "library.limit.only-this-file": "certo",
     "library.limit.chosen": "certo",
     "library.limit.waiting": "certo",
+    "library.limit.send": "certo",
+    "library.limit.trash": "certo",
     "generate.model": "certo",
     "generate.merge": "probabile",
     "generate.method": "da_verificare",

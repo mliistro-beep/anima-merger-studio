@@ -31,6 +31,7 @@ from anima_merger.ui.settings_page import SettingsPage
 from anima_merger.ui.widgets.mode_switch import ModeController
 from anima_merger.viewmodel.bake_form import BakeLoraRow
 from anima_merger.viewmodel.compat_fix_handoff import FixPair
+from anima_merger.viewmodel.library_handoff import SendTarget
 from anima_merger.viewmodel.merge_form import MergeForm
 from anima_merger.viewmodel.preview_explore_form import ExploreForm
 from anima_merger.viewmodel.preview_handoff import LoraHandoff
@@ -70,6 +71,9 @@ class PageContext:
     change_images_folder: Callable[[], object] = lambda: None
     # Show the Settings page at the folders of the LoRA Library
     change_library_folders: Callable[[], object] = lambda: None
+    # Hand a LoRA of the Library to the Preview, Analysis or Compatibility page and show it;
+    # "" or why nothing was changed
+    send_from_library: Callable[[SendTarget, Path], str] = lambda _target, _path: ""
 
 
 type PageFactory = Callable[[PageContext], QWidget]

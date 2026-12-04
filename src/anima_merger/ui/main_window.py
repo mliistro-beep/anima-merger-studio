@@ -31,6 +31,7 @@ from anima_merger.ui.compat_fix_page import CompatFixPage
 from anima_merger.ui.compat_page import CompatPage
 from anima_merger.ui.job_worker import JobWorker
 from anima_merger.ui.library_page import LibraryPage
+from anima_merger.ui.library_send import send_lora
 from anima_merger.ui.lora_merge_page import LoraMergePage
 from anima_merger.ui.merge_page import MergePage
 from anima_merger.ui.pages import PAGES, PageContext, PageSpec
@@ -43,6 +44,7 @@ from anima_merger.ui.widgets.mode_switch import ModeController
 from anima_merger.viewmodel.bake_form import BakeLoraRow
 from anima_merger.viewmodel.compat_fix_handoff import FixPair, replaced_files
 from anima_merger.viewmodel.compat_run import dropped_loras
+from anima_merger.viewmodel.library_handoff import SendTarget
 from anima_merger.viewmodel.merge_form import InvalidMergeForm, MergeForm
 from anima_merger.viewmodel.merge_validation import validate_form as validate_merge
 from anima_merger.viewmodel.modes import UiMode, mode_from_setting
@@ -146,6 +148,7 @@ class MainWindow(QWidget):
             self.loras_in_preview,
             self.change_images_folder,
             self.change_library_folders,
+            self.send_from_library,
         )
         self.runtime_dialog: RuntimeDialog | None = None
         self._pages: dict[str, QWidget] = {}
@@ -369,6 +372,10 @@ class MainWindow(QWidget):
         if isinstance(page, SettingsPage):
             self.show_page("settings")
             page.library_box.add_button.setFocus()
+
+    def send_from_library(self, target: SendTarget, path: Path) -> str:
+        """Hand the LoRA at `path` of the Library to another page and show it (`library_send`)."""
+        return send_lora(self._pages, self.show_page, target, path)
 
     def show_page(self, key: str) -> None:
         self.sidebar.setCurrentRow(self._keys.index(key))

@@ -13,30 +13,17 @@ from anima_merger.runtime.settings import Settings, load_settings, save_settings
 
 from .conftest import MakeWindow
 from .library_helpers import (
+    cell,
+    index_file,
     library_page,
     loras,
     names,
     run_library,
+    scanned_window,
     select,
     settings_page,
     wait_idle,
 )
-
-
-def index_file(tmp_path: Path) -> Path:
-    return tmp_path / "datadir" / "library.json"
-
-
-def scanned_window(make_window: MakeWindow, qtbot: QtBot, settings_path: Path, tmp_path: Path):  # type: ignore[no-untyped-def]
-    lib = loras(tmp_path)
-    save_settings(settings_path, Settings(library_dirs=(lib,)))
-    window = make_window(run_library)
-    window.show()
-    page = library_page(window)
-    wait_idle(qtbot, page)
-    page.scan()
-    wait_idle(qtbot, page)
-    return window, page, lib
 
 
 def test_without_folders_the_page_says_how_to_start(make_window: MakeWindow, qtbot: QtBot) -> None:
@@ -100,19 +87,20 @@ def test_the_filters_and_the_detail_of_a_training(
 ) -> None:
     _, page, _ = scanned_window(make_window, qtbot, settings_path, tmp_path)
 
-    page.search_edit.setText("ink")
+    page.filter_bar.search_edit.setText("ink")
     assert names(page) == ["ink"]
-    page.search_edit.clear()
-    page.blocks_combo.setCurrentIndex(page.blocks_combo.findData(40))
+    page.filter_bar.search_edit.clear()
+    page.filter_bar.blocks_combo.setCurrentIndex(page.filter_bar.blocks_combo.findData(40))
     assert names(page) == []
-    page.blocks_combo.setCurrentIndex(0)
+    page.filter_bar.blocks_combo.setCurrentIndex(0)
 
     select(page, "acl")
     detail = page.detail
     assert detail.epochs_table.rowCount() == 2
-    assert detail.selected_path() is not None and detail.selected_path().name == "acl.safetensors"
+    shown = detail.selected_path()
+    assert shown is not None and shown.name == "acl.safetensors"
     general = {
-        detail.general_table.item(row, 0).text(): detail.general_table.item(row, 1).text()
+        cell(detail.general_table, row, 0): cell(detail.general_table, row, 1)
         for row in range(detail.general_table.rowCount())
     }
     assert general["Real name"] == "ACL" and general["Format"] == "kohya"
@@ -138,8 +126,8 @@ def test_your_data_are_saved_and_shown_in_the_table(
 
     assert not box.is_dirty() and page.message_label.text() == "Saved."
     row = names(page).index("acl")
-    assert page.table.item(row, 1).text() == "Character"
-    assert page.table.item(row, 5).text() == "acl, alice"
+    assert cell(page.table, row, 1) == "Character"
+    assert cell(page.table, row, 5) == "acl, alice"
     (record,) = load_index(index_file(tmp_path)).runs
     assert record.data.note == "best one" and record.data.tags == ("red",)
 
@@ -164,7 +152,7 @@ def test_data_on_one_file_and_the_chosen_epoch(
     assert index.file_data[0].path == first and index.file_data[0].data.note == "first epoch"
     assert index.runs[0].chosen == first.name
     assert page.detail.selected_path() == first
-    assert "chosen" in page.detail.epochs_table.item(0, 3).text()
+    assert "chosen" in cell(page.detail.epochs_table, 0, 3)
     page.detail.last_button.click()
     wait_idle(qtbot, page)
     assert load_index(index_file(tmp_path)).runs == ()
@@ -187,7 +175,8 @@ def test_unsaved_changes_are_kept_when_the_user_says_so(
     select(page, "ink")
 
     assert asked and "not saved" in asked[0]
-    assert page.selected_run() is not None and page.selected_run().name == "acl"
+    run = page.selected_run()
+    assert run is not None and run.name == "acl"
     assert page.user_box.note_edit.toPlainText() == "typing"
 
 
@@ -275,8 +264,8 @@ def test_changes_for_the_training_stay_when_the_epoch_changes(
 
     page.detail.epochs_table.selectRow(0)
 
-    assert page.detail.selected_path() is not None
-    assert page.detail.selected_path().name == "acl-000001.safetensors"
+    shown = page.detail.selected_path()
+    assert shown is not None and shown.name == "acl-000001.safetensors"
     assert page.user_box.note_edit.toPlainText() == "whole training"
     assert page.user_box.is_dirty()
 
@@ -291,7 +280,8 @@ def test_a_new_read_of_the_library_keeps_what_was_typed(
     page.refresh()
     wait_idle(qtbot, page)
 
-    assert page.selected_run() is not None and page.selected_run().name == "acl"
+    run = page.selected_run()
+    assert run is not None and run.name == "acl"
     assert page.user_box.note_edit.toPlainText() == "typing" and page.user_box.is_dirty()
 
 
@@ -318,7 +308,7 @@ def test_nothing_is_written_while_a_scan_runs(
     select(page, "acl")
     page.user_box.note_edit.setPlainText("later")
     before = index_file(tmp_path).read_bytes()
-    page._scan_id = 999  # as if a scan ran
+    page.scanner.job_id = 999  # as if a scan ran
 
     page.user_box.save_button.click()
     page.detail.choose_button.click()
@@ -327,7 +317,7 @@ def test_nothing_is_written_while_a_scan_runs(
     assert "Wait for the scan" in page.message_label.text()
     assert page.user_box.note_edit.toPlainText() == "later"
     assert index_file(tmp_path).read_bytes() == before
-    page._scan_id = None
+    page.scanner.job_id = None
 
 
 def test_a_write_that_fails_says_what_to_do(

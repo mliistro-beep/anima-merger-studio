@@ -3723,7 +3723,7 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
       3) una riga per addestramento, epoche nel dettaglio;
       4) import di `lora-labels.csv` solo da CLI;
       5) l'avviso "sorgente di un file creato dall'app" arriva con M4.9.
-  - M4.8b1 implementato il 2026-12-04 (da rivedere):
+  - M4.8b1 implementato il 2026-12-04, commit `1cb54df`:
     - indice versione 2: `scanned_folders` e `scanned_at_ns`, scritti da una scansione non annullata e tenuti da
       `rebase_scan`; un indice versione 1 viene letto e riscritto come 2;
     - viewmodel senza Qt: `library_state` (lettura, righe di stato, "cartelle cambiate", prima scansione),
@@ -3746,6 +3746,31 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
       scansione) e medi (lettura vecchia sopra una scrittura, evidenziazione della riga, messaggi d'errore senza
       consiglio, scansione annullata prima di partire). Restano aperti: nessun avviso per una cartella molto ampia
       (`/` o la home); nessun lock tra processi tra il comando da terminale e la finestra.
+  - M4.8b2 implementato il 2026-12-04:
+    - dal dettaglio della Libreria: Analizza (la pagina Analisi riceve il file, non parte), Prova nell'Anteprima e
+      Aggiungi a Compatibilità (la LoRA viene aggiunta all'elenco, non lo sostituisce: in una Libreria si scelgono
+      più LoRA una dopo l'altra; un file già presente non si ripete; elenco pieno = messaggio con cosa fare; una
+      pagina Analisi o Compatibilità che lavora non viene cambiata). Scelta mia rispetto al piano ("origine
+      Libreria" del passaggio): aggiungere invece di sostituire;
+    - l'elenco LoRA dell'Anteprima cerca prima le parole trigger scritte nella Libreria (anche "nessuna", scelta
+      dell'utente), poi quelle proposte dal file; una nota dice quando vengono dalla Libreria o quando la Libreria
+      non si legge;
+    - Sposta nel cestino... e Tieni solo questa epoca... (`QFile.moveToTrash`): domanda con l'elenco dei file, la
+      dimensione, i file con dati propri e l'avviso quando l'addestramento resta senza epoche; l'epoca scelta non si
+      sposta mai; i file vengono ricontrollati sull'indice riletto; nessun cestino = nessuna azione e un messaggio;
+      se l'indice non si scrive dopo lo spostamento la pagina lo dice e chiede una scansione;
+    - pagina divisa: `library_filters`, `library_scan`, `library_actions`, `library_send`;
+    - schede della guida `library.limit.send` e `library.limit.trash`;
+    - prova reale (2026-12-04) su una copia di `abd_abbydowse_anima_test1` (5 epoche) in
+      `~/.cache/anima-merger-dev/m48b2`, home di prova: Tieni solo questa epoca ha spostato 4 file (367.5 MB) nel
+      cestino di prova; parole trigger salvate passate all'Anteprima con la nota; Analizza ok; la cartella vera
+      non è stata toccata;
+    - revisione (python-reviewer): corretti una lettura vecchia dopo il cestino, una scansione avviata durante una
+      scrittura, la ricerca per collegamenti (solo i file con lo stesso nome), l'errore di scrittura dell'indice
+      dopo lo spostamento, il ricontrollo sull'indice riletto, la Libreria illeggibile nell'Anteprima. Restano
+      aperti: un collegamento dentro una cartella della Libreria che porta fuori fa spostare il file vero (è un
+      file che la Libreria mostra); le parole proposte dall'app di una riga diventano "scritte" quando l'elenco
+      dell'Anteprima viene ricostruito (come già nei passaggi da Compatibilità).
 - Stato: M4.0-M4.4, M4.4d, M4.5, M4.6 (a, b, c, d), M4.7a, M4.7b, M4.7c, M4.7d1, M4.7d2, M4.7e1, M4.7e2, M4.7f e il
   codice comune delle pagine fatti.
 

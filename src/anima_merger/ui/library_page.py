@@ -13,14 +13,12 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QFile, Qt
 from PySide6.QtGui import QShowEvent
 from PySide6.QtWidgets import (
     QAbstractItemView,
-    QComboBox,
     QHBoxLayout,
     QHeaderView,
-    QLineEdit,
     QMessageBox,
     QPushButton,
     QScrollArea,
@@ -34,17 +32,17 @@ from PySide6.QtWidgets import (
 from anima_merger.core.errors import AnimaMergerError
 from anima_merger.core.hashing import sha256_of_file
 from anima_merger.i18n import t
-from anima_merger.jobs.queue import JobSnapshot
 from anima_merger.library.model import LibraryIndex
 from anima_merger.library.runs import Run, file_record_of
 from anima_merger.runtime.settings import Settings
 from anima_merger.ui.background_call import BackgroundCall
-from anima_merger.ui.job_worker import WorkerClosed
+from anima_merger.ui.library_actions import LibraryActions
 from anima_merger.ui.library_detail_view import LibraryDetailView
+from anima_merger.ui.library_filters import LibraryFilterBar
+from anima_merger.ui.library_scan import LibraryScan
 from anima_merger.ui.library_user_box import LibraryUserBox
 from anima_merger.ui.library_waiting import LibraryWaitingBox
 from anima_merger.ui.widgets.help_card import HelpButton
-from anima_merger.ui.widgets.job_progress import JobProgress, snapshot_of
 from anima_merger.ui.widgets.labels import plain_label
 from anima_merger.ui.widgets.styles import ERROR_STYLE
 from anima_merger.viewmodel.library_edit import (
@@ -54,7 +52,7 @@ from anima_merger.viewmodel.library_edit import (
     set_choice,
     waiting_entries,
 )
-from anima_merger.viewmodel.library_folders import scan_end_text, scan_job
+from anima_merger.viewmodel.library_handoff import SendTarget
 from anima_merger.viewmodel.library_state import (
     LibraryState,
     first_scan_wanted,
@@ -62,14 +60,19 @@ from anima_merger.viewmodel.library_state import (
     status_lines,
 )
 from anima_merger.viewmodel.library_table import (
-    BLOCK_CHOICES,
     COLUMNS,
-    FORMAT_CHOICES,
-    TYPE_CHOICES,
-    Filters,
     column_titles,
     filtered,
     table_rows,
+)
+from anima_merger.viewmodel.library_trash import (
+    TrashOutcome,
+    nothing_text,
+    others_of,
+    trash_end_text,
+    trash_files,
+    trash_plan,
+    trash_question,
 )
 
 if TYPE_CHECKING:
@@ -80,12 +83,9 @@ _KEY_ROLE = Qt.ItemDataRole.UserRole
 type Confirm = Callable[[str], bool]
 
 
-def _combo(name: str, choices: tuple[tuple[str, object], ...]) -> QComboBox:
-    combo = QComboBox()
-    combo.setAccessibleName(name)
-    for label, value in choices:
-        combo.addItem(t(label), value)  # a format name has no translation: it stays
-    return combo
+def _qt_trash(path: Path) -> bool:
+    """Move one file to the trash of the system; False when it has none for it."""
+    return bool(QFile.moveToTrash(str(path)))
 
 
 def _problem(result: object) -> str:
@@ -111,9 +111,10 @@ class LibraryPage(QWidget):
         self._worker = context.worker
         self._settings_path = context.settings_path
         self._open_folders = context.change_library_folders
+        self._send = context.send_from_library
+        self.move_to_trash: Callable[[Path], bool] = _qt_trash
         self.confirm = confirm or self._ask
         self.state: LibraryState | None = None
-        self._scan_id: int | None = None
         self._selected: tuple[Path, str] | None = None
         self._selected_file: Path | None = None
         self._folders_before: tuple[Path, ...] | None = None
@@ -123,8 +124,6 @@ class LibraryPage(QWidget):
         self._writer = BackgroundCall(self)
         self._writer.done.connect(self._on_written)
         self._build(context.language)
-        self._worker.snapshots_changed.connect(self._on_snapshots)
-        self._worker.outcome.connect(self._on_outcome)
         self.refresh()
 
     # Building
@@ -147,27 +146,10 @@ class LibraryPage(QWidget):
         top.addWidget(self.scan_button)
         top.addWidget(self.folders_button)
         top.addWidget(HelpButton("library.action", language))
-        self.search_edit = QLineEdit()
-        self.search_edit.setPlaceholderText(t("Search names, trigger words, tags, notes"))
-        self.search_edit.setAccessibleName(t("Search"))
-        self.search_edit.setClearButtonEnabled(True)
-        self.type_combo = _combo(t("Type"), TYPE_CHOICES)
-        self.blocks_combo = _combo(t("Generation"), BLOCK_CHOICES)
-        self.format_combo = _combo(t("Format"), FORMAT_CHOICES)
-        self.folder_edit = QLineEdit()
-        self.folder_edit.setPlaceholderText(t("Only in this folder"))
-        self.folder_edit.setAccessibleName(t("Folder"))
-        self.search_edit.textChanged.connect(lambda _text: self._fill_table())
-        self.folder_edit.textChanged.connect(lambda _text: self._fill_table())
-        for combo in (self.type_combo, self.blocks_combo, self.format_combo):
-            combo.currentIndexChanged.connect(lambda _index: self._fill_table())
-        filters = QHBoxLayout()
-        filters.addWidget(self.search_edit, 2)
-        for widget in (self.type_combo, self.blocks_combo, self.format_combo):
-            filters.addWidget(widget)
-        filters.addWidget(self.folder_edit, 1)
-        self.job_box = JobProgress()
-        self.job_box.cancel_clicked.connect(self.cancel_scan)
+        self.filter_bar = LibraryFilterBar()
+        self.filter_bar.changed.connect(self._fill_table)
+        self.scanner = LibraryScan(self._worker, self)
+        self.scanner.ended.connect(self._scan_ended)
         self.table = QTableWidget(0, len(COLUMNS))
         self.table.setHorizontalHeaderLabels(list(column_titles()))
         self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
@@ -181,11 +163,15 @@ class LibraryPage(QWidget):
         self.detail = LibraryDetailView(language)
         self.detail.file_selected.connect(self._epoch_picked)
         self.detail.choose_clicked.connect(self.choose_epoch)
+        self.action_bar = LibraryActions(language)
+        self.action_bar.send_clicked.connect(self.send)
+        self.action_bar.trash_clicked.connect(self.trash)
         self.user_box = LibraryUserBox(language, confirm=lambda text: self.confirm(text))
         self.user_box.save_requested.connect(self.save_data)
         right = QWidget()
         right_layout = QVBoxLayout(right)
         right_layout.addWidget(self.detail, 1)
+        right_layout.addWidget(self.action_bar)
         right_layout.addWidget(self.user_box)
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
@@ -200,8 +186,8 @@ class LibraryPage(QWidget):
         self.waiting_box.forget_requested.connect(self.forget)
         layout = QVBoxLayout(self)
         layout.addLayout(top)
-        layout.addLayout(filters)
-        layout.addWidget(self.job_box)
+        layout.addWidget(self.filter_bar)
+        layout.addWidget(self.scanner.job_box)
         layout.addWidget(splitter, 1)
         layout.addWidget(self.message_label)
         layout.addWidget(self.waiting_box)
@@ -249,17 +235,8 @@ class LibraryPage(QWidget):
         self._fill_table()
         self._update_buttons()
 
-    def _filters(self) -> Filters:
-        return Filters(
-            text=self.search_edit.text(),
-            lora_type=self.type_combo.currentData(),
-            blocks=self.blocks_combo.currentData(),
-            file_format=self.format_combo.currentData(),
-            folder=self.folder_edit.text(),
-        )
-
     def shown_runs(self) -> tuple[Run, ...]:
-        return () if self.state is None else filtered(self.state.runs, self._filters())
+        return () if self.state is None else filtered(self.state.runs, self.filter_bar.filters())
 
     def _fill_table(self) -> None:
         rows = table_rows(self.shown_runs())
@@ -342,13 +319,14 @@ class LibraryPage(QWidget):
         if self.state is not None and facts is not None:
             record = file_record_of(self.state.index, facts.path)
         self.user_box.show_for(run, facts, record)
+        self.action_bar.show_for(run, facts)
         self._update_buttons()
 
     # Writing
 
     def _can_write(self) -> bool:
         """Whether a change can be written now; says why not when a scan runs."""
-        if self._scan_id is not None:
+        if self.scanner.is_running():
             self._say(
                 t(
                     "Wait for the scan to end, then try again: the scan writes the Library when "
@@ -392,53 +370,73 @@ class LibraryPage(QWidget):
         if self.confirm(question):
             self._write(lambda: forget_waiting(state.index_path, where)[0], t("Forgotten."))
 
+    # Other pages and the trash
+
+    def send(self, target: SendTarget, path: Path) -> None:
+        """Hand the epoch to another page; say why when it cannot take it."""
+        problem = self._send(target, path)
+        if problem:
+            self._say(problem, error=True)
+
+    def trash(self, path: Path, keep_only: bool) -> None:
+        """Move the epoch at `path` (or, `keep_only`, every other one) to the trash, after a
+        question; the chosen epoch stays."""
+        state, run = self.state, self.selected_run()
+        if state is None or run is None or not self._can_write():
+            return
+        plan = trash_plan(state.index, run, others_of(run, path) if keep_only else (path,))
+        if not plan.files:
+            self._say(nothing_text(plan), error=True)
+            return
+        if not self.confirm(trash_question(plan)):
+            return
+        paths = tuple(item.path for item in plan.files)
+        trash = self.move_to_trash
+        self._write(lambda: trash_files(state.index_path, paths, trash), "")
+
     def _write(self, function: Callable[[], object], done_text: str) -> None:
         self._done_text = done_text
         self._writer.start(function)
+        self._update_buttons()
 
     def _on_written(self, result: object) -> None:
         self.user_box.set_saving(False)
-        if not isinstance(result, LibraryIndex) or self.state is None:
+        self._update_buttons()
+        if isinstance(result, TrashOutcome):
+            self._trashed(result)
+        elif not isinstance(result, LibraryIndex) or self.state is None:
             self._say(t("Nothing was saved: {reason}", reason=_problem(result)), error=True)
-            return
-        self._say(self._done_text)
-        self._show_state(self.state.with_index(result))
+        else:
+            self._say(self._done_text)
+            self._show_state(self.state.with_index(result))
         if self._reader.is_running():
             self.refresh()  # the read that runs may have started before this write
+
+    def _trashed(self, outcome: TrashOutcome) -> None:
+        text, error = trash_end_text(outcome)
+        self._say(text, error=error)
+        if outcome.index is not None and self.state is not None:
+            self._show_state(self.state.with_index(outcome.index))
 
     # Scan
 
     def scan(self) -> None:
-        if self._scan_id is not None or self.state is None or not self.state.folders:
+        if self.scanner.is_running() or self.state is None or not self.state.folders:
             return
-        try:
-            job = self._worker.submit(scan_job())
-        except WorkerClosed as exc:
-            self._say(str(exc), error=True)
+        if self._writer.is_running():
+            self._say(t("Wait until your change is saved, then press Scan."), error=True)
             return
-        self._scan_id = job.job_id
-        self._say("")
-        self.job_box.show_job(job)
+        problem = self.scanner.start()
+        self._say(problem, error=bool(problem))
         self._update_buttons()
 
     def cancel_scan(self) -> None:
-        if self._scan_id is not None:
-            self._worker.cancel(self._scan_id)
+        self.scanner.cancel()
 
     def is_scanning(self) -> bool:
-        return self._scan_id is not None
+        return self.scanner.is_running()
 
-    def _on_snapshots(self, snapshots: object) -> None:
-        job = snapshot_of(snapshots, self._scan_id)
-        if job is not None:
-            self.job_box.show_job(job)
-
-    def _on_outcome(self, job: JobSnapshot) -> None:
-        if job.job_id != self._scan_id:
-            return
-        self._scan_id = None
-        self.job_box.show_job(None)
-        text, error = scan_end_text(job)
+    def _scan_ended(self, text: str, error: bool) -> None:
         self._say(text, error=error)
         self._update_buttons()
         self.refresh()
@@ -447,7 +445,8 @@ class LibraryPage(QWidget):
 
     def _update_buttons(self) -> None:
         has_folders = self.state is not None and bool(self.state.folders)
-        self.scan_button.setEnabled(has_folders and self._scan_id is None)
+        busy = self.scanner.is_running() or self._writer.is_running()
+        self.scan_button.setEnabled(has_folders and not busy)
 
     def _say(self, text: str, *, error: bool = False) -> None:
         self.message_label.setText(text)

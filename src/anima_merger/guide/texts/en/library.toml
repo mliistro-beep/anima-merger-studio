@@ -132,3 +132,19 @@ title = "Waiting data"
 what = "Your data on a training or a file the scan did not find: the folder was moved, renamed or deleted, or its disk is not connected."
 effect = "They are kept: the next scan gives them back when it finds the file again, by its content (SHA-256), even under another name or folder. Forget drops them for good; data whose file is there are never touched. Forget them only when the training is really gone; connect the disk and scan first."
 reliability = "certo"
+
+[[card]]
+key = "library.limit.send"
+kind = "limit"
+title = "Analyze, Try in Preview, Add to Compatibility"
+what = "They hand the epoch selected to another page: Analysis gets it as its file; Preview and Compatibility get it added to their list of LoRAs, at the default strength (a file already there is not added twice)."
+effect = "Nothing starts: the page is shown, filled, and you press its button. The Preview puts the trigger words you wrote in the Library first; without them it proposes those of the file. A page that is working is not changed: wait until it ends, or cancel it. Pick several LoRAs one after the other to try them together."
+reliability = "certo"
+
+[[card]]
+key = "library.limit.trash"
+kind = "limit"
+title = "Move to the trash, Keep only this epoch"
+what = "They move epoch files of the training to the trash of the system: the selected epoch, or every other one."
+effect = "Nothing is deleted: the question lists the files and their size, and you can put them back from the trash (the space is freed when the trash is emptied). The chosen epoch is never moved. A file with data of its own (Only this file) is said: its data wait, and come back if you restore the file and scan. Only files of the Library are ever moved. When the system has no trash for those files (for example on some external or network disks) nothing is moved and the page says so."
+reliability = "certo"
