@@ -1,7 +1,7 @@
 """The `anima-merger` command line: `inspect`, `blockmap`, `merge`, `bake`, `lora-merge`,
 `lora-resize`, `extract`, `convert`, `remap`, `recipe`, `compat`, `compat-fix`, `analyze`,
-`compare`, `setup`, `models`, `library`, `generate`, `grid`, `blocks`, `explore`, and `gui` (the
-window; also what `anima-merger` does alone when a display is available).
+`compare`, `setup`, `models`, `library`, `history`, `generate`, `grid`, `blocks`, `explore`, and
+`gui` (the window; also what `anima-merger` does alone when a display is available).
 
     anima-merger gui
     anima-merger inspect PATH [PATH ...] [--csv FILE] [--overwrite] [--no-recursive]
@@ -46,6 +46,8 @@ window; also what `anima-merger` does alone when a display is available).
     anima-merger models [link NAME FILE | unlink NAME | verify | download NAME]
     anima-merger library [folders [add DIR | remove DIR] | scan | list [filters] | show FILE |
                           set FILE [changes] | forget [PLACE] | import-labels CSV]
+    anima-merger history [list [--limit N] [--outcome O] [--command C] [--search TEXT] |
+                          search TEXT | show ID]
     anima-merger generate --model CKPT --prompt TEXT [--negative TEXT] [--out FILE.png]
                           [--lora FILE [--strength S] ...] [--width PX] [--height PX]
                           [--steps N] [--cfg X] [--seed N] [--sampler er_sde|euler]
@@ -86,6 +88,7 @@ from typing import TextIO, cast
 from anima_merger import __version__
 from anima_merger.cli_events import Unit, active_sink, run_with_events, wants_events
 from anima_merger.cli_format import format_summary, report_lines, safe_text
+from anima_merger.cli_history_help import RECORDED_COMMANDS
 from anima_merger.cli_parsers import (
     SafeArgumentParser,
     add_operation_parsers,
@@ -99,6 +102,7 @@ from anima_merger.core.inspect import (
     write_csv,
 )
 from anima_merger.core.jobs import ProgressFn
+from anima_merger.core.run_notes import note_error
 from anima_merger.display import display_available
 
 EXIT_OK = 0
@@ -128,6 +132,7 @@ _LAZY_COMMANDS = {
     "setup": ("anima_merger.cli_setup", "run_setup"),
     "models": ("anima_merger.cli_models", "run_models"),
     "library": ("anima_merger.cli_library", "run_library"),
+    "history": ("anima_merger.cli_history", "run_history"),
     "generate": ("anima_merger.cli_generate", "run_generate"),
     "grid": ("anima_merger.cli_grid", "run_grid"),
     "blocks": ("anima_merger.cli_blocks", "run_blocks"),
@@ -285,7 +290,7 @@ def build_parsers() -> _Parsers:
         description="Anima Merger Studio on the command line.",
         epilog="Commands: inspect, blockmap, merge, bake, lora-merge, lora-resize, extract, "
         "convert, remap, recipe, compat, compat-fix, analyze, compare, setup, models, library, "
-        "generate, grid, blocks, explore, gui. "
+        "history, generate, grid, blocks, explore, gui. "
         "Run 'anima-merger COMMAND --help' for the details of a command.",
     )
     parser.add_argument("--version", action="version", version=f"{PROG} {__version__}")
@@ -400,6 +405,7 @@ def write_text(text: str, *, stderr: bool = False, end: str = "\n") -> None:
 
 
 def print_error(text: str) -> None:
+    note_error(text)  # the History keeps the last error of a failed operation
     write_text(f"{PROG}: error: {safe_text(text)}", stderr=True)
 
 
@@ -471,6 +477,11 @@ def _escape_unencodable_text() -> None:
             reconfigure(errors="backslashreplace")
 
 
+def _recorded(args: argparse.Namespace) -> bool:
+    """True for a run the History records: an operation, not a `--check` (it writes nothing)."""
+    return args.command in RECORDED_COMMANDS and not getattr(args, "check", False)
+
+
 def _lazy_runner(command: str) -> Callable[[argparse.Namespace], int] | None:
     """The `run_*` function of a command that needs torch, imported only now (it takes seconds)."""
     if command not in _LAZY_COMMANDS:
@@ -504,9 +515,13 @@ def _main(argv: Sequence[str] | None) -> int:
         except KeyboardInterrupt:
             print_lines(["Cancelled; nothing was written."], stderr=True)
             return EXIT_CANCELLED
-        if runner is not None:
+        if runner is None:
+            return _inspect(args)
+        if not _recorded(args):
             return runner(args)
-        return _inspect(args)
+        recorder = import_module("anima_merger.cli_history_record")  # pydantic: only now
+        tokens = sys.argv[1:] if argv is None else argv
+        return cast(int, recorder.run_recorded(args, tokens, runner))
     except BrokenPipeError:
         _discard_stdout()
         return EXIT_PIPE_CLOSED

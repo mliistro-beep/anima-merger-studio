@@ -1,0 +1,27 @@
+# Spiegazioni dello Storico (`history`). Affidabilità: certo / probabile / da_verificare (da
+# verificare su Anima). Le stesse schede, con le stesse chiavi, esistono in en/history.toml.
+
+[[card]]
+key = "history.action"
+kind = "option"
+title = "Storico"
+what = "Lo Storico elenca le operazioni eseguite dall'app, dalla finestra o dal terminale (merge, bake, lora-merge, lora-resize, extract, convert, remap, compat, compat-fix, analyze, compare, blockmap, generate, grid, blocks, explore): riga di comando, cartella, ora d'inizio, durata, esito (finita, fallita, annullata), ultimo errore, file scritti e modelli letti."
+effect = "Ogni operazione si registra da sola quando finisce, quindi non devi fare nulla. Lo Storico legge ed elenca soltanto: non sposta, non cambia e non cancella mai un file, e i file potrebbero essere stati spostati o cancellati nel frattempo. È conservato in history.jsonl nella cartella dei dati, privato per te (contiene percorsi completi, mai messi nei file che l'app condivide); si tengono le ultime 10.000 voci (meno solo se sono molto grandi: il file resta sotto circa 48 MB). Senza un'azione il comando mostra le ultime 20 voci."
+when = "Ritrovare come è stato fatto un modello o un'immagine, quali modelli ha letto un'esecuzione, perché è fallita o dove sono finiti i suoi file."
+details = "Riga di comando, esito, tempi e file scritti sono certi. Lo SHA-256 di un modello letto viene dalla ricetta salvata nel file scritto: certo per quel file; senza un file così (un'esecuzione fallita, un'anteprima, un'analisi), o quando due modelli letti hanno lo stesso nome di file, risulta 'non noto'. Un'esecuzione con --check e i comandi che mostrano o preparano soltanto non vengono registrati. Se il file dello Storico non si può scrivere l'operazione va avanti lo stesso e un avviso lo dice."
+reliability = "certo"
+
+[[card.values]]
+name = "list"
+reliability = "certo"
+text = "Le voci, dalla più recente, una per riga: id breve, ora locale, esito, comando, durata, primo file scritto o l'errore. --limit N ne mostra di più (0: tutte), --outcome e --command filtrano, --search tiene le voci che contengono un testo."
+
+[[card.values]]
+name = "search"
+reliability = "certo"
+text = "Le voci che contengono TEXT (maiuscole e minuscole non contano) nella riga di comando, in un percorso, in un hash o nell'errore: per esempio il nome di un modello, per vedere ogni esecuzione che l'ha letto o scritto."
+
+[[card.values]]
+name = "show"
+reliability = "certo"
+text = "Tutto di una voce: la riga di comando intera, la cartella, i file scritti con la loro dimensione, i modelli letti con lo SHA-256 quando è noto, e l'errore. Bastano i primi caratteri dell'id (almeno 4) quando una sola voce comincia così."

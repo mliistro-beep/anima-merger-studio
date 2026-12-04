@@ -3881,6 +3881,54 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
   Storico, una voce ciascuna con miniatura; 3) per ora solo il testo `parameters` di A1111/Forge, SuperMerger e
   ComfyUI dopo la 0.1; 4) si tengono le ultime 10.000 voci; 5) percorsi completi nel registro, nella cartella dati
   dell'app, mai nei file condivisi.
+  - Dettaglio di M4.9a approvato il 2026-12-04 (a e b come proposti: hash delle sorgenti solo dalla ricetta del file
+    scritto, senza ricalcolo; comandi di analisi registrati sempre).
+  - M4.9a implementato il 2026-12-04 (da rivedere):
+    - `core/run_notes.py` raccoglie i file scritti e gli errori di un'esecuzione: `write_atomic`, i file di `blocks`,
+      i fogli delle griglie e gli eventi `IMAGE`, `SHEET`, `DIFF`, `CSV` dello script di generazione chiamano
+      `note_written`, `cli.print_error` chiama `note_error`;
+    - `cli._main` fa passare i comandi registrati (`cli_history_help.RECORDED_COMMANDS`: merge, bake, lora-merge,
+      lora-resize, extract, convert, remap, compat, compat-fix, analyze, compare, blockmap, generate, grid, blocks,
+      explore; non `--check`, non i comandi che mostrano o preparano) da `cli_history_record.run_recorded`, che
+      aggiunge una voce comunque finisca: finito (0), annullato (130), fallito (altri codici, anche un'eccezione
+      inattesa, che poi prosegue). Se il registro non si scrive esce solo un avviso, il codice d'uscita non cambia;
+    - pacchetto `history/`: `model` (voce pydantic congelata con limiti su lunghezze e numeri), `record` (voce dai
+      dati dell'esecuzione: sorgenti = file `.safetensors` esistenti negli argomenti, SHA-256 dalla ricetta dei file
+      scritti; testi con byte non UTF-8 mostrati come `\xNN`), `journal` (`history.jsonl`, una riga per voce o per
+      rimozione, solo in aggiunta, privato 0600, mai attraverso un collegamento; oltre 11.000 righe si riscrive con
+      le ultime 10.000; righe rovinate o di versioni più nuove saltate e contate), `search` (filtri, testo, id o
+      inizio univoco di almeno 4 cifre);
+    - comando `anima-merger history [list | search TEXT | show ID]`; `recipe` non è registrato perché mostra soltanto
+      (nel piano era nell'elenco per errore);
+    - `tests/conftest.py` punta `ANIMA_MERGER_DATA_DIR` a una cartella di prova per ogni test;
+    - spiegazioni: l'help di `history` dice cosa si registra e cosa no, quanto è sicuro ogni dato (certo: comando,
+      esito, tempi, file scritti; SHA-256 certo solo se c'è la ricetta, altrimenti "non noto"), dove sta il file, il
+      limite di 10.000 voci e che lo Storico non tocca mai i file. Testi italiani dei messaggi in
+      `i18n/texts/it/history.toml`; scheda della guida `history.action` (con i valori list, search, show) in
+      `guide/texts/{en,it}/history.toml`. Restano per M4.9b le schede dei limiti della pagina Storico.
+  - Revisione di M4.9a del 2026-12-04 (nessun problema critico, 2 gravi, 5 medi, 4 minori), corretti:
+    - una sorgente prende lo SHA-256 della ricetta solo se il nome del file la distingue (due sorgenti con lo
+      stesso nome in cartelle diverse, o due hash per un nome: "non noto"; un hash sbagliato è peggio di nessuno);
+    - nessun errore della registrazione (anche inatteso, o la cartella di lavoro cancellata) cambia il codice
+      d'uscita o nasconde l'errore del comando; `note_written` non solleva mai; `sys.exit` dentro un comando è
+      registrato con il suo codice; la cartella di lavoro si legge all'inizio dell'esecuzione;
+    - `history.jsonl.lock` (`history/journal_lock.py`, flock, non su Windows come il blocco di `setup`) attorno a
+      ogni aggiunta e riscrittura: due processi insieme non perdono voci né rimozioni;
+    - la riscrittura conserva così come sono le righe di versioni più nuove, scatta anche oltre 64 MB (tiene al
+      più 48 MB), conta le righe a blocchi senza caricare il file; se fallisce dopo l'aggiunta l'avviso dice che
+      la voce è registrata ma il file non si è accorciato;
+    - un registro esistente leggibile da altri torna privato (0600); `history list/show` non crea la cartella
+      dati, la registrazione la crea privata (0700);
+    - `command_tokens` tiene tutta la riga quando non comincia con opzioni globali e il comando.
+    Verificato senza modifiche: i comandi registrati non scrivono file interni con `write_atomic` (indice
+    della Libreria, impostazioni e marcatori li scrivono solo `library` e `setup`). Lasciato: in lettura non si
+    controlla che esito e codice d'uscita di una riga scritta a mano siano coerenti (il testo è già mostrato in
+    modo sicuro).
+  - Seconda revisione del 2026-12-04 (solo problemi minori, corretti): un registro di un altro utente che non si
+    può rendere privato dà l'errore dello Storico invece di un `PermissionError`; dopo la riscrittura il registro
+    ha al più 10.000 righe in tutto, comprese quelle di versioni più nuove, così l'aggiunta successiva non lo
+    riscrive di nuovo; la scheda della guida dice che si tengono meno di 10.000 voci solo se sono molto grandi
+    (il file resta sotto circa 48 MB).
 
 ## M5. Rifinitura e release 0.1 (Fase 5, circa 1-2 giorni)
 

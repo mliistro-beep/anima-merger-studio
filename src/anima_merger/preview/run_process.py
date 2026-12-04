@@ -34,6 +34,7 @@ from typing import IO, Any, Protocol, cast
 from anima_merger.bootstrap.runner import clean_environment
 from anima_merger.core.child_output import LineSplitter
 from anima_merger.core.errors import AnimaMergerError
+from anima_merger.core.run_notes import note_written
 from anima_merger.preview.command import Launch
 
 # How long a child that was asked to stop may take to end before it is killed.
@@ -251,6 +252,9 @@ def _score(text: str) -> ScoreLine | None:
     return ScoreLine(parts[0], mean_diff, changed_pct, share)
 
 
+# The events that name a file the script published: the History lists them (`core.run_notes`).
+_WRITTEN_EVENTS = (Saved, SheetSaved, DiffSaved, ScoresSaved)
+
 _TEXT_EVENTS: dict[str, Callable[[str], Event]] = {
     "PROFILE": ProfileTried,
     "INFO": Info,
@@ -362,6 +366,8 @@ def run_child(
                     problems.append(event.text)
                 elif isinstance(event, Saved):
                     image = event.path
+                if isinstance(event, _WRITTEN_EVENTS):
+                    note_written(event.path)
                 on_event(event)
             exit_code = child.wait()
         except BaseException:

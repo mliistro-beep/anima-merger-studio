@@ -188,6 +188,7 @@ EXPECTED_LABELS = {
     "models.limit.hash-check": "certo",
     "models.limit.download": "certo",
     "library.action": "certo",
+    "history.action": "certo",
     "library.limit.reliability": "da_verificare",
     "library.limit.moved-files": "certo",
     "library.limit.app-files": "certo",

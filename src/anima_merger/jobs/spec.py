@@ -41,6 +41,7 @@ KNOWN_COMMANDS = (
     "extract",
     "generate",
     "grid",
+    "history",
     "inspect",
     "library",
     "lora-merge",

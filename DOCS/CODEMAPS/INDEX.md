@@ -7,7 +7,7 @@ under `src/anima_merger/`.
 
 ## What the app is today
 
-A command line tool with twenty-one commands: `inspect`, `blockmap`, `merge`, `bake`, `lora-merge`, `compat`, `compat-fix`, `lora-resize`, `extract`, `convert`, `remap`, `recipe`, `analyze`, `compare`, `setup`, `models`, `library`, `generate`, `grid`, `blocks`, `explore`. Since M4.2b there is also a GUI
+A command line tool with twenty-two commands: `inspect`, `blockmap`, `merge`, `bake`, `lora-merge`, `compat`, `compat-fix`, `lora-resize`, `extract`, `convert`, `remap`, `recipe`, `analyze`, `compare`, `setup`, `models`, `library`, `history`, `generate`, `grid`, `blocks`, `explore`. Since M4.2b there is also a GUI
 (`anima-merger gui`, or `anima-merger` alone when a display is available), built page by page in M4: see
 "Planned layout not present yet" below. The core operations are pure Python callables under `core/`, which the CLI calls
 the same way a future GUI would.
@@ -455,8 +455,8 @@ there or of the LoRA before a fix, places whose words are proposed), `handoff_no
 Compared with the planned tree in `CLAUDE.md`:
 
 - Missing top-level files: none.
-- Missing packages: `history/` (`preview/` and `runtime_scripts/` exist since M3.5a, `library/`
-  since M4.8a).
+- Missing packages: none (`preview/` and `runtime_scripts/` exist since M3.5a, `library/` since M4.8a,
+  `history/` since M4.9a).
 - Missing core modules: none (`compat_fix*.py` since M2.9a, its command `compat-fix` since M2.9b). Present under
   `core/`: `arch/`, `io.py`, `io_tensor.py`, `io_tensor_data.py`, `io_write.py`, `precision.py`, `weights*.py`, `safety*.py`, `methods*.py`, `remap_*.py`, `merge_*.py`, `recipe.py`, `recipe_bake.py`, `recipe_lora_merge.py`, `output_destination.py`, `hashing.py`, `analyze*.py`, `lora_delta*.py`, `lora_apply*.py`, `lora_merge*.py`, `lora_rank_rules.py`, `lora_resize*.py`, `lora_extract*.py`, `recipe_lora_extract.py`, `recipe_lora_fix.py`, `lora_output_precision.py`, `lora_analysis*.py`, `lora_training*.py`, `lora_setting.py`, `lora_tag*.py`, `compat*.py`, `lora_findings.py`, `lora_te_plan.py`, `lora_te_split.py`, `source_limits.py`, `lora_format/`, `inspect/`,
   `blockmap/`, `atomic_file.py`, `safe_write.py`, `errors.py`, `jobs.py`, `messages.py`, `escape.py`.
@@ -536,3 +536,25 @@ In the window (M4.8d2): `viewmodel/library_civitai.py` (`civitai_view`, `civitai
 `LibraryDetailView`), `ui/widgets/civitai_sites.py` (Settings), `ui/library_tables.py` (the detail tables);
 `ui/library_scan.LibraryJob` runs both the scan and the search in the Queue. Tests:
 `test_viewmodel_library_civitai.py`, `tests/e2e/test_library_civitai.py`.
+
+Since M4.9a every run of an operation command is recorded in the History, from the terminal or from the
+window (whose jobs run the same command line). `core/run_notes.py` (standard library: `collecting`,
+`note_written`, `note_error`, `RunNotes`) learns what a run wrote and printed: `atomic_file.write_atomic`,
+`preview/blocks_files.write_file`, `preview/grid_sheet_files.publish` and `preview/run_process.run_child`
+(the `IMAGE`, `SHEET`, `DIFF` and `CSV` events of the script) call `note_written`, `cli.print_error` calls
+`note_error`. `cli._main` sends the commands of `cli_history_help.RECORDED_COMMANDS` (not a `--check` run)
+through `cli_history_record.run_recorded`, which builds the entry and appends it, with only a warning when
+it cannot. The Qt-free package `history/`: `model` (`HistoryEntry`, `HistoryFile`, `HistorySource`,
+`outcome_of`, `new_entry_id`), `record` (`RunFacts`, `build_entry`, `source_candidates` = the existing
+`.safetensors` files named by the parsed arguments, `recipe_hashes` = their SHA-256 from the recipes of the
+files written, only for a name that tells one file apart), `journal` (`history.jsonl` in the data folder:
+append-only lines `{"v": 1, "entry": ...}` and `{"v": 1, "removed": id}`, rewritten with the newest 10,000
+entries past 11,000 lines or 64 MB (at most 48 MB kept, lines of a newer version kept as they are); damaged
+and newer lines skipped and counted; made private again when others may read it; `append_entry`,
+`remove_entry`, `load_journal`, `Journal`, `HistoryCompactionError`), `journal_lock` (`locked`: flock on
+`history.jsonl.lock` around every append and rewrite, not taken on Windows), `search`
+(`HistoryQuery`, `search`, `find_entry` by id or a unique start). The command `history [list | search |
+show]` (`cli_history.py`, `_format`, `_parser`, `_help`). Italian texts in `i18n/texts/it/history.toml`.
+Tests: `test_run_notes.py`, `test_history_{model,journal,record,search}.py`, `test_cli_history{,_record}.py`
+(entries in `tests/unit/history_helpers.py`); `tests/conftest.py` points `ANIMA_MERGER_DATA_DIR` at a scratch
+folder for every test.

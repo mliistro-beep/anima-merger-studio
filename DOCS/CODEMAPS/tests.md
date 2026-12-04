@@ -120,6 +120,10 @@ absent. `test_cli_script.py` needs no model files.
 - `real_models_dirs` (conftest): reads `ANIMA_MERGER_TEST_MODELS`, splits on `os.pathsep`, expands
   `~`, resolves. Unset or empty: the test is skipped. A named folder that does not exist: the test
   fails (not skipped), so a typo is visible.
+- `scratch_data_dir` (conftest, autouse, M4.9a): sets `ANIMA_MERGER_DATA_DIR` to a scratch folder of the
+  session, so the History entries written by the operation commands never reach the user's own data
+  folder. A test that sets or removes the variable itself still decides.
+- `restore_language` (conftest, autouse): every test starts and ends in English.
 - Running the real-file tests:
 
 ```bash

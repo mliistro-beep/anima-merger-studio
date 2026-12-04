@@ -1,0 +1,74 @@
+# Testi italiani dello Storico e dei suoi messaggi.
+# La chiave `source` è il testo inglese nel codice: non cambiarla qui.
+
+[[text]]
+source = "Check that the data folder is on a disk you may write, with some free space"
+text = "Controlla che la cartella dei dati sia su un disco in cui puoi scrivere, con un po' di spazio libero"
+
+[[text]]
+source = "Rename the file to start the History again (the operations and their files are not touched), or move it to a disk with more room"
+text = "Rinomina il file per ricominciare lo Storico da capo (le operazioni e i loro file non vengono toccati), oppure spostalo su un disco con più spazio"
+
+[[text]]
+source = "The ids are in the first column of 'anima-merger history list'; the first characters are enough when only one entry starts with them"
+text = "Gli id sono nella prima colonna di 'anima-merger history list'; bastano i primi caratteri quando una sola voce comincia così"
+
+[[text]]
+source = "it has a NUL character"
+text = "contiene un carattere NUL"
+
+[[text]]
+source = "it must be 32 lowercase hex digits"
+text = "deve essere di 32 cifre esadecimali minuscole"
+
+[[text]]
+source = "it must be 64 lowercase hex digits"
+text = "deve essere di 64 cifre esadecimali minuscole"
+
+[[text]]
+source = "it must be a number"
+text = "deve essere un numero"
+
+[[text]]
+source = "it must be the name of a command of the app"
+text = "deve essere il nome di un comando dell'app"
+
+[[text]]
+source = "it must say its time zone"
+text = "deve indicare il suo fuso orario"
+
+[[text]]
+source = "no entry of the History has the id {given}. {advice}"
+text = "nessuna voce dello Storico ha l'id {given}. {advice}"
+
+[[text]]
+source = "the History file could not be read ({reason})"
+text = "non è stato possibile leggere il file dello Storico ({reason})"
+
+[[text]]
+source = "the History file could not be shortened ({reason})"
+text = "non è stato possibile accorciare il file dello Storico ({reason})"
+
+[[text]]
+source = "the History file could not be written ({reason})"
+text = "non è stato possibile scrivere il file dello Storico ({reason})"
+
+[[text]]
+source = "the History file is a link, and the app does not write through links"
+text = "il file dello Storico è un collegamento, e l'app non scrive attraverso i collegamenti"
+
+[[text]]
+source = "the History file is too big (over {limit} bytes), so it was not read"
+text = "il file dello Storico è troppo grande (oltre {limit} byte), quindi non è stato letto"
+
+[[text]]
+source = "the first argument must be the command"
+text = "il primo argomento deve essere il comando"
+
+[[text]]
+source = "{count} entries of the History start with {given}: give more characters of the id"
+text = "{count} voci dello Storico cominciano con {given}: indica più caratteri dell'id"
+
+[[text]]
+source = "{given} is not the id of a History entry: an id is made of the digits 0-9 and the letters a-f, and at least {count} of them are needed. {advice}"
+text = "{given} non è l'id di una voce dello Storico: un id è fatto delle cifre 0-9 e delle lettere a-f, e ne servono almeno {count}. {advice}"

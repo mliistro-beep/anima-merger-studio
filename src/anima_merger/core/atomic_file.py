@@ -35,6 +35,7 @@ if TYPE_CHECKING:
 
 from anima_merger.core.errors import AnimaMergerError
 from anima_merger.core.messages import message
+from anima_merger.core.run_notes import note_written
 
 PARTIAL_SUFFIX = ".partial"
 _TOKEN_BYTES = 8
@@ -467,6 +468,7 @@ def write_atomic(
         handle.abandon()  # no flush; a no-op once `_finish` has closed the file
         with contextlib.suppress(OSError):  # best-effort cleanup, the real error is raised
             partial.unlink(missing_ok=True)
+    note_written(target)  # published: the History lists it even if the folder sync fails
     _sync_folder(target)
     return target
 

@@ -50,6 +50,8 @@ from anima_merger.cli_help_analysis import (
     analyze_description,
     compare_description,
 )
+from anima_merger.cli_history_help import RECORDED_COMMANDS
+from anima_merger.cli_history_parser import add_history_parser
 from anima_merger.cli_library_parser import add_library_parser
 from anima_merger.cli_lora_groups import (
     COMPAT_TEXTS,
@@ -520,6 +522,7 @@ def add_operation_parsers(commands: _Commands) -> dict[str, argparse.ArgumentPar
         "grid": _add_grid_parser(commands),
         "blocks": _add_blocks_parser(commands),
         "explore": _add_explore_parser(commands),
+        "history": add_history_parser(commands, tuple(sorted(RECORDED_COMMANDS))),
     }
 
 

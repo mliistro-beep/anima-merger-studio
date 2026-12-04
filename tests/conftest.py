@@ -7,6 +7,7 @@ import pytest
 from anima_merger.i18n import set_language
 
 REAL_MODELS_ENV = "ANIMA_MERGER_TEST_MODELS"
+DATA_DIR_ENV = "ANIMA_MERGER_DATA_DIR"
 
 
 @pytest.fixture
@@ -32,3 +33,20 @@ def restore_language() -> Iterator[None]:
     set_language("en")
     yield
     set_language("en")
+
+
+@pytest.fixture(autouse=True)
+def scratch_data_dir(tmp_path_factory: pytest.TempPathFactory) -> Iterator[None]:
+    """Every run of an operation command writes a History entry in the data folder: by default
+    it goes to a scratch folder, never to the user's own. A test that sets or removes the
+    variable itself still decides.
+
+    No monkeypatch here: an autouse fixture asking for it would set it up before the test's
+    tmp_path, so tmp_path would be removed while a test's patch of os.open is still active."""
+    saved = os.environ.get(DATA_DIR_ENV)
+    os.environ[DATA_DIR_ENV] = str(tmp_path_factory.getbasetemp() / "data-dir")
+    yield
+    if saved is None:
+        os.environ.pop(DATA_DIR_ENV, None)
+    else:
+        os.environ[DATA_DIR_ENV] = saved
