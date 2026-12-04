@@ -57,6 +57,12 @@ class DataChange:
         )
 
 
+def split_words(text: str) -> tuple[str, ...]:
+    """The words of a comma-separated text, each once, in the order given."""
+    words = (word.strip() for word in text.split(","))
+    return tuple(dict.fromkeys(word for word in words if word))
+
+
 def not_in_library(path: Path) -> NotInLibrary:
     """The error for a file the index does not list, with what to do."""
     return NotInLibrary(

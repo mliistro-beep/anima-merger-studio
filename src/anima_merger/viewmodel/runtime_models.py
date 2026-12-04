@@ -40,10 +40,10 @@ from anima_merger.runtime.settings import (
     save_settings,
     without_linked_model,
 )
+from anima_merger.viewmodel.job_reason import job_reason
 
 LINK, VERIFY, DOWNLOAD = "link", "verify", "download"
 _COMMAND = "models"
-_ERROR_PREFIX = "anima-merger: error: "
 
 _STATE_WORDS = {
     ModelState.READY: N_("Ready"),
@@ -176,14 +176,6 @@ def unlink_model(settings_path: Path, model: CatalogModel) -> str:
     )
 
 
-def _reason(job: JobSnapshot) -> str:
-    """The last error line of the command, without its program prefix."""
-    for line in reversed(job.error_lines):
-        if line.strip():
-            return line.removeprefix(_ERROR_PREFIX).strip()
-    return ""
-
-
 def _name(model: CatalogModel | None) -> str:
     return "" if model is None else model.label
 
@@ -224,4 +216,4 @@ def job_end_text(kind: str, model: CatalogModel | None, job: JobSnapshot) -> str
                 "The download was stopped. Press Download again: it goes on from where it stopped."
             )
         return t("The check was stopped; nothing was linked.")
-    return _failed(kind, model, _reason(job))
+    return _failed(kind, model, job_reason(job))

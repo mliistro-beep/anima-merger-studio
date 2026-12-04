@@ -30,6 +30,7 @@ from anima_merger.ui.background_call import wait_for_calls
 from anima_merger.ui.compat_fix_page import CompatFixPage
 from anima_merger.ui.compat_page import CompatPage
 from anima_merger.ui.job_worker import JobWorker
+from anima_merger.ui.library_page import LibraryPage
 from anima_merger.ui.lora_merge_page import LoraMergePage
 from anima_merger.ui.merge_page import MergePage
 from anima_merger.ui.pages import PAGES, PageContext, PageSpec
@@ -144,6 +145,7 @@ class MainWindow(QWidget):
             self.try_in_preview,
             self.loras_in_preview,
             self.change_images_folder,
+            self.change_library_folders,
         )
         self.runtime_dialog: RuntimeDialog | None = None
         self._pages: dict[str, QWidget] = {}
@@ -154,6 +156,9 @@ class MainWindow(QWidget):
         settings, preview = self._pages.get("settings"), self._pages.get("preview")
         if isinstance(settings, SettingsPage) and isinstance(preview, PreviewPage):
             settings.images_box.unsaved.connect(preview.images_bar.set_unsaved)
+        library = self._pages.get("library")
+        if isinstance(settings, SettingsPage) and isinstance(library, LibraryPage):
+            settings.settings_saved.connect(library.settings_changed)
         self.sidebar.currentRowChanged.connect(self.stack.setCurrentIndex)
         body = QHBoxLayout()
         body.addWidget(self.sidebar)
@@ -357,6 +362,13 @@ class MainWindow(QWidget):
         if isinstance(page, SettingsPage):
             self.show_page("settings")
             page.images_dir_picker.edit.setFocus()
+
+    def change_library_folders(self) -> None:
+        """Show the Settings page at the folders of the LoRA Library."""
+        page = self._pages.get("settings")
+        if isinstance(page, SettingsPage):
+            self.show_page("settings")
+            page.library_box.add_button.setFocus()
 
     def show_page(self, key: str) -> None:
         self.sidebar.setCurrentRow(self._keys.index(key))

@@ -164,3 +164,16 @@ def test_an_index_with_a_bad_hash_or_a_file_twice_is_damaged(
     path.write_text(json.dumps({"version": INDEX_VERSION, "files": files}), encoding="utf-8")
     with pytest.raises(InvalidLibraryIndex, match=problem):
         load_index(path)
+
+
+def test_an_index_of_version_1_is_read_and_written_back_as_the_current_version(
+    tmp_path: Path,
+) -> None:
+    path = library_file(tmp_path)
+    path.write_text(json.dumps({"version": 1, "runs": []}), encoding="utf-8")
+
+    index = load_index(path)
+    save_index(path, index)
+
+    assert index.version == INDEX_VERSION == 2 and index.scanned_at_ns is None
+    assert json.loads(path.read_text(encoding="utf-8"))["version"] == 2

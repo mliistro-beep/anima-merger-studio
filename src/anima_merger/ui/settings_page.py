@@ -42,6 +42,7 @@ from anima_merger.runtime.settings_edit import (
 )
 from anima_merger.ui.widgets.images_folder import ImagesFolderBox
 from anima_merger.ui.widgets.labels import plain_label
+from anima_merger.ui.widgets.library_folders import LibraryFoldersBox
 from anima_merger.ui.widgets.path_picker import PathPicker
 
 _AUTOMATIC = N_("Automatic")
@@ -100,6 +101,8 @@ class SettingsPage(QWidget):
         locale_name: Callable[[], str] = lambda: QLocale().name(),
         environment: Mapping[str, str] | None = None,
         open_runtime: Callable[[], object] | None = None,
+        language: Callable[[], str] = current_language,
+        choose_folder: Callable[[], str] | None = None,
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
@@ -107,6 +110,8 @@ class SettingsPage(QWidget):
         self._open_runtime = open_runtime
         self._locale_name = locale_name
         self._environment = os.environ if environment is None else environment
+        self.library_box = LibraryFoldersBox(settings_path, language, choose_folder=choose_folder)
+        self.library_box.folders_saved.connect(self._library_saved)
         self.settings = Settings()
         self._build()
         self.reload()
@@ -192,6 +197,7 @@ class SettingsPage(QWidget):
         models_title.addWidget(self.runtime_button)
         layout.addLayout(models_title)
         layout.addWidget(self.models_table, 1)
+        layout.addWidget(self.library_box)
 
     def _build_models_table(self) -> QTableWidget:
         table = QTableWidget(0, 4)
@@ -211,6 +217,7 @@ class SettingsPage(QWidget):
             self.save_button,
         ):
             widget.setEnabled(enabled)
+        self.library_box.set_enabled(enabled)
 
     def _show_settings(self, settings: Settings) -> None:
         self.images_box.set_saved(settings.images_dir)
@@ -228,6 +235,12 @@ class SettingsPage(QWidget):
             describe_data_dir(settings, sys.platform, self._environment, Path.home())
         )
         self._fill_models(settings)
+        self.library_box.show_folders(settings.library_dirs)
+
+    def _library_saved(self, settings: Settings) -> None:
+        """A folder of the Library was added or removed: the file has it already."""
+        self.settings = settings
+        self.settings_saved.emit(settings)
 
     def _fill_languages(self, settings: Settings) -> None:
         system = effective_language(Settings(), self._locale_name())

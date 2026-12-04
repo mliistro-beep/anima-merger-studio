@@ -19,6 +19,7 @@ from anima_merger.ui.compat_fix_page import CompatFixPage
 from anima_merger.ui.compat_page import CompatPage
 from anima_merger.ui.convert_page import ConvertPage
 from anima_merger.ui.job_worker import JobWorker
+from anima_merger.ui.library_page import LibraryPage
 from anima_merger.ui.lora_extract_page import LoraExtractPage
 from anima_merger.ui.lora_merge_page import LoraMergePage
 from anima_merger.ui.lora_resize_page import LoraResizePage
@@ -67,6 +68,8 @@ class PageContext:
     loras_in_preview: Callable[[LoraHandoff], str] = lambda _pair: ""
     # Show the Settings page with the Images folder field ready to be changed
     change_images_folder: Callable[[], object] = lambda: None
+    # Show the Settings page at the folders of the LoRA Library
+    change_library_folders: Callable[[], object] = lambda: None
 
 
 type PageFactory = Callable[[PageContext], QWidget]
@@ -131,8 +134,15 @@ def _queue_page(context: PageContext) -> QWidget:
 
 def _settings_page(context: PageContext) -> QWidget:
     return SettingsPage(
-        context.settings_path, locale_name=context.locale_name, open_runtime=context.open_runtime
+        context.settings_path,
+        locale_name=context.locale_name,
+        open_runtime=context.open_runtime,
+        language=context.language,
     )
+
+
+def _library_page(context: PageContext) -> QWidget:
+    return LibraryPage(context)
 
 
 PAGES: tuple[PageSpec, ...] = (
@@ -203,6 +213,7 @@ PAGES: tuple[PageSpec, ...] = (
         "library",
         N_("LoRA Library"),
         N_("Browse your LoRA with their trigger words, tags and previews."),
+        _library_page,
     ),
     PageSpec(
         "history",

@@ -6,13 +6,16 @@ header is read again (`library.facts`). Files no longer found leave the index, b
 data never do: they wait, pending, until their file is found again (`library.moves`, by SHA-256)
 or the user forgets them. `progress(done, total)` follows the files; `cancel()` is asked before
 each file and each hash. A file whose name has control or invisible characters cannot be kept
-in the index: it is skipped and named (`skipped`). A cancelled scan returns what it read so
-far, and the files it did not reach keep their old facts, so that saving it loses nothing. The
-first scan of many files takes a while (the small alpha tensors are read from all over each
-file); later scans read only what changed.
+in the index: it is skipped and named (`skipped`). A scan that ends without a cancel remembers
+its folders and its time (`scanned_folders`, `scanned_at_ns`): the Library page says when the
+folders changed since. A cancelled scan returns what it read so far, and the files it did not
+reach keep their old facts, so that saving it loses nothing. The first scan of many files takes
+a while (the small alpha tensors are read from all over each file); later scans read only what
+changed.
 """
 
 import os
+import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -67,6 +70,7 @@ def scan_library(
     read_facts: ReadFn = read_file_facts,
     hash_file: HashFn = _hash,
     hash_progress: ProgressFn | None = None,
+    now_ns: Callable[[], int] = time.time_ns,
 ) -> ScanOutcome:
     """The index brought up to date with the files under `folders` (see the module text)."""
     found = find_lora_files(folders)
@@ -101,6 +105,9 @@ def scan_library(
         updated, reattached = reattach(updated, hash_file, cancel=cancel, progress=hash_progress)
         updated = reanchor(updated, hash_file, cancel=cancel)
         cancelled = cancel is not None and cancel()
+    if not cancelled:
+        scanned = tuple(Path(os.path.abspath(folder)) for folder in folders)
+        updated = updated.model_copy(update={"scanned_folders": scanned, "scanned_at_ns": now_ns()})
     return ScanOutcome(
         index=updated,
         read=read,
@@ -131,8 +138,13 @@ def rebase_scan(
     """
     if (current.runs, current.file_data) == (start.runs, start.file_data):
         return scanned
+    laid = {
+        "files": scanned.files,
+        "scanned_folders": scanned.scanned_folders,
+        "scanned_at_ns": scanned.scanned_at_ns,
+    }
     merged, _ = reattach(
-        current.model_copy(update={"files": scanned.files}),
+        current.model_copy(update=laid),
         hash_file,
         cancel=cancel,
         progress=progress,

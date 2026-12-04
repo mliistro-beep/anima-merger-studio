@@ -76,3 +76,59 @@ title = "Files that cannot be listed"
 what = "A file whose name has invisible or control characters (often left by a bad unzip) cannot be kept in the Library, and a file that is not a LoRA is listed with its problem."
 effect = "The scan names the files it skipped and goes on with the others. Rename such a file with plain characters and scan again; a damaged file or a checkpoint shows why it is not a LoRA."
 reliability = "certo"
+
+[[card]]
+key = "library.limit.folders"
+kind = "limit"
+title = "Folders of the LoRA Library"
+what = "The folders where you keep LoRA files: your trainings, the loras folder of Krita or ComfyUI, a download folder."
+effect = "Their sub-folders and the folders they link to are included; a file reached in two ways is listed once. A change is saved at once. After the first folder the Library scans by itself; after that, press Scan on the Library page when you add or change files. Removing a folder touches no file: its trainings leave the Library and your data on them wait. Add each place where LoRA files you use are kept."
+reliability = "certo"
+
+[[card]]
+key = "library.limit.type"
+kind = "limit"
+title = "Type"
+what = "What the LoRA is for: a character, a style, a concept, a detail, or other."
+effect = "It only sorts and filters your Library; it changes nothing in the file. The app never guesses it from the weights: you choose it (or take it once from a labels file with the command import-labels). When you want to find, for example, all your styles at once."
+reliability = "certo"
+
+[[card]]
+key = "library.limit.triggers"
+kind = "limit"
+title = "Trigger words"
+what = "The words that call the LoRA in a prompt. The words proposed are tags found in almost every caption that also appear in the name of the file, of the training or of a dataset folder."
+effect = "The proposed words are a guess: nothing in a file says which word the author meant, and a LoRA can have none. Words you write replace them for the whole training; Use the proposed words goes back to them. An empty field with the proposed words off means: no trigger word. When the proposed words are wrong or missing, or the author gave other words."
+reliability = "probabile"
+
+[[card]]
+key = "library.limit.tags-note"
+kind = "limit"
+title = "Your tags and note"
+what = "Your own tags (separated by commas) and a free note, to find and remember a LoRA."
+effect = "They are kept in the Library only; the search of the page finds them. Up to 64 tags of 200 characters, and a note of 4000 characters with line breaks. For anything you want to find later: a project, a mood, how strong to use it."
+reliability = "certo"
+
+[[card]]
+key = "library.limit.only-this-file"
+kind = "limit"
+title = "Only this file"
+what = "Your data normally go on the whole training: every epoch shares them. With Only this file they go on the selected epoch alone."
+effect = "The values of the file win over those of the training, field by field; an empty field takes the value of the training. If the file is moved or renamed, its data follow it like those of a training. For a note on one epoch (for example the best one, or one that is overtrained)."
+reliability = "certo"
+
+[[card]]
+key = "library.limit.chosen"
+kind = "limit"
+title = "Chosen epoch"
+what = "The epoch you chose for a training. Without a choice the Library shows the last epoch."
+effect = "The Library shows the chosen epoch in the table and uses it when it hands the training to the other pages. The choice is kept by the name of the file: if it is missing, the last epoch is shown until it comes back. When an earlier epoch works better than the last one."
+reliability = "certo"
+
+[[card]]
+key = "library.limit.waiting"
+kind = "limit"
+title = "Waiting data"
+what = "Your data on a training or a file the scan did not find: the folder was moved, renamed or deleted, or its disk is not connected."
+effect = "They are kept: the next scan gives them back when it finds the file again, by its content (SHA-256), even under another name or folder. Forget drops them for good; data whose file is there are never touched. Forget them only when the training is really gone; connect the disk and scan first."
+reliability = "certo"

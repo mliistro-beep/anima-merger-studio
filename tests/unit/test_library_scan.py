@@ -137,7 +137,7 @@ def test_a_file_that_vanishes_during_the_scan_is_left_out(tmp_path: Path) -> Non
 
 def test_missing_folders_are_reported(tmp_path: Path) -> None:
     outcome = scan_library(LibraryIndex(), [tmp_path / "gone"])
-    assert outcome.missing_folders == (tmp_path / "gone",) and outcome.index == LibraryIndex()
+    assert outcome.missing_folders == (tmp_path / "gone",) and outcome.index.files == ()
 
 
 def test_unreadable_files_are_counted(tmp_path: Path) -> None:
@@ -261,3 +261,46 @@ def test_a_rebase_can_be_cancelled_and_reports_its_progress(tmp_path: Path) -> N
     )
 
     assert merged.runs == (record,) and len(counting.hashed) == 1 and steps[0][0] == 1
+
+
+def test_a_complete_scan_remembers_when_and_which_folders(tmp_path: Path) -> None:
+    lib, counting = library(tmp_path), Counting()
+    gone = tmp_path / "gone"
+
+    outcome = scan_library(
+        LibraryIndex(), [lib, gone], read_facts=counting.facts, now_ns=lambda: 42
+    )
+
+    assert outcome.index.scanned_folders == (lib, gone) and outcome.index.scanned_at_ns == 42
+
+
+def test_a_cancelled_scan_keeps_the_last_complete_one(tmp_path: Path) -> None:
+    lib = library(tmp_path)
+    old = LibraryIndex(scanned_folders=(tmp_path / "old",), scanned_at_ns=7)
+
+    outcome = scan_library(old, [lib], cancel=lambda: True, now_ns=lambda: 42)
+
+    assert outcome.index.scanned_folders == (tmp_path / "old",)
+    assert outcome.index.scanned_at_ns == 7
+
+
+def test_a_rebase_keeps_what_the_scan_remembers(tmp_path: Path) -> None:
+    lib, counting = library(tmp_path), Counting()
+    start = LibraryIndex()
+    scanned = scan_library(start, [lib], now_ns=lambda: 42).index
+    current = start.model_copy(update={"file_data": ()} | {"runs": ()})
+    changed = current.model_copy(
+        update={
+            "runs": (
+                RunRecord(
+                    folder=tmp_path / "x",
+                    name="x",
+                    anchor=Anchor(name="x.safetensors", size=1, sha256="0" * 64),
+                ),
+            )
+        }
+    )
+
+    merged = rebase_scan(start, scanned, changed, hash_file=counting.sha)
+
+    assert merged.scanned_folders == (lib,) and merged.scanned_at_ns == 42

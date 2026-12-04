@@ -55,19 +55,15 @@ from anima_merger.library.edit import (
     not_in_library,
     set_file_data,
     set_run_data,
+    split_words,
 )
-from anima_merger.library.index_file import library_file, load_index, save_index
+from anima_merger.library.index_file import index_path_for, load_index, save_index
 from anima_merger.library.labels_import import import_labels
 from anima_merger.library.model import LibraryIndex
 from anima_merger.library.runs import file_record_of, run_of, runs_of
 from anima_merger.library.scan import rebase_scan, scan_library
 from anima_merger.library.search import LibraryQuery, search
-from anima_merger.runtime.data_dir import (
-    check_data_dir,
-    chosen_data_dir,
-    default_data_dir,
-    settings_file,
-)
+from anima_merger.runtime.data_dir import settings_file
 from anima_merger.runtime.data_dir_access import prepare_data_dir
 from anima_merger.runtime.paths import RuntimePaths
 from anima_merger.runtime.settings import (
@@ -86,19 +82,14 @@ def _settings_path() -> Path:
     return settings_file(_PLATFORM, os.environ, Path.home())
 
 
-def _data_dir(settings: Settings) -> Path:
-    default = default_data_dir(_PLATFORM, os.environ, Path.home())
-    return check_data_dir(chosen_data_dir(os.environ, settings.data_dir, default))
-
-
 def _index_path(settings: Settings) -> Path:
-    return library_file(_data_dir(settings))
+    return index_path_for(settings, _PLATFORM, os.environ, Path.home())
 
 
 def _save(settings: Settings, index: LibraryIndex) -> None:
-    data_dir = _data_dir(settings)
-    print_lines(prepare_data_dir(RuntimePaths(data_dir)), stderr=True)
-    save_index(library_file(data_dir), index)
+    path = _index_path(settings)
+    print_lines(prepare_data_dir(RuntimePaths(path.parent)), stderr=True)
+    save_index(path, index)
 
 
 def _full(text: str) -> Path:
@@ -228,18 +219,12 @@ def _show(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
-def _words(text: str) -> tuple[str, ...]:
-    """The words of a comma-separated text, each once, in the order given."""
-    words = (word.strip() for word in text.split(","))
-    return tuple(dict.fromkeys(word for word in words if word))
-
-
 def _change(args: argparse.Namespace) -> DataChange:
     triggers: tuple[str, ...] | None | Keep
     if args.proposed_triggers:
         triggers = None
     elif args.triggers is not None:
-        triggers = _words(args.triggers)
+        triggers = split_words(args.triggers)
     else:
         triggers = KEEP
     return DataChange(
@@ -247,7 +232,7 @@ def _change(args: argparse.Namespace) -> DataChange:
         if args.lora_type is None
         else (None if args.lora_type == "none" else args.lora_type),
         triggers=triggers,
-        tags=KEEP if args.tags is None else _words(args.tags),
+        tags=KEEP if args.tags is None else split_words(args.tags),
         note=KEEP if args.note is None else args.note,
     )
 

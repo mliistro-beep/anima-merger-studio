@@ -1,0 +1,520 @@
+# Texts of the LoRA Library page, its folders in Settings and its viewmodels.
+
+[[text]]
+source = "28 blocks"
+text = "28 blocchi"
+
+[[text]]
+source = "40 blocks"
+text = "40 blocchi"
+
+[[text]]
+source = "52 blocks"
+text = "52 blocchi"
+
+[[text]]
+source = "Add a folder to the LoRA Library"
+text = "Aggiungi una cartella alla Libreria LoRA"
+
+[[text]]
+source = "Add a folder where you keep LoRA files; its sub-folders and the folders it links to are included. Nothing in it is changed."
+text = "Aggiungi una cartella in cui tieni delle LoRA; le sue sottocartelle e le cartelle a cui rimandano i suoi collegamenti sono comprese. Non viene cambiato nulla."
+
+[[text]]
+source = "Add folder..."
+text = "Aggiungi cartella..."
+
+[[text]]
+source = "Add or remove the folders of the Library in Settings."
+text = "Aggiungi o togli le cartelle della Libreria nelle Impostazioni."
+
+[[text]]
+source = "Alpha"
+text = "Alpha"
+
+[[text]]
+source = "Any format"
+text = "Qualsiasi formato"
+
+[[text]]
+source = "Any generation"
+text = "Qualsiasi generazione"
+
+[[text]]
+source = "Any type"
+text = "Qualsiasi tipo"
+
+[[text]]
+source = "Base model"
+text = "Modello base"
+
+[[text]]
+source = "Character"
+text = "Personaggio"
+
+[[text]]
+source = "Concept"
+text = "Concetto"
+
+[[text]]
+source = "Dataset"
+text = "Dataset"
+
+[[text]]
+source = "Detail"
+text = "Dettaglio"
+
+[[text]]
+source = "Epoch"
+text = "Epoca"
+
+[[text]]
+source = "Epoch file"
+text = "File dell'epoca"
+
+[[text]]
+source = "Epochs"
+text = "Epoche"
+
+[[text]]
+source = "File {path}: {data}"
+text = "File {path}: {data}"
+
+[[text]]
+source = "Folder added."
+text = "Cartella aggiunta."
+
+[[text]]
+source = "Folder removed."
+text = "Cartella tolta."
+
+[[text]]
+source = "Folders of the LoRA Library"
+text = "Cartelle della Libreria LoRA"
+
+[[text]]
+source = "Folders..."
+text = "Cartelle..."
+
+[[text]]
+source = "Forget"
+text = "Dimentica"
+
+[[text]]
+source = "Forget all"
+text = "Dimentica tutto"
+
+[[text]]
+source = "Forget every waiting record of your data? This cannot be undone."
+text = "Dimenticare tutti i tuoi dati in attesa? Non si può annullare."
+
+[[text]]
+source = "Forget every waiting record. A disk that is not connected makes all its trainings wait: connect it and scan before forgetting."
+text = "Dimentica tutti i dati in attesa. Un disco non collegato mette in attesa tutti i suoi addestramenti: collegalo e scansiona prima di dimenticare."
+
+[[text]]
+source = "Forget the chosen epoch: the last epoch is shown again."
+text = "Dimentica l'epoca scelta: si torna a mostrare l'ultima epoca."
+
+[[text]]
+source = "Forget the waiting data selected."
+text = "Dimentica i dati in attesa selezionati."
+
+[[text]]
+source = "Forget your waiting data of {place}? This cannot be undone."
+text = "Dimenticare i tuoi dati in attesa di {place}? Non si può annullare."
+
+[[text]]
+source = "General"
+text = "Generale"
+
+[[text]]
+source = "Generation"
+text = "Generazione"
+
+[[text]]
+source = "Images"
+text = "Immagini"
+
+[[text]]
+source = "Images of the dataset"
+text = "Immagini del dataset"
+
+[[text]]
+source = "Last scan: {when}."
+text = "Ultima scansione: {when}."
+
+[[text]]
+source = "Made by this app"
+text = "Creato da questa app"
+
+[[text]]
+source = "Make the selected epoch the chosen one of this training: the Library shows it and hands it to the other pages, instead of the last epoch."
+text = "Fa dell'epoca selezionata quella scelta per questo addestramento: la Libreria la mostra e la passa alle altre pagine, al posto dell'ultima epoca."
+
+[[text]]
+source = "Marks"
+text = "Segni"
+
+[[text]]
+source = "Modules"
+text = "Moduli"
+
+[[text]]
+source = "Name"
+text = "Nome"
+
+[[text]]
+source = "No type"
+text = "Senza tipo"
+
+[[text]]
+source = "Noise and timesteps"
+text = "Rumore e timestep"
+
+[[text]]
+source = "Not chosen"
+text = "Non scelto"
+
+[[text]]
+source = "Not readable as a LoRA"
+text = "Non leggibile come LoRA"
+
+[[text]]
+source = "Not saved"
+text = "Non salvato"
+
+[[text]]
+source = "Note"
+text = "Nota"
+
+[[text]]
+source = "Nothing was saved: {reason}"
+text = "Non è stato salvato nulla: {reason}"
+
+[[text]]
+source = "Only in this folder"
+text = "Solo in questa cartella"
+
+[[text]]
+source = "Only this file"
+text = "Solo questo file"
+
+[[text]]
+source = "Other"
+text = "Altro"
+
+[[text]]
+source = "Put back what is saved."
+text = "Rimette quello che è salvato."
+
+[[text]]
+source = "Read the new and changed LoRA files of the folders, in the Queue. The first scan of a few hundred files takes about a minute; later ones read only what changed."
+text = "Legge le LoRA nuove e cambiate delle cartelle, nella Coda. La prima scansione di qualche centinaio di file dura circa un minuto; le successive leggono solo quello che è cambiato."
+
+[[text]]
+source = "Real name"
+text = "Nome reale"
+
+[[text]]
+source = "Reliability"
+text = "Affidabilità"
+
+[[text]]
+source = "Revert"
+text = "Annulla modifiche"
+
+[[text]]
+source = "SHA-256"
+text = "SHA-256"
+
+[[text]]
+source = "Scan"
+text = "Scansiona"
+
+[[text]]
+source = "Scan the LoRA Library"
+text = "Scansione della Libreria LoRA"
+
+[[text]]
+source = "Search"
+text = "Cerca"
+
+[[text]]
+source = "Search names, trigger words, tags, notes"
+text = "Cerca nomi, parole trigger, tag, note"
+
+[[text]]
+source = "Select a training in the table."
+text = "Seleziona un addestramento nella tabella."
+
+[[text]]
+source = "Setting"
+text = "Impostazione"
+
+[[text]]
+source = "Show the last epoch"
+text = "Mostra l'ultima epoca"
+
+[[text]]
+source = "Style"
+text = "Stile"
+
+[[text]]
+source = "Tag"
+text = "Tag"
+
+[[text]]
+source = "Tags"
+text = "Tag"
+
+[[text]]
+source = "Take the selected folder out of the Library. No file is touched; your data on its LoRAs stay, waiting, until you scan it again or forget them."
+text = "Toglie dalla Libreria la cartella selezionata. Nessun file viene toccato; i tuoi dati sulle sue LoRA restano in attesa finché non la scansioni di nuovo o li dimentichi."
+
+[[text]]
+source = "Text encoder part"
+text = "Parte text encoder"
+
+[[text]]
+source = "The Library could not be read: {reason}"
+text = "Non è stato possibile leggere la Libreria: {reason}"
+
+[[text]]
+source = "The Library has no folders yet. Add the folders where you keep LoRA files in the Settings page, then scan them."
+text = "La Libreria non ha ancora cartelle. Aggiungi nella pagina Impostazioni le cartelle in cui tieni le LoRA, poi scansionale."
+
+[[text]]
+source = "The folders changed since the last scan: press Scan."
+text = "Le cartelle sono cambiate dall'ultima scansione: premi Scansiona."
+
+[[text]]
+source = "The folders were not scanned yet: press Scan."
+text = "Le cartelle non sono ancora state scansionate: premi Scansiona."
+
+[[text]]
+source = "The scan failed: {reason}"
+text = "La scansione non è riuscita: {reason}"
+
+[[text]]
+source = "The scan is done."
+text = "La scansione è finita."
+
+[[text]]
+source = "The scan was stopped; what it had read is saved."
+text = "La scansione è stata fermata; quello che aveva letto è salvato."
+
+[[text]]
+source = "The words that call the LoRA in a prompt, separated by commas."
+text = "Le parole che richiamano la LoRA in un prompt, separate da virgole."
+
+[[text]]
+source = "These values cannot be kept ({problems}). Use plain text without control characters, at most 64 words of 200 characters and a note of 4000 characters."
+text = "Questi valori non si possono tenere ({problems}). Usa testo semplice senza caratteri di controllo, al massimo 64 parole di 200 caratteri e una nota di 4000 caratteri."
+
+[[text]]
+source = "Times (UTC)"
+text = "Orari (UTC)"
+
+[[text]]
+source = "Tool"
+text = "Strumento"
+
+[[text]]
+source = "Training"
+text = "Addestramento"
+
+[[text]]
+source = "Training {name} in {folder}"
+text = "Addestramento {name} in {folder}"
+
+[[text]]
+source = "Training {name} in {folder}: {data}"
+text = "Addestramento {name} in {folder}: {data}"
+
+[[text]]
+source = "Type"
+text = "Tipo"
+
+[[text]]
+source = "Use the proposed words"
+text = "Usa le parole proposte"
+
+[[text]]
+source = "Use the trigger words proposed from the captions and the names of the file."
+text = "Usa le parole trigger proposte dalle didascalie e dai nomi del file."
+
+[[text]]
+source = "Use this epoch"
+text = "Usa questa epoca"
+
+[[text]]
+source = "Waiting data"
+text = "Dati in attesa"
+
+[[text]]
+source = "What"
+text = "Cosa"
+
+[[text]]
+source = "Write on the selected epoch alone, not on its whole training. Its values win over those of the training; an empty field takes the value of the training."
+text = "Scrive solo sull'epoca selezionata, non su tutto il suo addestramento. I suoi valori prevalgono su quelli dell'addestramento; un campo vuoto prende il valore dell'addestramento."
+
+[[text]]
+source = "Write the full path of a folder, or choose it with Add folder."
+text = "Scrivi il percorso completo di una cartella, oppure sceglila con Aggiungi cartella."
+
+[[text]]
+source = "Your changes to this training are not saved. Drop them?"
+text = "Le tue modifiche a questo addestramento non sono salvate. Lasciarle perdere?"
+
+[[text]]
+source = "Your data"
+text = "I tuoi dati"
+
+[[text]]
+source = "Your data whose file is gone; a scan finds moved files."
+text = "I tuoi dati il cui file è sparito; una scansione ritrova i file spostati."
+
+[[text]]
+source = "Your own tags, separated by commas, to find it later."
+text = "Tag tuoi, separati da virgole, per ritrovarla in seguito."
+
+[[text]]
+source = "Your tags"
+text = "I tuoi tag"
+
+[[text]]
+source = "chosen"
+text = "scelta"
+
+[[text]]
+source = "given by the file"
+text = "indicata dal file"
+
+[[text]]
+source = "made by this app"
+text = "creato da questa app"
+
+[[text]]
+source = "no"
+text = "no"
+
+[[text]]
+source = "no trigger word"
+text = "nessuna parola trigger"
+
+[[text]]
+source = "not readable"
+text = "non leggibile"
+
+[[text]]
+source = "note '{note}'"
+text = "nota '{note}'"
+
+[[text]]
+source = "remapped, resized, merged or fixed: its stamp or recipe is in the file"
+text = "rimappato, ridimensionato, unito o corretto: il timbro o la ricetta sono nel file"
+
+[[text]]
+source = "see its log in the Queue page"
+text = "guarda il suo registro nella pagina Coda"
+
+[[text]]
+source = "shown"
+text = "mostrata"
+
+[[text]]
+source = "tags {words}"
+text = "tag {words}"
+
+[[text]]
+source = "the chosen epoch only"
+text = "solo l'epoca scelta"
+
+[[text]]
+source = "the smallest generation that holds its blocks"
+text = "la generazione più piccola che contiene i suoi blocchi"
+
+[[text]]
+source = "triggers {words}"
+text = "parole trigger {words}"
+
+[[text]]
+source = "type {type}"
+text = "tipo {type}"
+
+[[text]]
+source = "written by this app when it remapped the file"
+text = "scritta da questa app quando ha rimappato il file"
+
+[[text]]
+source = "yes"
+text = "sì"
+
+[[text]]
+source = "{count} blocks"
+text = "{count} blocchi"
+
+[[text]]
+source = "{folder}: this folder does not exist. Check the spelling, or that the drive is connected."
+text = "{folder}: questa cartella non esiste. Controlla come è scritta, o che il disco sia collegato."
+
+[[text]]
+source = "{trainings}, {files} in the Library."
+text = "{trainings}, {files} nella Libreria."
+
+[[text]]
+source = "{value} (shortened)"
+text = "{value} (accorciato)"
+
+[[text]]
+source = "{words} (proposed)"
+text = "{words} (proposte)"
+
+[[plural]]
+source = "{count} file"
+plural = "{count} files"
+forms = ["{count} file", "{count} file"]
+
+[[plural]]
+source = "{count} record of your data waits for a file that is gone (see Waiting data)."
+plural = "{count} records of your data wait for a file that is gone (see Waiting data)."
+forms = ["{count} tuo dato aspetta un file sparito (vedi Dati in attesa).", "{count} tuoi dati aspettano un file sparito (vedi Dati in attesa)."]
+
+[[plural]]
+source = "{count} training"
+plural = "{count} trainings"
+forms = ["{count} addestramento", "{count} addestramenti"]
+
+[[text]]
+source = "Forgotten."
+text = "Dimenticati."
+
+[[text]]
+source = "The chosen epoch is saved."
+text = "L'epoca scelta è salvata."
+
+[[text]]
+source = "The last epoch is shown again."
+text = "Si torna a mostrare l'ultima epoca."
+
+[[text]]
+source = "The scan was cancelled before it started; nothing changed."
+text = "La scansione è stata annullata prima di partire; non è cambiato nulla."
+
+[[text]]
+source = "Wait for the scan to end, then try again: the scan writes the Library when it ends, and your change could be lost. What you typed stays in the form."
+text = "Aspetta che la scansione finisca, poi riprova: la scansione scrive la Libreria quando finisce, e la tua modifica potrebbe andare persa. Quello che hai scritto resta nel modulo."
+
+[[text]]
+source = "Your changes are not saved. Drop them?"
+text = "Le tue modifiche non sono salvate. Lasciarle perdere?"
+
+[[text]]
+source = "Your changes to this file are not saved. Drop them?"
+text = "Le tue modifiche a questo file non sono salvate. Lasciarle perdere?"
+
+[[text]]
+source = "{reason}. Check that the data folder of the app exists, has free space and can be written, then try again"
+text = "{reason}. Controlla che la cartella dati dell'app esista, abbia spazio libero e si possa scrivere, poi riprova"

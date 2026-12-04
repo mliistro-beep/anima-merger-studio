@@ -76,3 +76,7 @@ text = "la Libreria non sarebbe valida ({problems}), quindi non è stata salvata
 [[text]]
 source = "Remove from the Library a folder with very many files (the limit is {limit} files), then scan again; the Library file was left as it was"
 text = "Togli dalla Libreria una cartella con moltissimi file (il limite è {limit} file), poi scansiona di nuovo; il file della Libreria è rimasto com'era"
+
+[[text]]
+source = "it must be 1 to {version}"
+text = "deve essere da 1 a {version}"

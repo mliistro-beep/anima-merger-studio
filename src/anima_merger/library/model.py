@@ -23,7 +23,7 @@ from anima_merger.core.escape import FORBIDDEN_CATEGORIES
 from anima_merger.i18n import t
 from anima_merger.runtime.settings import AbsolutePath
 
-INDEX_VERSION: Final = 1
+INDEX_VERSION: Final = 2  # 2: the last complete scan (version 1 is read too)
 # Raised whenever what is read from a header changes: every file is then read again.
 READER_VERSION: Final = 2
 
@@ -199,13 +199,18 @@ class LibraryIndex(BaseModel):
     files: tuple[FileFacts, ...] = Field(default=(), max_length=MAX_FILES)
     runs: tuple[RunRecord, ...] = Field(default=(), max_length=MAX_RECORDS)
     file_data: tuple[FileRecord, ...] = Field(default=(), max_length=MAX_RECORDS)
+    # the folders and the time (ns since the epoch) of the last scan that was not cancelled
+    scanned_folders: tuple[AbsolutePath, ...] = Field(default=(), max_length=MAX_FILES)
+    scanned_at_ns: int | None = Field(default=None, ge=0)
 
     @field_validator("version")
     @classmethod
     def _known_version(cls, value: int) -> int:
-        if value != INDEX_VERSION:
-            raise ValueError(t("it must be {version}", version=INDEX_VERSION))
-        return value
+        """An older index is read as it is (its new fields take their defaults) and is
+        written back with the current version."""
+        if not 1 <= value <= INDEX_VERSION:
+            raise ValueError(t("it must be 1 to {version}", version=INDEX_VERSION))
+        return INDEX_VERSION
 
     @field_validator("files")
     @classmethod

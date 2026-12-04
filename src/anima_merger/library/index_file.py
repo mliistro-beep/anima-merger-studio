@@ -8,6 +8,7 @@ the user's folders and notes), and never through a link.
 """
 
 import json
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any, Final
 
@@ -19,8 +20,13 @@ from anima_merger.core.messages import message_t
 from anima_merger.core.safe_write import write_text_file
 from anima_merger.i18n import N_
 from anima_merger.library.model import INDEX_VERSION, MAX_FILES, LibraryIndex
-from anima_merger.runtime.data_dir import read_limited_bytes
-from anima_merger.runtime.settings import validation_problems
+from anima_merger.runtime.data_dir import (
+    check_data_dir,
+    chosen_data_dir,
+    default_data_dir,
+    read_limited_bytes,
+)
+from anima_merger.runtime.settings import Settings, validation_problems
 
 INDEX_FILE_NAME: Final = "library.json"
 INDEX_SUFFIX: Final = ".json"
@@ -44,6 +50,14 @@ class InvalidLibraryIndex(LibraryIndexError):
 def library_file(data_dir: Path) -> Path:
     """Where the index of the Library is, in the data folder `data_dir`."""
     return data_dir / INDEX_FILE_NAME
+
+
+def index_path_for(
+    settings: Settings, platform: str, environ: Mapping[str, str], home: Path
+) -> Path:
+    """Where the index is for these settings (the data folder they choose, or the default)."""
+    default = default_data_dir(platform, environ, home)
+    return library_file(check_data_dir(chosen_data_dir(environ, settings.data_dir, default)))
 
 
 def _read_text(path: Path) -> str | None:

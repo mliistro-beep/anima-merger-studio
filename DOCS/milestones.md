@@ -3698,6 +3698,54 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
         già a 200 caratteri senza caratteri di controllo;
       - un alpha NaN rende già il file non leggibile nel core;
       - nessun lock tra processi: l'indice viene riletto subito prima di salvare.
+  - M4.8a commit `7c0822a` (2026-12-04).
+  - Piano di M4.8b approvato il 2026-12-04, due commit:
+    - M4.8b1, la pagina:
+      - barra con ricerca, filtri (tipo, generazione, formato, cartella), Scansiona e conteggi;
+      - tabella con una riga per addestramento;
+      - dettaglio con le schede Generale, Addestramento e Tag, con le etichette di affidabilità;
+      - dati dell'utente (tipo, parole trigger, tag, nota, epoca scelta, "Solo questo file") con Salva;
+      - dati in attesa con Dimentica (con conferma);
+      - pagina vuota che porta alle Impostazioni;
+      - schede della guida.
+      Scansione come job della Coda (`library scan --events`); lettura e salvataggio dell'indice in un thread,
+      rileggendolo prima di scrivere.
+    - M4.8b2:
+      - passaggi ad Anteprima (origine "Libreria"), Analisi (passaggio nuovo) e Compatibilità;
+      - l'Anteprima usa prima le parole trigger della Libreria;
+      - "Sposta nel cestino" delle epoche (`QFile.moveToTrash`, conferma con elenco e spazio, epoca scelta protetta,
+        file con dati propri segnalati, nessun cestino = nessuna azione);
+      - test del cestino solo su copie.
+    - Decisioni:
+      1) cartelle nelle Impostazioni, con un pulsante dalla pagina;
+      2) nessuna scansione automatica, tranne la prima dopo la prima cartella; la pagina mostra l'ultima scansione e
+         "cartelle cambiate";
+      3) una riga per addestramento, epoche nel dettaglio;
+      4) import di `lora-labels.csv` solo da CLI;
+      5) l'avviso "sorgente di un file creato dall'app" arriva con M4.9.
+  - M4.8b1 implementato il 2026-12-04 (da rivedere):
+    - indice versione 2: `scanned_folders` e `scanned_at_ns`, scritti da una scansione non annullata e tenuti da
+      `rebase_scan`; un indice versione 1 viene letto e riscritto come 2;
+    - viewmodel senza Qt: `library_state` (lettura, righe di stato, "cartelle cambiate", prima scansione),
+      `library_table` (colonne, filtri, righe), `library_detail` (schede Generale, Addestramento, Tag, epoche),
+      `library_edit` (modulo dei dati, salvataggio, epoca scelta, dati in attesa), `library_folders` (cartelle e job
+      di scansione), `job_reason` (motivo di un job fallito, condiviso con la finestra Runtime);
+    - interfaccia: `ui/library_page.py`, `library_detail_view.py`, `library_user_box.py`, `library_waiting.py`,
+      `ui/widgets/library_folders.py` (riquadro cartelle nelle Impostazioni); pulsante Cartelle... che apre le
+      Impostazioni; la prima cartella avvia la prima scansione;
+    - il modulo non perde quello che l'utente ha scritto: chiede prima di cambiare addestramento, epoca (con "Solo
+      questo file") o "Solo questo file"; una nuova lettura della Libreria lo tiene; durante una scansione non si
+      scrive nulla (messaggio che dice di aspettare); una lettura partita prima di una scrittura viene rifatta;
+    - schede della guida `library.limit.folders`, `type`, `triggers`, `tags-note`, `only-this-file`, `chosen`,
+      `waiting` (en e it); testi italiani in `i18n/texts/it/library_page.toml`; nella Libreria "Trigger words" =
+      "Parole trigger", come nell'Anteprima;
+    - test: viewmodel al 100%, 16 test e2e (`tests/e2e/test_library_page.py`);
+    - prova reale (2026-12-04, offscreen, dati in `~/.cache/anima-merger-dev/m48b`): `~/LoRA/Anima` e
+      `loras/_anima` di Krita, 401 file in 100 addestramenti, prima scansione circa 90 s; schermate in italiano ok;
+    - revisione (python-reviewer): corretti i punti alti (modulo perso in più casi, scritture in concorrenza con la
+      scansione) e medi (lettura vecchia sopra una scrittura, evidenziazione della riga, messaggi d'errore senza
+      consiglio, scansione annullata prima di partire). Restano aperti: nessun avviso per una cartella molto ampia
+      (`/` o la home); nessun lock tra processi tra il comando da terminale e la finestra.
 - Stato: M4.0-M4.4, M4.4d, M4.5, M4.6 (a, b, c, d), M4.7a, M4.7b, M4.7c, M4.7d1, M4.7d2, M4.7e1, M4.7e2, M4.7f e il
   codice comune delle pagine fatti.
 

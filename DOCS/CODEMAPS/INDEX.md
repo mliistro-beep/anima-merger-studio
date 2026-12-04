@@ -486,3 +486,19 @@ conv_alpha, dora_wd), `core/lora_bucket_info.py` (buckets in one line), `ss_clip
 `ss_ip_noise_gamma`, `ss_new_vae_hash`, `modelspec.title`, `modelspec.prediction_type`. Italian texts in
 `i18n/texts/it/library.toml`. Tests: `test_library_*.py`, `test_cli_library*.py`,
 `test_runtime_settings_library.py`, `test_lora_network_args.py`, `test_lora_bucket_info.py`.
+
+Since M4.8b1 the Library has its page. Index version 2 remembers `scanned_folders` and `scanned_at_ns`.
+Qt-free viewmodels: `viewmodel/library_state.py` (`LibraryState`, `read_library`, `status_lines`,
+`folders_changed`, `first_scan_wanted`), `library_table.py` (`COLUMNS`, `column_titles`, `type_name`, filter
+choices, `Filters`, `table_rows`, `filtered`), `library_detail.py` (`general_rows`, `training_rows`,
+`tag_rows`, `epoch_rows`), `library_edit.py` (`UserForm`, `form_for`, `save_form`, `set_choice`,
+`waiting_entries`, `forget_waiting`; each reloads `library.json` before it saves), `library_folders.py`
+(`add_folder`, `remove_folder`, `scan_job`, `scan_end_text`) and `job_reason.py` (shared with
+`runtime_models`). Qt: `ui/library_page.py` (`LibraryPage`: reads and writes through two `BackgroundCall`s,
+the scan as a Queue job `library scan`, no write while it runs), `ui/library_detail_view.py`,
+`ui/library_user_box.py` (keeps unsaved edits for the same place, asks otherwise), `ui/library_waiting.py`,
+`ui/widgets/library_folders.py` (`LibraryFoldersBox` in the Settings page). `PageContext` gains
+`change_library_folders`; the window connects `SettingsPage.settings_saved` to `LibraryPage.settings_changed`.
+Guide cards `library.limit.*`; Italian texts in `i18n/texts/it/library_page.toml`. Tests:
+`test_viewmodel_library_*.py`, `tests/e2e/test_library_page.py` with `library_helpers.py` (a child that runs
+the real `library` command).

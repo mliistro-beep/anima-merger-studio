@@ -38,6 +38,7 @@ BUILT = {
     "Fix conflict",
     "Preview",
     "Convert",
+    "LoRA Library",
     "Queue",
     "Settings",
 }
