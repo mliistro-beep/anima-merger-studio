@@ -11,6 +11,7 @@ import dataclasses
 import os
 import signal
 import sys
+import time
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
@@ -25,6 +26,13 @@ from anima_merger.cli import (
     print_error,
     print_lines,
     progress_for,
+)
+from anima_merger.cli_library_civitai import (
+    CIVITAI_OFF,
+    GIVE_FILE_OR_ALL,
+    civitai_lines,
+    lookup_lines,
+    site_choice_lines,
 )
 from anima_merger.cli_library_format import (
     CANCELLED,
@@ -46,6 +54,14 @@ from anima_merger.cli_library_pictures import picture_lines
 from anima_merger.cli_run import guarded
 from anima_merger.core.blockmap.labels import read_labels
 from anima_merger.core.hashing import sha256_of_file
+from anima_merger.library.civitai_client import fetch_json
+from anima_merger.library.civitai_lookup import (
+    civitai_of,
+    look_up,
+    lookup_targets,
+    sites_of,
+    with_lookup,
+)
 from anima_merger.library.edit import (
     KEEP,
     DataChange,
@@ -75,11 +91,13 @@ from anima_merger.runtime.settings import (
     load_settings,
     save_settings,
     validation_problems,
+    with_civitai_sites,
     with_library_dir,
     without_library_dir,
 )
 
 _PLATFORM = sys.platform
+PAUSE_SECONDS = 1.0  # between two requests to Civitai: a polite pace for a whole Library
 
 
 def _settings_path() -> Path:
@@ -120,6 +138,14 @@ def _images_dir(settings: Settings, index_path: Path) -> Path:
 
 def _hash(path: Path) -> str:
     return sha256_of_file(path)
+
+
+def _fetch(url: str) -> object | None:
+    return fetch_json(url)
+
+
+def _pause() -> None:
+    time.sleep(PAUSE_SECONDS)
 
 
 def _state() -> int:
@@ -246,6 +272,7 @@ def _show(args: argparse.Namespace) -> int:
     facts = next(item for item in run.files if item.path == path)
     print_lines(show_lines(run, facts, file_record_of(index, path)))
     print_lines(picture_lines(pictures_of_run(index, run), path))
+    print_lines(civitai_lines(civitai_of(index, facts.sha256)))
     return EXIT_OK
 
 
@@ -332,6 +359,54 @@ def _import_labels(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def _civitai_site(args: argparse.Namespace) -> int:
+    path = _settings_path()
+    settings = load_settings(path)
+    if args.choice is not None:
+        settings = with_civitai_sites(settings, args.choice)
+        save_settings(path, settings)
+    print_lines(site_choice_lines(settings.civitai_sites))
+    return EXIT_OK
+
+
+def _civitai(args: argparse.Namespace) -> int:
+    settings = load_settings(_settings_path())
+    if settings.civitai_sites == "off":
+        print_error(CIVITAI_OFF)
+        return EXIT_BAD_INPUT
+    if (args.file is None) != args.all:  # exactly one of the two
+        print_error(GIVE_FILE_OR_ALL)
+        return EXIT_BAD_INPUT
+    index_path = _index_path(settings)
+    start = load_index(index_path)
+    path = None if args.file is None else _indexed(start, args.file)
+    if path is not None and run_of(start, path) is None:
+        raise not_in_library(path)
+    try:
+        with _ctrl_c_stops() as stop:
+            lookup = look_up(
+                start,
+                lookup_targets(start) if path is None else (path,),
+                sites_of(args.site or settings.civitai_sites),
+                fetch=_fetch,
+                hash_file=_hash,
+                now_ns=time.time_ns,
+                refresh=args.refresh,
+                cancel=stop,
+                progress=progress_for(sys.stderr, "Asking Civitai"),
+                pause=_pause,
+            )
+    finally:
+        clear_progress(sys.stderr)
+    index = with_lookup(load_index(index_path), lookup)
+    _save(settings, index)
+    print_lines(lookup_lines(lookup))
+    if path is not None:
+        facts = next((item for item in index.files if item.path == path), None)
+        print_lines(civitai_lines(civitai_of(index, None if facts is None else facts.sha256)))
+    return EXIT_OK
+
+
 _ACTIONS: dict[str, Callable[[argparse.Namespace], int]] = {
     "folders": _folders,
     "scan": lambda args: _scan(),
@@ -340,6 +415,8 @@ _ACTIONS: dict[str, Callable[[argparse.Namespace], int]] = {
     "set": _set,
     "forget": _forget,
     "import-labels": _import_labels,
+    "civitai": _civitai,
+    "civitai-site": _civitai_site,
 }
 
 

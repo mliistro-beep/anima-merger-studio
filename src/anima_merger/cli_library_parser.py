@@ -5,6 +5,11 @@ from typing import Any
 
 from anima_merger.cli_library_help import (
     CHOSEN_HELP,
+    CIVITAI_ALL_HELP,
+    CIVITAI_DESCRIPTION,
+    CIVITAI_REFRESH_HELP,
+    CIVITAI_SITE_DESCRIPTION,
+    CIVITAI_SITE_HELP,
     FORGET_ALL_HELP,
     FORGET_HELP,
     IMPORT_HELP,
@@ -30,6 +35,7 @@ from anima_merger.cli_library_help import (
 LORA_TYPE_CHOICES = ("character", "style", "concept", "detail", "other")
 BLOCK_CHOICES = (28, 40, 52)
 FORMAT_CHOICES = ("kohya", "peft")
+CIVITAI_SITE_CHOICES = ("off", "com", "red", "both")  # as `runtime.settings.CIVITAI_CHOICES`
 
 
 def _add_folders(actions: Any) -> None:
@@ -76,6 +82,24 @@ def _add_set(actions: Any) -> None:
     chosen.add_argument("--no-chosen", action="store_true", help=NO_CHOSEN_HELP)
 
 
+def _add_civitai(actions: Any) -> None:
+    civitai = actions.add_parser(
+        "civitai",
+        help="look up files on Civitai by SHA-256 (off until you turn it on)",
+        description=CIVITAI_DESCRIPTION,
+    )
+    civitai.add_argument("file", metavar="FILE", nargs="?", help="a LoRA file of the Library")
+    civitai.add_argument("--all", action="store_true", help=CIVITAI_ALL_HELP)
+    civitai.add_argument("--refresh", action="store_true", help=CIVITAI_REFRESH_HELP)
+    civitai.add_argument("--site", choices=CIVITAI_SITE_CHOICES[1:], help=CIVITAI_SITE_HELP)
+    site = actions.add_parser(
+        "civitai-site",
+        help="show or choose the Civitai sites the Library may ask (off by default)",
+        description=CIVITAI_SITE_DESCRIPTION,
+    )
+    site.add_argument("choice", nargs="?", choices=CIVITAI_SITE_CHOICES, metavar="CHOICE")
+
+
 def add_library_parser(commands: Any) -> argparse.ArgumentParser:
     """Add the `library` command and its actions to `commands`."""
     parser: argparse.ArgumentParser = commands.add_parser(
@@ -99,4 +123,5 @@ def add_library_parser(commands: Any) -> argparse.ArgumentParser:
         "import-labels", help="take the types of a labels file for the trainings without one"
     )
     labels.add_argument("labels", metavar="CSV", help=IMPORT_HELP)
+    _add_civitai(actions)
     return parser

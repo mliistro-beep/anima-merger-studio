@@ -115,7 +115,11 @@ CONSTANT_ALLOWLIST = frozenset(
     {
         ("ui/main_window.py", "APP_NAME"),  # the name of the app, the same in every language
         ("library/picture_facts.py", "MERGER_NAME"),  # a program name, kept in the index
-        ("library/picture_facts.py", "STUDIO_NAME"),  # a program name, kept in the index
+        ("library/picture_facts.py", "STUDIO_NAME"),
+        (
+            "library/civitai_client.py",
+            "_USER_AGENT",
+        ),  # the name and version of the app  # a program name, kept in the index
         ("ui/settings_page.py", "_ERROR_STYLE"),  # a style sheet
         ("ui/settings_page.py", "_LANGUAGE_NAMES"),  # each language in its own name
         ("viewmodel/bake_result.py", "_TE_SAVED"),  # reads a line of the command (English)

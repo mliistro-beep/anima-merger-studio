@@ -3779,7 +3779,7 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
     seed e fonte, doppio clic = visualizzatore); `library show` elenca le immagini. Decisioni: 1) solo nella scheda,
     niente colonna di miniature; 2) ricerca durante la Scansione; 3) abbinamento per nome mostrato come probabile;
     4) "Usa queste impostazioni nell'Anteprima" rimandato allo Storico (M4.9).
-  - M4.8c implementato il 2026-12-04:
+  - M4.8c implementato il 2026-12-04, commit `88fe10b`:
     - `library/png_text.py` (testi tEXt/zTXt/iTXt prima dei dati immagine, limiti per file non fidati),
       `library/picture_facts.py` (campione di sd-scripts dal nome, immagine di questa app o di Lora Studio dai
       metadati, immagine accanto), `library/pictures_scan.py` (cartelle dei file, loro `sample`, cartella immagini
@@ -3802,6 +3802,46 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
       Restano aperti: i PNG senza LoRA vengono riletti a ogni scansione (pochi byte ciascuno, ma non sono tenuti in
       memoria nell'indice); `pictures_of_run` scorre tutte le immagini a ogni selezione (veloce con le 179 reali);
       gli eventi di avanzamento sono uno per immagine.
+  - Piano di M4.8d approvato il 2026-12-04, con una richiesta dell'utente: si sceglie tra civitai.com e
+    civitai.red, perché alcuni modelli sono nascosti su .com anche per motivi minori, non solo per materiale 18+.
+    Scelta nelle Impostazioni (spento, solo .com, solo .red, entrambi: prima .com poi .red; "entrambi" proposto
+    quando si accende), "non trovato" ricordato per sito, link al sito dove è stato trovato. d1 nucleo e terminale,
+    d2 finestra, d3 chiave API solo se serve. Ricerca solo dal pulsante, epoca scelta (o tutte con "Cerca tutte"),
+    trigger di Civitai copiati solo con un pulsante, terminale che segue l'impostazione della finestra.
+  - Prova reale dell'API (2026-12-04, con l'hash di una LoRA pubblica, non dei file dell'utente):
+    `api/v1/model-versions/by-hash/<sha256>` risponde uguale su civitai.com e civitai.red, senza chiave e senza
+    redirect; un hash che non c'è dà HTTP 404 con `{"error":"Model not found"}`; autore e tag arrivano solo da
+    `api/v1/models/<id>` (circa 0,2 MB per un modello con 43 versioni); il modello base delle LoRA di Anima si
+    chiama `Anima`. La chiave API non serve: d3 non si fa, `CLAUDE.md` ("nessun segreto") resta vero.
+  - M4.8d1 implementato il 2026-12-04:
+    - `library/civitai_client.py` (solo GET https verso civitai.com e civitai.red e i loro sottodomini, porta
+      standard, redirect solo tra questi siti, nessun gestore per file locali o FTP, risposta al massimo 8 MB e
+      JSON, nessuna chiave né cookie; i messaggi mostrano il sito, mai lo SHA-256), `library/civitai_parse.py`
+      (risposte non fidate: id interi, risposta su un altro file rifiutata, testi puliti e accorciati, parole
+      trigger divise sulle virgole; descrizione HTML, immagini e indirizzo di download mai letti),
+      `library/civitai_lookup.py` (siti nell'ordine scelto, risposte tenute riusate salvo `--refresh`, modello
+      chiesto una volta, una richiesta al secondo, ricerca fermata alla prima richiesta fallita tenendo le
+      risposte, risultato posato sull'indice com'è al momento del salvataggio); indice versione 4 con `civitai`;
+      impostazione `civitai_sites` (`off` predefinito);
+    - `library civitai FILE | --all [--refresh] [--site com|red|both]` (`--all`: tutte le LoRA leggibili, non
+      quelle fatte da questa app; Ctrl+C ferma e tiene le risposte), `library civitai-site [off|com|red|both]`;
+      `library show` mostra cosa ha detto Civitai (nome, versione, tipo, autore, modello base con avviso se non è
+      Anima, trigger, tag, link) o "non trovato" con i siti e la data;
+    - scheda della guida `library.limit.civitai` (it, en); messaggi di errore tradotti;
+    - prova reale (2026-12-04) del client e della ricerca veri con l'hash della LoRA pubblica, indice in memoria:
+      trovata su civitai.red da sola e su civitai.com con "entrambi" (red non chiesto), autore e tag dalla seconda
+      richiesta, avviso "Pony, not Anima", circa 2 s per due richieste.
+    - revisione (python-reviewer, nessun problema di sicurezza trovato): corretti due copie dello stesso file
+      (stesso SHA-256) che rendevano l'indice impossibile da salvare a fine ricerca (ora chiesto una volta,
+      risposte senza doppioni), un sito che rifiuta (HTTP 401/403, modello nascosto) che fermava tutta la ricerca
+      invece di passare al sito successivo (ora `CivitaiRefused`: si va avanti, la risposta non viene ricordata),
+      autore e tag mancanti per un errore sulla seconda richiesta (ora non ferma la ricerca e vengono richiesti
+      alla ricerca successiva, `model_checked`), "certo" anche quando la risposta non dava SHA-256 da confrontare
+      (ora "probabile", `verified`), un testo non valido trasformato in errore della risposta, un tempo massimo
+      di 120 s per tutta la risposta (oltre ai 30 s per lettura), la risposta chiusa quando un redirect porta
+      fuori da Civitai, l'avanzamento anche per i file saltati, `--site` spiegato (non accende Civitai) e il proxy
+      del sistema nominato nella guida. Restano: un sottodominio di civitai.com o civitai.red è accettato come il
+      sito stesso; oltre 50.000 risposte si tengono le più recenti anche se sono "non trovato".
 - Stato: M4.0-M4.4, M4.4d, M4.5, M4.6 (a, b, c, d), M4.7a, M4.7b, M4.7c, M4.7d1, M4.7d2, M4.7e1, M4.7e2, M4.7f e il
   codice comune delle pagine fatti.
 

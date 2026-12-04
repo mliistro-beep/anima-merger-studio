@@ -26,6 +26,9 @@ changes, moves or deletes a LoRA file. What it knows is kept in library.json in 
   anima-merger library forget PLACE | --all forget data waiting for a file that is gone
   anima-merger library import-labels CSV    take the types of a labels file (path,type,note,
                                             one row per folder) for the trainings without one
+  anima-merger library civitai-site [CHOICE] show or choose the Civitai sites (off, com, red,
+                                            both); off until you choose
+  anima-merger library civitai FILE | --all look the files up on Civitai by SHA-256
 
 What the Library shows, and how sure it is:
 - format (kohya or PEFT), ranks, alphas, text encoder part: read from the file (certain);
@@ -103,3 +106,25 @@ IMPORT_HELP = (
     "the labels file: a CSV with the header path,type,note and one row per folder (the file "
     "the block map uses). Types you already chose are kept"
 )
+
+CIVITAI_DESCRIPTION = """\
+Looks the file up on Civitai by its SHA-256: the model and version that have this very file, its
+creator, base model, trigger words and tags, and the link to its page (certain when found: the
+same file). Only the SHA-256 is sent, to the sites chosen with 'library civitai-site'; nothing is
+downloaded. Answers are kept in the Library, a "not found" too (per site), so a file is not asked
+again unless --refresh. With --all, every LoRA of the Library (not those made by this app) is
+looked up, one request a second; Ctrl+C stops and keeps the answers received.
+
+civitai.red shows models that civitai.com may hide, not only adult ones: 'both' asks .com first,
+then .red for the files .com does not have."""
+
+CIVITAI_ALL_HELP = "every LoRA of the Library, not only one file"
+CIVITAI_REFRESH_HELP = "ask again even the files already looked up"
+CIVITAI_SITE_HELP = (
+    "the sites to ask this time instead of the choice of 'library civitai-site' (Civitai "
+    "must be on: this does not turn it on)"
+)
+CIVITAI_SITE_DESCRIPTION = """\
+Shows the Civitai sites the Library may ask, or chooses them: off (nothing is ever sent, the
+default), com (civitai.com), red (civitai.red, which shows models civitai.com may hide) or both
+(.com first, then .red). The same choice is in the Settings of the window."""

@@ -23,7 +23,7 @@ from anima_merger.core.escape import FORBIDDEN_CATEGORIES
 from anima_merger.i18n import t
 from anima_merger.runtime.settings import AbsolutePath
 
-INDEX_VERSION: Final = 3  # 2: the last complete scan; 3: pictures (older ones are read too)
+INDEX_VERSION: Final = 4  # 2: last complete scan; 3: pictures; 4: Civitai (older ones are read)
 # Raised whenever what is read from a header changes: every file is then read again.
 READER_VERSION: Final = 2
 
@@ -41,6 +41,7 @@ MAX_SETTINGS: Final = 200
 MAX_VARIANTS: Final = 16
 MAX_PICTURES: Final = 50_000
 MAX_PICTURE_LORAS: Final = 32
+MAX_CIVITAI: Final = 50_000
 
 _SHA256 = re.compile(r"[0-9a-f]{64}")
 _STRICT = ConfigDict(frozen=True, extra="forbid", strict=True)
@@ -175,6 +176,47 @@ class PictureFacts(BaseModel):
     loras: tuple[PictureLora, ...] = Field(default=(), max_length=MAX_PICTURE_LORAS)
 
 
+CivitaiSite = Literal["com", "red"]
+CIVITAI_SITES: Final[tuple[CivitaiSite, ...]] = ("com", "red")
+
+
+class CivitaiFacts(BaseModel):
+    """What one Civitai site said about the file with this SHA-256 (`library.civitai_parse`).
+
+    `found` False keeps the "not found" of that site, so that it is not asked again until the
+    user does. The texts come from the site: escaped and shortened. The link is built from the
+    ids, never taken from the answer.
+    """
+
+    model_config = _STRICT
+
+    sha256: Sha256
+    site: CivitaiSite
+    checked_at_ns: Count
+    found: bool
+    model_id: Count | None = None
+    version_id: Count | None = None
+    model_name: Line | None = None
+    version_name: Line | None = None
+    model_type: Line | None = None
+    base_model: Line | None = None
+    creator: Line | None = None
+    nsfw: bool | None = None
+    # False: the answer gave no SHA-256 to compare (probable instead of certain)
+    verified: bool = True
+    # False: the model (creator, tags) could not be asked; the next search asks it again
+    model_checked: bool = True
+    trained_words: tuple[Word, ...] = Field(default=(), max_length=MAX_WORDS)
+    tags: tuple[Word, ...] = Field(default=(), max_length=MAX_WORDS)
+
+    @property
+    def url(self) -> str | None:
+        if self.model_id is None:
+            return None
+        version = "" if self.version_id is None else f"?modelVersionId={self.version_id}"
+        return f"https://civitai.{self.site}/models/{self.model_id}{version}"
+
+
 class UserData(BaseModel):
     """What the user wrote; `triggers` None means "use the words proposed from the file"."""
 
@@ -240,6 +282,7 @@ class LibraryIndex(BaseModel):
     scanned_folders: tuple[AbsolutePath, ...] = Field(default=(), max_length=MAX_FILES)
     scanned_at_ns: int | None = Field(default=None, ge=0)
     pictures: tuple[PictureFacts, ...] = Field(default=(), max_length=MAX_PICTURES)
+    civitai: tuple[CivitaiFacts, ...] = Field(default=(), max_length=MAX_CIVITAI)
 
     @field_validator("version")
     @classmethod
@@ -255,4 +298,11 @@ class LibraryIndex(BaseModel):
     def _one_entry_per_path(cls, value: tuple[FileFacts, ...]) -> tuple[FileFacts, ...]:
         if len({item.path for item in value}) != len(value):
             raise ValueError(t("a file is listed more than once"))
+        return value
+
+    @field_validator("civitai")
+    @classmethod
+    def _one_answer_per_site(cls, value: tuple[CivitaiFacts, ...]) -> tuple[CivitaiFacts, ...]:
+        if len({(item.sha256, item.site) for item in value}) != len(value):
+            raise ValueError(t("a Civitai answer is listed more than once"))
         return value

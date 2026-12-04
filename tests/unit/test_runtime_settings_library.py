@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 from anima_merger.runtime.settings import (
+    CIVITAI_CHOICES,
     MAX_LIBRARY_DIRS,
     SETTINGS_VERSION,
     InvalidSettings,
@@ -13,6 +14,7 @@ from anima_merger.runtime.settings import (
     SettingsError,
     load_settings,
     save_settings,
+    with_civitai_sites,
     with_library_dir,
     without_library_dir,
 )
@@ -62,3 +64,19 @@ def test_a_folder_is_removed_and_an_unknown_one_changes_nothing() -> None:
     settings = Settings(library_dirs=(Path("/a"), Path("/b")))
     assert without_library_dir(settings, Path("/a/")).library_dirs == (Path("/b"),)
     assert without_library_dir(settings, Path("/zzz")) == settings
+
+
+def test_civitai_is_off_by_default_and_each_choice_is_kept(tmp_path: Path) -> None:
+    target = tmp_path / "settings.json"
+    target.write_text(json.dumps({"version": SETTINGS_VERSION}), encoding="utf-8")
+    assert load_settings(target).civitai_sites == "off"
+    for choice in CIVITAI_CHOICES:
+        save_settings(target, with_civitai_sites(Settings(), choice))
+        assert load_settings(target).civitai_sites == choice
+
+
+def test_an_unknown_civitai_choice_is_refused(tmp_path: Path) -> None:
+    target = tmp_path / "settings.json"
+    target.write_text(json.dumps({"version": 1, "civitai_sites": "org"}), encoding="utf-8")
+    with pytest.raises(InvalidSettings, match="civitai_sites"):
+        load_settings(target)

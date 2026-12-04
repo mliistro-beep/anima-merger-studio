@@ -521,3 +521,13 @@ after the files, with `_images_dir` in `cli_library.py`), `library/pictures_matc
 (the Pictures tab of `LibraryDetailView`). Tests: `test_library_{png_text,picture_facts,pictures_scan,
 pictures_match}.py`, `test_cli_library_pictures.py`, `test_viewmodel_library_pictures.py`,
 `tests/e2e/test_library_pictures.py` (helpers in `tests/unit/picture_helpers.py`).
+
+Since M4.8d1 the Library can ask Civitai about its files by SHA-256 (`LibraryIndex.civitai`, index
+version 4; `Settings.civitai_sites` off, com, red or both, off by default): `library/civitai_client.py`
+(`fetch_json`, https to civitai.com and civitai.red only, bounded answers, `CheckedRedirects`),
+`library/civitai_parse.py` (`facts_from_version`, `with_model`, `not_found`: untrusted answers into
+`CivitaiFacts`), `library/civitai_lookup.py` (`look_up` per file and site in order, kept answers reused,
+`with_lookup` laid on the index as it is when saving, `civitai_of`, `lookup_targets`, `sites_of`);
+`library civitai FILE | --all [--refresh] [--site]` and `library civitai-site [CHOICE]` in
+`cli_library.py`, lines in `cli_library_civitai.py`. Tests: `test_library_civitai_{client,parse,lookup}.py`,
+`test_cli_library_civitai{,_command}.py` (answers in `tests/unit/civitai_helpers.py`).

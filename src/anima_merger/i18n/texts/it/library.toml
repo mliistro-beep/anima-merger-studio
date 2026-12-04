@@ -26,6 +26,10 @@ source = "a file is listed more than once"
 text = "un file compare più di una volta"
 
 [[text]]
+source = "a Civitai answer is listed more than once"
+text = "una risposta di Civitai compare più di una volta"
+
+[[text]]
 source = "the Library file could not be read ({reason})"
 text = "non è stato possibile leggere il file della Libreria ({reason})"
 
@@ -80,3 +84,59 @@ text = "Togli dalla Libreria una cartella con moltissimi file (il limite è {lim
 [[text]]
 source = "it must be 1 to {version}"
 text = "deve essere da 1 a {version}"
+
+[[text]]
+source = "Civitai answered {problem}, so the answer was not kept. Try again later; if it happens again, the site may have changed its answers"
+text = "Civitai ha risposto {problem}, quindi la risposta non è stata tenuta. Riprova più tardi; se succede ancora, il sito potrebbe aver cambiato le sue risposte"
+
+[[text]]
+source = "about another file (its SHA-256 is not the one asked)"
+text = "su un altro file (il suo SHA-256 non è quello chiesto)"
+
+[[text]]
+source = "without the numbers of the model and of its version"
+text = "senza i numeri del modello e della sua versione"
+
+[[text]]
+source = "the answer of {site} is not JSON (the site may be down for maintenance). Try again later"
+text = "la risposta di {site} non è JSON (il sito potrebbe essere in manutenzione). Riprova più tardi"
+
+[[text]]
+source = "the answer of {site} is too long, so it was not read. Try again later"
+text = "la risposta di {site} è troppo lunga, quindi non è stata letta. Riprova più tardi"
+
+[[text]]
+source = "the identity of {site} could not be verified (its certificate), so nothing was sent. Check the date of the computer and the network (a proxy may be in the way)"
+text = "non è stato possibile verificare l'identità di {site} (il suo certificato), quindi non è stato inviato nulla. Controlla la data del computer e la rete (potrebbe esserci un proxy di mezzo)"
+
+[[text]]
+source = "{site} answered HTTP {code}. Try again later"
+text = "{site} ha risposto HTTP {code}. Riprova più tardi"
+
+[[text]]
+source = "{site} answered that it received too many requests. Wait a few minutes and try again: the answers already received are kept"
+text = "{site} ha risposto di aver ricevuto troppe richieste. Aspetta qualche minuto e riprova: le risposte già ricevute restano"
+
+[[text]]
+source = "{site} could not be reached ({name}). Check the connection and try again later"
+text = "non è stato possibile raggiungere {site} ({name}). Controlla la connessione e riprova più tardi"
+
+[[text]]
+source = "{site} refused the request (HTTP {code}). The model may be hidden on this site: try the other site in Settings, or look for it in the browser"
+text = "{site} ha rifiutato la richiesta (HTTP {code}). Il modello potrebbe essere nascosto su questo sito: prova l'altro sito nelle Impostazioni, oppure cercalo nel browser"
+
+[[text]]
+source = "{site} sent the app to another site, so it stopped. Nothing was read from there"
+text = "{site} ha mandato l'app su un altro sito, quindi si è fermata. Da lì non è stato letto nulla"
+
+[[text]]
+source = "{site}: this is not an address of Civitai, so it was not asked"
+text = "{site}: questo non è un indirizzo di Civitai, quindi non è stato interrogato"
+
+[[text]]
+source = "with texts the Library cannot keep"
+text = "con testi che la Libreria non può tenere"
+
+[[text]]
+source = "the answer of {site} came too slowly, so it was not read. Try again later"
+text = "la risposta di {site} è arrivata troppo lentamente, quindi non è stata letta. Riprova più tardi"

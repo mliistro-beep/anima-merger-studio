@@ -15,7 +15,13 @@ from anima_merger.library.index_file import (
     load_index,
     save_index,
 )
-from anima_merger.library.model import INDEX_VERSION, MAX_FILES, LibraryIndex, UserData
+from anima_merger.library.model import (
+    INDEX_VERSION,
+    MAX_FILES,
+    CivitaiFacts,
+    LibraryIndex,
+    UserData,
+)
 from tests.unit.library_index_helpers import facts, file_record, run_record
 
 
@@ -175,5 +181,18 @@ def test_an_index_of_version_1_is_read_and_written_back_as_the_current_version(
     index = load_index(path)
     save_index(path, index)
 
-    assert index.version == INDEX_VERSION == 3 and index.scanned_at_ns is None
-    assert json.loads(path.read_text(encoding="utf-8"))["version"] == 3
+    assert index.version == INDEX_VERSION == 4 and index.scanned_at_ns is None
+    assert json.loads(path.read_text(encoding="utf-8"))["version"] == 4
+
+
+def test_civitai_answers_are_saved_and_read_back_once_per_file_and_site(tmp_path: Path) -> None:
+    path = library_file(tmp_path)
+    answer = CivitaiFacts(sha256="a" * 64, site="red", checked_at_ns=5, found=False)
+    save_index(path, LibraryIndex(civitai=(answer,)))
+    assert load_index(path).civitai == (answer,)
+    path.write_text(
+        json.dumps({"version": 4, "civitai": [answer.model_dump(mode="json")] * 2}),
+        encoding="utf-8",
+    )
+    with pytest.raises(LibraryIndexError, match="Civitai answer is listed more than once"):
+        load_index(path)

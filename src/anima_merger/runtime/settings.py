@@ -14,7 +14,7 @@ import os
 import re
 import unicodedata
 from pathlib import Path
-from typing import Annotated, Any, Final, Self
+from typing import Annotated, Any, Final, Literal, Self
 
 from pydantic import (
     BaseModel,
@@ -41,6 +41,10 @@ MAX_LINKED_MODELS: Final = 64
 MAX_GPU_INDEX: Final = 63
 MAX_LIBRARY_DIRS: Final = 32
 MODEL_SUFFIX: Final = ".safetensors"
+# Where the Library asks Civitai about a file (M4.8d): nowhere until the user chooses; "both"
+# asks civitai.com, then civitai.red when .com does not have it.
+CivitaiChoice = Literal["off", "com", "red", "both"]
+CIVITAI_CHOICES: Final[tuple[CivitaiChoice, ...]] = ("off", "com", "red", "both")
 
 _CONFIG_FOLDER_MODE = 0o700  # the XDG specification asks for it
 _SETTINGS_FILE_MODE = 0o600  # the file names folders and files of the user: private
@@ -135,6 +139,7 @@ class Settings(BaseModel):
     explanation_language: Language | None = None
     # The folders the LoRA Library looks through (M4.8), in the order the user added them.
     library_dirs: tuple[AbsolutePath, ...] = Field(default=(), max_length=MAX_LIBRARY_DIRS)
+    civitai_sites: CivitaiChoice = "off"
 
     @field_validator("version")
     @classmethod
@@ -176,6 +181,11 @@ def with_data_dir(settings: Settings, data_dir: Path) -> Settings:
                 problems=validation_problems(exc),
             )
         ) from exc
+
+
+def with_civitai_sites(settings: Settings, choice: CivitaiChoice) -> Settings:
+    """`settings` with the Civitai sites the Library may ask (`off`: none)."""
+    return Settings.model_validate({**dict(settings), "civitai_sites": choice})
 
 
 def with_linked_model(settings: Settings, link: LinkedModel) -> Settings:
