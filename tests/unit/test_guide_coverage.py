@@ -52,6 +52,7 @@ WRITTEN_COMMANDS = frozenset(
         "explore",
         "setup",
         "models",
+        "library",
     }
 )
 

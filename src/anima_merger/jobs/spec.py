@@ -42,6 +42,7 @@ KNOWN_COMMANDS = (
     "generate",
     "grid",
     "inspect",
+    "library",
     "lora-merge",
     "lora-resize",
     "merge",

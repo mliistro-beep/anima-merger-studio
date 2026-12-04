@@ -1,0 +1,334 @@
+"""The `anima-merger library` command: the LoRA Library from the terminal.
+
+The folders are kept in the settings file, the index in `library.json` in the data folder. A LoRA
+file is never written. Every change to the index reads it again just before saving, so a change
+made meanwhile by the window is not lost; a scan lays its files over the user's data as they are
+then (`library.scan.rebase_scan`). Ctrl+C during a scan stops it and saves what was read.
+"""
+
+import argparse
+import dataclasses
+import os
+import signal
+import sys
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from pathlib import Path
+from types import FrameType
+
+from pydantic import ValidationError
+
+from anima_merger.cli import (
+    EXIT_BAD_INPUT,
+    EXIT_OK,
+    clear_progress,
+    print_error,
+    print_lines,
+    progress_for,
+)
+from anima_merger.cli_library_format import (
+    CANCELLED,
+    FORGET_WHAT,
+    NOTHING_TO_CHANGE,
+    SAVED,
+    folder_added_line,
+    folder_lines,
+    folder_removed_line,
+    forget_line,
+    import_lines,
+    list_lines,
+    pending_lines,
+    scan_lines,
+    show_lines,
+    state_lines,
+)
+from anima_merger.cli_run import guarded
+from anima_merger.core.blockmap.labels import read_labels
+from anima_merger.core.hashing import sha256_of_file
+from anima_merger.library.edit import (
+    KEEP,
+    DataChange,
+    Keep,
+    choose_epoch,
+    clear_choice,
+    forget_pending,
+    not_in_library,
+    set_file_data,
+    set_run_data,
+)
+from anima_merger.library.index_file import library_file, load_index, save_index
+from anima_merger.library.labels_import import import_labels
+from anima_merger.library.model import LibraryIndex
+from anima_merger.library.runs import file_record_of, run_of, runs_of
+from anima_merger.library.scan import rebase_scan, scan_library
+from anima_merger.library.search import LibraryQuery, search
+from anima_merger.runtime.data_dir import (
+    check_data_dir,
+    chosen_data_dir,
+    default_data_dir,
+    settings_file,
+)
+from anima_merger.runtime.data_dir_access import prepare_data_dir
+from anima_merger.runtime.paths import RuntimePaths
+from anima_merger.runtime.settings import (
+    Settings,
+    load_settings,
+    save_settings,
+    validation_problems,
+    with_library_dir,
+    without_library_dir,
+)
+
+_PLATFORM = sys.platform
+
+
+def _settings_path() -> Path:
+    return settings_file(_PLATFORM, os.environ, Path.home())
+
+
+def _data_dir(settings: Settings) -> Path:
+    default = default_data_dir(_PLATFORM, os.environ, Path.home())
+    return check_data_dir(chosen_data_dir(os.environ, settings.data_dir, default))
+
+
+def _index_path(settings: Settings) -> Path:
+    return library_file(_data_dir(settings))
+
+
+def _save(settings: Settings, index: LibraryIndex) -> None:
+    data_dir = _data_dir(settings)
+    print_lines(prepare_data_dir(RuntimePaths(data_dir)), stderr=True)
+    save_index(library_file(data_dir), index)
+
+
+def _full(text: str) -> Path:
+    return Path(os.path.normpath(os.path.abspath(text)))
+
+
+def _indexed(index: LibraryIndex, text: str) -> Path:
+    """The path under which the index lists the file `text` (it may list it through a link)."""
+    given = _full(text)
+    if any(item.path == given for item in index.files):
+        return given
+    real = given.resolve()
+    found = next((item.path for item in index.files if item.path.resolve() == real), None)
+    return given if found is None else found
+
+
+def _hash(path: Path) -> str:
+    return sha256_of_file(path)
+
+
+def _state() -> int:
+    settings = load_settings(_settings_path())
+    index = load_index(_index_path(settings)) if settings.library_dirs else LibraryIndex()
+    print_lines(state_lines(settings.library_dirs, index, len(runs_of(index))))
+    return EXIT_OK
+
+
+def _folders(args: argparse.Namespace) -> int:
+    path = _settings_path()
+    settings = load_settings(path)
+    if args.folders_action is None:
+        print_lines(folder_lines(settings.library_dirs))
+        return EXIT_OK
+    folder = _full(args.folder)
+    if args.folders_action == "add":
+        if not folder.is_dir():
+            print_error(
+                f"{str(folder)!r}: this folder does not exist. Check the spelling, or that the "
+                "drive is connected"
+            )
+            return EXIT_BAD_INPUT
+        save_settings(path, with_library_dir(settings, folder))
+        print_lines([folder_added_line(folder)])
+        return EXIT_OK
+    changed = without_library_dir(settings, folder)
+    if changed != settings:
+        save_settings(path, changed)
+    print_lines([folder_removed_line(folder, was_there=changed != settings)])
+    return EXIT_OK
+
+
+@contextmanager
+def _ctrl_c_stops() -> Iterator[Callable[[], bool]]:
+    """While inside, Ctrl+C asks the work to stop (it saves what it has) instead of killing it."""
+    asked: list[bool] = []
+
+    def ask(signum: int, frame: FrameType | None) -> None:
+        del signum, frame
+        asked.append(True)
+
+    previous = signal.signal(signal.SIGINT, ask)
+    try:
+        yield lambda: bool(asked)
+    finally:
+        signal.signal(signal.SIGINT, previous)
+
+
+def _scan() -> int:
+    settings = load_settings(_settings_path())
+    if not settings.library_dirs:
+        print_lines(folder_lines(()))
+        return EXIT_OK
+    index_path = _index_path(settings)
+    start = load_index(index_path)
+    moved = progress_for(sys.stderr, "Looking for moved files (SHA-256)")
+    try:
+        with _ctrl_c_stops() as stop:
+            outcome = scan_library(
+                start,
+                settings.library_dirs,
+                progress=progress_for(sys.stderr, "Reading LoRA files"),
+                cancel=stop,
+                hash_progress=moved,
+            )
+            index = rebase_scan(
+                start,
+                outcome.index,
+                load_index(index_path),
+                hash_file=_hash,
+                cancel=stop,
+                progress=moved,
+            )
+    finally:
+        clear_progress(sys.stderr)
+    _save(settings, index)
+    saved = dataclasses.replace(outcome, index=index)
+    print_lines(scan_lines(saved, len(runs_of(index))))
+    return EXIT_OK
+
+
+def _list(args: argparse.Namespace) -> int:
+    settings = load_settings(_settings_path())
+    index = load_index(_index_path(settings))
+    if args.missing:
+        print_lines(pending_lines(index))
+        return EXIT_OK
+    query = LibraryQuery(
+        text=args.search,
+        lora_type=args.lora_type,
+        blocks=args.blocks,
+        file_format=args.file_format,
+        folder=None if args.folder is None else _full(args.folder),
+    )
+    print_lines(list_lines(search(runs_of(index), query), any_files=bool(index.files)))
+    return EXIT_OK
+
+
+def _show(args: argparse.Namespace) -> int:
+    settings = load_settings(_settings_path())
+    index = load_index(_index_path(settings))
+    path = _indexed(index, args.file)
+    run = run_of(index, path)
+    if run is None:
+        raise not_in_library(path)
+    facts = next(item for item in run.files if item.path == path)
+    print_lines(show_lines(run, facts, file_record_of(index, path)))
+    return EXIT_OK
+
+
+def _words(text: str) -> tuple[str, ...]:
+    """The words of a comma-separated text, each once, in the order given."""
+    words = (word.strip() for word in text.split(","))
+    return tuple(dict.fromkeys(word for word in words if word))
+
+
+def _change(args: argparse.Namespace) -> DataChange:
+    triggers: tuple[str, ...] | None | Keep
+    if args.proposed_triggers:
+        triggers = None
+    elif args.triggers is not None:
+        triggers = _words(args.triggers)
+    else:
+        triggers = KEEP
+    return DataChange(
+        type=KEEP
+        if args.lora_type is None
+        else (None if args.lora_type == "none" else args.lora_type),
+        triggers=triggers,
+        tags=KEEP if args.tags is None else _words(args.tags),
+        note=KEEP if args.note is None else args.note,
+    )
+
+
+def _apply(index: LibraryIndex, path: Path, args: argparse.Namespace) -> LibraryIndex:
+    change = _change(args)
+    if change != DataChange():
+        edit = set_file_data if args.only_this_file else set_run_data
+        index = edit(index, path, change, _hash)
+    if args.chosen:
+        index = choose_epoch(index, path, _hash)
+    if args.no_chosen:
+        index = clear_choice(index, path)
+    return index
+
+
+def _set(args: argparse.Namespace) -> int:
+    if _change(args) == DataChange() and not args.chosen and not args.no_chosen:
+        print_lines([NOTHING_TO_CHANGE])
+        return EXIT_OK
+    settings = load_settings(_settings_path())
+    index = load_index(_index_path(settings))
+    try:
+        changed = _apply(index, _indexed(index, args.file), args)
+    except ValidationError as exc:
+        print_error(
+            f"These values cannot be kept ({validation_problems(exc)}). Use plain text without "
+            "control characters, within the lengths the help gives"
+        )
+        return EXIT_BAD_INPUT
+    _save(settings, changed)
+    print_lines([SAVED])
+    return EXIT_OK
+
+
+def _forget(args: argparse.Namespace) -> int:
+    settings = load_settings(_settings_path())
+    if (args.place is None) != args.all:  # exactly one of the two
+        print_error(FORGET_WHAT)
+        return EXIT_BAD_INPUT
+    index = load_index(_index_path(settings))
+    place = None if args.place is None else _full(args.place)
+    changed, count = forget_pending(index, place)
+    if count:
+        _save(settings, changed)
+    print_lines([forget_line(count)])
+    return EXIT_OK
+
+
+def _import_labels(args: argparse.Namespace) -> int:
+    labels = read_labels(args.labels)
+    settings = load_settings(_settings_path())
+    index = load_index(_index_path(settings))
+    try:
+        with _ctrl_c_stops() as stop:
+            changed, report = import_labels(
+                index,
+                labels,
+                _hash,
+                progress=progress_for(sys.stderr, "Reading files"),
+                cancel=stop,
+            )
+    finally:
+        clear_progress(sys.stderr)
+    _save(settings, changed)
+    print_lines(import_lines(report, labels))
+    return EXIT_OK
+
+
+_ACTIONS: dict[str, Callable[[argparse.Namespace], int]] = {
+    "folders": _folders,
+    "scan": lambda args: _scan(),
+    "list": _list,
+    "show": _show,
+    "set": _set,
+    "forget": _forget,
+    "import-labels": _import_labels,
+}
+
+
+def run_library(args: argparse.Namespace) -> int:
+    """Run the command for the parsed `args` and return the exit code."""
+    action = _ACTIONS.get(args.action) if args.action else None
+    return guarded(lambda: _state() if action is None else action(args), cancelled=CANCELLED)

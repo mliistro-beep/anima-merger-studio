@@ -1,8 +1,8 @@
 """The settings file: what the user chose, read back as untrusted input.
 
 `settings.json` (in the config folder, see runtime/data_dir.py) holds the data folder, the model
-files the user linked instead of downloading them, the GPU, the folder of the images and the
-language of the explanations. It is
+files the user linked instead of downloading them, the GPU, the folder of the images, the
+language of the explanations and the folders of the LoRA Library. It is
 plain indented JSON, so it can be read and fixed by hand.
 
 A file that cannot be read or is not valid is an error that says what is wrong: the app never
@@ -39,6 +39,7 @@ SETTINGS_VERSION: Final = 1
 SETTINGS_SUFFIX: Final = ".json"
 MAX_LINKED_MODELS: Final = 64
 MAX_GPU_INDEX: Final = 63
+MAX_LIBRARY_DIRS: Final = 32
 MODEL_SUFFIX: Final = ".safetensors"
 
 _CONFIG_FOLDER_MODE = 0o700  # the XDG specification asks for it
@@ -132,6 +133,8 @@ class Settings(BaseModel):
     # None: follow the language of the system. A field added after version 1 with a default, so
     # a file written before it is still valid as it is (no version bump).
     explanation_language: Language | None = None
+    # The folders the LoRA Library looks through (M4.8), in the order the user added them.
+    library_dirs: tuple[AbsolutePath, ...] = Field(default=(), max_length=MAX_LIBRARY_DIRS)
 
     @field_validator("version")
     @classmethod
@@ -149,6 +152,13 @@ class Settings(BaseModel):
             seen.add(model.key)
         return self
 
+    @field_validator("library_dirs")
+    @classmethod
+    def _one_entry_per_folder(cls, value: tuple[Path, ...]) -> tuple[Path, ...]:
+        if len(set(value)) != len(value):
+            raise ValueError(t("a folder is listed more than once"))
+        return value
+
     def linked_model(self, key: str) -> LinkedModel | None:
         """The link the user saved for the model `key`, or None."""
         return next((model for model in self.linked_models if model.key == key), None)
@@ -163,7 +173,7 @@ def with_data_dir(settings: Settings, data_dir: Path) -> Settings:
             t(
                 "{path}: this cannot be the data folder ({problems}). Give the path of a folder",
                 path=repr(str(data_dir)),
-                problems=_problems(exc),
+                problems=validation_problems(exc),
             )
         ) from exc
 
@@ -191,7 +201,44 @@ def without_linked_model(settings: Settings, key: str) -> Settings:
     return Settings.model_validate({**dict(settings), "linked_models": links})
 
 
-def _problems(error: ValidationError) -> str:
+def with_library_dir(settings: Settings, folder: Path) -> Settings:
+    """`settings` with `folder` added after the other Library folders (unchanged when listed)."""
+    try:
+        normal = _absolute_path(folder)
+    except ValueError as exc:
+        raise SettingsError(
+            t(
+                "{path}: this cannot be a folder of the Library ({problem}). Give the full path "
+                "of a folder, for example /home/me/LoRA",
+                path=repr(str(folder)),
+                problem=str(exc),
+            )
+        ) from exc
+    if normal in settings.library_dirs:
+        return settings
+    if len(settings.library_dirs) >= MAX_LIBRARY_DIRS:
+        raise SettingsError(
+            t(
+                "the Library already has {limit} folders, the most the app keeps. Remove one "
+                "you do not use, or choose a folder above several of them",
+                limit=MAX_LIBRARY_DIRS,
+            )
+        )
+    return Settings.model_validate(
+        {**dict(settings), "library_dirs": (*settings.library_dirs, normal)}
+    )
+
+
+def without_library_dir(settings: Settings, folder: Path) -> Settings:
+    """`settings` without the Library folder `folder` (unchanged when it is not listed)."""
+    normal = Path(os.path.normpath(folder))
+    kept = tuple(item for item in settings.library_dirs if item != normal)
+    if kept == settings.library_dirs:
+        return settings
+    return Settings.model_validate({**dict(settings), "library_dirs": kept})
+
+
+def validation_problems(error: ValidationError) -> str:
     """The first problems with their place, and the count of the others; bounded in size."""
     found = error.errors(include_input=False, include_url=False)
     shown = [
@@ -277,7 +324,9 @@ def load_settings(path: Path) -> Settings:
         return Settings.model_validate_json(text)
     except ValidationError as exc:
         problem = N_("the settings file is not valid ({problems})")
-        raise InvalidSettings(message_t(path, problem, _FIX, problems=_problems(exc))) from exc
+        raise InvalidSettings(
+            message_t(path, problem, _FIX, problems=validation_problems(exc))
+        ) from exc
 
 
 def save_settings(path: Path, settings: Settings) -> Path:

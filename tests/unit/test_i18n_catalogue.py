@@ -22,7 +22,7 @@ from anima_merger.i18n.plurals import PLURAL_RULES
 from anima_merger.runtime.language import LANGUAGES, Language
 
 ROOT = Path(anima_merger.__file__).parent
-SCANNED_FOLDERS = ("ui", "viewmodel", "jobs")
+SCANNED_FOLDERS = ("ui", "viewmodel", "jobs", "library")
 SCANNED_FILES = (
     "runtime/settings_edit.py",
     "runtime/settings.py",

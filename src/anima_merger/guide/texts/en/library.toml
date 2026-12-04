@@ -1,0 +1,78 @@
+# Explanations of the LoRA Library (`library`). Reliability: certo / probabile / da_verificare (to
+# verify on Anima). The same cards, with the same keys, exist in it/library.toml.
+
+[[card]]
+key = "library.action"
+kind = "option"
+title = "LoRA Library"
+what = "The Library lists the LoRA files of the folders you choose, one entry per training: the epochs of one training (same folder, same output name) are together, with the last epoch shown, or the one you chose. Your type, trigger words, tags and note are kept with them."
+effect = "Only the header of each file and its small alpha tensors are read: no LoRA file is ever changed, moved or deleted. What the Library knows is in library.json in the data folder. Without an action the command shows the folders, how many trainings and files there are, and the data waiting for a file that is gone."
+when = "Add the folders where you keep LoRAs (your trainings, the loras folder of Krita or ComfyUI), scan them, then find a LoRA by name, trigger word, tag or type instead of opening each file."
+reliability = "certo"
+
+[[card.values]]
+name = "folders"
+reliability = "certo"
+text = "Lists the folders of the Library; add DIR and remove DIR change them. Sub-folders and links to folders are included. Removing a folder takes its files out of the Library; your data on them stay, waiting."
+
+[[card.values]]
+name = "scan"
+reliability = "certo"
+text = "Reads the new and changed files. The first scan of a few hundred LoRAs takes about one minute; later ones read only what changed (seconds). Ctrl+C stops it and keeps what was read."
+
+[[card.values]]
+name = "list"
+reliability = "certo"
+text = "One line per training: type, generation, format, number of epochs, trigger words and folder. --search finds words in names, trigger words, tags, type and note; --type, --blocks, --format and --folder filter; --missing lists the data waiting for a file that is gone."
+
+[[card.values]]
+name = "show"
+reliability = "certo"
+text = "A training with its epochs and everything one of its files says: real name, generation, format, rank and alpha, text encoder part, dataset, tags of the captions, declared training settings, SHA-256 when known."
+
+[[card.values]]
+name = "set"
+reliability = "certo"
+text = "Writes your data on the training of a file: --type, --triggers (replace the proposed words; --proposed-triggers goes back to them), --tags, --note, --chosen to make that file the chosen epoch, --no-chosen to forget it. With --only-this-file the data go on that file alone and win over those of its training."
+
+[[card.values]]
+name = "forget"
+reliability = "certo"
+text = "Forgets the data waiting for a file that is gone, in a folder (or of one file) you give; --all forgets every waiting record. Data whose file is there are never touched."
+
+[[card.values]]
+name = "import-labels"
+reliability = "certo"
+text = "Takes the types of a labels file (a CSV with path,type,note and one row per folder, the file of the block map) for the trainings that have no type yet; the types you chose are kept."
+
+[[card]]
+key = "library.limit.reliability"
+kind = "limit"
+title = "How sure the Library is of what it shows"
+what = "Some facts are read from the weights of the file, others are only what the training tool wrote in it."
+effect = "Certain: the format (kohya or PEFT), the ranks, the alphas, the text encoder part, a generation written by this app. Probable: the real name, the training name and epoch, the declared settings, the tags of the captions and the proposed trigger words (tags found in almost every caption that also appear in the name of the file, of the training or of a dataset folder): a tool can write anything, and the output name has been seen to be wrong. To verify on Anima: a generation that the file does not give is the smallest one that holds its blocks, and a LoRA made for a larger model that touches only low blocks looks smaller. The type is yours: the app never guesses it."
+reliability = "da_verificare"
+
+[[card]]
+key = "library.limit.moved-files"
+kind = "limit"
+title = "Your data follow a moved file"
+what = "When you first write something on a training (or on one file), the app keeps the SHA-256, the size and the date of one of its files."
+effect = "If you move or rename the folder or the file, the next scan finds it again by its content and your data follow it; only files of the same size are read for this, with progress, and Ctrl+C stops it. Data whose file is gone (a disk not connected, a deleted training) wait until it comes back or you forget them. An identical copy of the file (a backup) is the same content: if the original is missing, the data can go to the copy."
+reliability = "certo"
+
+[[card]]
+key = "library.limit.app-files"
+kind = "limit"
+title = "Files made by this app"
+what = "A LoRA this app wrote (remapped, resized, merged, fixed) keeps the training name of its source, but it is not one more epoch."
+effect = "It is an entry of its own, named after its file and marked made by this app; its stamp or recipe is in the file. So a remapped copy in the folder of a training never becomes the epoch the Library shows."
+reliability = "certo"
+
+[[card]]
+key = "library.limit.names"
+kind = "limit"
+title = "Files that cannot be listed"
+what = "A file whose name has invisible or control characters (often left by a bad unzip) cannot be kept in the Library, and a file that is not a LoRA is listed with its problem."
+effect = "The scan names the files it skipped and goes on with the others. Rename such a file with plain characters and scan again; a damaged file or a checkpoint shows why it is not a LoRA."
+reliability = "certo"

@@ -1,6 +1,8 @@
 """The training settings a LoRA file declares (`ss_*` keys of sd-scripts and `modelspec.*`).
 
-They are grouped for reading: training (optimizer, learning rates, steps, network), dataset
+They are grouped for reading: training (optimizer, learning rates, steps, network, then the
+parts of `ss_network_args` of `core.lora_network_args` and the buckets summary of
+`core.lora_bucket_info`), dataset
 (`core.lora_training_dataset`), noise and timesteps, base model, times and tool. Every value is
 untrusted text read by `core.lora_setting` (bounded, no control or invisible characters, numbers
 parsed strictly; what does not fit is "not readable", never an exception). The times are UTC
@@ -23,6 +25,8 @@ from datetime import UTC, datetime
 from typing import Final
 
 from anima_merger.core.analyze_types import NameList, bounded
+from anima_merger.core.lora_bucket_info import BUCKET_KEY, bucket_setting
+from anima_merger.core.lora_network_args import network_args_settings
 from anima_merger.core.lora_setting import Kind, Setting
 from anima_merger.core.lora_setting import read_settings as _read
 from anima_merger.core.lora_tag_frequency import TAGS_KEY
@@ -67,11 +71,13 @@ TRAINING_SPECS: Final[SettingSpecs] = (
     ("ss_network_alpha", "float"),
     ("ss_network_args", "display"),
     ("ss_network_dropout", "float_or_none"),
+    ("ss_clip_skip", "int_or_none"),
     ("ss_output_name", "text"),
     ("ss_training_comment", "display"),
 )
 NOISE_SPECS: Final[SettingSpecs] = (
     ("ss_noise_offset", "float_or_none"),
+    ("ss_ip_noise_gamma", "float_or_none"),
     ("ss_adaptive_noise_scale", "float_or_none"),
     ("ss_multires_noise_iterations", "int_or_none"),
     ("ss_multires_noise_discount", "float_or_none"),
@@ -95,6 +101,7 @@ BASE_MODEL_SPECS: Final[SettingSpecs] = (
     ("ss_new_sd_model_hash", "text"),
     ("ss_vae_name", "display"),
     ("ss_vae_hash", "text"),
+    ("ss_new_vae_hash", "text"),
 )
 TOOL_SPECS: Final[SettingSpecs] = (
     ("ss_sd_scripts_commit_hash", "text"),
@@ -102,6 +109,8 @@ TOOL_SPECS: Final[SettingSpecs] = (
     ("modelspec.implementation_version", "display"),
     ("modelspec.architecture", "display"),
     ("modelspec.date", "display"),
+    ("modelspec.title", "display"),
+    ("modelspec.prediction_type", "display"),
 )
 
 # Keys that are read elsewhere or that describe the file itself (hashes of this file): they are
@@ -113,6 +122,7 @@ _ELSEWHERE: Final = frozenset(
         DATASETS_KEY,
         STARTED_KEY,
         FINISHED_KEY,
+        BUCKET_KEY,
         "ss_num_train_images",
         "ss_num_reg_images",
         "ss_resolution",
@@ -191,11 +201,18 @@ def read_times(metadata: Mapping[str, str]) -> TrainingTimes:
     return TrainingTimes(started, finished, long)
 
 
+def _training(metadata: Mapping[str, str]) -> tuple[Setting, ...]:
+    """The training settings, then the parts of `ss_network_args` and the buckets summary."""
+    buckets = bucket_setting(metadata)
+    extra = () if buckets is None else (buckets,)
+    return _read(metadata, TRAINING_SPECS) + network_args_settings(metadata) + extra
+
+
 def read_training_info(metadata: Mapping[str, str]) -> TrainingInfo:
     """The grouped settings of a file's metadata; never raises, whatever the metadata holds."""
     unknown = [key for key in metadata if key not in _KNOWN and not key.startswith(OWN_PREFIX)]
     return TrainingInfo(
-        training=_read(metadata, TRAINING_SPECS),
+        training=_training(metadata),
         dataset=read_dataset(metadata),
         noise=_read(metadata, NOISE_SPECS),
         base_model=_read(metadata, BASE_MODEL_SPECS),

@@ -7,7 +7,7 @@ under `src/anima_merger/`.
 
 ## What the app is today
 
-A command line tool with twenty commands: `inspect`, `blockmap`, `merge`, `bake`, `lora-merge`, `compat`, `compat-fix`, `lora-resize`, `extract`, `convert`, `remap`, `recipe`, `analyze`, `compare`, `setup`, `models`, `generate`, `grid`, `blocks`, `explore`. Since M4.2b there is also a GUI
+A command line tool with twenty-one commands: `inspect`, `blockmap`, `merge`, `bake`, `lora-merge`, `compat`, `compat-fix`, `lora-resize`, `extract`, `convert`, `remap`, `recipe`, `analyze`, `compare`, `setup`, `models`, `library`, `generate`, `grid`, `blocks`, `explore`. Since M4.2b there is also a GUI
 (`anima-merger gui`, or `anima-merger` alone when a display is available), built page by page in M4: see
 "Planned layout not present yet" below. The core operations are pure Python callables under `core/`, which the CLI calls
 the same way a future GUI would.
@@ -455,8 +455,8 @@ there or of the LoRA before a fix, places whose words are proposed), `handoff_no
 Compared with the planned tree in `CLAUDE.md`:
 
 - Missing top-level files: none.
-- Missing packages: `library/`, `history/` (`preview/` and `runtime_scripts/` exist since
-  M3.5a).
+- Missing packages: `history/` (`preview/` and `runtime_scripts/` exist since M3.5a, `library/`
+  since M4.8a).
 - Missing core modules: none (`compat_fix*.py` since M2.9a, its command `compat-fix` since M2.9b). Present under
   `core/`: `arch/`, `io.py`, `io_tensor.py`, `io_tensor_data.py`, `io_write.py`, `precision.py`, `weights*.py`, `safety*.py`, `methods*.py`, `remap_*.py`, `merge_*.py`, `recipe.py`, `recipe_bake.py`, `recipe_lora_merge.py`, `output_destination.py`, `hashing.py`, `analyze*.py`, `lora_delta*.py`, `lora_apply*.py`, `lora_merge*.py`, `lora_rank_rules.py`, `lora_resize*.py`, `lora_extract*.py`, `recipe_lora_extract.py`, `recipe_lora_fix.py`, `lora_output_precision.py`, `lora_analysis*.py`, `lora_training*.py`, `lora_setting.py`, `lora_tag*.py`, `compat*.py`, `lora_findings.py`, `lora_te_plan.py`, `lora_te_split.py`, `source_limits.py`, `lora_format/`, `inspect/`,
   `blockmap/`, `atomic_file.py`, `safe_write.py`, `errors.py`, `jobs.py`, `messages.py`, `escape.py`.
@@ -472,3 +472,17 @@ Since M4.7f the folder of the images is in plain sight: `runtime/images_dir.py` 
 The generator draws the noise of ComfyUI (`preview/samplers.py`: `comfy_noise_generator`,
 `offset_first_sigma`); `preview/noise_version.py` is written in `grid.json` and in the PNG metadata, and
 `preview/grid_folder.py` refuses to resume an unfinished grid that has another noise.
+
+Since M4.8a the LoRA Library exists without a page: the Qt-free package `library/` (`model` = the pydantic
+data of `library.json`: `FileFacts` read from a header, `UserData` with `RunRecord` / `FileRecord` anchored by
+SHA-256; `facts` = `read_file_facts` through `analyze_lora(read_weights=False)`; `walk` = `find_lora_files`,
+folder links followed once, each real file kept once; `runs` = epochs grouped by folder and run name, chosen
+epoch, data in force; `scan` = `scan_library` (reuse by size, mtime and `READER_VERSION`, cancel keeps what
+was read) and `rebase_scan`; `moves` = `reattach` / `reanchor` by SHA-256; `edit`, `labels_import`, `search`,
+`index_file`), the settings field `library_dirs` (`with_library_dir`, `without_library_dir`) and the command
+`library [folders | scan | list | show | set | forget | import-labels]` (`cli_library.py`, `_format`,
+`_parser`, `_help`). The core reads more of the metadata: `core/lora_network_args.py` (algo, conv_dim,
+conv_alpha, dora_wd), `core/lora_bucket_info.py` (buckets in one line), `ss_clip_skip`,
+`ss_ip_noise_gamma`, `ss_new_vae_hash`, `modelspec.title`, `modelspec.prediction_type`. Italian texts in
+`i18n/texts/it/library.toml`. Tests: `test_library_*.py`, `test_cli_library*.py`,
+`test_runtime_settings_library.py`, `test_lora_network_args.py`, `test_lora_bucket_info.py`.

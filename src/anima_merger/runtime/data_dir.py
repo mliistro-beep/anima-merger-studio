@@ -162,8 +162,14 @@ def _from_variable(value: str) -> Path:
 
 def read_settings_bytes(path: Path) -> bytes | None:
     """The first bytes of the settings file (one more than the limit, to tell a file that is
-    too big), or None when there is no file. OSError when it cannot be read or is not a
-    regular file; opened without blocking, so a pipe put in its place cannot hang the app."""
+    too big), or None when there is no file (see `read_limited_bytes`)."""
+    return read_limited_bytes(path, MAX_SETTINGS_BYTES)
+
+
+def read_limited_bytes(path: Path, limit: int) -> bytes | None:
+    """At most `limit + 1` bytes of the file (one more, to tell a file that is too big), or None
+    when there is no file. OSError when it cannot be read or is not a regular file; opened
+    without blocking, so a pipe put in its place cannot hang the app."""
     try:
         descriptor = os.open(path, os.O_RDONLY | getattr(os, "O_NONBLOCK", 0))
     except FileNotFoundError:
@@ -171,7 +177,7 @@ def read_settings_bytes(path: Path) -> bytes | None:
     with os.fdopen(descriptor, "rb") as handle:
         if not stat.S_ISREG(os.fstat(descriptor).st_mode):
             raise IsADirectoryError("not a regular file")
-        return handle.read(MAX_SETTINGS_BYTES + 1)
+        return handle.read(limit + 1)
 
 
 def saved_data_dir(path: Path) -> Path | None:

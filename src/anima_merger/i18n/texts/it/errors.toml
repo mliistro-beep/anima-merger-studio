@@ -220,3 +220,15 @@ text = "{path}: questa non può essere la cartella dei dati ({problems}). Indica
 [[text]]
 source = "{problems}; and {more} more"
 text = "{problems}; e altri {more}"
+
+[[text]]
+source = "a folder is listed more than once"
+text = "una cartella compare più di una volta"
+
+[[text]]
+source = "{path}: this cannot be a folder of the Library ({problem}). Give the full path of a folder, for example /home/me/LoRA"
+text = "{path}: non può essere una cartella della Libreria ({problem}). Indica il percorso completo di una cartella, per esempio /home/io/LoRA"
+
+[[text]]
+source = "the Library already has {limit} folders, the most the app keeps. Remove one you do not use, or choose a folder above several of them"
+text = "la Libreria ha già {limit} cartelle, il massimo che l'app conserva. Togline una che non usi, oppure scegli una cartella che ne contenga diverse"

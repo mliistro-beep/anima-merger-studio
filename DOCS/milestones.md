@@ -3632,6 +3632,72 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
   - Confronto a 30 passi (2026-12-04, server di Krita, stessi parametri): ER-SDE 11,01, Euler 6,90. Stessa composizione;
     con ER-SDE cambiano dettagli visibili (sorriso a bocca aperta invece che chiusa, cravatta assente, colore degli occhi).
 - Prompt: una virgola all'inizio del testo non si raddoppia più dopo le parole chiave (`compose_prompt`).
+- M4.8 Libreria LoRA approvata il 2026-12-04, quattro passi con un commit ciascuno:
+  - M4.8a: pacchetto `library/` senza Qt e comando `anima-merger library scan|list|show|set`. Cartelle della Libreria
+    nelle Impostazioni; scansione del solo header, nuova lettura solo dei file con dimensione o data cambiate. Per ogni
+    LoRA: nome reale (`ss_output_name`, `modelspec.title`; probabile), trigger proposti, tag del dataset, generazione,
+    formato, rank e alpha, parte text encoder, impostazioni di addestramento. Campi nuovi letti (dal LoRA Metadata
+    Viewer): `ss_network_args` (algo, conv_dim, conv_alpha, dora_wd), `ss_ip_noise_gamma`, `ss_clip_skip`,
+    `ss_bucket_info`, `ss_new_vae_hash`, `modelspec.prediction_type`. Tipo, trigger, tag e note scritti dall'utente non
+    vengono mai sovrascritti dalla scansione.
+  - M4.8b: pagina Libreria LoRA (tabella, ricerca, filtri per tipo, generazione, formato e cartella; dettaglio con le
+    schede Generale, Addestramento e Tag; passaggio ad Anteprima, Analisi e Compatibilità). L'Anteprima usa i trigger
+    della Libreria prima di quelli indovinati.
+  - M4.8c: anteprime, cioè le immagini accanto al file (`nome.preview.png` e simili) e le immagini generate dall'app che
+    hanno usato la LoRA (per hash nei metadati PNG).
+  - M4.8d: Civitai per SHA-256 (questione aperta 9), spento finché l'utente non lo attiva; SHA-256 come job della coda,
+    risposta salvata nell'indice, solo il link (nessuna immagine scaricata). Alcune funzioni di Civitai possono
+    richiedere una chiave API: se serve, l'utente la inserisce nelle Impostazioni e va nel portachiavi di sistema, mai
+    in chiaro (da aggiornare allora `CLAUDE.md`, che dice che l'app non ha segreti). L'utente ha una chiave per le prove.
+  - Decisioni: 1) indice in JSON (pydantic, scrittura atomica); 2) LoRA identificata dal percorso, dati dell'utente
+    riagganciati per SHA-256 dopo uno spostamento; 3) tipo scelto dall'utente, import una tantum da `lora-labels.csv`
+    (cartelle `@` = stile, nota "artista"), non dedotto dai pesi; 4) prova reale su Civitai con un solo hash permessa;
+    5) ordine a, b, c, d.
+  - Decisioni di dettaglio di M4.8a (2026-12-04): epoche raggruppate per addestramento (stessa cartella e stesso
+    `ss_output_name`), dati dell'utente sull'addestramento con eccezioni per una singola epoca; collegamenti seguiti ma
+    ogni file reale mostrato una volta; dati di file spariti tenuti in sospeso finché l'utente non li fa dimenticare.
+    A) epoca scelta dall'utente per ogni addestramento, mostrata al posto dell'ultima e usata nei passaggi ad altre
+    pagine; B) in M4.8b "Sposta nel cestino" delle epoche dalla GUI (`QFile.moveToTrash`, mai cancellazione
+    definitiva, conferma con elenco e spazio; l'epoca scelta non si sposta); con M4.9 avviso se il file è sorgente di
+    un file creato dall'app.
+  - M4.8a implementato il 2026-12-04 (da rivedere): pacchetto `library/` (model, facts, walk, runs, scan, moves,
+    edit, labels_import, search, index_file), campo `library_dirs` nelle Impostazioni, comando `anima-merger library`
+    (`folders`, `scan`, `list`, `show`, `set`, `forget`, `import-labels`), testi d'aiuto con le etichette di
+    affidabilità, messaggi d'errore tradotti in `i18n/texts/it/library.toml`. Il core legge anche `ss_network_args`
+    (algo, conv_dim, conv_alpha, dora_wd), `ss_bucket_info` (riassunto in una riga), `ss_clip_skip`,
+    `ss_ip_noise_gamma`, `ss_new_vae_hash`, `modelspec.title`, `modelspec.prediction_type`.
+    - Prova reale (2026-12-04, cartelle `~/LoRA/Anima` e `_anima` di Krita, dati di prova in
+      `~/.cache/anima-merger-dev/m48a`): 401 file reali (i collegamenti di `TEST` contati una volta), prima scansione
+      63 s con 290 MB di memoria, indice di 3,5 MB; seconda scansione 2 s (nessun file riletto); import di
+      `lora-labels.csv` 20 s (81 addestramenti tipizzati, hash dei file mostrati).
+    - Dalla prova reale: le copie rimappate dall'app (`@manara_remap40.safetensors`) hanno lo stesso
+      `ss_output_name` e la stessa epoca della sorgente e diventavano il file mostrato dell'addestramento. Ora un file
+      con chiavi `anima_merger.*` è una voce a sé con il nome del file, segnata "fatta da questa app"
+      (`READER_VERSION` 2: la scansione successiva rilegge tutto, 93 s).
+    - Spiegazioni: schede della guida `guide/texts/{it,en}/library.toml` (`library.action` con le sette azioni,
+      limiti `reliability`, `moved-files`, `app-files`, `names`) e aiuto del comando; la pagina (M4.8b) userà le
+      stesse schede.
+    - Review (`ecc:python-reviewer`, 2026-12-04), corretti:
+      - un nome di file con caratteri di controllo non ferma più la scansione: il file viene saltato e nominato;
+      - `ss_bucket_info` e `ss_network_args` annidati oltre il limite di Python non sono leggibili invece di
+        sollevare `RecursionError`;
+      - `save_index` rilegge il JSON come lo leggerà `load_index` e rifiuta un indice oltre i limiti, invece di
+        salvare un file che poi verrebbe rifiutato a ogni avvio;
+      - l'ancora tiene anche la data: un'epoca riscritta con la stessa dimensione viene ancorata di nuovo (anche i
+        record dei singoli file);
+      - la ricerca dei file spostati mostra l'avanzamento, si ferma con Ctrl+C (anche in `rebase_scan`) e la
+        scansione risulta interrotta;
+      - `import-labels` si ferma con Ctrl+C e salva i tipi già dati;
+      - `forget` vuole un posto o `--all`;
+      - l'epoca scelta resta anche se il suo file manca;
+      - con cartelle principali in ordine alfabetico, un file raggiunto solo tramite collegamenti ha sempre lo
+        stesso percorso;
+      - parole chiave e tag ripetuti vengono tenuti una sola volta.
+    - Non corretti, di proposito:
+      - una nota del CSV non valida non può arrivare a `UserData`, perché il lettore delle etichette la limita
+        già a 200 caratteri senza caratteri di controllo;
+      - un alpha NaN rende già il file non leggibile nel core;
+      - nessun lock tra processi: l'indice viene riletto subito prima di salvare.
 - Stato: M4.0-M4.4, M4.4d, M4.5, M4.6 (a, b, c, d), M4.7a, M4.7b, M4.7c, M4.7d1, M4.7d2, M4.7e1, M4.7e2, M4.7f e il
   codice comune delle pagine fatti.
 

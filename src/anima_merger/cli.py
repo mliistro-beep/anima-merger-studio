@@ -1,7 +1,7 @@
 """The `anima-merger` command line: `inspect`, `blockmap`, `merge`, `bake`, `lora-merge`,
 `lora-resize`, `extract`, `convert`, `remap`, `recipe`, `compat`, `compat-fix`, `analyze`,
-`compare`, `setup`, `models`, `generate`, `grid`, `blocks`, `explore`, and `gui` (the window; also
-what `anima-merger` does alone when a display is available).
+`compare`, `setup`, `models`, `library`, `generate`, `grid`, `blocks`, `explore`, and `gui` (the
+window; also what `anima-merger` does alone when a display is available).
 
     anima-merger gui
     anima-merger inspect PATH [PATH ...] [--csv FILE] [--overwrite] [--no-recursive]
@@ -44,6 +44,8 @@ what `anima-merger` does alone when a display is available).
     anima-merger compare A B [--json FILE] [--csv FILE]
     anima-merger setup [--check] [--reinstall-app] [--data-dir DIR]
     anima-merger models [link NAME FILE | unlink NAME | verify | download NAME]
+    anima-merger library [folders [add DIR | remove DIR] | scan | list [filters] | show FILE |
+                          set FILE [changes] | forget [PLACE] | import-labels CSV]
     anima-merger generate --model CKPT --prompt TEXT [--negative TEXT] [--out FILE.png]
                           [--lora FILE [--strength S] ...] [--width PX] [--height PX]
                           [--steps N] [--cfg X] [--seed N] [--sampler er_sde|euler]
@@ -125,6 +127,7 @@ _LAZY_COMMANDS = {
     "compare": ("anima_merger.cli_compare", "run_compare"),
     "setup": ("anima_merger.cli_setup", "run_setup"),
     "models": ("anima_merger.cli_models", "run_models"),
+    "library": ("anima_merger.cli_library", "run_library"),
     "generate": ("anima_merger.cli_generate", "run_generate"),
     "grid": ("anima_merger.cli_grid", "run_grid"),
     "blocks": ("anima_merger.cli_blocks", "run_blocks"),
@@ -281,8 +284,8 @@ def build_parsers() -> _Parsers:
         prog=PROG,
         description="Anima Merger Studio on the command line.",
         epilog="Commands: inspect, blockmap, merge, bake, lora-merge, lora-resize, extract, "
-        "convert, remap, recipe, compat, compat-fix, analyze, compare, setup, models, generate, "
-        "grid, blocks, explore, gui. "
+        "convert, remap, recipe, compat, compat-fix, analyze, compare, setup, models, library, "
+        "generate, grid, blocks, explore, gui. "
         "Run 'anima-merger COMMAND --help' for the details of a command.",
     )
     parser.add_argument("--version", action="version", version=f"{PROG} {__version__}")
