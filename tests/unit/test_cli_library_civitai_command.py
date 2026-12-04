@@ -1,6 +1,7 @@
 """`library civitai` and `library civitai-site`: off by default, sites chosen, answers kept."""
 
 import json
+import time
 from pathlib import Path
 from typing import Any
 
@@ -145,6 +146,19 @@ def test_data_written_meanwhile_are_kept(
     assert saved(home)["civitai"]
 
 
-def test_the_real_fetch_and_pause_are_the_defaults() -> None:
-    assert cli_library._fetch.__module__ == "anima_merger.cli_library"
+def test_the_real_fetch_and_pause_are_the_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
+    asked: list[object] = []
+
+    def fetch(url: str) -> object:
+        asked.append(url)
+        return {"id": 1}
+
+    def sleep(seconds: float) -> None:
+        asked.append(seconds)
+
+    monkeypatch.setattr(cli_library, "fetch_json", fetch)
+    monkeypatch.setattr(time, "sleep", sleep)
+    assert cli_library._fetch("https://civitai.com/api/v1/models/1") == {"id": 1}
+    cli_library._pause()
+    assert asked == ["https://civitai.com/api/v1/models/1", cli_library.PAUSE_SECONDS]
     assert cli_library.PAUSE_SECONDS >= 1

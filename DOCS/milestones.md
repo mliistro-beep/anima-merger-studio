@@ -3813,7 +3813,7 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
     redirect; un hash che non c'è dà HTTP 404 con `{"error":"Model not found"}`; autore e tag arrivano solo da
     `api/v1/models/<id>` (circa 0,2 MB per un modello con 43 versioni); il modello base delle LoRA di Anima si
     chiama `Anima`. La chiave API non serve: d3 non si fa, `CLAUDE.md` ("nessun segreto") resta vero.
-  - M4.8d1 implementato il 2026-12-04:
+  - M4.8d1 implementato il 2026-12-04, commit `c196d71`:
     - `library/civitai_client.py` (solo GET https verso civitai.com e civitai.red e i loro sottodomini, porta
       standard, redirect solo tra questi siti, nessun gestore per file locali o FTP, risposta al massimo 8 MB e
       JSON, nessuna chiave né cookie; i messaggi mostrano il sito, mai lo SHA-256), `library/civitai_parse.py`
@@ -3842,6 +3842,26 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
       fuori da Civitai, l'avanzamento anche per i file saltati, `--site` spiegato (non accende Civitai) e il proxy
       del sistema nominato nella guida. Restano: un sottodominio di civitai.com o civitai.red è accettato come il
       sito stesso; oltre 50.000 risposte si tengono le più recenti anche se sono "non trovato".
+  - M4.8d2 implementato il 2026-12-04 (da rivedere):
+    - Impostazioni: casella "Cerca le LoRA della Libreria su Civitai" (spenta) e scelta del sito ("civitai.com, poi
+      civitai.red" proposto, solo .com, solo .red), salvate subito come le cartelle (`ui/widgets/civitai_sites.py`,
+      `viewmodel/library_civitai.set_civitai_sites`); la pagina Libreria prende la scelta subito;
+    - scheda Civitai nel dettaglio (`ui/library_civitai_tab.py`, `viewmodel/library_civitai.civitai_view`): sito,
+      modello, versione, tipo, autore, modello base, trigger, tag e data con l'affidabilità (certo, probabile se la
+      risposta non dava SHA-256), avviso se il modello base non è Anima, "non trovato" con i siti, "spento" con dove
+      accenderlo; pulsanti Cerca, Chiedi di nuovo, Cerca tutta la Libreria (anche senza epoca selezionata), Apri la
+      pagina (link costruito dagli id), Usa queste parole trigger (chiede conferma, avvisa se nel modulo c'è
+      testo non salvato);
+    - la ricerca è un job della Coda (`library civitai`), con avanzamento e Annulla nella pagina (`LibraryScan`
+      diventato `LibraryJob`, usato per scansione e Civitai); scansione e ricerca non partono insieme;
+    - schermate in italiano viste (scheda Civitai con la risposta della LoRA pubblica, Impostazioni).
+    - revisione (python-reviewer, nessun problema critico): corretti "Cerca tutta la Libreria" spento senza epoca
+      selezionata, il testo non salvato nel modulo che sopravviveva a "Usa queste parole trigger", la scelta di
+      Civitai rimasta nel modulo quando il salvataggio non riesce, la scelta presa dalla pagina solo dopo la
+      rilettura, e l'italiano di alcune note e della guida.
+    - la riga di Civitai faceva crescere la pagina Impostazioni oltre la dimensione minima della finestra (test
+      della finestra a 700x500): la pagina Impostazioni ora sta in un'area scorrevole, come le pagine delle
+      operazioni.
 - Stato: M4.0-M4.4, M4.4d, M4.5, M4.6 (a, b, c, d), M4.7a, M4.7b, M4.7c, M4.7d1, M4.7d2, M4.7e1, M4.7e2, M4.7f e il
   codice comune delle pagine fatti.
 

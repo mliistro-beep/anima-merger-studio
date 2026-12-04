@@ -90,3 +90,13 @@ def test_a_saved_index_keeps_the_folders() -> None:
     before = state(("/l",))
     after = before.with_index(LibraryIndex(files=(facts("/l/a/a.safetensors", "a"),)))
     assert after.folders == before.folders and [run.name for run in after.runs] == ["a"]
+
+
+def test_the_civitai_choice_is_read_with_the_folders_and_kept_after_a_save(
+    tmp_path: Path,
+) -> None:
+    settings_path = tmp_path / "settings.json"
+    save_settings(settings_path, Settings(data_dir=tmp_path / "data", civitai_sites="red"))
+    state = read_library(settings_path)
+    assert state.civitai == "red"
+    assert state.with_index(LibraryIndex()).civitai == "red"

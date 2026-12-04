@@ -1,22 +1,20 @@
 """The detail of the training selected on the Library page: its epochs, then General, Training,
-Tags and Pictures for the selected epoch (the shown one at first).
+Tags, Pictures and Civitai for the selected epoch (the shown one at first; the page fills the
+Civitai tab).
 
 Texts from the file are put in table items, never read as HTML. `file_selected(path)` follows
 the epoch selected; `choose_clicked(path, chosen)` asks to make it the chosen epoch (True) or
 to forget the choice (False): the page saves it.
 """
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable
 from pathlib import Path
 
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtGui import QFont
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QHBoxLayout,
-    QHeaderView,
     QPushButton,
-    QTableWidget,
     QTableWidgetItem,
     QTabWidget,
     QVBoxLayout,
@@ -27,11 +25,12 @@ from anima_merger.i18n import t
 from anima_merger.library.model import FileFacts
 from anima_merger.library.pictures_match import FoundPicture
 from anima_merger.library.runs import Run
+from anima_merger.ui.library_civitai_tab import LibraryCivitaiTab
 from anima_merger.ui.library_pictures_tab import LibraryPicturesTab
+from anima_merger.ui.library_tables import detail_table, fill_rows
 from anima_merger.ui.widgets.help_card import HelpButton
 from anima_merger.ui.widgets.labels import plain_label
 from anima_merger.viewmodel.library_detail import (
-    DetailRow,
     epoch_rows,
     general_rows,
     tag_rows,
@@ -39,35 +38,6 @@ from anima_merger.viewmodel.library_detail import (
 )
 
 _PATH_ROLE = Qt.ItemDataRole.UserRole
-
-
-def _table(headers: Sequence[str], stretch: int) -> QTableWidget:
-    """A read-only table whose column `stretch` takes the room left: a long value (a path) is
-    cut there, and the columns after it (the reliability) stay in view."""
-    table = QTableWidget(0, len(headers))
-    table.setHorizontalHeaderLabels(list(headers))
-    table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
-    table.verticalHeader().setVisible(False)
-    table.setWordWrap(False)
-    header = table.horizontalHeader()
-    header.setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
-    header.setSectionResizeMode(stretch, QHeaderView.ResizeMode.Stretch)
-    return table
-
-
-def _fill(table: QTableWidget, rows: Sequence[DetailRow]) -> None:
-    table.setRowCount(len(rows))
-    for index, row in enumerate(rows):
-        cells = (row.label, row.value, row.reliability)
-        for column, text in enumerate(cells):
-            item = QTableWidgetItem(text)
-            if row.heading:
-                font = QFont(item.font())
-                font.setBold(True)
-                item.setFont(font)
-            if column == 1:
-                item.setToolTip(text)  # the whole value, when the column cuts it
-            table.setItem(index, column, item)
 
 
 class LibraryDetailView(QWidget):
@@ -79,7 +49,9 @@ class LibraryDetailView(QWidget):
         self.run: Run | None = None
         self._pictures: tuple[FoundPicture, ...] = ()
         self.title_label = plain_label(bold=True, wrap=True)
-        self.epochs_table = _table((t("Epoch file"), t("Epoch"), t("Size"), t("Marks")), stretch=0)
+        self.epochs_table = detail_table(
+            (t("Epoch file"), t("Epoch"), t("Size"), t("Marks")), stretch=0
+        )
         self.epochs_table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.epochs_table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         self.epochs_table.setMaximumHeight(170)
@@ -95,15 +67,17 @@ class LibraryDetailView(QWidget):
         self.last_button.setToolTip(t("Forget the chosen epoch: the last epoch is shown again."))
         self.choose_button.clicked.connect(lambda: self._choose(chosen=True))
         self.last_button.clicked.connect(lambda: self._choose(chosen=False))
-        self.general_table = _table((t("What"), t("Value"), t("Reliability")), stretch=1)
-        self.training_table = _table((t("Setting"), t("Value"), t("Reliability")), stretch=1)
-        self.tags_table = _table((t("Tag"), t("Images"), t("Reliability")), stretch=0)
+        self.general_table = detail_table((t("What"), t("Value"), t("Reliability")), stretch=1)
+        self.training_table = detail_table((t("Setting"), t("Value"), t("Reliability")), stretch=1)
+        self.tags_table = detail_table((t("Tag"), t("Images"), t("Reliability")), stretch=0)
         self.tabs = QTabWidget()
         self.tabs.addTab(self.general_table, t("General"))
         self.tabs.addTab(self.training_table, t("Training"))
         self.tabs.addTab(self.tags_table, t("Tags"))
         self.pictures_tab = LibraryPicturesTab(language)
         self.tabs.addTab(self.pictures_tab, t("Pictures"))
+        self.civitai_tab = LibraryCivitaiTab(language)
+        self.tabs.addTab(self.civitai_tab, t("Civitai"))
         epoch_buttons = QHBoxLayout()
         epoch_buttons.addWidget(self.choose_button)
         epoch_buttons.addWidget(self.last_button)
@@ -167,9 +141,9 @@ class LibraryDetailView(QWidget):
             self.file_selected.emit(facts.path)
 
     def _show_facts(self, facts: FileFacts | None) -> None:
-        _fill(self.general_table, () if facts is None else general_rows(facts))
-        _fill(self.training_table, () if facts is None else training_rows(facts))
-        _fill(self.tags_table, () if facts is None else tag_rows(facts))
+        fill_rows(self.general_table, () if facts is None else general_rows(facts))
+        fill_rows(self.training_table, () if facts is None else training_rows(facts))
+        fill_rows(self.tags_table, () if facts is None else tag_rows(facts))
         self.pictures_tab.show_pictures(self._pictures, None if facts is None else facts.path)
         chosen = None if self.run is None else self.run.chosen
         self.choose_button.setEnabled(facts is not None and facts != chosen)

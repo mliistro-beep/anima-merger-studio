@@ -26,6 +26,7 @@ from anima_merger.library.model import (
     CivitaiSite,
 )
 
+ANIMA_BASE: Final = "Anima"  # what Civitai calls the base model of Anima LoRAs
 _WORD_SEPARATOR: Final = ","
 _NO_IDS: Final = N_("without the numbers of the model and of its version")
 _UNUSABLE: Final = N_("with texts the Library cannot keep")

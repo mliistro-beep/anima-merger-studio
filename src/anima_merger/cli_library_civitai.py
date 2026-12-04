@@ -5,10 +5,10 @@ from typing import Final
 
 from anima_merger.cli_format import safe_text
 from anima_merger.library.civitai_lookup import Lookup
+from anima_merger.library.civitai_parse import ANIMA_BASE
 from anima_merger.library.model import CivitaiFacts
 from anima_merger.runtime.settings import CivitaiChoice
 
-ANIMA_BASE: Final = "Anima"  # what Civitai calls the base model of Anima LoRAs
 CIVITAI_OFF: Final = (
     "Civitai is turned off, so nothing was sent. Turn it on with 'anima-merger library "
     "civitai-site both' (or com, or red), or in the Settings of the window. Only the SHA-256 of "

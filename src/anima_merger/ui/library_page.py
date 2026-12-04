@@ -9,6 +9,7 @@ again just before it writes, so a scan that runs meanwhile loses nothing. No LoR
 changed. Before a change of selection drops what you typed and did not save, the page asks.
 """
 
+import dataclasses
 from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -32,6 +33,7 @@ from PySide6.QtWidgets import (
 from anima_merger.core.errors import AnimaMergerError
 from anima_merger.core.hashing import sha256_of_file
 from anima_merger.i18n import t
+from anima_merger.library.civitai_lookup import civitai_of
 from anima_merger.library.model import LibraryIndex
 from anima_merger.library.pictures_match import FoundPicture, pictures_of_run
 from anima_merger.library.runs import Run, file_record_of
@@ -40,12 +42,18 @@ from anima_merger.ui.background_call import BackgroundCall
 from anima_merger.ui.library_actions import LibraryActions
 from anima_merger.ui.library_detail_view import LibraryDetailView
 from anima_merger.ui.library_filters import LibraryFilterBar
-from anima_merger.ui.library_scan import LibraryScan
+from anima_merger.ui.library_scan import LibraryJob
 from anima_merger.ui.library_user_box import LibraryUserBox
 from anima_merger.ui.library_waiting import LibraryWaitingBox
 from anima_merger.ui.widgets.help_card import HelpButton
 from anima_merger.ui.widgets.labels import plain_label
 from anima_merger.ui.widgets.styles import ERROR_STYLE
+from anima_merger.viewmodel.library_civitai import (
+    civitai_end_text,
+    civitai_job,
+    civitai_view,
+    use_civitai_words,
+)
 from anima_merger.viewmodel.library_edit import (
     UserForm,
     forget_waiting,
@@ -53,6 +61,7 @@ from anima_merger.viewmodel.library_edit import (
     set_choice,
     waiting_entries,
 )
+from anima_merger.viewmodel.library_folders import scan_end_text, scan_job
 from anima_merger.viewmodel.library_handoff import SendTarget
 from anima_merger.viewmodel.library_state import (
     LibraryState,
@@ -149,8 +158,10 @@ class LibraryPage(QWidget):
         top.addWidget(HelpButton("library.action", language))
         self.filter_bar = LibraryFilterBar()
         self.filter_bar.changed.connect(self._fill_table)
-        self.scanner = LibraryScan(self._worker, self)
+        self.scanner = LibraryJob(self._worker, scan_end_text, self)
         self.scanner.ended.connect(self._scan_ended)
+        self.civitai = LibraryJob(self._worker, civitai_end_text, self)
+        self.civitai.ended.connect(self._civitai_ended)
         self.table = QTableWidget(0, len(COLUMNS))
         self.table.setHorizontalHeaderLabels(list(column_titles()))
         self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
@@ -164,6 +175,10 @@ class LibraryPage(QWidget):
         self.detail = LibraryDetailView(language)
         self.detail.file_selected.connect(self._epoch_picked)
         self.detail.choose_clicked.connect(self.choose_epoch)
+        civitai_tab = self.detail.civitai_tab
+        civitai_tab.look_up_clicked.connect(lambda again: self.look_up(refresh=again))
+        civitai_tab.look_up_all_clicked.connect(lambda: self.look_up(every_file=True))
+        civitai_tab.use_words_clicked.connect(self.use_words)
         self.action_bar = LibraryActions(language)
         self.action_bar.send_clicked.connect(self.send)
         self.action_bar.trash_clicked.connect(self.trash)
@@ -189,6 +204,7 @@ class LibraryPage(QWidget):
         layout.addLayout(top)
         layout.addWidget(self.filter_bar)
         layout.addWidget(self.scanner.job_box)
+        layout.addWidget(self.civitai.job_box)
         layout.addWidget(splitter, 1)
         layout.addWidget(self.message_label)
         layout.addWidget(self.waiting_box)
@@ -206,10 +222,14 @@ class LibraryPage(QWidget):
         if not self._reader.is_running() and not self._writer.is_running():
             self.refresh()  # the command, or another window, may have changed the index
 
-    def settings_changed(self, _settings: Settings) -> None:
-        """`settings_saved` of the Settings page: the folders may have changed."""
+    def settings_changed(self, settings: Settings) -> None:
+        """`settings_saved` of the Settings page: the folders or the Civitai choice may have
+        changed (the choice is taken at once, so no search starts with the old one)."""
         if self.state is not None and self._folders_before is None:
             self._folders_before = self.state.folders
+        if self.state is not None:
+            self.state = dataclasses.replace(self.state, civitai=settings.civitai_sites)
+            self._update_buttons()
         self.refresh()
 
     def _on_read(self, result: object) -> None:
@@ -328,6 +348,13 @@ class LibraryPage(QWidget):
         self.action_bar.show_for(run, facts)
         self._update_buttons()
 
+    def _show_civitai(self) -> None:
+        facts, state = self.detail.selected_facts(), self.state
+        answers = () if state is None or facts is None else civitai_of(state.index, facts.sha256)
+        view = civitai_view(answers, "off" if state is None else state.civitai, facts)
+        busy = self._is_busy() or self.civitai.is_running()
+        self.detail.civitai_tab.show_view(view, busy=busy)
+
     # Writing
 
     def _can_write(self) -> bool:
@@ -429,10 +456,13 @@ class LibraryPage(QWidget):
     def scan(self) -> None:
         if self.scanner.is_running() or self.state is None or not self.state.folders:
             return
+        if self.civitai.is_running():
+            self._say(t("Wait for the Civitai search to end, then press Scan."), error=True)
+            return
         if self._writer.is_running():
             self._say(t("Wait until your change is saved, then press Scan."), error=True)
             return
-        problem = self.scanner.start()
+        problem = self.scanner.start(scan_job())
         self._say(problem, error=bool(problem))
         self._update_buttons()
 
@@ -447,12 +477,62 @@ class LibraryPage(QWidget):
         self._update_buttons()
         self.refresh()
 
+    # Civitai
+
+    def look_up(self, *, refresh: bool = False, every_file: bool = False) -> None:
+        """Ask Civitai about the selected epoch (or every file), in the Queue."""
+        facts, state = self.detail.selected_facts(), self.state
+        if state is None or state.civitai == "off" or self.civitai.is_running():
+            return
+        if self._is_busy():
+            self._say(t("Wait for the scan or the save to end, then try again."), error=True)
+            return
+        if facts is None and not every_file:
+            return
+        path = None if every_file or facts is None else facts.path
+        problem = self.civitai.start(civitai_job(path, refresh=refresh))
+        self._say(problem, error=bool(problem))
+        self._update_buttons()
+
+    def is_looking_up(self) -> bool:
+        return self.civitai.is_running()
+
+    def _civitai_ended(self, text: str, error: bool) -> None:
+        self._say(text, error=error)
+        self._update_buttons()
+        self.refresh()
+
+    def use_words(self, words: object) -> None:
+        """Make the trigger words of Civitai those of the selected training, after a question."""
+        state, facts = self.state, self.detail.selected_facts()
+        if state is None or facts is None or not isinstance(words, tuple) or not words:
+            return
+        if not self._can_write():
+            return
+        question = t(
+            "Make these the trigger words of the training (they replace yours)?\n{words}",
+            words=", ".join(str(word) for word in words),
+        )
+        if self.user_box.is_dirty():
+            question += "\n" + t("What you typed in Your data and did not save is dropped.")
+        if self.confirm(question):
+            self.user_box.show_for(None, None, None)  # the form shows the words written
+            chosen = tuple(str(word) for word in words)
+            self._write(
+                lambda: use_civitai_words(state.index_path, facts.path, chosen, sha256_of_file),
+                t("The trigger words of Civitai are saved for this training."),
+            )
+
     # Small parts
+
+    def _is_busy(self) -> bool:
+        return self.scanner.is_running() or self._writer.is_running()
 
     def _update_buttons(self) -> None:
         has_folders = self.state is not None and bool(self.state.folders)
-        busy = self.scanner.is_running() or self._writer.is_running()
+        busy = self._is_busy() or self.civitai.is_running()
         self.scan_button.setEnabled(has_folders and not busy)
+        self._show_civitai()
 
     def _say(self, text: str, *, error: bool = False) -> None:
         self.message_label.setText(text)

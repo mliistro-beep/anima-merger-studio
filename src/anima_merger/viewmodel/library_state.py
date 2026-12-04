@@ -18,7 +18,7 @@ from anima_merger.i18n import t, tn
 from anima_merger.library.index_file import index_path_for, load_index
 from anima_merger.library.model import LibraryIndex
 from anima_merger.library.runs import Run, pending_files, pending_runs, runs_of
-from anima_merger.runtime.settings import load_settings
+from anima_merger.runtime.settings import CivitaiChoice, load_settings
 
 _NS = 1_000_000_000
 
@@ -29,21 +29,28 @@ class LibraryState:
     index: LibraryIndex
     index_path: Path
     runs: tuple[Run, ...]
+    civitai: CivitaiChoice = "off"  # the sites the Library may ask
 
     @classmethod
-    def of(cls, folders: tuple[Path, ...], index: LibraryIndex, index_path: Path) -> "LibraryState":
-        return cls(folders, index, index_path, runs_of(index))
+    def of(
+        cls,
+        folders: tuple[Path, ...],
+        index: LibraryIndex,
+        index_path: Path,
+        civitai: CivitaiChoice = "off",
+    ) -> "LibraryState":
+        return cls(folders, index, index_path, runs_of(index), civitai)
 
     def with_index(self, index: LibraryIndex) -> "LibraryState":
-        """The same folders with an index just saved."""
-        return LibraryState.of(self.folders, index, self.index_path)
+        """The same folders and choices with an index just saved."""
+        return LibraryState.of(self.folders, index, self.index_path, self.civitai)
 
 
 def read_library(settings_path: Path) -> LibraryState:
     """The folders and the index; the errors of the settings and of the index go on."""
     settings = load_settings(settings_path)
     path = index_path_for(settings, sys.platform, os.environ, Path.home())
-    return LibraryState.of(settings.library_dirs, load_index(path), path)
+    return LibraryState.of(settings.library_dirs, load_index(path), path, settings.civitai_sites)
 
 
 def folders_changed(state: LibraryState) -> bool:

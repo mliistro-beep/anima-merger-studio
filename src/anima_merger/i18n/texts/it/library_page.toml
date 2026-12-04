@@ -733,3 +733,171 @@ text = "{count} immagini; sono mostrate le prime {shown}."
 source = "{count} picture."
 plural = "{count} pictures."
 forms = ["{count} immagine.", "{count} immagini."]
+
+[[text]]
+source = "Ask Civitai about every LoRA of the Library that has no answer yet, one request a second, in the Queue. Cancel keeps the answers received."
+text = "Chiede a Civitai di tutte le LoRA della Libreria che non hanno ancora una risposta, una richiesta al secondo, nella Coda. Annulla tiene le risposte ricevute."
+
+[[text]]
+source = "Ask Civitai about the selected epoch, by its SHA-256, in the Queue. Only the SHA-256 is sent, to the sites chosen in Settings."
+text = "Chiede a Civitai dell'epoca selezionata, tramite il suo SHA-256, nella Coda. Viene inviato solo lo SHA-256, ai siti scelti nelle Impostazioni."
+
+[[text]]
+source = "Ask Civitai again about the selected epoch, even if an answer is kept."
+text = "Chiede di nuovo a Civitai dell'epoca selezionata, anche se una risposta è già salvata."
+
+[[text]]
+source = "Ask again"
+text = "Chiedi di nuovo"
+
+[[text]]
+source = "Base model {base}, not Anima: made for another model, it may not work on Anima (probable)."
+text = "Modello base {base}, non Anima: fatta per un altro modello, su Anima può non funzionare (probabile)."
+
+[[text]]
+source = "Checked"
+text = "Verificato il"
+
+[[text]]
+source = "Civitai"
+text = "Civitai"
+
+[[text]]
+source = "Civitai choice saved."
+text = "Scelta di Civitai salvata."
+
+[[text]]
+source = "Civitai gave no SHA-256 to compare: it is probably the same file, not certainly."
+text = "Civitai non ha dato uno SHA-256 da confrontare: probabilmente è lo stesso file, non certamente."
+
+[[text]]
+source = "Civitai is off."
+text = "Civitai è spento."
+
+[[text]]
+source = "Civitai is off: nothing is sent. To look this file up, turn it on in Settings (only the SHA-256 of the file is sent, to the sites you choose)."
+text = "Civitai è spento: non viene inviato nulla. Per cercare questo file, accendilo nelle Impostazioni (viene inviato solo lo SHA-256 del file, ai siti che scegli)."
+
+[[text]]
+source = "Civitai sites"
+text = "Siti di Civitai"
+
+[[text]]
+source = "Creator"
+text = "Autore"
+
+[[text]]
+source = "Creator and tags could not be asked: they are asked again next time."
+text = "Non è stato possibile chiedere autore e tag: vengono richiesti la prossima volta."
+
+[[text]]
+source = "Look up"
+text = "Cerca"
+
+[[text]]
+source = "Look up the whole Library"
+text = "Cerca tutta la Libreria"
+
+[[text]]
+source = "Look up on Civitai"
+text = "Cerca su Civitai"
+
+[[text]]
+source = "Look up the Library on Civitai"
+text = "Cerca la Libreria su Civitai"
+
+[[text]]
+source = "Look up the LoRAs of the Library on Civitai"
+text = "Cerca le LoRA della Libreria su Civitai"
+
+[[text]]
+source = "Made by this app: it is not on Civitai, but its sources may be. With Look up it is asked anyway."
+text = "Fatta da questa app: non è su Civitai, ma le sue sorgenti possono esserci. Con Cerca si chiede comunque."
+
+[[text]]
+source = "Make the trigger words of Civitai the trigger words of this training (it asks first). Until then they are only shown."
+text = "Rende le parole trigger di Civitai le parole trigger di questo addestramento (prima chiede conferma). Fino ad allora vengono solo mostrate."
+
+[[text]]
+source = "Make these the trigger words of the training (they replace yours)?\n{words}"
+text = "Usare queste come parole trigger dell'addestramento (sostituiscono le tue)?\n{words}"
+
+[[text]]
+source = "Not found on {sites} (checked {when}). The file may not be published, or be a private copy. With Ask again it is asked once more."
+text = "Non trovato su {sites} (verificato il {when}). Il file potrebbe non essere pubblicato, o essere una copia privata. Con Chiedi di nuovo si chiede ancora una volta."
+
+[[text]]
+source = "Not looked up yet: with Look up, Civitai is asked about this file."
+text = "Non ancora cercato: con Cerca si chiede a Civitai di questo file."
+
+[[text]]
+source = "Only when you ask, from the Civitai tab of the Library: the SHA-256 of the file is sent to the sites chosen here, nothing else. Off: nothing is ever sent."
+text = "Solo quando lo chiedi, dalla scheda Civitai della Libreria: lo SHA-256 del file viene inviato ai siti scelti qui, nient'altro. Spento: non viene mai inviato nulla."
+
+[[text]]
+source = "Open the page"
+text = "Apri la pagina"
+
+[[text]]
+source = "Open the page of the model on Civitai in the browser."
+text = "Apre nel browser la pagina del modello su Civitai."
+
+[[text]]
+source = "Select an epoch to see what Civitai says about it."
+text = "Seleziona un'epoca per vedere cosa dice Civitai."
+
+[[text]]
+source = "Site"
+text = "Sito"
+
+[[text]]
+source = "The Civitai search failed: {reason}"
+text = "La ricerca su Civitai non è riuscita: {reason}"
+
+[[text]]
+source = "The Civitai search is done."
+text = "La ricerca su Civitai è finita."
+
+[[text]]
+source = "The Civitai search was stopped; the answers received are kept."
+text = "La ricerca su Civitai è stata fermata; le risposte ricevute restano."
+
+[[text]]
+source = "The trigger words of Civitai are saved for this training."
+text = "Le parole trigger di Civitai sono salvate per questo addestramento."
+
+[[text]]
+source = "Use these trigger words"
+text = "Usa queste parole trigger"
+
+[[text]]
+source = "Version"
+text = "Versione"
+
+[[text]]
+source = "Wait for the Civitai search to end, then press Scan."
+text = "Aspetta che finisca la ricerca su Civitai, poi premi Scansiona."
+
+[[text]]
+source = "Wait for the scan or the save to end, then try again."
+text = "Aspetta che finisca la scansione o il salvataggio, poi riprova."
+
+[[text]]
+source = "civitai.com only"
+text = "solo civitai.com"
+
+[[text]]
+source = "civitai.com, then civitai.red"
+text = "civitai.com, poi civitai.red"
+
+[[text]]
+source = "civitai.red only"
+text = "solo civitai.red"
+
+[[text]]
+source = "civitai.red shows models that civitai.com may hide, not only adult ones. The first choice asks civitai.com, then civitai.red for the files civitai.com does not have."
+text = "civitai.red mostra modelli che civitai.com può nascondere, non solo quelli per adulti. La prima scelta chiede a civitai.com, poi a civitai.red per i file che civitai.com non ha."
+
+[[text]]
+source = "What you typed in Your data and did not save is dropped."
+text = "Quello che hai scritto in I tuoi dati e non hai salvato viene scartato."

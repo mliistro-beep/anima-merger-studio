@@ -16,9 +16,11 @@ from PySide6.QtWidgets import (
     QAbstractItemView,
     QComboBox,
     QFormLayout,
+    QFrame,
     QHBoxLayout,
     QHeaderView,
     QPushButton,
+    QScrollArea,
     QSpinBox,
     QTableWidget,
     QTableWidgetItem,
@@ -40,6 +42,7 @@ from anima_merger.runtime.settings_edit import (
     save_images_dir,
     settings_warnings,
 )
+from anima_merger.ui.widgets.civitai_sites import CivitaiSitesBox
 from anima_merger.ui.widgets.images_folder import ImagesFolderBox
 from anima_merger.ui.widgets.labels import plain_label
 from anima_merger.ui.widgets.library_folders import LibraryFoldersBox
@@ -112,6 +115,8 @@ class SettingsPage(QWidget):
         self._environment = os.environ if environment is None else environment
         self.library_box = LibraryFoldersBox(settings_path, language, choose_folder=choose_folder)
         self.library_box.folders_saved.connect(self._library_saved)
+        self.civitai_box = CivitaiSitesBox(settings_path, language)
+        self.civitai_box.sites_saved.connect(self._library_saved)
         self.settings = Settings()
         self._build()
         self.reload()
@@ -173,7 +178,16 @@ class SettingsPage(QWidget):
         buttons.addWidget(self.save_button)
         buttons.addWidget(self.reload_button)
         buttons.addStretch(1)
-        layout = QVBoxLayout(self)
+        # In a scroll area: the page may be taller than a small window (decision of M4.8d2).
+        content = QWidget()
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.Shape.NoFrame)
+        scroll.setWidget(content)
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.addWidget(scroll)
+        layout = QVBoxLayout(content)
         layout.addLayout(form)
         layout.addLayout(buttons)
         layout.addWidget(self.message_label)
@@ -198,6 +212,7 @@ class SettingsPage(QWidget):
         layout.addLayout(models_title)
         layout.addWidget(self.models_table, 1)
         layout.addWidget(self.library_box)
+        layout.addWidget(self.civitai_box)
 
     def _build_models_table(self) -> QTableWidget:
         table = QTableWidget(0, 4)
@@ -218,6 +233,7 @@ class SettingsPage(QWidget):
         ):
             widget.setEnabled(enabled)
         self.library_box.set_enabled(enabled)
+        self.civitai_box.set_enabled(enabled)
 
     def _show_settings(self, settings: Settings) -> None:
         self.images_box.set_saved(settings.images_dir)
@@ -236,9 +252,10 @@ class SettingsPage(QWidget):
         )
         self._fill_models(settings)
         self.library_box.show_folders(settings.library_dirs)
+        self.civitai_box.show_choice(settings.civitai_sites)
 
     def _library_saved(self, settings: Settings) -> None:
-        """A folder of the Library was added or removed: the file has it already."""
+        """A folder of the Library, or the Civitai choice, changed: the file has it already."""
         self.settings = settings
         self.settings_saved.emit(settings)
 

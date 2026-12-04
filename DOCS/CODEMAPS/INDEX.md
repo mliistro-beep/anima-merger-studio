@@ -531,3 +531,8 @@ version 4; `Settings.civitai_sites` off, com, red or both, off by default): `lib
 `library civitai FILE | --all [--refresh] [--site]` and `library civitai-site [CHOICE]` in
 `cli_library.py`, lines in `cli_library_civitai.py`. Tests: `test_library_civitai_{client,parse,lookup}.py`,
 `test_cli_library_civitai{,_command}.py` (answers in `tests/unit/civitai_helpers.py`).
+In the window (M4.8d2): `viewmodel/library_civitai.py` (`civitai_view`, `civitai_job`, `civitai_end_text`,
+`set_civitai_sites`, `use_civitai_words`), `ui/library_civitai_tab.py` (the Civitai tab of
+`LibraryDetailView`), `ui/widgets/civitai_sites.py` (Settings), `ui/library_tables.py` (the detail tables);
+`ui/library_scan.LibraryJob` runs both the scan and the search in the Queue. Tests:
+`test_viewmodel_library_civitai.py`, `tests/e2e/test_library_civitai.py`.
