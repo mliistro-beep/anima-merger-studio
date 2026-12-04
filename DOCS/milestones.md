@@ -3629,7 +3629,8 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
     immagini di riferimento di ComfyUI: ER-SDE 10,99 (67,45 con il rumore vecchio, immagine di LoRA Studio), Euler 13,25; dopo lo schedule ER-SDE 8,75, Euler 13,33.
   - Dalla review: schedule `simple` di ComfyUI (uguale a prima per 20, 25, 40, 50 passi; diverso fino a 0,0018 per 28 e 30),
     primo sigma esatto per ogni flow shift, `flow_shift` obbligatorio in `er_sde`.
-  - Non fatto: confronto con ComfyUI a 30 passi (server di Krita chiuso); lo schedule è verificato sui numeri da un test.
+  - Confronto a 30 passi (2026-12-04, server di Krita, stessi parametri): ER-SDE 11,01, Euler 6,90. Stessa composizione;
+    con ER-SDE cambiano dettagli visibili (sorriso a bocca aperta invece che chiusa, cravatta assente, colore degli occhi).
 - Prompt: una virgola all'inizio del testo non si raddoppia più dopo le parole chiave (`compose_prompt`).
 - Stato: M4.0-M4.4, M4.4d, M4.5, M4.6 (a, b, c, d), M4.7a, M4.7b, M4.7c, M4.7d1, M4.7d2, M4.7e1, M4.7e2, M4.7f e il
   codice comune delle pagine fatti.

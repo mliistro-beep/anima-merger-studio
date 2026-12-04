@@ -161,7 +161,7 @@ key = "generate.seed"
 kind = "option"
 title = "Seed"
 what = "Il rumore di partenza dell'immagine: un numero intero da 0 a 4294967295; vuoto vale 42. Seed casuale ne mette uno nuovo nel campo."
-effect = "Lo stesso seed con le stesse scelte e gli stessi file dà la stessa immagine sullo stesso computer con lo stesso profilo di memoria (probabile); un altro seed dà un'altra immagine. Il rumore è quello di ComfyUI: con lo stesso modello, testo, dimensioni, passi, CFG, sampler e flow shift (in ComfyUI lo scheduler simple) si ottiene la stessa immagine di ComfyUI e Krita, con piccole differenze nei dettagli (probabile: misurato una volta per sampler, a 25 passi, su una scheda NVIDIA). Le immagini ER-SDE fatte con una versione dell'app precedente a questo rumore vengono diverse con lo stesso seed; quelle Euler cambiano poco."
+effect = "Lo stesso seed con le stesse scelte e gli stessi file dà la stessa immagine sullo stesso computer con lo stesso profilo di memoria (probabile); un altro seed dà un'altra immagine. Il rumore è quello di ComfyUI: con lo stesso modello, testo, dimensioni, passi, CFG, sampler e flow shift (in ComfyUI lo scheduler simple) si ottiene la stessa immagine di ComfyUI e Krita, con piccole differenze nei dettagli; con ER-SDE un dettaglio può cambiare in modo visibile, per esempio l'espressione, mentre Euler è il più vicino (probabile: misurato una volta per sampler, a 25 e 30 passi, su una scheda NVIDIA). Le immagini ER-SDE fatte con una versione dell'app precedente a questo rumore vengono diverse con lo stesso seed; quelle Euler cambiano poco."
 when = "Tieni il seed quando confronti una modifica (una forza, una LoRA, un merge); cambialo per vedere altre immagini."
 reliability = "probabile"
 

@@ -160,7 +160,7 @@ key = "generate.seed"
 kind = "option"
 title = "Seed"
 what = "The starting noise of the image: a whole number from 0 to 4294967295; empty means 42. Random seed puts a new one in the field."
-effect = "The same seed with the same choices and files gives the same image on the same computer with the same memory profile (probabile); another seed gives another image. The noise is the one of ComfyUI: with the same model, text, size, steps, CFG, sampler and flow shift (in ComfyUI the simple scheduler) you get the image of ComfyUI and Krita, with small differences in the details (probabile: measured once per sampler, at 25 steps, on an NVIDIA card). ER-SDE images made with a version of the app older than this noise come out different with the same seed; Euler ones change little."
+effect = "The same seed with the same choices and files gives the same image on the same computer with the same memory profile (probabile); another seed gives another image. The noise is the one of ComfyUI: with the same model, text, size, steps, CFG, sampler and flow shift (in ComfyUI the simple scheduler) you get the image of ComfyUI and Krita, with small differences in the details; with ER-SDE a detail can change visibly, such as the expression, while Euler is closest (probabile: measured once per sampler, at 25 and 30 steps, on an NVIDIA card). ER-SDE images made with a version of the app older than this noise come out different with the same seed; Euler ones change little."
 when = "Keep the seed when you compare a change (a strength, a LoRA, a merge); change it to see other images."
 reliability = "probabile"
 

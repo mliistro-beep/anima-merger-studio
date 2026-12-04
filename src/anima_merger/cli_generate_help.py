@@ -52,8 +52,9 @@ The same seed with the same values and files gives the same image on the same ma
 same memory profile (probabile): the profile depends on the memory that is free, and another
 profile or another machine can change the details. The noise is the one of ComfyUI: the same model,
 text, size, steps, CFG, sampler and flow shift (there with the 'simple' scheduler) give the image
-of ComfyUI and Krita with small differences in the details (probabile: measured once per sampler
-at 25 steps on an NVIDIA card). ER-SDE images made with a version older than this noise come out
+of ComfyUI and Krita with small differences in the details; with er_sde a detail can change
+visibly, such as the expression, while euler is closest (probabile: measured once per sampler at
+25 and 30 steps on an NVIDIA card). ER-SDE images made with a version older than this noise come out
 different with the same seed; Euler ones change little.
   --width, --height   multiples of 32 from 256 to 4096. Larger images take more time and memory;
                       the image is never made smaller to fit.
