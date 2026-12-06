@@ -25,3 +25,21 @@ text = "The entries that hold TEXT (case ignored) in the command line, a path, a
 name = "show"
 reliability = "certo"
 text = "Everything about one entry: the whole command line, the folder, the files written with their size, the models read with their SHA-256 when known, and the error. The first characters of the id (at least 4) are enough when only one entry starts with them."
+
+[[card]]
+key = "history.limit.files"
+kind = "limit"
+title = "The History does not check the files"
+what = "The files written and the models read are listed by their full path, as they were when the operation ended; '(not there any more)' means no file has that name now."
+effect = "The History never opens the files to check them: a file with the same name may have been replaced since, or the original moved elsewhere. The SHA-256 of a model read is the one of the recipe stored in the file written, so it says which file was used then, not which file is there now. A model read without a recipe (a failed or cancelled run, a preview, an analysis), or two models with the same file name, show 'SHA-256 not known'."
+details = "To be sure a file is the one an operation used, compare its SHA-256 with the one shown (anima-merger inspect shows it), or load the recipe of the file written: the page that loads it checks the hashes."
+reliability = "certo"
+
+[[card]]
+key = "history.limit.remove"
+kind = "limit"
+title = "Remove from the History"
+what = "Takes the selected entries out of the list, after one question."
+effect = "Only the entries leave the History: the files they wrote and read are never moved, changed or deleted. To delete a file, use your file manager (Open the folder). An entry removed cannot be brought back from the app."
+details = "To keep the list short, for example after many test runs."
+reliability = "certo"

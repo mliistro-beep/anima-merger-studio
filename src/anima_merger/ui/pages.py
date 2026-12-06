@@ -18,6 +18,7 @@ from anima_merger.ui.bake_page import BakePage
 from anima_merger.ui.compat_fix_page import CompatFixPage
 from anima_merger.ui.compat_page import CompatPage
 from anima_merger.ui.convert_page import ConvertPage
+from anima_merger.ui.history_page import HistoryPage
 from anima_merger.ui.job_worker import JobWorker
 from anima_merger.ui.library_page import LibraryPage
 from anima_merger.ui.lora_extract_page import LoraExtractPage
@@ -149,6 +150,10 @@ def _library_page(context: PageContext) -> QWidget:
     return LibraryPage(context)
 
 
+def _history_page(context: PageContext) -> QWidget:
+    return HistoryPage(context)
+
+
 PAGES: tuple[PageSpec, ...] = (
     PageSpec(
         "merge",
@@ -223,6 +228,7 @@ PAGES: tuple[PageSpec, ...] = (
         "history",
         N_("History"),
         N_("Find what you made before and bring back its settings."),
+        _history_page,
     ),
     PageSpec(
         "queue",

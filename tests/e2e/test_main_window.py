@@ -39,6 +39,7 @@ BUILT = {
     "Preview",
     "Convert",
     "LoRA Library",
+    "History",
     "Queue",
     "Settings",
 }

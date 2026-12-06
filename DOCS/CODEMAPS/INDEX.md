@@ -558,3 +558,17 @@ show]` (`cli_history.py`, `_format`, `_parser`, `_help`). Italian texts in `i18n
 Tests: `test_run_notes.py`, `test_history_{model,journal,record,search}.py`, `test_cli_history{,_record}.py`
 (entries in `tests/unit/history_helpers.py`); `tests/conftest.py` points `ANIMA_MERGER_DATA_DIR` at a scratch
 folder for every test.
+
+Since M4.9b1 the History page. `history/location.py` (`journal_path_for(settings, platform, environ, home)`,
+used by the command line and the window). Qt-free `viewmodel/history_state.py` (`HistoryState` newest first,
+`read_history(settings_path)` never creates anything, `note_lines`, `remove_entries`), `history_table.py`
+(`COLUMNS`, `column_titles`, `table_rows`/`HistoryRow`, `filtered`, `OUTCOME_CHOICES`, `command_choices`,
+`empty_text`), `history_detail.py` (`detail_of` looks at the disk: `FileLine` present or not, folder to
+open, first PNG still there, `equivalent_command`/`copyable_command`; `detail_lines`). Qt: `ui/history_page.py`
+(`HistoryPage`: four `BackgroundCall`s for the read, the detail, the picture and the removal; read again when
+shown, when the worker announces an `outcome`, and with Refresh; multi-row selection, one question before
+removing), `ui/history_filters.py` (`HistoryFilterBar`), `ui/history_detail_view.py` (`HistoryDetailView`:
+text, picture, Open the folder, Copy the command), `ui/widgets/thumbnail.py` (`thumbnail_image`: a `QImage`
+within pixel and byte limits, usable off the window's thread; also used by the Library's Pictures tab).
+Guide cards `history.limit.files`, `history.limit.remove`; Italian texts in `i18n/texts/it/history_page.toml`.
+Tests: `test_viewmodel_history.py`, `tests/e2e/test_history_page.py`.

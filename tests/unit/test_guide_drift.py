@@ -189,6 +189,8 @@ EXPECTED_LABELS = {
     "models.limit.download": "certo",
     "library.action": "certo",
     "history.action": "certo",
+    "history.limit.files": "certo",
+    "history.limit.remove": "certo",
     "library.limit.reliability": "da_verificare",
     "library.limit.moved-files": "certo",
     "library.limit.app-files": "certo",

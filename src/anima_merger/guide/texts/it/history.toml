@@ -25,3 +25,21 @@ text = "Le voci che contengono TEXT (maiuscole e minuscole non contano) nella ri
 name = "show"
 reliability = "certo"
 text = "Tutto di una voce: la riga di comando intera, la cartella, i file scritti con la loro dimensione, i modelli letti con lo SHA-256 quando è noto, e l'errore. Bastano i primi caratteri dell'id (almeno 4) quando una sola voce comincia così."
+
+[[card]]
+key = "history.limit.files"
+kind = "limit"
+title = "Lo Storico non controlla i file"
+what = "I file scritti e i modelli letti sono elencati con il percorso completo, com'erano quando l'operazione è finita; '(non c'è più)' vuol dire che ora non c'è nessun file con quel nome."
+effect = "Lo Storico non apre mai i file per controllarli: un file con lo stesso nome potrebbe essere stato sostituito nel frattempo, o l'originale spostato altrove. Lo SHA-256 di un modello letto è quello della ricetta salvata nel file scritto, quindi dice quale file è stato usato allora, non quale file c'è adesso. Un modello letto senza ricetta (un'esecuzione fallita o annullata, un'anteprima, un'analisi), o due modelli con lo stesso nome di file, mostrano 'SHA-256 non noto'."
+details = "Per essere sicuro che un file sia quello usato da un'operazione, confronta il suo SHA-256 con quello mostrato (anima-merger inspect lo mostra), oppure carica la ricetta del file scritto: la pagina che la carica controlla gli hash."
+reliability = "certo"
+
+[[card]]
+key = "history.limit.remove"
+kind = "limit"
+title = "Togli dallo Storico"
+what = "Toglie dall'elenco le voci selezionate, dopo una domanda."
+effect = "Escono dallo Storico solo le voci: i file che hanno scritto e letto non vengono mai spostati, cambiati o cancellati. Per cancellare un file usa il tuo gestore di file (Apri la cartella). Una voce tolta non si può riportare indietro dall'app."
+details = "Per tenere corto l'elenco, per esempio dopo molte prove."
+reliability = "certo"

@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Final
 
 from PySide6.QtCore import QSize, Qt, QTimer, QUrl
-from PySide6.QtGui import QDesktopServices, QIcon, QImageReader, QPixmap
+from PySide6.QtGui import QDesktopServices, QIcon, QPixmap
 from PySide6.QtWidgets import (
     QCheckBox,
     QHBoxLayout,
@@ -27,13 +27,10 @@ from anima_merger.i18n import t
 from anima_merger.library.pictures_match import FoundPicture
 from anima_merger.ui.widgets.help_card import HelpButton
 from anima_merger.ui.widgets.labels import plain_label
+from anima_merger.ui.widgets.thumbnail import thumbnail_image
 from anima_merger.viewmodel.library_pictures import picture_cards, pictures_for, pictures_note
 
 THUMBNAIL: Final = 128
-# A picture larger than this is not decoded for its thumbnail: PNG decoding does not shrink, and
-# the tab makes thumbnails on the event loop.
-MAX_THUMBNAIL_PIXELS: Final = 24_000_000
-MAX_THUMBNAIL_BYTES: Final = 64_000_000
 _PATH_ROLE: Final = Qt.ItemDataRole.UserRole
 _DETAILS_ROLE: Final = Qt.ItemDataRole.UserRole + 1
 
@@ -41,21 +38,10 @@ type OpenUrl = Callable[[QUrl], object]
 
 
 def thumbnail(path: Path) -> QIcon | None:
-    """A small icon of the picture at `path`, or None when it cannot be read now."""
-    try:
-        if path.stat().st_size > MAX_THUMBNAIL_BYTES:
-            return None
-    except OSError:
-        return None
-    reader = QImageReader(str(path))
-    reader.setAutoTransform(True)
-    size = reader.size()
-    if size.isValid() and size.width() * size.height() > MAX_THUMBNAIL_PIXELS:
-        return None
-    if size.isValid():
-        reader.setScaledSize(size.scaled(THUMBNAIL, THUMBNAIL, Qt.AspectRatioMode.KeepAspectRatio))
-    image = reader.read()
-    return None if image.isNull() else QIcon(QPixmap.fromImage(image))
+    """A small icon of the picture at `path`, or None when it cannot be read now (the tab makes
+    thumbnails on the event loop, one per tick, within the limits of `thumbnail_image`)."""
+    image = thumbnail_image(path, THUMBNAIL)
+    return None if image is None else QIcon(QPixmap.fromImage(image))
 
 
 class LibraryPicturesTab(QWidget):

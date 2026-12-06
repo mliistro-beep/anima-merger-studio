@@ -3929,6 +3929,34 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
     ha al più 10.000 righe in tutto, comprese quelle di versioni più nuove, così l'aggiunta successiva non lo
     riscrive di nuovo; la scheda della guida dice che si tengono meno di 10.000 voci solo se sono molto grandi
     (il file resta sotto circa 48 MB).
+  - M4.9a committed il 2026-12-04 (d4eaec0).
+  - Dettaglio di M4.9b approvato il 2026-12-04: b1 pagina Storico (elenco, ricerca, filtri, dettaglio, miniatura,
+    Apri la cartella, Copia il comando, Togli dallo Storico); b2 Carica nella pagina (merge, bake, lora-merge,
+    lora-resize, extract, compat-fix, con `load_recipe` del `.safetensors` scritto, senza conferma come
+    "Carica ricetta...") e Riprendi la griglia (grid, blocks, explore: la stessa riga rimessa in Coda dopo una
+    conferma con le celle mancanti). "Aggiungi file..." passa a M4.9c.
+  - M4.9b1 implementato il 2026-12-04, rivisto il 2026-12-06:
+    - pagina Storico (`ui/history_page.py`): voci dalla più recente con inizio, esito, comando, durata, primo
+      file scritto o errore; ricerca (riga di comando, percorsi, hash, errore) e filtri per esito e comando;
+      righe illeggibili o di versioni più nuove contate sotto l'elenco; il registro si legge fuori dal thread
+      della finestra quando la pagina si apre, quando finisce un lavoro della Coda e con Aggiorna, senza mai
+      creare file o cartelle;
+    - dettaglio della voce (`viewmodel/history_detail.py`, guarda il disco fuori dal thread): riga di comando,
+      cartella, tempi, esito ed errore, file scritti con dimensione e "(non c'è più)", modelli letti con SHA-256
+      o "non noto", miniatura del primo PNG scritto che c'è ancora (letta fuori dal thread, con i limiti di
+      `ui/widgets/thumbnail.py`, ora condivisi con la scheda Immagini della Libreria);
+    - Apri la cartella (del primo file scritto che c'è ancora, altrimenti quella di lavoro), Copia il comando
+      (solo se è sicuro incollarlo in un terminale, altrimenti il pulsante è spento e il suggerimento dice
+      perché), Togli dallo Storico (più voci, una sola domanda, i file non vengono toccati);
+    - `history/location.py`: la posizione del registro è calcolata nello stesso modo dalla riga di comando e
+      dalla finestra;
+    - spiegazioni: schede `history.limit.files` (lo Storico non controlla i file; cosa vuol dire lo SHA-256 e
+      quando è "non noto") e `history.limit.remove` (si tolgono solo le voci), in italiano e inglese; testi
+      italiani della pagina in `i18n/texts/it/history_page.toml`;
+    - correzioni della revisione: quando l'elenco si rilegge (Aggiorna, fine di un lavoro, filtri) restano
+      selezionate tutte le voci scelte, non solo l'ultima; se togliere le voci si ferma a metà (disco pieno)
+      l'elenco si rilegge e poi mostra l'errore, così non mostra voci già tolte; un errore senza testo dice
+      almeno il suo tipo; dopo una lettura fallita il filtro dei comandi si svuota.
 
 ## M5. Rifinitura e release 0.1 (Fase 5, circa 1-2 giorni)
 

@@ -1,0 +1,303 @@
+"""The History page: the operations the app ran, newest first, with search, filters and detail.
+
+The journal (`history.jsonl`) is written by the commands themselves when they end, from this
+window's Queue or from a terminal; the page only reads it, off the window's thread, when it is
+built, shown, after a job of the Queue ends and with Refresh. The detail of an entry looks at the
+disk (which files are still there) and its picture is read off the thread too. Remove from the
+History takes the selected entries out of the list after one question; the files are never
+touched.
+"""
+
+from collections.abc import Callable
+from typing import TYPE_CHECKING
+
+from PySide6.QtCore import QItemSelectionModel, Qt
+from PySide6.QtGui import QImage, QShowEvent
+from PySide6.QtWidgets import (
+    QAbstractItemView,
+    QHBoxLayout,
+    QHeaderView,
+    QMessageBox,
+    QPushButton,
+    QScrollArea,
+    QSplitter,
+    QTableWidget,
+    QTableWidgetItem,
+    QVBoxLayout,
+    QWidget,
+)
+
+from anima_merger.core.errors import AnimaMergerError
+from anima_merger.history.model import HistoryEntry
+from anima_merger.i18n import t, tn
+from anima_merger.ui.background_call import BackgroundCall
+from anima_merger.ui.history_detail_view import PICTURE_SIDE, HistoryDetailView
+from anima_merger.ui.history_filters import HistoryFilterBar
+from anima_merger.ui.widgets.help_card import HelpButton
+from anima_merger.ui.widgets.labels import plain_label
+from anima_merger.ui.widgets.styles import ERROR_STYLE, WARNING_STYLE
+from anima_merger.ui.widgets.thumbnail import thumbnail_image
+from anima_merger.viewmodel.history_detail import HistoryDetail, detail_of
+from anima_merger.viewmodel.history_state import (
+    HistoryState,
+    note_lines,
+    read_history,
+    remove_entries,
+)
+from anima_merger.viewmodel.history_table import (
+    COLUMNS,
+    column_titles,
+    command_choices,
+    empty_text,
+    filtered,
+    table_rows,
+)
+
+if TYPE_CHECKING:
+    from anima_merger.ui.pages import PageContext
+
+_ID_ROLE = Qt.ItemDataRole.UserRole
+
+type Confirm = Callable[[str], bool]
+
+
+def _problem(result: object) -> str:
+    """What went wrong in a read or a write of the History, with what to do."""
+    if isinstance(result, AnimaMergerError):
+        return str(result)  # its message already says what to do
+    return t(
+        "{reason}. Check that the data folder of the app exists and can be read and written, "
+        "then press Refresh",
+        reason=str(result) or type(result).__name__,
+    )
+
+
+class HistoryPage(QWidget):
+    def __init__(
+        self,
+        context: "PageContext",
+        *,
+        confirm: Confirm | None = None,
+        parent: QWidget | None = None,
+    ) -> None:
+        super().__init__(parent)
+        self._worker = context.worker
+        self._settings_path = context.settings_path
+        self.confirm = confirm or self._ask
+        self.state: HistoryState | None = None
+        self._shown: tuple[HistoryEntry, ...] = ()
+        self._selected: tuple[str, ...] = ()
+        self._pending_error = ""  # a failed removal, told after the list is read again
+        self._reader = BackgroundCall(self)
+        self._reader.done.connect(self._on_read)
+        self._detailer = BackgroundCall(self)
+        self._detailer.done.connect(self._on_detail)
+        self._picturer = BackgroundCall(self)
+        self._picturer.done.connect(self._on_picture)
+        self._writer = BackgroundCall(self)
+        self._writer.done.connect(self._on_written)
+        self._build(context.language)
+        self._worker.outcome.connect(self._on_job_outcome)
+        self.refresh()
+
+    # Building
+
+    def _build(self, language: Callable[[], str]) -> None:
+        self.refresh_button = QPushButton(t("Refresh"))
+        self.refresh_button.setToolTip(
+            t("Read the History again (it is read by itself when a job of the Queue ends).")
+        )
+        self.refresh_button.clicked.connect(self.refresh)
+        self.filter_bar = HistoryFilterBar()
+        self.filter_bar.changed.connect(self._fill_table)
+        top = QHBoxLayout()
+        top.addWidget(self.filter_bar, 1)
+        top.addWidget(self.refresh_button)
+        top.addWidget(HelpButton("history.action", language))
+        self.table = QTableWidget(0, len(COLUMNS))
+        self.table.setHorizontalHeaderLabels(list(column_titles()))
+        self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        self.table.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
+        self.table.verticalHeader().setVisible(False)
+        self.table.horizontalHeader().setSectionResizeMode(
+            len(COLUMNS) - 1, QHeaderView.ResizeMode.Stretch
+        )
+        self.table.itemSelectionChanged.connect(self._selection_changed)
+        self.detail = HistoryDetailView(language)
+        self.remove_button = QPushButton(t("Remove from the History"))
+        self.remove_button.setToolTip(
+            t(
+                "Take the selected entries out of the History. The files they wrote and read are "
+                "not touched."
+            )
+        )
+        self.remove_button.clicked.connect(self.remove)
+        remove_row = QHBoxLayout()
+        remove_row.addWidget(self.remove_button)
+        remove_row.addStretch(1)
+        remove_row.addWidget(HelpButton("history.limit.remove", language))
+        right = QWidget()
+        right_layout = QVBoxLayout(right)
+        right_layout.addWidget(self.detail, 1)
+        right_layout.addLayout(remove_row)
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setWidget(right)
+        splitter = QSplitter(Qt.Orientation.Horizontal)
+        splitter.addWidget(self.table)
+        splitter.addWidget(scroll)
+        splitter.setStretchFactor(0, 3)
+        splitter.setStretchFactor(1, 2)
+        self.message_label = plain_label(wrap=True)
+        self.note_label = plain_label(wrap=True)
+        self.note_label.setStyleSheet(WARNING_STYLE)
+        layout = QVBoxLayout(self)
+        layout.addLayout(top)
+        layout.addWidget(splitter, 1)
+        layout.addWidget(self.message_label)
+        layout.addWidget(self.note_label)
+        self._update_buttons()
+
+    # Reading
+
+    def refresh(self) -> None:
+        """Read the journal again, off the window's thread; only the latest answer counts."""
+        self._reader.start(lambda: read_history(self._settings_path))
+
+    def _on_job_outcome(self, _job: object) -> None:
+        self.refresh()
+
+    def showEvent(self, event: QShowEvent) -> None:  # noqa: N802 - Qt's name
+        super().showEvent(event)
+        if not self._reader.is_running() and not self._writer.is_running():
+            self.refresh()  # a terminal may have run an operation meanwhile
+
+    def is_busy(self) -> bool:
+        calls = (self._reader, self._detailer, self._picturer, self._writer)
+        return any(call.is_running() for call in calls)
+
+    def _on_read(self, result: object) -> None:
+        if not isinstance(result, HistoryState):
+            self.state = None
+            self._pending_error = ""
+            self.note_label.clear()
+            self.filter_bar.set_commands(command_choices(()))
+            self._fill_table()
+            self._show_error(t("The History could not be read: {reason}", reason=_problem(result)))
+            return
+        self.state = result
+        self.note_label.setText("\n".join(note_lines(result)))
+        self.filter_bar.set_commands(command_choices(result.entries))
+        self._fill_table()
+        if self._pending_error:
+            self._show_error(self._pending_error)
+            self._pending_error = ""
+
+    def _fill_table(self) -> None:
+        entries = () if self.state is None else self.state.entries
+        self._shown = filtered(entries, self.filter_bar.query())
+        rows = table_rows(self._shown)
+        self.table.blockSignals(True)
+        self.table.clearSelection()
+        self.table.setRowCount(len(rows))
+        keep = QItemSelectionModel.SelectionFlag.Select | QItemSelectionModel.SelectionFlag.Rows
+        for index, row in enumerate(rows):
+            for column, text in enumerate(row.cells):
+                item = QTableWidgetItem(text)
+                item.setData(_ID_ROLE, row.entry_id)
+                self.table.setItem(index, column, item)
+            if row.entry_id in self._selected:  # selectRow would drop the other selected rows
+                self.table.selectionModel().select(self.table.model().index(index, 0), keep)
+        self.table.resizeColumnsToContents()
+        self.table.blockSignals(False)
+        self.message_label.setStyleSheet("")
+        self.message_label.setText(empty_text(total=len(entries), shown=len(rows)))
+        self._selection_changed()
+
+    def row_id(self, row: int) -> str:
+        item = self.table.item(row, 0)
+        return "" if item is None else str(item.data(_ID_ROLE))
+
+    # Selection and detail
+
+    def selected_ids(self) -> tuple[str, ...]:
+        rows = sorted({index.row() for index in self.table.selectionModel().selectedRows()})
+        return tuple(self.row_id(row) for row in rows)
+
+    def _selection_changed(self) -> None:
+        ids = self.selected_ids()
+        changed = ids != self._selected
+        self._selected = ids
+        self._update_buttons()
+        if not changed:
+            return
+        self._detailer.forget()
+        self._picturer.forget()
+        entry = self._entry(ids[0]) if len(ids) == 1 else None
+        self.detail.show_detail(None)
+        if entry is not None:
+            self._detailer.start(lambda: detail_of(entry))
+
+    def _entry(self, entry_id: str) -> HistoryEntry | None:
+        return next((entry for entry in self._shown if entry.id == entry_id), None)
+
+    def _on_detail(self, result: object) -> None:
+        if not isinstance(result, HistoryDetail):
+            self._show_error(t("The detail could not be shown: {reason}", reason=_problem(result)))
+            return
+        if self._selected != (result.entry.id,):
+            return  # the selection changed meanwhile
+        self.detail.show_detail(result)
+        picture = result.picture
+        if picture is not None:
+            self._picturer.start(lambda: thumbnail_image(picture, PICTURE_SIDE))
+
+    def _on_picture(self, result: object) -> None:
+        if isinstance(result, QImage) and len(self._selected) == 1:
+            self.detail.show_picture(result)
+
+    # Removing
+
+    def remove(self) -> None:
+        ids, state = self.selected_ids(), self.state
+        if not ids or state is None or self._writer.is_running():
+            return
+        question = tn(
+            "Remove {count} entry from the History? The files are not touched: only the entry "
+            "leaves the list.",
+            "Remove {count} entries from the History? The files are not touched: only the "
+            "entries leave the list.",
+            len(ids),
+        )
+        if not self.confirm(question):
+            return
+        path = state.path
+        self._writer.start(lambda: remove_entries(path, ids))
+        self._update_buttons()
+
+    def _on_written(self, result: object) -> None:
+        self._update_buttons()
+        if result is not None:
+            # some entries may be gone already: the list is read again, then the error is told
+            self._pending_error = t(
+                "The entries could not be removed: {reason}", reason=_problem(result)
+            )
+        self.refresh()
+
+    def _show_error(self, text: str) -> None:
+        self.message_label.setStyleSheet(ERROR_STYLE)
+        self.message_label.setText(text)
+
+    def _update_buttons(self) -> None:
+        self.remove_button.setEnabled(bool(self._selected) and not self._writer.is_running())
+
+    def _ask(self, text: str) -> bool:
+        box = QMessageBox(self)
+        box.setWindowTitle(t("History"))
+        box.setIcon(QMessageBox.Icon.Question)
+        box.setTextFormat(Qt.TextFormat.PlainText)
+        box.setText(text)
+        box.setStandardButtons(QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
+        box.setDefaultButton(QMessageBox.StandardButton.No)
+        return box.exec() == QMessageBox.StandardButton.Yes

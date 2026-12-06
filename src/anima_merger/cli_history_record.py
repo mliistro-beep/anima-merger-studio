@@ -29,17 +29,12 @@ from anima_merger.cli import EXIT_OK, EXIT_PIPE_CLOSED, print_lines
 from anima_merger.cli_run import failure_text
 from anima_merger.core.errors import AnimaMergerError
 from anima_merger.core.run_notes import RunNotes, collecting
-from anima_merger.history.journal import HistoryCompactionError, append_entry, journal_file
+from anima_merger.history.journal import HistoryCompactionError, append_entry
+from anima_merger.history.location import journal_path_for
 from anima_merger.history.model import EXIT_CANCELLED, new_entry_id
 from anima_merger.history.record import RunFacts, build_entry, recipe_hashes, source_candidates
-from anima_merger.runtime.data_dir import (
-    DATA_DIR_ENV,
-    check_data_dir,
-    chosen_data_dir,
-    default_data_dir,
-    settings_file,
-)
-from anima_merger.runtime.settings import load_settings
+from anima_merger.runtime.data_dir import DATA_DIR_ENV, settings_file
+from anima_merger.runtime.settings import Settings, load_settings
 
 _EXIT_UNEXPECTED: Final = 1
 _PRIVATE_MODE: Final = 0o700
@@ -58,11 +53,10 @@ def journal_path() -> Path:
     """The journal in the data folder the app uses now (the variable, the settings, or the
     default); nothing is made. AnimaMergerError when it cannot be used."""
     environ, home = os.environ, Path.home()
-    default = default_data_dir(sys.platform, environ, home)
-    saved = None
+    settings = Settings()  # the variable wins: a damaged settings file does not matter then
     if not environ.get(DATA_DIR_ENV):
-        saved = load_settings(settings_file(sys.platform, environ, home)).data_dir
-    return journal_file(check_data_dir(chosen_data_dir(environ, saved, default)))
+        settings = load_settings(settings_file(sys.platform, environ, home))
+    return journal_path_for(settings, sys.platform, environ, home)
 
 
 def _made_journal_path() -> Path:

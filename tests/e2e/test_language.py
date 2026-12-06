@@ -14,9 +14,11 @@ from pytestqt.qtbot import QtBot
 from anima_merger.i18n import current_language, set_language
 from anima_merger.i18n.errors import MalformedCatalogue
 from anima_merger.runtime.language import language_of_settings_file
+from anima_merger.ui.history_page import HistoryPage
 from anima_merger.ui.language_setup import install_qt_translator, setup_language
 from anima_merger.ui.main_window import MainWindow
 from anima_merger.ui.pages import PageContext, PageSpec
+from anima_merger.ui.placeholder_page import PlaceholderPage
 
 from .conftest import MakeWindow
 from .test_main_window import select, titles
@@ -85,17 +87,29 @@ def test_the_window_in_english_shows_the_sidebar_in_english(make_window: MakeWin
     assert window.sidebar.accessibleName() == "Pages"
 
 
-def test_a_page_not_built_yet_is_in_italian(make_window: MakeWindow) -> None:
+def test_a_page_not_built_yet_is_in_italian(qtbot: QtBot) -> None:
+    set_language("it")
+    page = PlaceholderPage("Storico", "Le operazioni fatte.")
+    qtbot.addWidget(page)
+
+    texts = [label.text() for label in page.findChildren(QLabel)]
+    assert "Disponibile in una versione successiva." in texts
+    assert "Coming in a later version." not in texts
+
+
+def test_the_history_page_in_italian(make_window: MakeWindow, qtbot: QtBot) -> None:
     set_language("it")
     window = make_window()
     window.show()
 
     select(window, "Storico")
+    page = window.stack.currentWidget()
+    assert isinstance(page, HistoryPage)
+    qtbot.waitUntil(lambda: not page.is_busy(), timeout=10_000)
 
-    texts = labels_of(window)
-    assert "Storico" in texts
-    assert "Disponibile in una versione successiva." in texts
-    assert "Coming in a later version." not in texts
+    assert page.refresh_button.text() == "Aggiorna"
+    assert page.remove_button.text() == "Togli dallo Storico"
+    assert "Lo Storico è vuoto" in page.message_label.text()
 
 
 def test_the_queue_in_italian(make_window: MakeWindow) -> None:
