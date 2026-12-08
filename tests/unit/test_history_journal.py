@@ -100,7 +100,7 @@ def test_a_line_that_is_not_utf8_is_skipped(path: Path) -> None:
 def test_a_line_of_a_newer_version_is_counted_apart(path: Path) -> None:
     append_entry(path, entry(1))
     with path.open("a", encoding="utf-8") as handle:
-        handle.write('{"v": 2, "entry": {}}\n')
+        handle.write('{"v": 3, "entry": {}}\n')
     loaded = load_journal(path)
     assert (loaded.entries, loaded.skipped, loaded.newer) == ((entry(1),), 0, 1)
 
@@ -216,7 +216,7 @@ def test_compaction_keeps_the_lines_of_a_newer_version(
     monkeypatch.setattr(journal, "MAX_ENTRIES", 10)
     monkeypatch.setattr(journal, "COMPACT_AT", 2)
     monkeypatch.setattr(journal, "COMPACT_CHECK_BYTES", 0)
-    newer = '{"v":2,"entry":{"future":true}}'
+    newer = '{"v":3,"entry":{"future":true}}'
     append_entry(path, entry(1))
     with path.open("a", encoding="utf-8") as handle:
         handle.write(newer + "\n")
@@ -286,7 +286,7 @@ def test_a_rewritten_journal_never_holds_more_lines_than_the_entries_kept(
     monkeypatch.setattr(journal, "COMPACT_AT", 4)
     monkeypatch.setattr(journal, "COMPACT_CHECK_BYTES", 0)
     path.parent.mkdir(parents=True)
-    path.write_text("".join(f'{{"v":2,"entry":{{"n":{n}}}}}\n' for n in range(2)), encoding="utf-8")
+    path.write_text("".join(f'{{"v":3,"entry":{{"n":{n}}}}}\n' for n in range(2)), encoding="utf-8")
     for number in range(1, 4):
         append_entry(path, entry(number))
     lines = path.read_text(encoding="utf-8").splitlines()
@@ -307,3 +307,39 @@ def test_a_journal_that_cannot_be_made_private_says_what_to_do(
     monkeypatch.setattr(os, "fchmod", refused)
     with pytest.raises(HistoryJournalError, match="could not be written"):
         append_entry(path, entry(1))
+
+
+def test_an_operation_that_ran_is_written_as_version_1_without_its_origin(path: Path) -> None:
+    append_entry(path, entry(1))
+    line = json.loads(path.read_text(encoding="utf-8"))
+    assert line["v"] == 1
+    assert "origin" not in line["entry"]
+
+
+def test_a_file_added_is_written_as_version_2_and_read_back(path: Path) -> None:
+    added = entry(2, origin="added")
+    append_entry(path, entry(1))
+    append_entry(path, added)
+
+    line = json.loads(path.read_text(encoding="utf-8").splitlines()[1])
+    assert (line["v"], line["entry"]["origin"]) == (2, "added")
+    assert load_journal(path).entries == (entry(1), added)
+
+
+def test_a_version_1_line_cannot_say_it_was_added(path: Path) -> None:
+    line = {"v": 1, "entry": entry(1, origin="added").model_dump(mode="json")}
+    path.parent.mkdir(parents=True)
+    path.write_text(json.dumps(line) + "\n", encoding="utf-8")
+    assert load_journal(path).skipped == 1
+
+
+def test_compaction_keeps_the_origin_of_a_file_added(
+    path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(journal, "COMPACT_AT", 2)
+    monkeypatch.setattr(journal, "COMPACT_CHECK_BYTES", 0)
+    for number in (1, 2, 3):
+        append_entry(path, entry(number, origin="added" if number == 2 else "run"))
+    versions = [json.loads(line)["v"] for line in path.read_text(encoding="utf-8").splitlines()]
+    assert versions == [1, 2, 1]
+    assert load_journal(path).entries[1].origin == "added"

@@ -1,7 +1,9 @@
 """`history.jsonl`: the journal of the History in the data folder, read back as untrusted input.
 
-One JSON object per line, each with `"v": 1`: `{"v": 1, "entry": {...}}` for an operation that
-ran, `{"v": 1, "removed": "<id>"}` when the user takes an entry out of the History. Lines are
+One JSON object per line, each with its version: `{"v": 1, "entry": {...}}` for an operation that
+ran, `{"v": 2, "entry": {..., "origin": "added"}}` for a file the user added (version 2, so that
+an app older than this kind of entry keeps the line as one of a newer version instead of dropping
+it), `{"v": 1, "removed": "<id>"}` when the user takes an entry out of the History. Lines are
 only appended, each in one write, so two runs that end together (the window's queue and a
 terminal) do not undo each other; a removal never touches the files of the entry.
 
@@ -35,7 +37,8 @@ from anima_merger.runtime.data_dir import read_limited_bytes
 
 JOURNAL_FILE_NAME: Final = "history.jsonl"
 JOURNAL_SUFFIX: Final = ".jsonl"
-JOURNAL_VERSION: Final = 1
+JOURNAL_VERSION: Final = 1  # an operation that ran, a removal
+ADDED_VERSION: Final = 2  # a file added: the newest version this app reads
 MAX_ENTRIES = 10_000  # the newest kept (decision 4 of M4.9)
 COMPACT_AT = 11_000  # lines; a margin, so that the rewrite is rare
 COMPACT_CHECK_BYTES = 2 * 1024 * 1024  # below this size the lines are not even counted
@@ -133,19 +136,20 @@ def _parse_line(raw: bytes) -> _Line | None:
     if data is None:
         return None
     version = _version(data)
-    if version is not None and version > JOURNAL_VERSION:
+    if version is not None and version > ADDED_VERSION:
         return _Line(newer=True)
-    if version != JOURNAL_VERSION or len(data) != 2:  # noqa: PLR2004 - the version and one field
+    if version not in (JOURNAL_VERSION, ADDED_VERSION) or len(data) != 2:  # noqa: PLR2004 - the version and one field
         return None
     removed = data.get(_REMOVED_FIELD)
-    if isinstance(removed, str) and _ID.fullmatch(removed):
+    if version == JOURNAL_VERSION and isinstance(removed, str) and _ID.fullmatch(removed):
         return _Line(removed=removed)
     if _ENTRY_FIELD not in data:
         return None
     try:
-        return _Line(entry=HistoryEntry.model_validate(data[_ENTRY_FIELD]))
+        entry = HistoryEntry.model_validate(data[_ENTRY_FIELD])
     except ValidationError:
         return None
+    return _Line(entry=entry) if _version_of(entry) == version else None
 
 
 def _lines(raw: bytes) -> Iterator[bytes]:
@@ -183,10 +187,20 @@ def load_journal(path: Path) -> Journal:
     return Journal(()) if raw is None else _scan(raw)[0]
 
 
-def _encoded(fields: dict[str, Any]) -> bytes:
+def _version_of(entry: HistoryEntry) -> int:
+    return ADDED_VERSION if entry.origin == "added" else JOURNAL_VERSION
+
+
+def _entry_fields(entry: HistoryEntry) -> dict[str, Any]:
+    """The line of `entry`: an operation that ran is written without its origin, as before."""
+    exclude = None if entry.origin == "added" else {"origin"}
+    return {_ENTRY_FIELD: entry.model_dump(mode="json", exclude=exclude)}
+
+
+def _encoded(fields: dict[str, Any], version: int = JOURNAL_VERSION) -> bytes:
     """One line of the journal. ASCII only: a path with bytes that are not UTF-8 is kept as
     escapes, so it reads back the same."""
-    data = {_VERSION_FIELD: JOURNAL_VERSION, **fields}
+    data = {_VERSION_FIELD: version, **fields}
     text = json.dumps(data, ensure_ascii=True, allow_nan=False, separators=(",", ":"))
     return text.encode("ascii") + _NEWLINE
 
@@ -287,7 +301,7 @@ def _shortened(raw: bytes) -> bytes:
     with_newline = (line + _NEWLINE for line in newer)
     kept_newer = _newest_lines(with_newline, COMPACT_TARGET_BYTES, MAX_ENTRIES)
     budget = COMPACT_TARGET_BYTES - sum(map(len, kept_newer))
-    encoded = (_encoded({_ENTRY_FIELD: e.model_dump(mode="json")}) for e in history.entries)
+    encoded = (_encoded(_entry_fields(e), _version_of(e)) for e in history.entries)
     kept = _newest_lines(encoded, budget, MAX_ENTRIES - len(kept_newer))
     return b"".join((*kept_newer, *kept))
 
@@ -335,7 +349,7 @@ def _needs_compaction(path: Path, size: int) -> bool:
         raise _compaction_error(path, type(exc).__name__) from exc
 
 
-def _append(path: Path, fields: dict[str, Any]) -> None:
+def _append(path: Path, fields: dict[str, Any], version: int = JOURNAL_VERSION) -> None:
     """Append one line, then rewrite the journal shorter when it grew too long, holding the lock.
     HistoryJournalError when the line was not written, HistoryCompactionError when only the
     rewrite failed (the line is in the journal)."""
@@ -344,14 +358,14 @@ def _append(path: Path, fields: dict[str, Any]) -> None:
             stack.enter_context(locked(path))
         except OSError as exc:  # the lock file could not be opened
             raise _write_error(path, exc) from exc
-        size = _append_line(path, _encoded(fields))
+        size = _append_line(path, _encoded(fields, version))
         if _needs_compaction(path, size):
             _compact(path)
 
 
 def append_entry(path: Path, entry: HistoryEntry) -> None:
     """Add `entry` at the end of the journal (the folder is made when missing)."""
-    _append(path, {_ENTRY_FIELD: entry.model_dump(mode="json")})
+    _append(path, _entry_fields(entry), _version_of(entry))
 
 
 def remove_entry(path: Path, entry_id: str) -> None:

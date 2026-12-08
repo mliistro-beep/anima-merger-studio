@@ -26,6 +26,11 @@ name = "show"
 reliability = "certo"
 text = "Tutto di una voce: la riga di comando intera, la cartella, i file scritti con la loro dimensione, i modelli letti con lo SHA-256 quando è noto, e l'errore. Bastano i primi caratteri dell'id (almeno 4) quando una sola voce comincia così."
 
+[[card.values]]
+name = "add"
+reliability = "certo"
+text = "Aggiunge file fatti prima dello Storico, o con altri programmi: un .safetensors con una ricetta di questa app (l'operazione e i modelli della sua ricetta), oppure un .png con le impostazioni di questa app (certo) o i parameters di A1111 / Forge (probabile). Non si esegue nessun comando: la voce è segnata \"aggiunta\", la sua ora è quella del file e la durata non è nota. I modelli che nomina si cercano per SHA-256 (certo) o per nome (probabile) nella Libreria LoRA e accanto al file; uno non trovato viene lasciato fuori. Un file già nello Storico non si aggiunge due volte; un .safetensors senza ricetta di questa app viene rifiutato, con il motivo."
+
 [[card]]
 key = "history.limit.files"
 kind = "limit"

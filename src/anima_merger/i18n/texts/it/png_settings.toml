@@ -1,0 +1,38 @@
+# Testi italiani delle note sulle impostazioni lette da un'immagine.
+# La chiave `source` è il testo inglese nel codice: non cambiarla qui.
+
+[[text]]
+source = "The LoRA {name} of the picture has a strength that cannot be used ({value}) and is left out."
+text = "La LoRA {name} dell'immagine ha una forza che non si può usare ({value}) e viene lasciata fuori."
+
+[[text]]
+source = "The block scale of the LoRA {name} in the picture cannot be used: the LoRA is used on all its blocks."
+text = "La scala dei blocchi della LoRA {name} nell'immagine non si può usare: la LoRA si usa su tutti i suoi blocchi."
+
+[[text]]
+source = "The sampler of the picture ({name}) is not one of this app: the page keeps its own."
+text = "Il sampler dell'immagine ({name}) non è uno di questa app: la pagina tiene il suo."
+
+[[text]]
+source = "The temporary merge of the picture cannot be read: choose the model again."
+text = "Il merge temporaneo dell'immagine non si può leggere: scegli di nuovo il modello."
+
+[[text]]
+source = "The {field} of the picture ({value}) cannot be used here: the page keeps its own."
+text = "Il valore {field} dell'immagine ({value}) non si può usare qui: la pagina tiene il suo."
+
+[[text]]
+source = "flow shift"
+text = "flow shift"
+
+[[text]]
+source = "seed"
+text = "seed"
+
+[[text]]
+source = "size"
+text = "dimensione"
+
+[[text]]
+source = "steps"
+text = "passi"

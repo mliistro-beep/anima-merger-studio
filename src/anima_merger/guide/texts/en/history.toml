@@ -26,6 +26,11 @@ name = "show"
 reliability = "certo"
 text = "Everything about one entry: the whole command line, the folder, the files written with their size, the models read with their SHA-256 when known, and the error. The first characters of the id (at least 4) are enough when only one entry starts with them."
 
+[[card.values]]
+name = "add"
+reliability = "certo"
+text = "Adds files made before the History, or by other programs: a .safetensors with a recipe of this app (the operation and the models of its recipe), or a .png with the settings of this app (certain) or the parameters of A1111 / Forge (probable). No command runs: the entry is marked \"added\", its time is the one of the file and its duration is not known. The models it names are found by SHA-256 (certain) or by name (probable) in the LoRA Library and beside the file; one not found is left out. A file already in the History is not added twice; a .safetensors without a recipe of this app is refused, with the reason."
+
 [[card]]
 key = "history.limit.files"
 kind = "limit"

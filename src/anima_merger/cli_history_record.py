@@ -49,17 +49,21 @@ CWD_GONE = "the working folder of the run is gone"
 type Runner = Callable[[argparse.Namespace], int]
 
 
+def current_settings() -> Settings:
+    """The settings the data folder is chosen with: the defaults when the variable names the
+    data folder (it wins, so a damaged settings file does not matter then), else the file."""
+    if os.environ.get(DATA_DIR_ENV):
+        return Settings()
+    return load_settings(settings_file(sys.platform, os.environ, Path.home()))
+
+
 def journal_path() -> Path:
     """The journal in the data folder the app uses now (the variable, the settings, or the
     default); nothing is made. AnimaMergerError when it cannot be used."""
-    environ, home = os.environ, Path.home()
-    settings = Settings()  # the variable wins: a damaged settings file does not matter then
-    if not environ.get(DATA_DIR_ENV):
-        settings = load_settings(settings_file(sys.platform, environ, home))
-    return journal_path_for(settings, sys.platform, environ, home)
+    return journal_path_for(current_settings(), sys.platform, os.environ, Path.home())
 
 
-def _made_journal_path() -> Path:
+def made_journal_path() -> Path:
     """`journal_path`, its data folder made (private) when missing."""
     path = journal_path()
     try:
@@ -125,7 +129,7 @@ def _warn(text: str, reason: str) -> None:
 
 def _append(facts: RunFacts) -> None:
     entry = build_entry(facts, entry_id=new_entry_id(), hashes=recipe_hashes(facts.written))
-    append_entry(_made_journal_path(), entry)
+    append_entry(made_journal_path(), entry)
 
 
 def _record(make_facts: Callable[[], RunFacts | None]) -> None:

@@ -587,3 +587,15 @@ refused while that page reads a recipe), called through `PageContext.load_from_h
 own message when the folder is gone), so a line typed in a terminal with relative paths resumes in its
 folder. Guide card `history.limit.again`. Tests: `test_history_resume.py`, `tests/e2e/test_history_again.py`,
 folder tests in `test_jobs_{spec,runner,drive}.py`.
+
+Since M4.9c1 files can be added to the History. `HistoryEntry.origin` (`run` | `added`); the journal writes an
+added entry as a `"v": 2` line (`ADDED_VERSION`; older apps keep it as a newer line) and a run as before.
+Qt-free `preview/png_settings_model.py` (`PictureSettings`, `NamedFile`, `SettingsLora`, `SettingsMerge`,
+`Notes` with the value checks of `preview.request`), `preview/png_settings.py` (`picture_settings(texts)`: this
+app's JSON first, else `png_parameters.parameters_settings` for A1111/Forge; `read_picture_settings(path)`),
+`library/named_files.py` (`KnownFile`, `known_files(index)`, `find_named(wanted, known, folders)` -> `Found`
+certo/probabile), `history/add_file.py` (`entry_for_file`, `command_of(recipe)`, `add_files(journal, paths)` ->
+`AddOutcome` added/already/refused). `history add FILE...` in `cli_history.py` (`cli_history_record.
+current_settings`, `made_journal_path` now public); `cli_history_format.add_lines`, list and show say "added".
+Tests: `test_png_settings.py`, `test_named_files.py`, `test_history_add.py`, `test_cli_history_add.py`, journal
+version tests in `test_history_journal.py`.

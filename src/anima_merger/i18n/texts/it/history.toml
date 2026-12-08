@@ -72,3 +72,43 @@ text = "{count} voci dello Storico cominciano con {given}: indica più caratteri
 [[text]]
 source = "{given} is not the id of a History entry: an id is made of the digits 0-9 and the letters a-f, and at least {count} of them are needed. {advice}"
 text = "{given} non è l'id di una voce dello Storico: un id è fatto delle cifre 0-9 e delle lettere a-f, e ne servono almeno {count}. {advice}"
+
+[[text]]
+source = "it cannot be read ({error})"
+text = "non si può leggere ({error})"
+
+[[text]]
+source = "it holds no recipe of this app (a model downloaded or made by another program), so the History cannot say how it was made. Analysis shows what it holds"
+text = "non contiene una ricetta di questa app (un modello scaricato o fatto con un altro programma), quindi lo Storico non può dire come è stato fatto. Analisi mostra cosa contiene"
+
+[[text]]
+source = "it holds no settings of this app or of A1111 / Forge, so the History cannot say how it was made"
+text = "non contiene impostazioni di questa app o di A1111 / Forge, quindi lo Storico non può dire come è stata fatta"
+
+[[text]]
+source = "it is not a file (it is gone, or it is a folder)"
+text = "non è un file (non c'è più, oppure è una cartella)"
+
+[[text]]
+source = "it is not a file ({error})"
+text = "non è un file ({error})"
+
+[[text]]
+source = "its facts cannot be stored ({error})"
+text = "i suoi dati non si possono registrare ({error})"
+
+[[text]]
+source = "its path has control or invisible characters, or is too long"
+text = "il suo percorso ha caratteri di controllo o invisibili, oppure è troppo lungo"
+
+[[text]]
+source = "its recipe cannot be read ({error})"
+text = "la sua ricetta non si può leggere ({error})"
+
+[[text]]
+source = "only .safetensors models and .png pictures can be added"
+text = "si possono aggiungere solo modelli .safetensors e immagini .png"
+
+[[text]]
+source = "{path}: {reason}"
+text = "{path}: {reason}"

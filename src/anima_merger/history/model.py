@@ -19,6 +19,9 @@ from anima_merger.i18n import t
 from anima_merger.runtime.settings import AbsolutePath
 
 type Outcome = Literal["finished", "failed", "cancelled"]
+# "run": the command recorded itself when it ended; "added": a file the user added to the History
+# (made before the History, or by another program), with no command run
+type Origin = Literal["run", "added"]
 OUTCOMES: Final = ("finished", "failed", "cancelled")
 
 MAX_ARGS: Final = 2000
@@ -105,6 +108,7 @@ class HistoryEntry(BaseModel):
     outputs_dropped: int = Field(default=0, ge=0)
     sources: tuple[HistorySource, ...] = Field(default=(), max_length=MAX_SOURCES)
     app_version: str = Field(min_length=1, max_length=MAX_VERSION_CHARS)
+    origin: Origin = "run"
 
     @field_validator("id")
     @classmethod

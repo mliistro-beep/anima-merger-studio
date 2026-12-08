@@ -1,9 +1,12 @@
 """The parser of the `history` command. Only argparse and the help texts: building it is instant."""
 
 import argparse
+from pathlib import Path
 from typing import Any, Final
 
 from anima_merger.cli_history_help import (
+    ADD_FILES_HELP,
+    ADD_SUMMARY,
     COMMAND_HELP,
     HISTORY_DESCRIPTION,
     HISTORY_EXIT_CODES,
@@ -54,4 +57,6 @@ def add_history_parser(commands: Any, command_names: tuple[str, ...]) -> argpars
     _add_limit(search)
     show = actions.add_parser("show", help="everything about one entry")
     show.add_argument("entry_id", metavar="ID", help=SHOW_ID_HELP)
+    add = actions.add_parser("add", help=ADD_SUMMARY)
+    add.add_argument("files", metavar="FILE", nargs="+", type=Path, help=ADD_FILES_HELP)
     return parser

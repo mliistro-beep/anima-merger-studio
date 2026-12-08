@@ -29,6 +29,10 @@ SCANNED_FILES = (
     "runtime/data_dir.py",
     "runtime/data_dir_access.py",
     "core/messages.py",
+    # the notes on the settings read back from a picture (shown by the History and the Preview)
+    "preview/png_settings_model.py",
+    "preview/png_settings.py",
+    "preview/png_parameters.py",
     # the heat maps of the Analysis page (the map of `compat` is translated with its page, M4.6b)
     "heatmap/view.py",
     "heatmap/build_common.py",
@@ -118,6 +122,9 @@ CONSTANT_ALLOWLIST = frozenset(
         ("library/picture_facts.py", "STUDIO_NAME"),  # a program name, kept in the index
         ("library/civitai_client.py", "_USER_AGENT"),  # the app's name and version
         ("library/civitai_parse.py", "ANIMA_BASE"),  # the name Civitai uses, compared as it is
+        # the words A1111 / Forge write in the `parameters` of a picture, read as they are
+        ("preview/png_parameters.py", "_NEGATIVE"),
+        ("preview/png_parameters.py", "_PAIR"),
         ("ui/settings_page.py", "_ERROR_STYLE"),  # a style sheet
         ("ui/settings_page.py", "_LANGUAGE_NAMES"),  # each language in its own name
         ("viewmodel/bake_result.py", "_TE_SAVED"),  # reads a line of the command (English)

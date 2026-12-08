@@ -3980,6 +3980,40 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
       Coda). Non cambiati: una riga che esegue un comando diverso da quello della voce è già rifiutata dalla
       lettura del registro (`HistoryEntry`, ora con un test); le celle si contano come il comando (`lexists`),
       perché un conteggio diverso prometterebbe immagini che il comando non rifà.
+  - M4.9b2 committed il 2026-12-08 (3e759d4).
+  - Dettaglio di M4.9c approvato il 2026-12-08: c1 lettura senza Qt e `history add`; c2 finestra ("Aggiungi
+    file...", segno "aggiunta" e filtro, "Usa nell'Anteprima" nello Storico e nella scheda Immagini della Libreria,
+    schede `history.limit.added` e `preview.limit.from-png`). Decisioni: 1) "Aggiungi file..." aggiunge voci segnate
+    "aggiunta"; 2) l'Anteprima sostituisce il modulo Immagine, chiedendo solo se si perderebbero LoRA o un prompt
+    scritto; 3) checkpoint o LoRA non trovati: si carica il resto, campo vuoto con una nota; 4) un merge temporaneo
+    di un nostro PNG si ricostruisce se si trovano tutte le sorgenti, altrimenti lo si dice e il checkpoint resta
+    vuoto.
+  - M4.9c1 implementato e rivisto il 2026-12-08:
+    - voce `origin` ("run" o "aggiunta"); le voci aggiunte si scrivono con `"v": 2`, così un'app precedente le
+      conta come "di una versione più nuova" e le tiene quando accorcia il registro; quelle eseguite restano
+      `"v": 1` senza il campo;
+    - `preview/png_settings.py`, `png_parameters.py`, `png_settings_model.py`: impostazioni di un PNG, quelle di
+      questa app (JSON, certo) o il testo `parameters` di A1111/Forge (probabile: prompt e negativo senza i tag,
+      passi, CFG, seed, dimensioni multiple di 32, sampler se è uno dei nostri, `<lora:nome:forza>`, Model e i
+      loro hash brevi); ogni valore fuori dai limiti della generazione resta fuori con una nota; caratteri di
+      controllo tolti;
+    - `library/named_files.py`: un modello o una LoRA nominati si cercano per SHA-256 o hash breve (certo) fra i
+      file noti della Libreria, poi per nome (probabile) fra quelli e nelle cartelle date; un file con lo stesso
+      nome e un hash diverso non si prende;
+    - `history/add_file.py` e `anima-merger history add FILE...`: un `.safetensors` con ricetta dell'app diventa
+      la voce della sua operazione, un PNG con impostazioni una voce `generate`; sorgenti trovate come sopra (nella
+      Libreria e accanto al file), le altre lasciate fuori; ora del file, durata non nota; un file già nello
+      Storico (stesso percorso e dimensione) non si aggiunge due volte; un file rifiutato dice perché (codice 1)
+      e non ferma gli altri; `history list` e `show` dicono "aggiunta";
+    - spiegazioni: valore `add` della scheda `history.action` (italiano e inglese), aiuto del comando; testi
+      italiani in `i18n/texts/it/history.toml` e `png_settings.toml`. Le schede della finestra arrivano con c2.
+    - revisione (nessun problema critico, 1 grave, 3 medi corretti): una sorgente trovata solo per nome non
+      riceve lo SHA-256 che la ricetta nomina (lo riceve solo un file noto con lo stesso hash, anche da hash
+      breve); un testo `parameters` senza la riga dei valori (`Steps: ...`) è solo una didascalia e viene
+      rifiutato; lo stesso file dato attraverso un collegamento non si aggiunge due volte; l'errore della
+      Libreria si mostra senza caratteri di controllo. Non cambiati: valori A1111 con virgole fuori dalle
+      virgolette (si leggono solo le chiavi note), `file_name` cercati in tutta la ricetta (sono solo nomi di
+      sorgenti).
 
 ## M5. Rifinitura e release 0.1 (Fase 5, circa 1-2 giorni)
 

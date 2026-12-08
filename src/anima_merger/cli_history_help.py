@@ -40,6 +40,18 @@ are not recorded.
   anima-merger history show ID             everything about one entry; the first characters
                                            of the id are enough when only one entry starts
                                            with them
+  anima-merger history add FILE...         add files made before the History, or by other
+                                           programs: a .safetensors with a recipe of this
+                                           app, or a .png with the settings of this app or
+                                           of A1111 / Forge
+
+A file added is an entry marked "added": no command ran, its start is the time of the file and
+its duration is not known. A model gives the operation of its recipe and the models it names,
+found by SHA-256 (certain) or by name (probable) in the LoRA Library and in its own folder; a
+picture is a 'generate' entry with the checkpoint and LoRAs it names, found the same way. A
+model not found is left out. A file already in the History (same path and size) is not added
+twice. A .safetensors without a recipe of this app (downloaded, or made by another program) is
+refused: the History cannot say how it was made.
 
 How sure it is:
 - the command line, the outcome, the times and the files written: recorded by the command
@@ -59,8 +71,8 @@ warning says so; lines that cannot be read are skipped and counted.
 HISTORY_EXIT_CODES = """\
 exit codes:
   0    done (also when some lines of the History file could not be read: they are counted)
-  1    the settings, the data folder or history.jsonl cannot be used, or no entry has the id
-       you gave
+  1    the settings, the data folder or history.jsonl cannot be used, no entry has the id
+       you gave, or a file given to 'add' could not be added (the others are added)
   2    wrong command line
   130  cancelled with Ctrl+C
 """
@@ -71,3 +83,6 @@ COMMAND_HELP = "only the entries of this command"
 SEARCH_HELP = "only the entries that hold this text (case ignored)"
 SEARCH_TEXT_HELP = "the text to look for in the command line, the paths, the hashes, the error"
 SHOW_ID_HELP = "the id of the entry (from 'history list'), or its first characters"
+
+ADD_SUMMARY = "add files made before the History, or by other programs"
+ADD_FILES_HELP = "a .safetensors with a recipe of this app, or a .png with settings"

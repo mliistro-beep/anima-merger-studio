@@ -1,19 +1,34 @@
 """The `anima-merger history` command: the History from the terminal.
 
-The History is only read here; the entries are written by the operation commands themselves
-(`cli_history_record`). Showing never creates the History file.
+The entries of the operations are written by the commands themselves (`cli_history_record`);
+`add` writes the entries of files the user adds (`history.add_file`). Showing never creates the
+History file.
 """
 
 import argparse
+import os
+import sys
 from collections.abc import Callable
+from pathlib import Path
 
-from anima_merger.cli import EXIT_OK, print_lines
-from anima_merger.cli_history_format import journal_warnings, list_lines, show_lines
+from anima_merger import __version__
+from anima_merger.cli import EXIT_BAD_INPUT, EXIT_OK, print_lines
+from anima_merger.cli_format import safe_text
+from anima_merger.cli_history_format import add_lines, journal_warnings, list_lines, show_lines
 from anima_merger.cli_history_parser import DEFAULT_LIMIT
-from anima_merger.cli_history_record import journal_path
+from anima_merger.cli_history_record import current_settings, journal_path, made_journal_path
 from anima_merger.cli_run import guarded
+from anima_merger.core.errors import AnimaMergerError
+from anima_merger.history.add_file import add_files
 from anima_merger.history.journal import Journal, load_journal
 from anima_merger.history.search import HistoryQuery, find_entry, search
+from anima_merger.library.index_file import index_path_for, load_index
+from anima_merger.library.named_files import KnownFile, known_files
+
+NO_LIBRARY = (
+    "warning: the LoRA Library could not be read ({reason}), so the models named by the files "
+    "are looked for only beside them"
+)
 
 CANCELLED = "Cancelled."
 
@@ -45,10 +60,29 @@ def _show(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def _known() -> tuple[KnownFile, ...]:
+    """The files of the Library index; none, with a warning, when it cannot be read."""
+    try:
+        path = index_path_for(current_settings(), sys.platform, os.environ, Path.home())
+        return known_files(load_index(path))
+    except (AnimaMergerError, OSError) as exc:
+        print_lines([NO_LIBRARY.format(reason=safe_text(str(exc)))], stderr=True)
+        return ()
+
+
+def _add(args: argparse.Namespace) -> int:
+    outcomes = add_files(made_journal_path(), args.files, known=_known(), app_version=__version__)
+    done, refused = add_lines(outcomes)
+    print_lines(done)
+    print_lines(refused, stderr=True)
+    return EXIT_BAD_INPUT if refused else EXIT_OK
+
+
 _ACTIONS: dict[str, Callable[[argparse.Namespace], int]] = {
     "list": _list,
     "search": _search,
     "show": _show,
+    "add": _add,
 }
 
 

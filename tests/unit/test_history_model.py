@@ -88,3 +88,10 @@ def test_new_ids_are_different_hex_texts() -> None:
 )
 def test_the_outcome_follows_the_exit_code(code: int, outcome: str) -> None:
     assert outcome_of(code) == outcome
+
+
+def test_an_entry_ran_unless_it_says_it_was_added() -> None:
+    assert entry(1).origin == "run"
+    assert entry(1, origin="added").origin == "added"
+    with pytest.raises(ValidationError):
+        entry(1, origin="imported")

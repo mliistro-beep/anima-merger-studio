@@ -71,7 +71,8 @@ def _storable(text: str, limit: int) -> str:
     return text[: limit - len(_ELLIPSIS)] + _ELLIPSIS
 
 
-def _storable_path(path: Path) -> bool:
+def storable_path(path: Path) -> bool:
+    """Whether `path` can be stored in the journal: absolute, not too long, plain characters."""
     text = str(path)
     return 1 <= len(text) <= MAX_PATH_CHARS and is_plain(text) and path.is_absolute()
 
@@ -84,7 +85,7 @@ def _size(path: Path) -> int | None:
 
 
 def _outputs(facts: RunFacts) -> tuple[tuple[HistoryFile, ...], int]:
-    kept = [path for path in facts.written if _storable_path(path)][:MAX_OUTPUTS]
+    kept = [path for path in facts.written if storable_path(path)][:MAX_OUTPUTS]
     dropped = facts.written_dropped + len(facts.written) - len(kept)
     return tuple(HistoryFile(path=path, size=_size(path)) for path in kept), dropped
 
@@ -93,7 +94,7 @@ def _sources(
     facts: RunFacts, written: Iterable[Path], hashes: Mapping[str, str]
 ) -> tuple[HistorySource, ...]:
     outputs = set(written)
-    paths = [p for p in facts.candidates if p not in outputs and _storable_path(p)]
+    paths = [p for p in facts.candidates if p not in outputs and storable_path(p)]
     names = Counter(path.name for path in paths)
     return tuple(
         HistorySource(path=path, sha256=hashes.get(path.name) if names[path.name] == 1 else None)
