@@ -228,3 +228,13 @@ def test_a_file_whose_name_starts_with_a_dash_stays_a_value_in_a_list_of_paths()
     args = job_args("explore", path_lists=(("--merge", (Path("-x.safetensors"),)),))
 
     assert args == ("explore", "--merge", str(Path.cwd() / "-x.safetensors"))
+
+
+def test_a_job_runs_in_the_folder_of_the_app_unless_it_names_one() -> None:
+    assert JobSpec("x", ("inspect", "a")).cwd is None
+    assert JobSpec("x", ("inspect", "a"), cwd=Path("/m")).cwd == Path("/m")
+
+
+def test_the_working_folder_of_a_job_must_be_absolute() -> None:
+    with pytest.raises(InvalidJobSpec, match="folder"):
+        JobSpec("x", ("inspect", "a"), cwd=Path("relative"))

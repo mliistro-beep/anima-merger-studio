@@ -43,3 +43,12 @@ what = "Takes the selected entries out of the list, after one question."
 effect = "Only the entries leave the History: the files they wrote and read are never moved, changed or deleted. To delete a file, use your file manager (Open the folder). An entry removed cannot be brought back from the app."
 details = "To keep the list short, for example after many test runs."
 reliability = "certo"
+
+[[card]]
+key = "history.limit.again"
+kind = "limit"
+title = "Load into the page and Resume"
+what = "Load into the page shows the page of a merge, bake, lora-merge, lora-resize, extract or compat-fix with the choices stored in the model it wrote, as Load recipe... does. Resume (grid, block analysis, exploration) puts the same run back in the Queue, in the same folder, after a question that says how many images are missing."
+effect = "Load into the page starts nothing: the page checks the files named in the recipe and their SHA-256, and says when one is not the same. It uses the first model written that is still there; when none is, the button is off. Resume makes only the missing images: those already there stay. The command runs in the folder it was started in, so a command typed in a terminal with relative paths still finds its files. The run itself refuses a folder whose models changed or that was begun with another version of the noise, and says what to do."
+details = "Use it to make again or change a model you made days ago; finish a grid, an analysis or an exploration stopped by a cancel, an error or a restart. Resume is off when the folder is not known (a run without --out that wrote no image), when its grid.json is gone or damaged, and when no image is missing: a sheet that is missing alone is rebuilt by the Preview page while it is open, or by running the command again. A queue of grids (--queue) is resumed from a terminal with the same command (Copy the command). An exploration started without an explore seed gets back the one it drew, from grid.json."
+reliability = "certo"

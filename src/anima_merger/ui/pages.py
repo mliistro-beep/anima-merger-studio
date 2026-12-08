@@ -75,6 +75,11 @@ class PageContext:
     # Hand a LoRA of the Library to the Preview, Analysis or Compatibility page and show it;
     # "" or why nothing was changed
     send_from_library: Callable[[SendTarget, Path], str] = lambda _target, _path: ""
+    # Load the model written by an operation of the History (its command, the file) into the
+    # page of that operation and show it; "" or why nothing was changed
+    load_from_history: Callable[[str, Path], str] = lambda _command, _path: ""
+    # Show the page with this key (a key of `PAGES`)
+    show_page: Callable[[str], object] = lambda _key: None
 
 
 type PageFactory = Callable[[PageContext], QWidget]

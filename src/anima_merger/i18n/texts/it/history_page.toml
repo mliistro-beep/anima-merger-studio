@@ -164,3 +164,60 @@ forms = ["{count} riga è stata scritta da una versione più nuova dell'app e no
 source = "{count} more file was written and is not listed (too many, or a name with control or invisible characters)."
 plural = "{count} more files were written and are not listed (too many, or names with control or invisible characters)."
 forms = ["{count} altro file è stato scritto e non è elencato (troppi, o un nome con caratteri di controllo o invisibili).", "{count} altri file sono stati scritti e non sono elencati (troppi, o nomi con caratteri di controllo o invisibili)."]
+
+[[text]]
+source = "All the images of this run are in its folder: there is nothing to resume."
+text = "Tutte le immagini di questa esecuzione sono nella sua cartella: non c'è niente da riprendere."
+
+[[text]]
+source = "Load into the page"
+text = "Carica nella pagina"
+
+[[text]]
+source = "None of the models this operation wrote is there any more, so there is nothing to load."
+text = "Nessuno dei modelli scritti da questa operazione c'è ancora, quindi non c'è niente da caricare."
+
+[[text]]
+source = "Resume {folder}"
+text = "Riprendi {folder}"
+
+[[text]]
+source = "Show the page of this operation with the choices stored in the model it wrote, as Load recipe... does. Nothing starts."
+text = "Mostra la pagina di questa operazione con le scelte salvate nel modello che ha scritto, come fa Carica ricetta... Non si avvia niente."
+
+[[text]]
+source = "The folder of this run is not known (it was not given with --out and no image was written), so it cannot be resumed."
+text = "La cartella di questa esecuzione non è nota (non è stata data con --out e non è stata scritta nessuna immagine), quindi non si può riprendere."
+
+[[text]]
+source = "The run could not be queued: {reason}"
+text = "L'esecuzione non è stata messa in coda: {reason}"
+
+[[text]]
+source = "The {name} of {folder} cannot be read (damaged, or not made by this app), so this run cannot be resumed. Make it again in a new folder."
+text = "Il {name} di {folder} non si può leggere (rovinato, o non fatto da questa app), quindi questa esecuzione non si può riprendere. Rifalla in una cartella nuova."
+
+[[text]]
+source = "The {page} page is reading a recipe already. Wait until it is in the form, then press Load into the page again."
+text = "La pagina {page} sta già leggendo una ricetta. Aspetta che sia nel modulo, poi premi di nuovo Carica nella pagina."
+
+[[text]]
+source = "This operation has no page that loads its files."
+text = "Questa operazione non ha una pagina che carica i suoi file."
+
+[[text]]
+source = "This run made a queue of grids (--queue), whose folders are in its file. To resume it, run the same command again in a terminal (Copy the command): the grids that are complete are skipped."
+text = "Questa esecuzione ha fatto una coda di griglie (--queue), le cui cartelle sono nel suo file. Per riprenderla esegui di nuovo lo stesso comando in un terminale (Copia il comando): le griglie complete vengono saltate."
+
+[[text]]
+source = "{folder} holds no {name} any more (moved or deleted), so this run cannot be resumed."
+text = "In {folder} non c'è più {name} (spostato o cancellato), quindi questa esecuzione non si può riprendere."
+
+[[plural]]
+source = "Resume this run in {folder}? {count} of its {total} images is missing: only that one is made, the images already there stay. The job is added to the Queue."
+plural = "Resume this run in {folder}? {count} of its {total} images are missing: only those are made, the images already there stay. The job is added to the Queue."
+forms = ["Riprendere questa esecuzione in {folder}? Manca {count} delle sue {total} immagini: si fa solo quella, le immagini già fatte restano. Il lavoro va nella Coda.", "Riprendere questa esecuzione in {folder}? Mancano {count} delle sue {total} immagini: si fanno solo quelle, le immagini già fatte restano. Il lavoro va nella Coda."]
+
+[[text]]
+source = "This run was put in the Queue: follow it there."
+text = "Questa esecuzione è stata messa in Coda: seguila lì."

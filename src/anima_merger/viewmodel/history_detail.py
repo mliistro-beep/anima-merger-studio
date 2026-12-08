@@ -17,6 +17,7 @@ from anima_merger.cli_history_format import duration_text
 from anima_merger.history.model import HistoryEntry
 from anima_merger.i18n import t, tn
 from anima_merger.jobs.spec import copyable_command, equivalent_command
+from anima_merger.viewmodel.history_resume import GridResume, grid_resume, load_target
 from anima_merger.viewmodel.history_table import outcome_name
 
 PICTURE_SUFFIX: Final = ".png"
@@ -41,6 +42,8 @@ class HistoryDetail:
     picture: Path | None  # the first PNG written that is still there
     command: str  # the command line to show
     copyable: str | None  # the command line to copy, None when it is not safe to paste
+    load: Path | None = None  # the model to load into the page of the operation, or None
+    resume: GridResume | str | None = None  # the run to queue again, why not, or None
 
 
 def _is_file(path: Path) -> bool:
@@ -79,6 +82,8 @@ def detail_of(entry: HistoryEntry) -> HistoryDetail:
         picture=picture,
         command=equivalent_command(entry.args),
         copyable=copyable_command(entry.args),
+        load=load_target(entry),
+        resume=grid_resume(entry),
     )
 
 

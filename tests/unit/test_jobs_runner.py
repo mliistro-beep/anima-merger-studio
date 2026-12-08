@@ -317,3 +317,27 @@ def test_the_real_cli_reports_a_usage_error_as_a_failed_job(tmp_path: Path) -> N
     assert (result.outcome, result.exit_code) == (JobOutcome.FAILED, 2)
     assert seen.events[-1] == ExitEvent(code=2)
     assert any("usage" in line for line in result.error_lines)
+
+
+def test_a_job_with_a_working_folder_runs_there(tmp_path: Path) -> None:
+    model = write_checkpoint(tmp_path / "tiny.safetensors", blocks=28)
+    seen = Recorder()
+
+    # a relative path, as a command typed in a terminal in that folder has it
+    result = run_job(
+        JobSpec("inspect", ("inspect", "tiny.safetensors"), cwd=tmp_path), on_event=seen
+    )
+
+    assert result.outcome is JobOutcome.FINISHED
+    assert any(model.name in text for text in seen.texts("out"))
+
+
+def test_a_job_whose_working_folder_is_gone_fails_with_a_message(tmp_path: Path) -> None:
+    result = run_job(
+        JobSpec("inspect", ("inspect", "x.safetensors"), cwd=tmp_path / "gone"),
+        on_event=Recorder(),
+    )
+
+    assert result.outcome is JobOutcome.FAILED
+    assert result.exit_code is None
+    assert any("could not be started" in line for line in result.error_lines)

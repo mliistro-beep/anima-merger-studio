@@ -24,6 +24,7 @@ from collections import deque
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
+from pathlib import Path
 from typing import IO, cast
 
 from anima_merger.bootstrap.runner import clean_environment
@@ -33,6 +34,7 @@ from anima_merger.core.child_output import (
     DRAIN_S,
     HELD,
     OutputPump,
+    clean_line,
     stop_process,
 )
 from anima_merger.core.jobs import CancelFn
@@ -86,11 +88,27 @@ def run_job(
     """Run `spec` as `python -m anima_merger --events ...` and return how it ended."""
     return run_command(
         spec.command,
+        cwd=spec.cwd,
         on_event=on_event,
         cancel=cancel,
         grace_s=grace_s,
         drain_s=drain_s,
         environment=environment,
+    )
+
+
+def _not_started_text(exc: OSError, cwd: Path | None) -> str:
+    if cwd is not None and not os.path.isdir(cwd):
+        return t(
+            "The command could not be started: the folder it runs in ({folder}) is not there "
+            "any more. Put it back, or run the command again from a terminal in another folder",
+            folder=clean_line(str(cwd)),
+        )
+    return t(
+        "The command could not be started ({error}: {details}). Check that the Python the "
+        "app runs with is still installed where it was, then try again",
+        error=type(exc).__name__,
+        details=exc,
     )
 
 
@@ -102,6 +120,7 @@ def run_command(
     grace_s: float = JOB_GRACE_S,
     drain_s: float = DRAIN_S,
     environment: Mapping[str, str] | None = None,
+    cwd: Path | None = None,
 ) -> JobResult:
     """Run `command` (an argument list) like `run_job`; the seam the tests use with a fake child.
 
@@ -112,19 +131,14 @@ def run_command(
         process = subprocess.Popen(  # nosec B603 - an argument list, no shell
             list(command),
             env=cleaned,
+            cwd=cwd,
             stdin=subprocess.DEVNULL,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             start_new_session=_POSIX,
         )
     except OSError as exc:
-        text = t(
-            "The command could not be started ({error}: {details}). Check that the Python the "
-            "app runs with is still installed where it was, then try again",
-            error=type(exc).__name__,
-            details=exc,
-        )
-        return JobResult(JobOutcome.FAILED, None, (text,))
+        return JobResult(JobOutcome.FAILED, None, (_not_started_text(exc, cwd),))
     errors: deque[str] = deque(maxlen=ERROR_LINES_KEPT)
     asked = False
     exited = False  # an `exit` event was seen: nothing after it counts

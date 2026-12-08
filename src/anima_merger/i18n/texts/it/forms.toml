@@ -478,3 +478,7 @@ text = "{name} non è un testo in UTF-8. Scegli il file di testo che hai salvato
 source = "[{count} line was not shown here: the command wrote too many too fast]"
 plural = "[{count} lines were not shown here: the command wrote too many too fast]"
 forms = ["[{count} riga non è stata mostrata qui: il comando ne ha scritte troppe troppo in fretta]", "[{count} righe non sono state mostrate qui: il comando ne ha scritte troppe troppo in fretta]"]
+
+[[text]]
+source = "The command could not be started: the folder it runs in ({folder}) is not there any more. Put it back, or run the command again from a terminal in another folder"
+text = "Il comando non si è potuto avviare: la cartella in cui gira ({folder}) non c'è più. Rimettila al suo posto, oppure esegui di nuovo il comando da un terminale in un'altra cartella"

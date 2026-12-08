@@ -62,6 +62,9 @@ class InvalidJobSpec(AnimaMergerError):
 class JobSpec:
     label: str
     args: tuple[str, ...]
+    # The folder the command runs in; None: the folder of the app. A command line recorded from
+    # a terminal may hold paths relative to the folder it was typed in.
+    cwd: Path | None = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.label, str) or not self.label.strip():
@@ -79,6 +82,8 @@ class JobSpec:
             raise InvalidJobSpec(
                 f"A job must start with the name of a command of the app, not {shown!r}"
             )
+        if self.cwd is not None and not (isinstance(self.cwd, Path) and self.cwd.is_absolute()):
+            raise InvalidJobSpec("The folder a job runs in must be an absolute path")
         object.__setattr__(self, "args", args)  # the copy is frozen too
         object.__setattr__(self, "label", clean_line(self.label))  # it is shown as it is
 

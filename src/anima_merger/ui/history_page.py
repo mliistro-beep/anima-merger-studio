@@ -3,9 +3,11 @@
 The journal (`history.jsonl`) is written by the commands themselves when they end, from this
 window's Queue or from a terminal; the page only reads it, off the window's thread, when it is
 built, shown, after a job of the Queue ends and with Refresh. The detail of an entry looks at the
-disk (which files are still there) and its picture is read off the thread too. Remove from the
-History takes the selected entries out of the list after one question; the files are never
-touched.
+disk (which files are still there, what can be loaded or resumed) and its picture is read off
+the thread too. Remove from the History takes the selected entries out of the list after one
+question; the files are never touched. Load into the page hands the model the entry wrote to the
+page of its operation (no question: nothing runs); Resume queues the same run again after a
+question that says how many images are missing, then shows the Queue.
 """
 
 from collections.abc import Callable
@@ -30,14 +32,21 @@ from PySide6.QtWidgets import (
 from anima_merger.core.errors import AnimaMergerError
 from anima_merger.history.model import HistoryEntry
 from anima_merger.i18n import t, tn
+from anima_merger.jobs.spec import InvalidJobSpec
 from anima_merger.ui.background_call import BackgroundCall
 from anima_merger.ui.history_detail_view import PICTURE_SIDE, HistoryDetailView
 from anima_merger.ui.history_filters import HistoryFilterBar
+from anima_merger.ui.job_worker import WorkerClosed
 from anima_merger.ui.widgets.help_card import HelpButton
 from anima_merger.ui.widgets.labels import plain_label
 from anima_merger.ui.widgets.styles import ERROR_STYLE, WARNING_STYLE
 from anima_merger.ui.widgets.thumbnail import thumbnail_image
 from anima_merger.viewmodel.history_detail import HistoryDetail, detail_of
+from anima_merger.viewmodel.history_resume import (
+    GridResume,
+    resume_job,
+    resume_question,
+)
 from anima_merger.viewmodel.history_state import (
     HistoryState,
     note_lines,
@@ -83,6 +92,8 @@ class HistoryPage(QWidget):
         super().__init__(parent)
         self._worker = context.worker
         self._settings_path = context.settings_path
+        self._load_from_history = context.load_from_history
+        self._show_page = context.show_page
         self.confirm = confirm or self._ask
         self.state: HistoryState | None = None
         self._shown: tuple[HistoryEntry, ...] = ()
@@ -125,6 +136,8 @@ class HistoryPage(QWidget):
         )
         self.table.itemSelectionChanged.connect(self._selection_changed)
         self.detail = HistoryDetailView(language)
+        self.detail.load_clicked.connect(self.load_into_page)
+        self.detail.resume_clicked.connect(self.resume)
         self.remove_button = QPushButton(t("Remove from the History"))
         self.remove_button.setToolTip(
             t(
@@ -256,6 +269,31 @@ class HistoryPage(QWidget):
     def _on_picture(self, result: object) -> None:
         if isinstance(result, QImage) and len(self._selected) == 1:
             self.detail.show_picture(result)
+
+    # Doing it again
+
+    def load_into_page(self) -> None:
+        """Load the model the selected entry wrote into the page of its operation."""
+        detail = self.detail.detail()
+        if detail is None or detail.load is None:
+            return
+        problem = self._load_from_history(detail.entry.command, detail.load)
+        if problem:
+            self._show_error(problem)
+
+    def resume(self) -> None:
+        """Queue the run of the selected entry again, after a question, and show the Queue."""
+        detail = self.detail.detail()
+        resume = None if detail is None else detail.resume
+        if not isinstance(resume, GridResume) or not self.confirm(resume_question(resume)):
+            return
+        try:
+            self._worker.submit(resume_job(resume))
+        except (WorkerClosed, InvalidJobSpec) as problem:
+            self._show_error(t("The run could not be queued: {reason}", reason=str(problem)))
+            return
+        self.detail.mark_queued()  # a second press would queue the same run again
+        self._show_page("queue")
 
     # Removing
 

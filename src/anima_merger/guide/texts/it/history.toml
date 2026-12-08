@@ -43,3 +43,12 @@ what = "Toglie dall'elenco le voci selezionate, dopo una domanda."
 effect = "Escono dallo Storico solo le voci: i file che hanno scritto e letto non vengono mai spostati, cambiati o cancellati. Per cancellare un file usa il tuo gestore di file (Apri la cartella). Una voce tolta non si può riportare indietro dall'app."
 details = "Per tenere corto l'elenco, per esempio dopo molte prove."
 reliability = "certo"
+
+[[card]]
+key = "history.limit.again"
+kind = "limit"
+title = "Carica nella pagina e Riprendi"
+what = "Carica nella pagina mostra la pagina di un merge, bake, lora-merge, lora-resize, extract o compat-fix con le scelte salvate nel modello che ha scritto, come fa Carica ricetta... Riprendi (griglia, analisi dei blocchi, esplorazione) rimette in Coda la stessa esecuzione, nella stessa cartella, dopo una domanda che dice quante immagini mancano."
+effect = "Carica nella pagina non avvia niente: la pagina controlla i file nominati nella ricetta e il loro SHA-256, e dice quando uno non è lo stesso. Usa il primo modello scritto che c'è ancora; se non ce n'è nessuno il pulsante è spento. Riprendi fa solo le immagini che mancano: quelle già fatte restano. Il comando gira nella cartella da cui era partito, così un comando scritto nel terminale con percorsi relativi trova ancora i suoi file. L'esecuzione stessa rifiuta una cartella i cui modelli sono cambiati o che era stata iniziata con un'altra versione del rumore, e dice cosa fare."
+details = "Serve a rifare o cambiare un modello fatto giorni fa; finire una griglia, un'analisi o un'esplorazione fermata da un annullamento, da un errore o da un riavvio. Riprendi è spento quando la cartella non è nota (un'esecuzione senza --out che non ha scritto immagini), quando il suo grid.json non c'è più o è rovinato, e quando non manca nessuna immagine: un foglio che manca da solo lo rifà la pagina Anteprima finché è aperta, oppure il comando eseguito di nuovo. Una coda di griglie (--queue) si riprende dal terminale con lo stesso comando (Copia il comando). Un'esplorazione partita senza seed di esplorazione riprende quello che aveva estratto, letto da grid.json."
+reliability = "certo"

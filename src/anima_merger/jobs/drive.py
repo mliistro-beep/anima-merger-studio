@@ -33,7 +33,7 @@ def run_next(
 
     try:
         result = run(
-            JobSpec(job.label, job.args),
+            JobSpec(job.label, job.args, cwd=job.cwd),
             on_event=report,
             cancel=lambda: queue.is_cancel_requested(job.job_id),
         )

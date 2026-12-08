@@ -10,6 +10,7 @@ handed to a window or another thread. Jobs run one at a time, in the order they 
 import threading
 from dataclasses import dataclass, replace
 from enum import StrEnum
+from pathlib import Path
 
 from anima_merger.core.errors import AnimaMergerError
 from anima_merger.jobs.events import JobEvent, ProgressEvent
@@ -47,6 +48,7 @@ class JobSnapshot:
     exit_code: int | None = None
     error_lines: tuple[str, ...] = ()
     cancel_requested: bool = False
+    cwd: Path | None = None  # the folder it runs in; None: the folder of the app
 
     @property
     def ended(self) -> bool:
@@ -72,7 +74,7 @@ class JobQueue:
 
     def add(self, spec: JobSpec) -> JobSnapshot:
         with self._lock:
-            job = JobSnapshot(self._next_id, spec.label, spec.args, JobStatus.WAITING)
+            job = JobSnapshot(self._next_id, spec.label, spec.args, JobStatus.WAITING, cwd=spec.cwd)
             self._next_id += 1
             self._jobs = (*self._jobs, job)
             return job

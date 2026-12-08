@@ -250,3 +250,14 @@ def test_the_detail_lists_the_files_not_listed_and_an_error(tmp_path: Path) -> N
     assert "Error: stopped" in text
     assert "2 more files were written" in text
     assert "Models read: none named in the command line" in text
+
+
+def test_the_detail_says_what_can_be_loaded_or_resumed(tmp_path: Path) -> None:
+    model = tmp_path / "out.safetensors"
+    model.write_bytes(b"x")
+    merged = detail_of(entry(1, outputs=({"path": model},)))
+    assert (merged.load, merged.resume) == (model, None)
+
+    grid = detail_of(entry(2, command="grid", args=("grid", "--model", "/m/a.safetensors")))
+    assert grid.load is None
+    assert isinstance(grid.resume, str)  # its folder is not known

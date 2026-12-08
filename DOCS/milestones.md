@@ -3957,6 +3957,29 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
       selezionate tutte le voci scelte, non solo l'ultima; se togliere le voci si ferma a metà (disco pieno)
       l'elenco si rilegge e poi mostra l'errore, così non mostra voci già tolte; un errore senza testo dice
       almeno il suo tipo; dopo una lettura fallita il filtro dei comandi si svuota.
+  - M4.9b2 implementato e rivisto il 2026-12-08:
+    - Carica nella pagina (`viewmodel/history_resume.py`, `ui/history_send.py`): per merge, bake, lora-merge,
+      lora-resize, extract e compat-fix il primo `.safetensors` scritto che c'è ancora va nella pagina
+      dell'operazione con il suo `load_recipe`, senza domanda; se la pagina sta già leggendo una ricetta non
+      cambia niente e il messaggio dice di aspettare; se nessun modello scritto c'è più il pulsante è spento
+      e il suggerimento dice perché;
+    - Riprendi la griglia / l'analisi / l'esplorazione: la cartella è quella di `--out` (relativa alla cartella
+      di lavoro registrata) o quella delle immagini scritte; si legge `grid.json` (con limite di dimensione,
+      solo nomi di file semplici) e si contano le celle mancanti; dopo una domanda con "N delle M immagini" la
+      stessa riga torna in Coda (con `--out` e il seed di esplorazione aggiunti se mancavano) e si mostra la
+      Coda; spento con il motivo quando la cartella non è nota, `grid.json` manca o è rovinato, non manca
+      nessuna immagine, o è una coda di griglie (`--queue`, da riprendere dal terminale);
+    - `JobSpec.cwd`/`JobSnapshot.cwd`: un lavoro può girare nella cartella da cui era partito (righe scritte
+      nel terminale con percorsi relativi); se la cartella non c'è più il messaggio lo dice;
+    - spiegazioni: scheda `history.limit.again` (italiano e inglese); le schede `grid/blocks/explore.limit.resume`
+      ora dicono che dopo un riavvio la ripresa la offre lo Storico.
+    - revisione del 2026-12-08 (nessun problema critico, 2 gravi, 4 medi), corretti: `--out` letto come lo
+      legge il comando (vale l'ultimo; un valore vuoto o che è un'altra opzione rende la cartella non nota);
+      seed di esplorazione di `grid.json` fuori dall'intervallo del comando e più di 100 celle rifiutati prima
+      della domanda; dopo Riprendi il pulsante si spegne finché non si mostra un'altra voce (niente doppioni in
+      Coda). Non cambiati: una riga che esegue un comando diverso da quello della voce è già rifiutata dalla
+      lettura del registro (`HistoryEntry`, ora con un test); le celle si contano come il comando (`lexists`),
+      perché un conteggio diverso prometterebbe immagini che il comando non rifà.
 
 ## M5. Rifinitura e release 0.1 (Fase 5, circa 1-2 giorni)
 

@@ -1,7 +1,8 @@
-"""The detail of the selected History entry: its text, the picture it made, Open the folder and
-Copy the command.
+"""The detail of the selected History entry: its text, the picture it made, Open the folder,
+Copy the command, and Load into the page or Resume when the entry offers them.
 
-The page gives a `HistoryDetail` (made off the window's thread) and, later, the picture as a
+Load into the page and Resume are signals: the page does the work. The page gives a
+`HistoryDetail` (made off the window's thread) and, later, the picture as a
 `QImage` (read off the thread too, within the limits of `thumbnail_image`). The texts come from
 the journal: the label shows them as plain text, never as markup.
 """
@@ -9,7 +10,7 @@ the journal: the label shows them as plain text, never as markup.
 from collections.abc import Callable
 from typing import Final
 
-from PySide6.QtCore import Qt, QUrl
+from PySide6.QtCore import Qt, QUrl, Signal
 from PySide6.QtGui import QDesktopServices, QGuiApplication, QImage, QPixmap
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
@@ -17,6 +18,7 @@ from anima_merger.i18n import t
 from anima_merger.ui.widgets.help_card import HelpButton
 from anima_merger.ui.widgets.labels import plain_label
 from anima_merger.viewmodel.history_detail import HistoryDetail, detail_lines
+from anima_merger.viewmodel.history_resume import GridResume, page_of, resume_title
 
 PICTURE_SIDE: Final = 256
 
@@ -24,6 +26,9 @@ type OpenUrl = Callable[[QUrl], object]
 
 
 class HistoryDetailView(QWidget):
+    load_clicked = Signal()
+    resume_clicked = Signal()
+
     def __init__(self, language: Callable[[], str], parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.open_url: OpenUrl = QDesktopServices.openUrl
@@ -50,11 +55,21 @@ class HistoryDetailView(QWidget):
         buttons.addWidget(self.copy_button)
         buttons.addStretch(1)
         buttons.addWidget(HelpButton("history.limit.files", language))
+        self.load_button = QPushButton(t("Load into the page"))
+        self.load_button.clicked.connect(self.load_clicked.emit)
+        self.resume_button = QPushButton(t("Resume the grid"))
+        self.resume_button.clicked.connect(self.resume_clicked.emit)
+        again = QHBoxLayout()
+        again.addWidget(self.load_button)
+        again.addWidget(self.resume_button)
+        again.addStretch(1)
+        again.addWidget(HelpButton("history.limit.again", language))
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.addWidget(self.text_label)
         layout.addWidget(self.picture_label)
         layout.addLayout(buttons)
+        layout.addLayout(again)
         layout.addStretch(1)
         self.show_detail(None)
 
@@ -63,6 +78,8 @@ class HistoryDetailView(QWidget):
         self._detail = detail
         self.text_label.setText("" if detail is None else "\n".join(detail_lines(detail)))
         self.show_picture(None)
+        self._show_load(detail)
+        self._show_resume(detail)
         self.open_button.setEnabled(detail is not None and detail.folder is not None)
         self.copy_button.setEnabled(detail is not None and detail.copyable is not None)
         if detail is not None and detail.copyable is None:
@@ -76,6 +93,47 @@ class HistoryDetailView(QWidget):
             self.copy_button.setToolTip(
                 t("Copy the command line, to run the same operation again in a terminal.")
             )
+
+    def detail(self) -> HistoryDetail | None:
+        return self._detail
+
+    def _show_load(self, detail: HistoryDetail | None) -> None:
+        loadable = detail is not None and page_of(detail.entry.command) is not None
+        self.load_button.setVisible(loadable)
+        self.load_button.setEnabled(loadable and detail is not None and detail.load is not None)
+        if detail is not None and detail.load is None:
+            self.load_button.setToolTip(
+                t(
+                    "None of the models this operation wrote is there any more, so there is "
+                    "nothing to load."
+                )
+            )
+        else:
+            self.load_button.setToolTip(
+                t(
+                    "Show the page of this operation with the choices stored in the model it "
+                    "wrote, as Load recipe... does. Nothing starts."
+                )
+            )
+
+    def _show_resume(self, detail: HistoryDetail | None) -> None:
+        resume = None if detail is None else detail.resume
+        self.resume_button.setVisible(resume is not None)
+        self.resume_button.setEnabled(isinstance(resume, GridResume))
+        if detail is None or resume is None:
+            return
+        self.resume_button.setText(resume_title(detail.entry.command))
+        self.resume_button.setToolTip(
+            resume
+            if isinstance(resume, str)
+            else t("Queue the same run in the same folder: only the missing images are made.")
+        )
+
+    def mark_queued(self) -> None:
+        """The run of the entry shown is in the Queue: Resume is off until another entry is
+        shown."""
+        self.resume_button.setEnabled(False)
+        self.resume_button.setToolTip(t("This run was put in the Queue: follow it there."))
 
     def show_picture(self, image: QImage | None) -> None:
         if image is None or image.isNull():

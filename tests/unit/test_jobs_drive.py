@@ -1,5 +1,7 @@
 """Running the queue one job after the other, the way the app's worker will."""
 
+from pathlib import Path
+
 from anima_merger.jobs.drive import run_next
 from anima_merger.jobs.events import ExitEvent, JobEvent, ProgressEvent
 from anima_merger.jobs.queue import JobQueue, JobStatus
@@ -66,3 +68,20 @@ def test_a_run_that_raises_ends_the_job_as_failed_and_propagates() -> None:
     assert done.status is JobStatus.FAILED
     assert "RuntimeError" in done.error_lines[0]
     assert "try it again" in done.error_lines[0].lower()
+
+
+def test_a_job_runs_in_the_folder_it_was_queued_with() -> None:
+    queue = JobQueue()
+    queue.add(JobSpec("in /m", ("inspect", "a"), cwd=Path("/m")))
+    queue.add(JobSpec("here", ("inspect", "b")))
+    folders: list[Path | None] = []
+
+    def fake_run(spec: JobSpec, *, on_event, cancel, **_rest: object) -> JobResult:  # type: ignore[no-untyped-def]
+        folders.append(spec.cwd)
+        return JobResult(JobOutcome.FINISHED, 0, ())
+
+    run_next(queue, run=fake_run)
+    run_next(queue, run=fake_run)
+
+    assert folders == [Path("/m"), None]
+    assert queue.snapshots()[0].cwd == Path("/m")

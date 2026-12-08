@@ -572,3 +572,18 @@ text, picture, Open the folder, Copy the command), `ui/widgets/thumbnail.py` (`t
 within pixel and byte limits, usable off the window's thread; also used by the Library's Pictures tab).
 Guide cards `history.limit.files`, `history.limit.remove`; Italian texts in `i18n/texts/it/history_page.toml`.
 Tests: `test_viewmodel_history.py`, `tests/e2e/test_history_page.py`.
+
+Since M4.9b2 an entry can be done again. Qt-free `viewmodel/history_resume.py`: `page_of(command)` (merge,
+bake, lora-merge, lora-resize, extract, compat-fix load into their own page), `load_target` (first
+`.safetensors` written still there), `grid_resume(entry)` (grid, blocks, explore: the folder from `--out`
+or from the images written, `grid.json` read within `MAX_GRID_FILE_BYTES`, plain cell names only, missing
+cells counted; adds `--out=` and an explore's `--explore-seed=` before `--` when the line lacks them; a
+`--queue` run is left to the terminal) giving `GridResume` or the reason, `resume_question`, `resume_job`,
+`resume_title`. `HistoryDetail` gained `load` and `resume` (computed off the window's thread by
+`detail_of`). `ui/history_send.py` (`load_into_page`: `load_recipe` of a `MergePage` or `OperationPage`,
+refused while that page reads a recipe), called through `PageContext.load_from_history`
+(`MainWindow.load_from_history`); `PageContext.show_page` shows the Queue after a resume. `JobSpec.cwd` and
+`JobSnapshot.cwd` (optional absolute folder the command runs in, passed to `Popen` by `run_job`, with its
+own message when the folder is gone), so a line typed in a terminal with relative paths resumes in its
+folder. Guide card `history.limit.again`. Tests: `test_history_resume.py`, `tests/e2e/test_history_again.py`,
+folder tests in `test_jobs_{spec,runner,drive}.py`.

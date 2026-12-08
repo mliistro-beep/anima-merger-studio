@@ -29,6 +29,7 @@ from anima_merger.i18n import N_, current_language, t
 from anima_merger.ui.background_call import wait_for_calls
 from anima_merger.ui.compat_fix_page import CompatFixPage
 from anima_merger.ui.compat_page import CompatPage
+from anima_merger.ui.history_send import load_into_page
 from anima_merger.ui.job_worker import JobWorker
 from anima_merger.ui.library_page import LibraryPage
 from anima_merger.ui.library_send import send_lora
@@ -44,6 +45,7 @@ from anima_merger.ui.widgets.mode_switch import ModeController
 from anima_merger.viewmodel.bake_form import BakeLoraRow
 from anima_merger.viewmodel.compat_fix_handoff import FixPair, replaced_files
 from anima_merger.viewmodel.compat_run import dropped_loras
+from anima_merger.viewmodel.history_resume import page_of
 from anima_merger.viewmodel.library_handoff import SendTarget
 from anima_merger.viewmodel.merge_form import InvalidMergeForm, MergeForm
 from anima_merger.viewmodel.merge_validation import validate_form as validate_merge
@@ -149,6 +151,8 @@ class MainWindow(QWidget):
             self.change_images_folder,
             self.change_library_folders,
             self.send_from_library,
+            self.load_from_history,
+            self.show_page,
         )
         self.runtime_dialog: RuntimeDialog | None = None
         self._pages: dict[str, QWidget] = {}
@@ -376,6 +380,15 @@ class MainWindow(QWidget):
     def send_from_library(self, target: SendTarget, path: Path) -> str:
         """Hand the LoRA at `path` of the Library to another page and show it (`library_send`)."""
         return send_lora(self._pages, self.show_page, target, path)
+
+    def load_from_history(self, command: str, path: Path) -> str:
+        """Load the model at `path`, written by `command`, into the page of that operation and
+        show it (`history_send`)."""
+        key = page_of(command)
+        if key is None or key not in self._keys:
+            return t("This operation has no page that loads its files.")
+        title = t(self._specs[self._keys.index(key)].title)
+        return load_into_page(self._pages.get(key), title, lambda: self.show_page(key), path)
 
     def show_page(self, key: str) -> None:
         self.sidebar.setCurrentRow(self._keys.index(key))
