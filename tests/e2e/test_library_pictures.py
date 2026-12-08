@@ -82,3 +82,30 @@ def test_an_epoch_without_pictures_points_to_the_whole_training(
 
     assert _captions(tab) == []
     assert tab.note_label.text().startswith("No picture for this epoch; 1 for the whole")
+
+
+def test_use_in_the_preview_fills_the_preview_page_with_the_picture(
+    make_window: MakeWindow, qtbot: QtBot, settings_path: Path, tmp_path: Path
+) -> None:
+    from anima_merger.ui.preview_page import PreviewPage
+
+    write_png(
+        tmp_path / "datadir" / "generated" / "a.png",
+        merger_texts({"acl.safetensors": None}, prompt="1girl, smile"),
+    )
+    window, page, _ = scanned_window(make_window, qtbot, settings_path, tmp_path)
+    tab = page.detail.pictures_tab
+    select(page, "acl")
+    assert not tab.preview_button.isEnabled()  # nothing selected yet
+
+    tab.picture_list.setCurrentRow(0)
+    tab.preview_button.click()
+
+    preview = window.stack.currentWidget()
+    assert isinstance(preview, PreviewPage)
+    qtbot.waitUntil(lambda: not preview.is_reading_picture(), timeout=10_000)
+    form = preview.fields.current_form()
+    assert form.prompt == "1girl, smile"
+    # acl.safetensors is in the Library: found there by its name
+    assert [Path(row.path).name for row in form.loras] == ["acl.safetensors"]
+    assert "Found by their name only" in preview.fields.picture_label.text()

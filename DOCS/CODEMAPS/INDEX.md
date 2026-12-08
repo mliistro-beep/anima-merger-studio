@@ -599,3 +599,13 @@ certo/probabile), `history/add_file.py` (`entry_for_file`, `command_of(recipe)`,
 current_settings`, `made_journal_path` now public); `cli_history_format.add_lines`, list and show say "added".
 Tests: `test_png_settings.py`, `test_named_files.py`, `test_history_add.py`, `test_cli_history_add.py`, journal
 version tests in `test_history_journal.py`.
+
+Since M4.9c2 the window adds files and uses pictures. Qt-free `viewmodel/history_add.py` (`library_known`,
+`add_to_history` -> `AddReport`, `added_text`) and `viewmodel/preview_picture.py` (`find_picture`, `read_picture`
+-> `PictureRead`, `picture_folders`, `picture_form` -> `PictureForm`, `picture_question`). `HistoryQuery.origin`,
+`history_table.ORIGIN_CHOICES` and the "added" mark; `HistoryFilterBar.origin_combo`. `HistoryPage.add_files`
+(injectable `choose_files`) and `use_picture`; `HistoryDetailView.picture_button` / `picture_clicked`.
+`LibraryPicturesTab.preview_button` / `use_in_preview`. `PageContext.picture_in_preview` ->
+`MainWindow.picture_in_preview` -> `PreviewPage.receive_picture(path, confirm)` ->
+`PreviewFields.receive_picture(form, note)` (`picture_label`). Tests: `test_history_add_window.py`,
+`test_preview_picture.py`, `tests/e2e/test_history_added.py`, one more in `test_library_pictures.py`.

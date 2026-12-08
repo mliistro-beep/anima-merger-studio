@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from typing import Final
 
 from anima_merger.core.errors import AnimaMergerError
-from anima_merger.history.model import HistoryEntry, Outcome
+from anima_merger.history.model import HistoryEntry, Origin, Outcome
 from anima_merger.i18n import N_, t
 
 MIN_ID_CHARS: Final = 4
@@ -31,11 +31,13 @@ class AmbiguousHistoryId(AnimaMergerError):
 
 @dataclass(frozen=True)
 class HistoryQuery:
-    """What to keep: entries with this outcome, of this command, holding this text."""
+    """What to keep: entries with this outcome, of this command, of this origin (ran, or added
+    from a file), holding this text."""
 
     text: str = ""
     outcome: Outcome | None = None
     command: str | None = None
+    origin: Origin | None = None
 
 
 def _texts(entry: HistoryEntry) -> Iterable[str]:
@@ -55,6 +57,8 @@ def _matches(entry: HistoryEntry, query: HistoryQuery, text: str) -> bool:
     if query.outcome is not None and entry.outcome != query.outcome:
         return False
     if query.command is not None and entry.command != query.command:
+        return False
+    if query.origin is not None and entry.origin != query.origin:
         return False
     return not text or any(text in part.casefold() for part in _texts(entry))
 

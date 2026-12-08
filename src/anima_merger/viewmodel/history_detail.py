@@ -81,7 +81,8 @@ def detail_of(entry: HistoryEntry) -> HistoryDetail:
         folder=_folder(entry),
         picture=picture,
         command=equivalent_command(entry.args),
-        copyable=copyable_command(entry.args),
+        # an entry added from a file has no command line that would make the file again
+        copyable=None if entry.origin == "added" else copyable_command(entry.args),
         load=load_target(entry),
         resume=grid_resume(entry),
     )
@@ -123,12 +124,17 @@ def _source_lines(detail: HistoryDetail, digests: Sequence[str | None]) -> list[
     return lines
 
 
-def detail_lines(detail: HistoryDetail) -> tuple[str, ...]:
-    """Everything about the entry, one line each, in the language of the app."""
-    entry = detail.entry
-    started = entry.started.astimezone().strftime("%Y-%m-%d %H:%M:%S")
-    lines = [
-        t("Command: {command}", command=entry.command),
+def _run_lines(entry: HistoryEntry, started: str) -> list[str]:
+    """When it ran and how it ended; for an entry added from a file, that no command ran."""
+    if entry.origin == "added":
+        return [
+            t(
+                "Added to the History from the file, dated {when}: no command ran, so the time "
+                "is the one of the file and the duration is not known.",
+                when=started,
+            )
+        ]
+    return [
         t("Started: {when}, took {took}", when=started, took=duration_text(entry.duration_s)),
         t(
             "Outcome: {outcome} (exit code {code})",
@@ -136,11 +142,19 @@ def detail_lines(detail: HistoryDetail) -> tuple[str, ...]:
             code=entry.exit_code,
         ),
     ]
+
+
+def detail_lines(detail: HistoryDetail) -> tuple[str, ...]:
+    """Everything about the entry, one line each, in the language of the app."""
+    entry = detail.entry
+    started = entry.started.astimezone().strftime("%Y-%m-%d %H:%M:%S")
+    lines = [t("Command: {command}", command=entry.command), *_run_lines(entry, started)]
     if entry.error is not None:
         lines.append(t("Error: {error}", error=safe_text(entry.error)))
+    command_line = t("none (added from a file)") if entry.origin == "added" else detail.command
     lines += [
         t("Folder: {folder}", folder=safe_text(str(entry.cwd))),
-        t("Command line: {line}", line=detail.command),
+        t("Command line: {line}", line=command_line),
         *_source_lines(detail, [source.sha256 for source in entry.sources]),
         *_output_lines(detail),
         t("Entry {id}, app version {version}", id=entry.id, version=safe_text(entry.app_version)),

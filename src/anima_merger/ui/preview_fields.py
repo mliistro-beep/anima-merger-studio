@@ -194,6 +194,20 @@ class PreviewFields(OperationFields):
         self.lora_list.set_rows(got.rows, propose=got.propose)
         self._handed = self._lora_paths()
         self._show_note(self.handoff_label, handoff_note(sent))
+        self._show_note(self.picture_label, "")
+
+    def say_picture(self, note: str) -> None:
+        """Show `note` in the line about the picture, the form unchanged."""
+        self._show_note(self.picture_label, note)
+
+    def receive_picture(self, form: PreviewForm, note: str) -> None:
+        """Show `form`, made from the settings of a picture, with the line that says what was
+        filled and what was not (it stays until another picture or hand-over comes)."""
+        self._handed = frozenset()
+        self.set_form(form)
+        self.set_merge(form.merge)
+        self._show_note(self.handoff_label, "")
+        self._show_note(self.picture_label, note)
 
     def add_lora(self, path: Path) -> bool:
         """Add the LoRA at `path` to the list (in its first empty row, else at the end), its
@@ -315,6 +329,7 @@ class PreviewFields(OperationFields):
         self._grid.addWidget(self.lora_list, self._grid.rowCount(), 0, 1, 3)
         self.duplicate_label = self._note("duplicates")
         self.handoff_label = self._note("handoff")
+        self.picture_label = self._note("picture")
 
     def _build_image(self) -> None:
         self.format_combo = QComboBox()

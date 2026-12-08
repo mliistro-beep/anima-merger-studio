@@ -91,3 +91,11 @@ def test_a_start_too_short_is_refused() -> None:
 def test_an_id_that_is_not_hex_is_refused() -> None:
     with pytest.raises(UnknownHistoryId):
         find_entry(ALL, "zzzz")
+
+
+def test_the_origin_keeps_the_entries_added_or_those_that_ran() -> None:
+    ran, added = entry(1), entry(2, origin="added", args=("merge",))
+
+    assert search((ran, added), HistoryQuery(origin="added")) == (added,)
+    assert search((ran, added), HistoryQuery(origin="run")) == (ran,)
+    assert search((ran, added), HistoryQuery()) == (added, ran)

@@ -1,5 +1,6 @@
 """The Pictures tab of the Library detail: thumbnails of the pictures of the selected epoch (or
-of the whole training), what each one is, and a double click to open it with the system viewer.
+of the whole training), what each one is, a double click to open it with the system viewer, and
+Use in the Preview (a signal: the page fills the Preview with the settings of the picture).
 
 Thumbnails are made one at a time on the event loop, after the list is shown: the page stays
 responsive with many pictures. A picture that cannot be read now (being written, damaged) keeps
@@ -11,7 +12,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Final
 
-from PySide6.QtCore import QSize, Qt, QTimer, QUrl
+from PySide6.QtCore import QSize, Qt, QTimer, QUrl, Signal
 from PySide6.QtGui import QDesktopServices, QIcon, QPixmap
 from PySide6.QtWidgets import (
     QCheckBox,
@@ -19,6 +20,7 @@ from PySide6.QtWidgets import (
     QListView,
     QListWidget,
     QListWidgetItem,
+    QPushButton,
     QVBoxLayout,
     QWidget,
 )
@@ -45,6 +47,8 @@ def thumbnail(path: Path) -> QIcon | None:
 
 
 class LibraryPicturesTab(QWidget):
+    use_in_preview = Signal(Path)
+
     def __init__(
         self,
         language: Callable[[], str],
@@ -74,6 +78,15 @@ class LibraryPicturesTab(QWidget):
         self.picture_list.itemActivated.connect(self._open)
         self.details_label = plain_label(wrap=True)
         self.details_label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        self.preview_button = QPushButton(t("Use in the Preview"))
+        self.preview_button.setToolTip(
+            t(
+                "Fill the Preview page with the settings of the selected picture: prompt, "
+                "models, size and the other values it holds. Nothing starts."
+            )
+        )
+        self.preview_button.setEnabled(False)
+        self.preview_button.clicked.connect(self._use_in_preview)
         self._timer = QTimer(self)
         self._timer.setSingleShot(True)
         self._timer.setInterval(0)
@@ -86,6 +99,11 @@ class LibraryPicturesTab(QWidget):
         layout.addLayout(top)
         layout.addWidget(self.picture_list, 1)
         layout.addWidget(self.details_label)
+        bottom = QHBoxLayout()
+        bottom.addWidget(self.preview_button)
+        bottom.addStretch(1)
+        bottom.addWidget(HelpButton("generate.limit.from-png", language))
+        layout.addLayout(bottom)
 
     def show_pictures(self, found: tuple[FoundPicture, ...], selected: Path | None) -> None:
         """The pictures of a training (`pictures_of_run`) and its selected epoch; the list is
@@ -107,6 +125,7 @@ class LibraryPicturesTab(QWidget):
         )
         self.picture_list.clear()
         self.details_label.clear()
+        self.preview_button.setEnabled(False)
         for card in cards:
             item = QListWidgetItem(card.caption)
             item.setData(_PATH_ROLE, card.path)
@@ -132,6 +151,17 @@ class LibraryPicturesTab(QWidget):
     def _show_details(self, item: QListWidgetItem | None) -> None:
         details = None if item is None else item.data(_DETAILS_ROLE)
         self.details_label.setText(details if isinstance(details, str) else "")
+        self.preview_button.setEnabled(self.selected_picture() is not None)
+
+    def selected_picture(self) -> Path | None:
+        item = self.picture_list.currentItem()
+        path = None if item is None else item.data(_PATH_ROLE)
+        return path if isinstance(path, Path) else None
+
+    def _use_in_preview(self) -> None:
+        path = self.selected_picture()
+        if path is not None:
+            self.use_in_preview.emit(path)
 
     def _open(self, item: QListWidgetItem) -> None:
         path = item.data(_PATH_ROLE)

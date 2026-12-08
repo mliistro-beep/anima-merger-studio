@@ -221,3 +221,85 @@ forms = ["Riprendere questa esecuzione in {folder}? Manca {count} delle sue {tot
 [[text]]
 source = "This run was put in the Queue: follow it there."
 text = "Questa esecuzione è stata messa in Coda: seguila lì."
+
+[[text]]
+source = "Add files"
+text = "Aggiungi file"
+
+[[text]]
+source = "Add models and pictures made before the History, or by other programs: a .safetensors with a recipe of this app, or a PNG with its settings. Nothing runs."
+text = "Aggiunge modelli e immagini fatti prima dello Storico, o con altri programmi: un .safetensors con una ricetta di questa app, oppure un PNG con le sue impostazioni. Non si esegue niente."
+
+[[text]]
+source = "Added"
+text = "Aggiunte"
+
+[[text]]
+source = "Added to the History from the file, dated {when}: no command ran, so the time is the one of the file and the duration is not known."
+text = "Aggiunta allo Storico dal file, datato {when}: non si è eseguito nessun comando, quindi l'ora è quella del file e la durata non è nota."
+
+[[text]]
+source = "Fill the Preview page with the settings of this picture: prompt, models, size and the other values it holds. Nothing starts."
+text = "Riempie la pagina Anteprima con le impostazioni di questa immagine: prompt, modelli, dimensioni e gli altri valori che contiene. Non parte niente."
+
+[[text]]
+source = "Models and pictures (*.safetensors *.png)"
+text = "Modelli e immagini (*.safetensors *.png)"
+
+[[text]]
+source = "Not added: {reasons}"
+text = "Non aggiunti: {reasons}"
+
+[[text]]
+source = "Origin"
+text = "Origine"
+
+[[text]]
+source = "Any origin"
+text = "Ogni origine"
+
+[[text]]
+source = "Ran"
+text = "Eseguite"
+
+[[text]]
+source = "Ran: the operations the app ran. Added: the files added with Add files... Any origin: both."
+text = "Eseguite: le operazioni eseguite dall'app. Aggiunte: i file aggiunti con Aggiungi file... Ogni origine: entrambe."
+
+[[text]]
+source = "The LoRA Library could not be read ({reason}), so the models are looked for only beside the file and in the folders of the page."
+text = "La Libreria LoRA non si è potuta leggere ({reason}), quindi i modelli si cercano solo accanto al file e nelle cartelle della pagina."
+
+[[text]]
+source = "The data folder {folder} cannot be made ({reason}). Check that its parent folder exists and can be written."
+text = "La cartella dati {folder} non si può creare ({reason}). Controlla che la cartella che la contiene esista e sia scrivibile."
+
+[[text]]
+source = "The files could not be added: {reason} Files chosen before the problem may have been added: the list shows them."
+text = "I file non si sono potuti aggiungere: {reason} I file scelti prima del problema potrebbero essere stati aggiunti: l'elenco li mostra."
+
+[[text]]
+source = "This entry was added from a file: no command ran, so there is none to copy."
+text = "Questa voce è stata aggiunta da un file: non si è eseguito nessun comando, quindi non c'è niente da copiare."
+
+[[text]]
+source = "Use in the Preview"
+text = "Usa nell'Anteprima"
+
+[[text]]
+source = "added"
+text = "aggiunta"
+
+[[text]]
+source = "none (added from a file)"
+text = "nessuna (aggiunta da un file)"
+
+[[plural]]
+source = "{count} file was added to the History."
+plural = "{count} files were added to the History."
+forms = ["{count} file è stato aggiunto allo Storico.", "{count} file sono stati aggiunti allo Storico."]
+
+[[plural]]
+source = "{count} file was in the History already."
+plural = "{count} files were in the History already."
+forms = ["{count} file era già nello Storico.", "{count} file erano già nello Storico."]

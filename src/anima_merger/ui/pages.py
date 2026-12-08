@@ -78,6 +78,10 @@ class PageContext:
     # Load the model written by an operation of the History (its command, the file) into the
     # page of that operation and show it; "" or why nothing was changed
     load_from_history: Callable[[str, Path], str] = lambda _command, _path: ""
+    # Fill the Preview page, Image mode, with the settings of the picture at this path (read off
+    # the window's thread; it asks before a written prompt or LoRAs are lost) and show it;
+    # "" or why nothing was changed
+    picture_in_preview: Callable[[Path], str] = lambda _path: ""
     # Show the page with this key (a key of `PAGES`)
     show_page: Callable[[str], object] = lambda _key: None
 

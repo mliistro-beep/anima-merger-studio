@@ -1,10 +1,11 @@
 """The detail of the selected History entry: its text, the picture it made, Open the folder,
-Copy the command, and Load into the page or Resume when the entry offers them.
+Copy the command, Load into the page or Resume when the entry offers them, and Use in the
+Preview when it has a picture.
 
-Load into the page and Resume are signals: the page does the work. The page gives a
-`HistoryDetail` (made off the window's thread) and, later, the picture as a
-`QImage` (read off the thread too, within the limits of `thumbnail_image`). The texts come from
-the journal: the label shows them as plain text, never as markup.
+Load into the page, Resume and Use in the Preview are signals: the page does the work. The page
+gives a `HistoryDetail` (made off the window's thread) and, later, the picture as a `QImage`
+(read off the thread too, within the limits of `thumbnail_image`). The texts come from the
+journal: the label shows them as plain text, never as markup.
 """
 
 from collections.abc import Callable
@@ -28,6 +29,7 @@ type OpenUrl = Callable[[QUrl], object]
 class HistoryDetailView(QWidget):
     load_clicked = Signal()
     resume_clicked = Signal()
+    picture_clicked = Signal()
 
     def __init__(self, language: Callable[[], str], parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -64,12 +66,25 @@ class HistoryDetailView(QWidget):
         again.addWidget(self.resume_button)
         again.addStretch(1)
         again.addWidget(HelpButton("history.limit.again", language))
+        self.picture_button = QPushButton(t("Use in the Preview"))
+        self.picture_button.setToolTip(
+            t(
+                "Fill the Preview page with the settings of this picture: prompt, models, size "
+                "and the other values it holds. Nothing starts."
+            )
+        )
+        self.picture_button.clicked.connect(self.picture_clicked.emit)
+        picture_row = QHBoxLayout()
+        picture_row.addWidget(self.picture_button)
+        picture_row.addStretch(1)
+        picture_row.addWidget(HelpButton("generate.limit.from-png", language))
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.addWidget(self.text_label)
         layout.addWidget(self.picture_label)
         layout.addLayout(buttons)
         layout.addLayout(again)
+        layout.addLayout(picture_row)
         layout.addStretch(1)
         self.show_detail(None)
 
@@ -80,9 +95,14 @@ class HistoryDetailView(QWidget):
         self.show_picture(None)
         self._show_load(detail)
         self._show_resume(detail)
+        self.picture_button.setEnabled(detail is not None and detail.picture is not None)
         self.open_button.setEnabled(detail is not None and detail.folder is not None)
         self.copy_button.setEnabled(detail is not None and detail.copyable is not None)
-        if detail is not None and detail.copyable is None:
+        if detail is not None and detail.entry.origin == "added":
+            self.copy_button.setToolTip(
+                t("This entry was added from a file: no command ran, so there is none to copy.")
+            )
+        elif detail is not None and detail.copyable is None:
             self.copy_button.setToolTip(
                 t(
                     "This command line has characters that are not safe to paste into a "

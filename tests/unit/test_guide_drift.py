@@ -192,6 +192,8 @@ EXPECTED_LABELS = {
     "history.limit.files": "certo",
     "history.limit.remove": "certo",
     "history.limit.again": "certo",
+    "history.limit.added": "probabile",
+    "generate.limit.from-png": "probabile",
     "library.limit.reliability": "da_verificare",
     "library.limit.moved-files": "certo",
     "library.limit.app-files": "certo",

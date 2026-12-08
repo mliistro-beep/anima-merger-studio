@@ -32,6 +32,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from anima_merger.core.errors import AnimaMergerError
 from anima_merger.i18n import N_, t
 from anima_merger.jobs.spec import JobSpec
 from anima_merger.ui.background_call import BackgroundCall
@@ -88,6 +89,13 @@ from anima_merger.viewmodel.preview_handoff import LoraHandoff
 from anima_merger.viewmodel.preview_memory import form_from_text, form_to_text
 from anima_merger.viewmodel.preview_merge import TemporaryMerge
 from anima_merger.viewmodel.preview_output import start_image
+from anima_merger.viewmodel.preview_picture import (
+    PictureRead,
+    picture_folders,
+    picture_form,
+    picture_question,
+    read_picture,
+)
 from anima_merger.viewmodel.preview_ready import Readiness, read_readiness, readiness_text
 from anima_merger.viewmodel.preview_result import (
     check_headline,
@@ -175,6 +183,9 @@ class PreviewPage(QWidget):
         self.explore_fields = ExploreFields(context)
         self.tracker = JobTracker(context.worker, self)
         self._reader = BackgroundCall(self)
+        self._picture_reader = BackgroundCall(self)
+        self._picture_reader.done.connect(self._on_picture)
+        self._confirm_picture: Callable[[str], bool] = lambda _text: False
         self._build()
         self.gate = FormGate(self._snapshot, self._compute, self.todo_label, self)
         self._restore()
@@ -419,6 +430,51 @@ class PreviewPage(QWidget):
         self.fields.receive_loras(sent)
         self.set_mode(IMAGE_MODE)
 
+    def receive_picture(self, path: Path, confirm: Callable[[str], bool]) -> str:
+        """Fill the Image mode with the settings of the picture at `path`: it is read, and its
+        models looked for, off the window's thread; `confirm` is asked before words the user
+        wrote or LoRAs of the list are lost. Only the latest picture counts. Returns why nothing
+        starts ("" when the reading started): a preview running keeps its form."""
+        if self.tracker.is_busy():
+            return t(
+                "A preview is running on the Preview page: wait for it to end, or stop it, then "
+                "use the picture again."
+            )
+        form = self.fields.current_form()
+        folders = picture_folders(form)
+        settings_path = self._context.settings_path
+        self._confirm_picture = confirm
+        self._picture_reader.start(lambda: read_picture(path, settings_path, folders))
+        return ""
+
+    def is_reading_picture(self) -> bool:
+        return self._picture_reader.is_running()
+
+    def _on_picture(self, result: object) -> None:
+        if self.tracker.is_busy():  # a preview started meanwhile: its form and result stay
+            self.fields.say_picture(
+                t(
+                    "A preview started while the picture was read, so its settings were not "
+                    "used: use the picture again when the preview ends."
+                )
+            )
+            return
+        if not isinstance(result, PictureRead):
+            self._fail(
+                t("The picture could not be used: {reason}", reason=_picture_problem(result))
+            )
+            return
+        made = picture_form(self.fields.current_form(), result.found)
+        question = picture_question(made)
+        if question is not None and not self._confirm_picture(question):
+            self._fail(t("Nothing was changed: the Preview page keeps its prompt and LoRAs."))
+            return
+        self._clear_result()
+        self.fields.receive_picture(
+            made.form, " ".join(p for p in (made.note, result.problem) if p)
+        )
+        self.set_mode(IMAGE_MODE)
+
     def _follow_loras(self) -> None:
         form = self.fields.current_form()
         loras = form.loras
@@ -592,3 +648,15 @@ class PreviewPage(QWidget):
     def open_folder(self) -> None:
         if self.image_path is not None:
             self._open_url(QUrl.fromLocalFile(str(self.image_path.parent)))
+
+
+def _picture_problem(result: object) -> str:
+    """Why a picture could not be read, in words for the user (a failure the app did not expect
+    is named by its kind only)."""
+    if isinstance(result, AnimaMergerError):
+        return str(result)
+    return t(
+        "the file could not be read and may be damaged or made by a program this app does not "
+        "know ({kind}). Choose another picture.",
+        kind=type(result).__name__,
+    )

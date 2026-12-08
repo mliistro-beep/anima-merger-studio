@@ -275,3 +275,12 @@ title = "Cosa ricorda la pagina"
 what = "Le scelte della pagina restano per la prossima volta che l'app parte: checkpoint, prompt, modelli, LoRA con forza e parole trigger, dimensione, seed e valori."
 effect = "Il file dell'immagine non si ricorda, perché deve essere un file nuovo ogni volta. L'immagine stessa tiene tutti i valori nei suoi metadati."
 reliability = "certo"
+
+[[card]]
+key = "generate.limit.from-png"
+kind = "limit"
+title = "Impostazioni lette da un'immagine"
+what = "Usa nell'Anteprima (Storico e scheda Immagini della Libreria) riempie la modalità Immagine con le impostazioni che un PNG contiene: prompt e negativo, checkpoint o merge temporaneo, LoRA con la loro forza, dimensioni, passi, CFG, flow shift, seed e sampler. Non parte niente."
+effect = "Un'immagine fatta da questa app contiene le sue impostazioni (certo). Una fatta con A1111 o Forge contiene un testo 'parameters' che si legge come lo scrivono quei programmi (probabile: un altro programma può scriverlo in modo diverso). Un valore che l'immagine non contiene, o che una generazione non accetta, resta quello della pagina, e la nota dice quale. Un modello non trovato lascia vuoto il suo campo; un merge temporaneo si rifà solo se si trovano tutti i suoi modelli. I modelli di prompt si svuotano e le LoRA non ricevono parole chiave, perché il prompt dell'immagine le contiene già. Le scale dei blocchi delle LoRA non si portano."
+details = "I modelli si cercano per SHA-256 (certo) o per nome (probabile) nella Libreria LoRA, accanto all'immagine e nelle cartelle dei modelli che la pagina usa adesso. Se la pagina ha un prompt, un prompt negativo o un modello di prompt scritti da te, o LoRA che uscirebbero dall'elenco, prima chiede. Mentre una generazione è in corso il suo modulo non cambia: usa di nuovo l'immagine quando finisce. Le stesse impostazioni non danno sempre la stessa immagine con un altro programma o un'altra versione: sampler e rumore possono essere diversi."
+reliability = "probabile"

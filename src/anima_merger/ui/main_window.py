@@ -152,6 +152,7 @@ class MainWindow(QWidget):
             self.change_library_folders,
             self.send_from_library,
             self.load_from_history,
+            self.picture_in_preview,
             self.show_page,
         )
         self.runtime_dialog: RuntimeDialog | None = None
@@ -389,6 +390,17 @@ class MainWindow(QWidget):
             return t("This operation has no page that loads its files.")
         title = t(self._specs[self._keys.index(key)].title)
         return load_into_page(self._pages.get(key), title, lambda: self.show_page(key), path)
+
+    def picture_in_preview(self, path: Path) -> str:
+        """Show the Preview page and fill it with the settings of the picture at `path` (read off
+        the window's thread; the page asks before a written prompt or LoRAs are lost)."""
+        page = self._pages.get("preview")
+        if not isinstance(page, PreviewPage):
+            return t("This window has no Preview page.")
+        problem = page.receive_picture(path, self._confirm_replace)
+        if not problem:
+            self.show_page("preview")
+        return problem
 
     def show_page(self, key: str) -> None:
         self.sidebar.setCurrentRow(self._keys.index(key))

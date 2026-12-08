@@ -8,6 +8,7 @@ import pytest
 
 from anima_merger.history.journal import append_entry, journal_file, load_journal
 from anima_merger.history.location import journal_path_for
+from anima_merger.history.model import HistoryEntry
 from anima_merger.history.search import HistoryQuery
 from anima_merger.runtime.settings import Settings, save_settings
 from anima_merger.viewmodel.history_detail import detail_lines, detail_of
@@ -19,6 +20,7 @@ from anima_merger.viewmodel.history_state import (
 )
 from anima_merger.viewmodel.history_table import (
     COLUMNS,
+    ORIGIN_CHOICES,
     OUTCOME_CHOICES,
     column_titles,
     command_choices,
@@ -261,3 +263,31 @@ def test_the_detail_says_what_can_be_loaded_or_resumed(tmp_path: Path) -> None:
     grid = detail_of(entry(2, command="grid", args=("grid", "--model", "/m/a.safetensors")))
     assert grid.load is None
     assert isinstance(grid.resume, str)  # its folder is not known
+
+
+# -- entries added from a file (M4.9c2) ------------------------------------------------------
+
+
+def added_entry() -> HistoryEntry:
+    return entry(3, origin="added", args=("merge",), duration_s=0.0)
+
+
+def test_an_added_entry_says_added_in_the_time_column() -> None:
+    (row,) = table_rows((added_entry(),))
+
+    assert row.cells[3] == "added"
+
+
+def test_the_origin_choices_start_with_any() -> None:
+    assert [value for _label, value in ORIGIN_CHOICES] == [None, "run", "added"]
+
+
+def test_the_detail_of_an_added_entry_says_no_command_ran() -> None:
+    detail = detail_of(added_entry())
+
+    text = "\n".join(detail_lines(detail))
+
+    assert "Added to the History from the file" in text
+    assert "no command ran" in text
+    assert "took" not in text
+    assert detail.copyable is None  # there is no command line to run again

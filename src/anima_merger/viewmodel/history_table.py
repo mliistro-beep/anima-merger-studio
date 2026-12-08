@@ -11,7 +11,7 @@ from typing import Final
 
 from anima_merger.cli_format import safe_text
 from anima_merger.cli_history_format import duration_text
-from anima_merger.history.model import HistoryEntry, Outcome
+from anima_merger.history.model import HistoryEntry, Origin, Outcome
 from anima_merger.history.search import HistoryQuery, search
 from anima_merger.i18n import N_, t
 
@@ -31,6 +31,12 @@ OUTCOME_CHOICES: tuple[tuple[str, Outcome | None], ...] = (
     (N_("Any outcome"), None),
     *((name, outcome) for outcome, name in OUTCOME_NAMES.items()),
 )
+ORIGIN_CHOICES: tuple[tuple[str, Origin | None], ...] = (
+    (N_("Any origin"), None),
+    (N_("Ran"), "run"),
+    (N_("Added"), "added"),
+)
+ADDED: Final = N_("added")
 ANY_COMMAND: Final = N_("Any command")
 _SUMMARY_CHARS: Final = 120
 _ELLIPSIS: Final = "..."
@@ -73,7 +79,7 @@ def table_rows(entries: Sequence[HistoryEntry]) -> tuple[HistoryRow, ...]:
                 entry.started.astimezone().strftime("%Y-%m-%d %H:%M"),
                 outcome_name(entry.outcome),
                 entry.command,
-                duration_text(entry.duration_s),
+                t(ADDED) if entry.origin == "added" else duration_text(entry.duration_s),
                 _summary(entry),
             ),
         )

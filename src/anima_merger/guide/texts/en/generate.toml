@@ -274,3 +274,12 @@ title = "What the page remembers"
 what = "The choices of the page are kept for the next time the app starts: checkpoint, prompts, templates, LoRAs with strength and trigger words, size, seed and values."
 effect = "The image file is not kept, since it must be a new file each time. The image itself keeps all the values in its metadata."
 reliability = "certo"
+
+[[card]]
+key = "generate.limit.from-png"
+kind = "limit"
+title = "Settings read from a picture"
+what = "Use in the Preview (History and the Pictures tab of the Library) fills the Image mode with the settings a PNG holds: prompt and negative, checkpoint or temporary merge, LoRAs with their strength, size, steps, CFG, flow shift, seed and sampler. Nothing starts."
+effect = "A picture made by this app holds its own settings (certain). One made by A1111 or Forge holds a 'parameters' text that is read as those programs write it (probable: another program may write it differently). A value the picture does not hold, or that a generation cannot take, keeps the one of the page, and the note says which. A model not found leaves its field empty; a temporary merge is made again only when all its models are found. The templates are emptied and the LoRAs get no trigger words, since the prompt of the picture already holds them. Block scales of LoRAs are not carried."
+details = "The models are looked for by SHA-256 (certain) or by name (probable) in the LoRA Library, beside the picture and in the folders of the models the page uses now. When the page holds a prompt, negative prompt or template you wrote, or LoRAs that would leave the list, it asks first. While a preview runs, its form is not changed: use the picture again when it ends. The same settings do not always give the same image with another program or another version: the sampler and the noise may differ."
+reliability = "probabile"

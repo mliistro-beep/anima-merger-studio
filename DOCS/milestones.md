@@ -4014,6 +4014,32 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
       Libreria si mostra senza caratteri di controllo. Non cambiati: valori A1111 con virgole fuori dalle
       virgolette (si leggono solo le chiavi note), `file_name` cercati in tutta la ricetta (sono solo nomi di
       sorgenti).
+  - M4.9c1 committed il 2026-12-08 (094a580).
+  - M4.9c2 committed il 2026-12-09:
+    - pagina Storico: "Aggiungi file..." (sceglie `.safetensors` e PNG, li aggiunge fuori dal thread con
+      `viewmodel/history_add.py`, crea la cartella dati privata se manca; dice quanti file sono stati aggiunti,
+      quanti c'erano già e perché gli altri sono stati rifiutati; il pulsante sta nella riga in basso, accanto
+      a "Togli dallo Storico", perché in alto la finestra non scendeva più a 700 pixel); filtro Origine (ogni
+      origine / eseguite / aggiunte); la colonna Durata dice "aggiunta"; il dettaglio di una voce
+      aggiunta dice che non si è eseguito nessun comando e Copia il comando è spento;
+    - "Usa nell'Anteprima" nel dettaglio dello Storico (voci con un'immagine ancora presente) e nella scheda
+      Immagini della Libreria: la pagina Anteprima legge il PNG e cerca i modelli fuori dal thread
+      (`viewmodel/preview_picture.py`: Libreria, cartella dell'immagine, cartelle dei modelli della pagina),
+      chiede prima se si perderebbero un prompt scritto o LoRA dell'elenco, poi sostituisce il modulo
+      Immagine: i valori detti dall'immagine sostituiscono quelli della pagina, gli altri restano; modelli di
+      prompt svuotati e LoRA senza parole chiave (il prompt dell'immagine le contiene già); un modello non
+      trovato lascia il campo vuoto e la nota lo nomina; un merge temporaneo si rifà solo se tutte le sorgenti
+      si trovano; le scale dei blocchi delle LoRA non si portano (nota);
+    - spiegazioni: schede `history.limit.added` e `generate.limit.from-png` (probabile), italiano e inglese;
+      la seconda vive in `generate.toml` come le altre schede della pagina Anteprima (nel dettaglio approvato
+      si chiamava `preview.limit.from-png`); testi italiani in `history_page.toml` e `png_settings.toml`.
+    - revisione del 2026-12-09 (nessun problema critico o grave, 3 medi e 3 minori): "Usa nell'Anteprima"
+      non tocca la pagina mentre una generazione è in corso (lo dice e resta sulla pagina di partenza; se
+      la generazione parte durante la lettura, la nota lo dice e il modulo resta); la domanda ora copre
+      anche prompt negativo e modelli di prompt scritti; un errore non previsto nella lettura del PNG dice
+      in parole semplici che il file potrebbe essere rovinato; un errore del registro durante "Aggiungi
+      file..." dice che i file scelti prima del problema potrebbero essere stati aggiunti. Non cambiato:
+      un modello dell'immagine non trovato lascia il campo vuoto, come da decisione 3 approvata.
 
 ## M5. Rifinitura e release 0.1 (Fase 5, circa 1-2 giorni)
 
