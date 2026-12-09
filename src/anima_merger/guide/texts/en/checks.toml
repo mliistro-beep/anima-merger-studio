@@ -247,3 +247,252 @@ what = "The weights of the trained model are not all of one type (for example mo
 effect = "The LoRA is written in the widest of those types, unless you choose another output precision."
 details = "Choose another Output precision (fp32, bf16 or fp16, in Advanced mode) if you want another type."
 reliability = "certo"
+
+# The findings of the Compatibility page (LoRAs used together).
+
+[[card]]
+key = "checks.warning.compat-same-trigger"
+kind = "warning"
+title = "Two LoRAs seem to share a trigger word"
+what = "In the training metadata of two or more LoRAs the same tag is in almost every caption and also in the name of the LoRA, so they probably have the same trigger word."
+effect = "With one prompt both LoRAs are called by that word, and their subjects or styles may fuse into one. The metadata only hint at the trigger word: it is not certain."
+details = "Use distinct trigger words if you can (retrain one LoRA, or use another word in the prompt if the LoRA knows one), and check with a test image."
+reliability = "probabile"
+
+[[card]]
+key = "checks.warning.compat-adaln-several"
+kind = "warning"
+title = "More than one LoRA changes the global look"
+what = "More than one LoRA has a noticeable share of its update in the adaLN modules, the modules that set the global look of the image (colours, light, contrast)."
+effect = "The shares are measured and certain. That one of these LoRAs then imposes its look on the others is a hypothesis not yet verified on Anima."
+details = "Generate a test image with the LoRAs together. If the look is wrong, lower the strength of the LoRA you want to be weaker."
+reliability = "da_verificare"
+
+[[card]]
+key = "checks.warning.compat-same-training"
+kind = "warning"
+title = "The LoRAs look like epochs of one training"
+what = "Two or more LoRAs share the training session or the output name in their metadata, so they are probably epochs of the same training."
+effect = "Epochs of one LoRA push the model the same way, so this check shows them as conflicting even when they are meant to be alternatives, not to be used together."
+details = "To choose among the epochs of a training, use Epochs of one LoRA on the Compatibility page."
+reliability = "probabile"
+
+[[card]]
+key = "checks.warning.compat-text-encoder"
+kind = "warning"
+title = "Some LoRAs change the text encoder"
+what = "Some LoRAs also hold modules for the text encoder, the part that reads the prompt."
+effect = "They are measured on their own line, not in the totals of the transformer. Whether the programs that load LoRAs apply those modules on Anima was not verified."
+details = "Check with a test image whether the text encoder part makes a difference."
+reliability = "da_verificare"
+
+[[card]]
+key = "checks.warning.compat-module-problem"
+kind = "warning"
+title = "Some modules could not be measured"
+what = "Some modules of a LoRA could not be read or measured (for example they hold NaN or infinite numbers, or their sizes are wrong)."
+effect = "They are left out of the sums, so the numbers of the report do not cover them. The message names the first ones."
+details = "The file may be damaged: download or save it again, then check again."
+reliability = "certo"
+
+# The findings of Epochs of one LoRA (the comparison of the epochs of one training).
+
+[[card]]
+key = "checks.warning.epochs-different-session"
+kind = "warning"
+title = "The epochs do not share one training session"
+what = "The files do not all record the same training session or start time."
+effect = "They may come from different trainings, or from one training that was stopped and resumed (resuming may change them). If they are not from one training, the comparison means little."
+details = "Check that the files are the epochs of the training you mean."
+reliability = "probabile"
+
+[[card]]
+key = "checks.warning.epochs-different-names"
+kind = "warning"
+title = "The epochs do not share one training name"
+what = "The files record different training names (the output name of the trainer, or the file name when there is none)."
+effect = "The comparison only makes sense for epochs of one training: files of different trainings give growth and candidates that mean nothing."
+details = "Check that these are the files you mean, or give only the epochs of one training."
+reliability = "probabile"
+
+[[card]]
+key = "checks.warning.epochs-steps-not-rising"
+kind = "warning"
+title = "The step counts do not grow with the epochs"
+what = "A later epoch records fewer or the same training steps than an earlier one."
+effect = "The files may come from different trainings, or from a training that was resumed, so the growth per step is not reliable: the growth is given per epoch instead."
+details = "Check that the files are of one training."
+reliability = "probabile"
+
+[[card]]
+key = "checks.warning.epochs-order-given"
+kind = "warning"
+title = "The order of the epochs is the one you gave"
+what = "The files share no epoch number, step count or numbered name, so the app cannot tell their order."
+effect = "The epochs are taken in the order of the list. If that is not the order of training, the growth and the epochs worth a preview are wrong."
+details = "Give the files from the first epoch to the last."
+reliability = "certo"
+
+[[card]]
+key = "checks.warning.epochs-module-problem"
+kind = "warning"
+title = "Some modules could not be measured in the epochs"
+what = "Some modules of the epochs, or the tensors of the base checkpoint under them, could not be read or measured."
+effect = "Those modules are left out of every epoch (or of the numbers against the base), so the comparison does not cover them."
+details = "The file may be damaged: download or save it again. When the checkpoint is named, check the base checkpoint."
+reliability = "certo"
+
+[[card]]
+key = "checks.warning.epochs-file-problem"
+kind = "warning"
+title = "One epoch has modules that could not be measured"
+what = "Some modules of one epoch could not be measured (for example they hold NaN or infinite numbers)."
+effect = "They are left out of every epoch, not only of this one. If that is most of its modules, the training probably diverged at this epoch."
+details = "Run the comparison again without this file, and do not use that epoch."
+reliability = "certo"
+
+# The findings of Fix conflict.
+
+[[card]]
+key = "checks.warning.fix-mostly-erased"
+kind = "warning"
+title = "The fix removes most of the LoRA"
+what = "After the fix only a small share of the update of the LoRA to fix remains, under the limit the app uses."
+effect = "Either the two LoRAs are mostly the same thing (for example two epochs of one training), or they only share a lot because they started from the same point (the same seed) and the fix removes too much. The share is measured; the limit is a judgement not calibrated on Anima."
+details = "Lower the Amount, or remove fewer Directions (Advanced mode). With the Input side, try the Output side (Side, in Advanced mode). If the two LoRAs are epochs of one training or the same content, use only one of them."
+reliability = "da_verificare"
+
+[[card]]
+key = "checks.warning.fix-blocks-low"
+kind = "warning"
+title = "In some blocks little of the LoRA remains"
+what = "In the blocks the message names, less than the limit the app uses of the update of the LoRA to fix remains after the fix."
+effect = "What the LoRA does in those blocks may be mostly gone. The share is measured; the limit is a judgement not calibrated on Anima."
+details = "Lower the Amount, or leave these blocks out with Blocks to correct (Advanced mode)."
+reliability = "da_verificare"
+
+[[card]]
+key = "checks.warning.fix-overlap-removed"
+kind = "warning"
+title = "The overlap goes to about 0"
+what = "With the Output side, the full Amount and every direction, the fix writes an update that does not point along any output direction of the reference."
+effect = "The overlap the Compatibility page reports goes to about 0 in the modules that were corrected (up to rounding). That the images improve is to verify on Anima."
+details = "Check the pair again on the Compatibility page (the reference and the fixed LoRA) to confirm it."
+reliability = "certo"
+
+[[card]]
+key = "checks.warning.fix-overlap-lower"
+kind = "warning"
+title = "The overlap usually goes down, not to 0"
+what = "With the Output side but less than the full Amount or fewer Directions, the fix removes only part of what the LoRA shares with the reference."
+effect = "The overlap the Compatibility page reports usually goes down, but not to 0 and not in every case. The number in the report is measured on the written file."
+details = "Check the pair again on the Compatibility page to see where the overlap is now."
+reliability = "probabile"
+
+[[card]]
+key = "checks.warning.fix-overlap-may-move"
+kind = "warning"
+title = "The overlap may go up or down"
+what = "The Input side changes the down matrices and aims at the cosine (the part of the two updates that points the same way), not at the overlap the Compatibility page reports."
+effect = "That overlap can go up or down. The number in the report is measured on the written file."
+details = "Check the pair again on the Compatibility page. The Output side (the default, Side in Advanced mode) aims at the overlap."
+reliability = "probabile"
+
+[[card]]
+key = "checks.warning.fix-blocks-limited"
+kind = "warning"
+title = "Only some blocks were corrected"
+what = "Blocks to correct limited the fix to some blocks; the other blocks are copied as they are."
+effect = "The copied blocks keep what they share with the reference, so the cosine and the overlap of the pair as a whole do not go to 0. The corrected blocks do go down; the table per block shows both."
+details = "To correct the whole pair, leave Blocks to correct (Advanced mode) empty. Check the result on the Compatibility page."
+reliability = "certo"
+
+[[card]]
+key = "checks.warning.fix-same-initialisation"
+kind = "warning"
+title = "The two LoRAs probably started from the same point"
+what = "With the Input side, most of the energy of the down matrices of the LoRA to fix lies in the input directions of the reference, far more than unrelated LoRAs would have."
+effect = "The likely cause is the same starting point (the same seed); two epochs of one training or the same training data look the same. The Input side then removes much of the LoRA."
+details = "Use the Output side (the default, Side in Advanced mode): it removes only the part that writes into the same output directions."
+reliability = "probabile"
+
+[[card]]
+key = "checks.warning.fix-nothing-changed"
+kind = "warning"
+title = "Nothing was changed"
+what = "The written LoRA holds the same weights as the LoRA to fix: the Amount is 0, or the reference has no update in any module both LoRAs share."
+effect = "The file is a copy of the LoRA to fix, with new metadata."
+details = "Use an Amount above 0 (1 removes all the common part), or check that the reference is the LoRA you meant."
+reliability = "certo"
+
+[[card]]
+key = "checks.warning.fix-rounding"
+kind = "warning"
+title = "The rounding left a small cosine"
+what = "After rounding to the output precision, the cosine of the two LoRAs is not 0: that precision cannot hold the result of the fix exactly."
+effect = "The fix still works, but a small common part is left by the rounding."
+details = "Choose fp32 in Output precision (Advanced mode) to keep the cosine at 0."
+reliability = "certo"
+
+[[card]]
+key = "checks.warning.fix-copied-only-fixed"
+kind = "warning"
+title = "Some modules are only in the LoRA to fix"
+what = "Some modules of the LoRA to fix are not in the reference, so nothing there conflicts with it."
+effect = "They are copied as they are (converted if the precision is different)."
+details = "Nothing to do."
+reliability = "certo"
+
+[[card]]
+key = "checks.warning.fix-copied-text-encoder"
+kind = "warning"
+title = "The text encoder modules were copied"
+what = "The fix works on the modules of the transformer only; the text encoder modules of the LoRA to fix are not corrected."
+effect = "They are copied as they are (converted if the precision is different)."
+details = "Nothing to do."
+reliability = "certo"
+
+[[card]]
+key = "checks.warning.fix-copied-outside-blocks"
+kind = "warning"
+title = "The modules outside the chosen blocks were copied"
+what = "Blocks to correct limited the fix; the modules of the other blocks are not corrected."
+effect = "They are copied as they are (converted if the precision is different)."
+details = "Nothing to do. Leave Blocks to correct (Advanced mode) empty to correct every block."
+reliability = "certo"
+
+[[card]]
+key = "checks.warning.fix-copied-no-update"
+kind = "warning"
+title = "Some modules have no update to correct"
+what = "In some modules the reference or the LoRA to fix has no update (an alpha of 0, or factors that are all zero)."
+effect = "There is nothing to remove there, so they are copied as they are (converted if the precision is different)."
+details = "Nothing to do."
+reliability = "certo"
+
+[[card]]
+key = "checks.warning.fix-module-problem"
+kind = "warning"
+title = "Some modules could not be corrected"
+what = "Some modules could not be corrected (for example they hold NaN or infinite numbers, or numbers too large to measure) and were copied as they are."
+effect = "When the LoRA to fix holds NaN or infinite numbers, the written file holds them too: they come from the source LoRA, not from the fix."
+details = "Download or save the file again, then fix again. With NaN or infinite numbers, check the source LoRA on the Analysis page: if it is damaged, retrain it or use another epoch of the training. Do not use the written file as it is."
+reliability = "certo"
+
+[[card]]
+key = "checks.warning.fix-precision-loss"
+kind = "warning"
+title = "Some values were rounded to zero"
+what = "Some non-zero values were too small for the output precision and were written as zero."
+effect = "The message says how many values were rounded. The effect on the images was not measured."
+details = "Choose fp32 in Output precision (Advanced mode) to keep every value, or compare a test image with the original LoRA."
+reliability = "certo"
+
+[[card]]
+key = "checks.warning.fix-metadata"
+kind = "warning"
+title = "Some metadata were not copied"
+what = "Some metadata of the source LoRAs were left out of the written file: entries with control, invisible or too long text, training keys that are not plain text, or tag frequencies that could not be read or were too long to store."
+effect = "The weights are not affected; the metadata are only information about the training."
+details = "Keep the original LoRAs if you need that information. The message names the entries left out."
+reliability = "certo"

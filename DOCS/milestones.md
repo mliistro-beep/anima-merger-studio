@@ -4095,6 +4095,15 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
       passa un codice in una variabile, i `Finding` si creano solo con le funzioni del core, messaggio chiaro per
       un codice con più livelli. Costanti dei temi in un solo posto (`topics.py`). Non cambiato: l'avviso sui pesi
       dice "da 0 a 1" perché oggi lo usa solo il merge di checkpoint (annotato nel file delle schede).
+  - M4.10b2 (2026-12-09): schede dei 27 codici di compatibilità (5), epoche (6) e rimedio ai conflitti (16) in
+    `checks.toml`, italiano e inglese, con le etichette della GUI (pagina Compatibilità, Epoche di una LoRA,
+    Correggi conflitto: Quantità, Lato, Direzioni, Blocchi da correggere, Precisione di uscita). `PENDING_CODES`
+    tolto: ogni `Code` ha la sua scheda, del livello e con l'etichetta che il core gli dà.
+    - Revisione del 2026-12-09 (python-reviewer: nessun problema critico o grave, 2 medi, alcuni minori), corretti:
+      `fix-metadata` nominava una causa impossibile (chiavi diverse tra le due LoRA) e non le frequenze dei tag;
+      `fix-precision-loss` diceva "la LoRA si comporta allo stesso modo", non misurato; "ortogonale" reso meglio in
+      inglese; `compat-same-training` meno netto; `fix-module-problem` con il consiglio di riaddestrare o usare
+      un'altra epoca; Lato e Blocchi da correggere segnati come campi della modalità avanzata.
 
 ## M5. Rifinitura e release 0.1 (Fase 5, circa 1-2 giorni)
 

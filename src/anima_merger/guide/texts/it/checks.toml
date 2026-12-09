@@ -247,3 +247,252 @@ what = "I pesi del modello addestrato non sono tutti dello stesso tipo (per esem
 effect = "La LoRA viene scritta nel più ampio di quei tipi, a meno che tu non scelga un'altra precisione di uscita."
 details = "Scegli un'altra Precisione di uscita (fp32, bf16 o fp16, in modalità avanzata) se vuoi un altro tipo."
 reliability = "certo"
+
+# Gli avvisi della pagina Compatibilità (LoRA usate insieme).
+
+[[card]]
+key = "checks.warning.compat-same-trigger"
+kind = "warning"
+title = "Due LoRA sembrano avere la stessa parola di attivazione"
+what = "Nei metadati di addestramento di due o più LoRA lo stesso tag compare in quasi ogni didascalia e anche nel nome della LoRA, quindi probabilmente hanno la stessa parola di attivazione."
+effect = "Con un solo prompt quella parola richiama tutte e due le LoRA, e i loro soggetti o stili possono fondersi. I metadati danno solo un indizio sulla parola di attivazione: non è certo."
+details = "Usa parole di attivazione diverse se puoi (riaddestra una LoRA, o usa nel prompt un'altra parola che la LoRA conosce) e controlla con un'immagine di prova."
+reliability = "probabile"
+
+[[card]]
+key = "checks.warning.compat-adaln-several"
+kind = "warning"
+title = "Più di una LoRA cambia l'aspetto generale"
+what = "Più di una LoRA ha una quota visibile della sua modifica nei moduli adaLN, quelli che decidono l'aspetto generale dell'immagine (colori, luce, contrasto)."
+effect = "Le quote sono misurate e certe. Che poi una di queste LoRA imponga il suo aspetto alle altre è un'ipotesi non ancora verificata su Anima."
+details = "Genera un'immagine di prova con le LoRA insieme. Se l'aspetto non va, abbassa la forza della LoRA che vuoi più debole."
+reliability = "da_verificare"
+
+[[card]]
+key = "checks.warning.compat-same-training"
+kind = "warning"
+title = "Le LoRA sembrano epoche di uno stesso addestramento"
+what = "Due o più LoRA hanno nei metadati la stessa sessione di addestramento o lo stesso nome di uscita, quindi probabilmente sono epoche dello stesso addestramento."
+effect = "Le epoche di una LoRA spingono il modello nella stessa direzione, quindi questo controllo le mostra in conflitto anche quando sono alternative, non da usare insieme."
+details = "Per scegliere tra le epoche di un addestramento usa Epoche di una LoRA nella pagina Compatibilità."
+reliability = "probabile"
+
+[[card]]
+key = "checks.warning.compat-text-encoder"
+kind = "warning"
+title = "Alcune LoRA cambiano il text encoder"
+what = "Alcune LoRA contengono anche moduli per il text encoder, la parte che legge il prompt."
+effect = "Sono misurati su una riga a parte, non nei totali del transformer. Non è stato verificato se i programmi che caricano le LoRA applicano questi moduli su Anima."
+details = "Controlla con un'immagine di prova se la parte text encoder fa differenza."
+reliability = "da_verificare"
+
+[[card]]
+key = "checks.warning.compat-module-problem"
+kind = "warning"
+title = "Alcuni moduli non si sono potuti misurare"
+what = "Alcuni moduli di una LoRA non si sono potuti leggere o misurare (per esempio contengono numeri NaN o infiniti, o hanno dimensioni sbagliate)."
+effect = "Restano fuori dalle somme, quindi i numeri del rapporto non li comprendono. Il messaggio nomina i primi."
+details = "Il file potrebbe essere danneggiato: scaricalo o salvalo di nuovo, poi ripeti il controllo."
+reliability = "certo"
+
+# Gli avvisi di Epoche di una LoRA (il confronto tra le epoche di un addestramento).
+
+[[card]]
+key = "checks.warning.epochs-different-session"
+kind = "warning"
+title = "Le epoche non hanno la stessa sessione di addestramento"
+what = "I file non registrano tutti la stessa sessione di addestramento o la stessa ora di inizio."
+effect = "Possono venire da addestramenti diversi, o da un addestramento interrotto e ripreso (la ripresa può cambiarle). Se non sono di un solo addestramento, il confronto dice poco."
+details = "Controlla che i file siano le epoche dell'addestramento che intendi."
+reliability = "probabile"
+
+[[card]]
+key = "checks.warning.epochs-different-names"
+kind = "warning"
+title = "Le epoche non hanno lo stesso nome di addestramento"
+what = "I file registrano nomi di addestramento diversi (il nome di uscita del trainer, o il nome del file se manca)."
+effect = "Il confronto ha senso solo tra epoche di un addestramento: file di addestramenti diversi danno una crescita e delle candidate che non significano niente."
+details = "Controlla che siano i file che intendi, oppure dai solo le epoche di un addestramento."
+reliability = "probabile"
+
+[[card]]
+key = "checks.warning.epochs-steps-not-rising"
+kind = "warning"
+title = "I passi non crescono con le epoche"
+what = "Un'epoca successiva registra meno passi di addestramento di una precedente, o gli stessi."
+effect = "I file possono venire da addestramenti diversi, o da un addestramento ripreso, quindi la crescita per passo non è affidabile: la crescita viene data per epoca."
+details = "Controlla che i file siano di un solo addestramento."
+reliability = "probabile"
+
+[[card]]
+key = "checks.warning.epochs-order-given"
+kind = "warning"
+title = "L'ordine delle epoche è quello che hai dato"
+what = "I file non hanno in comune un numero di epoca, un numero di passi o un nome numerato, quindi l'app non può capire il loro ordine."
+effect = "Le epoche vengono prese nell'ordine della lista. Se non è l'ordine dell'addestramento, la crescita e le epoche da provare in anteprima sono sbagliate."
+details = "Dai i file dalla prima epoca all'ultima."
+reliability = "certo"
+
+[[card]]
+key = "checks.warning.epochs-module-problem"
+kind = "warning"
+title = "Alcuni moduli delle epoche non si sono potuti misurare"
+what = "Alcuni moduli delle epoche, o i tensori del checkpoint base sotto di essi, non si sono potuti leggere o misurare."
+effect = "Quei moduli restano fuori da ogni epoca (o dai numeri rispetto al checkpoint base), quindi il confronto non li comprende."
+details = "Il file potrebbe essere danneggiato: scaricalo o salvalo di nuovo. Se il messaggio nomina il checkpoint, controlla il checkpoint base."
+reliability = "certo"
+
+[[card]]
+key = "checks.warning.epochs-file-problem"
+kind = "warning"
+title = "Un'epoca ha moduli che non si sono potuti misurare"
+what = "Alcuni moduli di un'epoca non si sono potuti misurare (per esempio contengono numeri NaN o infiniti)."
+effect = "Restano fuori da ogni epoca, non solo da questa. Se sono la maggior parte dei suoi moduli, probabilmente l'addestramento è andato fuori strada in questa epoca."
+details = "Ripeti il confronto senza questo file e non usare quell'epoca."
+reliability = "certo"
+
+# Gli avvisi di Correggi conflitto.
+
+[[card]]
+key = "checks.warning.fix-mostly-erased"
+kind = "warning"
+title = "La correzione toglie quasi tutta la LoRA"
+what = "Dopo la correzione resta solo una piccola parte della modifica della LoRA da correggere, sotto il limite che l'app usa."
+effect = "Oppure le due LoRA sono quasi la stessa cosa (per esempio due epoche di un addestramento), oppure hanno molto in comune solo perché sono partite dallo stesso punto (lo stesso seed) e la correzione toglie troppo. La quota è misurata; il limite è un giudizio non tarato su Anima."
+details = "Abbassa la Quantità, oppure togli meno Direzioni (modalità avanzata). Con il Lato Input, prova il Lato Output (Lato, in modalità avanzata). Se le due LoRA sono epoche di un addestramento o hanno lo stesso contenuto, usane solo una."
+reliability = "da_verificare"
+
+[[card]]
+key = "checks.warning.fix-blocks-low"
+kind = "warning"
+title = "In alcuni blocchi resta poco della LoRA"
+what = "Nei blocchi nominati dal messaggio, dopo la correzione resta della modifica della LoRA da correggere meno del limite che l'app usa."
+effect = "Quello che la LoRA fa in quei blocchi potrebbe essere quasi sparito. La quota è misurata; il limite è un giudizio non tarato su Anima."
+details = "Abbassa la Quantità, oppure lascia fuori questi blocchi con Blocchi da correggere (modalità avanzata)."
+reliability = "da_verificare"
+
+[[card]]
+key = "checks.warning.fix-overlap-removed"
+kind = "warning"
+title = "La sovrapposizione va a circa 0"
+what = "Con il Lato Output, la Quantità piena e tutte le direzioni, la correzione scrive una modifica che non punta in nessuna direzione di uscita del riferimento."
+effect = "La sovrapposizione che la pagina Compatibilità riporta va a circa 0 nei moduli corretti (a meno degli arrotondamenti). Che le immagini migliorino è da verificare su Anima."
+details = "Controlla di nuovo la coppia nella pagina Compatibilità (il riferimento e la LoRA corretta) per averne conferma."
+reliability = "certo"
+
+[[card]]
+key = "checks.warning.fix-overlap-lower"
+kind = "warning"
+title = "La sovrapposizione di solito scende, ma non a 0"
+what = "Con il Lato Output ma con meno della Quantità piena o con meno Direzioni, la correzione toglie solo una parte di quello che la LoRA ha in comune con il riferimento."
+effect = "La sovrapposizione che la pagina Compatibilità riporta di solito scende, ma non a 0 e non in ogni caso. Il numero del rapporto è misurato sul file scritto."
+details = "Controlla di nuovo la coppia nella pagina Compatibilità per vedere dov'è ora la sovrapposizione."
+reliability = "probabile"
+
+[[card]]
+key = "checks.warning.fix-overlap-may-move"
+kind = "warning"
+title = "La sovrapposizione può salire o scendere"
+what = "Il Lato Input cambia le matrici down e mira al coseno (la parte delle due modifiche che punta nella stessa direzione), non alla sovrapposizione che la pagina Compatibilità riporta."
+effect = "Quella sovrapposizione può salire o scendere. Il numero del rapporto è misurato sul file scritto."
+details = "Controlla di nuovo la coppia nella pagina Compatibilità. Il Lato Output (predefinito, Lato in modalità avanzata) mira alla sovrapposizione."
+reliability = "probabile"
+
+[[card]]
+key = "checks.warning.fix-blocks-limited"
+kind = "warning"
+title = "Sono stati corretti solo alcuni blocchi"
+what = "Blocchi da correggere ha limitato la correzione ad alcuni blocchi; gli altri blocchi sono copiati così come sono."
+effect = "I blocchi copiati tengono quello che hanno in comune con il riferimento, quindi il coseno e la sovrapposizione della coppia nel complesso non vanno a 0. Nei blocchi corretti scendono; la tabella per blocco mostra entrambi."
+details = "Per correggere tutta la coppia, lascia vuoto Blocchi da correggere (modalità avanzata). Controlla il risultato nella pagina Compatibilità."
+reliability = "certo"
+
+[[card]]
+key = "checks.warning.fix-same-initialisation"
+kind = "warning"
+title = "Le due LoRA sono probabilmente partite dallo stesso punto"
+what = "Con il Lato Input, gran parte dell'energia delle matrici down della LoRA da correggere sta nelle direzioni di ingresso del riferimento, molto più di quanto avrebbero LoRA non legate."
+effect = "La causa probabile è lo stesso punto di partenza (lo stesso seed); due epoche di un addestramento o gli stessi dati di addestramento danno lo stesso quadro. Il Lato Input allora toglie molto della LoRA."
+details = "Usa il Lato Output (predefinito, Lato in modalità avanzata): toglie solo la parte che scrive nelle stesse direzioni di uscita."
+reliability = "probabile"
+
+[[card]]
+key = "checks.warning.fix-nothing-changed"
+kind = "warning"
+title = "Non è cambiato niente"
+what = "La LoRA scritta ha gli stessi pesi della LoRA da correggere: la Quantità è 0, oppure il riferimento non ha modifiche in nessun modulo che le due LoRA hanno in comune."
+effect = "Il file è una copia della LoRA da correggere, con metadati nuovi."
+details = "Usa una Quantità sopra 0 (1 toglie tutta la parte comune), oppure controlla che il riferimento sia la LoRA che intendevi."
+reliability = "certo"
+
+[[card]]
+key = "checks.warning.fix-rounding"
+kind = "warning"
+title = "L'arrotondamento ha lasciato un piccolo coseno"
+what = "Dopo l'arrotondamento alla precisione di uscita, il coseno delle due LoRA non è 0: quella precisione non può contenere esattamente il risultato della correzione."
+effect = "La correzione funziona lo stesso, ma l'arrotondamento lascia una piccola parte comune."
+details = "Scegli fp32 in Precisione di uscita (modalità avanzata) per tenere il coseno a 0."
+reliability = "certo"
+
+[[card]]
+key = "checks.warning.fix-copied-only-fixed"
+kind = "warning"
+title = "Alcuni moduli sono solo nella LoRA da correggere"
+what = "Alcuni moduli della LoRA da correggere non sono nel riferimento, quindi lì non c'è niente in conflitto."
+effect = "Vengono copiati così come sono (convertiti se la precisione è diversa)."
+details = "Niente da fare."
+reliability = "certo"
+
+[[card]]
+key = "checks.warning.fix-copied-text-encoder"
+kind = "warning"
+title = "I moduli del text encoder sono stati copiati"
+what = "La correzione lavora solo sui moduli del transformer; i moduli text encoder della LoRA da correggere non vengono corretti."
+effect = "Vengono copiati così come sono (convertiti se la precisione è diversa)."
+details = "Niente da fare."
+reliability = "certo"
+
+[[card]]
+key = "checks.warning.fix-copied-outside-blocks"
+kind = "warning"
+title = "I moduli fuori dai blocchi scelti sono stati copiati"
+what = "Blocchi da correggere ha limitato la correzione; i moduli degli altri blocchi non vengono corretti."
+effect = "Vengono copiati così come sono (convertiti se la precisione è diversa)."
+details = "Niente da fare. Lascia vuoto Blocchi da correggere (modalità avanzata) per correggere ogni blocco."
+reliability = "certo"
+
+[[card]]
+key = "checks.warning.fix-copied-no-update"
+kind = "warning"
+title = "Alcuni moduli non hanno modifiche da correggere"
+what = "In alcuni moduli il riferimento o la LoRA da correggere non ha modifiche (un alpha di 0, o fattori tutti a zero)."
+effect = "Lì non c'è niente da togliere, quindi vengono copiati così come sono (convertiti se la precisione è diversa)."
+details = "Niente da fare."
+reliability = "certo"
+
+[[card]]
+key = "checks.warning.fix-module-problem"
+kind = "warning"
+title = "Alcuni moduli non si sono potuti correggere"
+what = "Alcuni moduli non si sono potuti correggere (per esempio contengono numeri NaN o infiniti, o numeri troppo grandi da misurare) e sono stati copiati così come sono."
+effect = "Se la LoRA da correggere contiene numeri NaN o infiniti, li contiene anche il file scritto: vengono dalla LoRA di partenza, non dalla correzione."
+details = "Scarica o salva di nuovo il file, poi ripeti la correzione. Con numeri NaN o infiniti, controlla la LoRA di partenza nella pagina Analisi: se è danneggiata, riaddestrala o usa un'altra epoca dell'addestramento. Non usare il file scritto così com'è."
+reliability = "certo"
+
+[[card]]
+key = "checks.warning.fix-precision-loss"
+kind = "warning"
+title = "Alcuni valori sono stati arrotondati a zero"
+what = "Alcuni valori diversi da zero erano troppo piccoli per la precisione di uscita e sono stati scritti come zero."
+effect = "Il messaggio dice quanti valori sono stati arrotondati. L'effetto sulle immagini non è stato misurato."
+details = "Scegli fp32 in Precisione di uscita (modalità avanzata) per tenere ogni valore, oppure confronta un'immagine di prova con la LoRA originale."
+reliability = "certo"
+
+[[card]]
+key = "checks.warning.fix-metadata"
+kind = "warning"
+title = "Alcuni metadati non sono stati copiati"
+what = "Alcuni metadati delle LoRA di partenza sono rimasti fuori dal file scritto: voci con testo di controllo, invisibile o troppo lungo, chiavi di addestramento che non sono testo semplice, oppure frequenze dei tag che non si sono potute leggere o erano troppo lunghe da salvare."
+effect = "I pesi non cambiano; i metadati sono solo informazioni sull'addestramento."
+details = "Tieni le LoRA originali se ti servono quelle informazioni. Il messaggio nomina le voci lasciate fuori."
+reliability = "certo"

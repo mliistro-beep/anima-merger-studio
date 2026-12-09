@@ -623,5 +623,5 @@ Since M4.10b1 the guide has topics beside the commands (`guide/topics.py`: `TOPI
 `guide/texts/{en,it}/checks.toml`, keyed `checks.<level>.<code with hyphens>`. `guide/findings.py` (Qt-free):
 `finding_key(level, code)`, `finding_card(guide, finding)`, `from_finding_reliability`. Tests:
 `test_guide_checks.py` reads the level and label of each code from the `warning(...)`/`error(...)` calls of
-`core/` with `ast` (codes passed through a variable are in `INDIRECT_CODES`) and keeps the codes still without
-cards in `PENDING_CODES` (compat, epochs, fix: M4.10b2).
+`core/` with `ast` (codes passed through a variable are in `INDIRECT_CODES`); since M4.10b2 every code has its
+card (compat, epochs and fix codes included).

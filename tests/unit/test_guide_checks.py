@@ -2,7 +2,6 @@
 
 The level and the reliability of each code are read from the core itself (the `warning(...)` and
 `error(...)` calls, parsed with `ast`), so a card cannot drift from what the checks say.
-`PENDING_CODES` lists the codes whose cards are not written yet: M4.10b2 must empty it.
 """
 
 import ast
@@ -17,9 +16,6 @@ from anima_merger.guide import UnknownGuideKey, available_languages, load_guide
 from anima_merger.guide.findings import finding_card, finding_key, from_finding_reliability
 
 CORE = Path(anima_merger.__file__).parent / "core"
-PENDING_CODES = frozenset(
-    code for code in Code if code.value.startswith(("compat_", "epochs_", "fix_"))
-)
 # Codes the core passes through a variable to `warning(code, text)` (certain): the parse below
 # cannot follow them, so they are declared here; a test checks no direct call names them.
 INDIRECT_CODES = {
@@ -163,11 +159,11 @@ def test_finding_card_of_a_level_the_code_does_not_have_is_unknown(language: str
 
 
 @pytest.mark.parametrize("language", available_languages())
-def test_every_written_code_has_its_card_with_the_level_and_label_of_the_core(
+def test_every_code_has_its_card_with_the_level_and_label_of_the_core(
     language: str,
 ) -> None:
     guide = load_guide(language)
-    specs = {code: _spec(code) for code in Code if code not in PENDING_CODES}
+    specs = {code: _spec(code) for code in Code}
     expected = {
         finding_key(level, code): from_finding_reliability(reliability)
         for code, (level, reliability) in specs.items()
