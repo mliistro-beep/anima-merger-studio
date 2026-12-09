@@ -26,6 +26,7 @@ from anima_merger.cli_merge_format import (
     understood_lines,
 )
 from anima_merger.cli_op_format import finding_text, warning_lines
+from anima_merger.cli_op_report import announce
 from anima_merger.cli_parsers import KEEP_PRECISION
 from anima_merger.cli_run import byte_progress, guarded, size_of
 from anima_merger.core.arch import detect_anima
@@ -63,6 +64,7 @@ def _request(args: argparse.Namespace) -> tuple[MergeRequest, str]:
 
 def _report_findings(report: SafetyReport) -> None:
     """Warnings on the output, errors on the error stream, each with its reliability label."""
+    announce(report.findings)
     print_lines(f"warning: {finding_text(f)}" for f in report.warnings)
     for finding in report.errors:
         print_error(finding_text(finding))
@@ -76,6 +78,7 @@ def _run_merge_job(request: MergeRequest, dest: Path, report: SafetyReport) -> N
     finally:
         clear_progress(sys.stderr)
     already_shown = {finding.message for finding in report.warnings}
+    announce(result.findings)
     late = [w for w in result.warnings if w not in already_shown]
     print_lines(warning_lines(late))
     warned = bool(report.warnings or late)

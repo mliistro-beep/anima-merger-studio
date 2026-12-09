@@ -46,11 +46,13 @@ from anima_merger.ui.page_texts import (
 from anima_merger.ui.recipe_dialog import RecipeDialog
 from anima_merger.ui.recipe_session import RecipeKind, RecipeSession
 from anima_merger.ui.widgets.command_view import CommandView
+from anima_merger.ui.widgets.finding_list import FindingList
 from anima_merger.ui.widgets.help_card import HelpButton
 from anima_merger.ui.widgets.labels import plain_label
 from anima_merger.ui.widgets.model_picker import ModelPicker
 from anima_merger.ui.widgets.problem_list import ProblemList
 from anima_merger.ui.widgets.styles import ERROR_STYLE
+from anima_merger.viewmodel.finding_rows import rows_of_events
 from anima_merger.viewmodel.form_checks import FormProblem
 from anima_merger.viewmodel.model_summary import ModelPathError, check_model_path
 
@@ -261,6 +263,7 @@ class OperationPage(QWidget, Generic[F, R]):  # noqa: UP046 - PySide's meta clas
         self.command_view = CommandView()
         self.show_recipe_button = QPushButton(t("Show recipe"))
         self.show_recipe_button.clicked.connect(self._show_recipe)
+        self.finding_list = FindingList(self._language)
 
     def _build_layout(self, buttons: QHBoxLayout) -> None:
         body = QWidget()
@@ -272,6 +275,7 @@ class OperationPage(QWidget, Generic[F, R]):  # noqa: UP046 - PySide's meta clas
         column.addWidget(self.recipe_label)
         column.addWidget(self.check_headline_label)
         column.addWidget(self.check_view)
+        column.addWidget(self.finding_list)
         column.addWidget(self.result_label)
         column.addWidget(self.command_view)
         column.addWidget(self.show_recipe_button)
@@ -327,6 +331,7 @@ class OperationPage(QWidget, Generic[F, R]):  # noqa: UP046 - PySide's meta clas
         except (self._invalid_form, WorkerClosed) as problem:
             self._fail(str(problem))
             return
+        self.finding_list.clear()
         if kind == "check":
             self.check_headline_label.setText(self._checking_text())
             self.check_view.clear()
@@ -345,6 +350,7 @@ class OperationPage(QWidget, Generic[F, R]):  # noqa: UP046 - PySide's meta clas
             self.check_view.appendPlainText("\n".join(cast(list[str], lines)))
 
     def _on_ended(self, end: JobEnd) -> None:
+        self.finding_list.set_rows(rows_of_events(end.job.findings))
         if end.kind == "check":
             self.check_headline_label.setText(self._check_headline(end))
             self.check_view.setPlainText(self._check_text(end))

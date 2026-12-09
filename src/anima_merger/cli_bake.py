@@ -41,6 +41,7 @@ from anima_merger.cli_lora_entries import DEFAULT_STRENGTH, LoraInputError
 from anima_merger.cli_lora_groups import GROUPS_DEST, LoraGroup
 from anima_merger.cli_merge_usage import DEFAULT_GLOBAL_WEIGHT
 from anima_merger.cli_op_format import warning_lines
+from anima_merger.cli_op_report import announce
 from anima_merger.cli_parsers import KEEP_PRECISION
 from anima_merger.cli_run import byte_progress, failure_text, free_space, guarded, size_of
 from anima_merger.core.arch import ArchProfile, detect_anima
@@ -89,6 +90,7 @@ def _request(args: argparse.Namespace) -> BakeRequest:
 
 def _report_findings(report: SafetyReport, *, saving_te: bool) -> None:
     """Warnings on the output, errors on the error stream, each with its reliability label."""
+    announce(report.findings)
     print_lines(f"warning: {bake_finding_text(f, saving_te=saving_te)}" for f in report.warnings)
     for finding in report.errors:
         print_error(bake_finding_text(finding, saving_te=saving_te))
@@ -139,6 +141,7 @@ def _bake_job(
     finally:
         clear_progress(sys.stderr)
     already_shown = {finding.message for finding in report.warnings}
+    announce(result.findings)
     late = [w for w in result.warnings if w not in already_shown]
     print_lines(warning_lines(late))
     warned = bool(report.warnings or late)

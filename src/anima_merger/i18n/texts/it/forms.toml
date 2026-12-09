@@ -482,3 +482,23 @@ forms = ["[{count} riga non è stata mostrata qui: il comando ne ha scritte trop
 [[text]]
 source = "The command could not be started: the folder it runs in ({folder}) is not there any more. Put it back, or run the command again from a terminal in another folder"
 text = "Il comando non si è potuto avviare: la cartella in cui gira ({folder}) non c'è più. Rimettila al suo posto, oppure esegui di nuovo il comando da un terminale in un'altra cartella"
+
+[[text]]
+source = "Warning [{label}]: {message}"
+text = "Avviso [{label}]: {message}"
+
+[[text]]
+source = "Error [{label}]: {message}"
+text = "Errore [{label}]: {message}"
+
+[[text]]
+source = "Warnings and errors found"
+text = "Avvisi ed errori trovati"
+
+[[text]]
+source = "Explain this warning or error"
+text = "Spiega questo avviso o errore"
+
+[[text]]
+source = "Open the explanation of this warning or error: why it comes and what to do."
+text = "Apre la spiegazione di questo avviso o errore: perché compare e cosa fare."

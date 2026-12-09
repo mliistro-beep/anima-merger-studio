@@ -28,6 +28,7 @@ from anima_merger.ui.form_gate import FormGate
 from anima_merger.ui.job_tracker import JobEnd, JobTracker, RunButton, set_run_state
 from anima_merger.ui.job_worker import WorkerClosed
 from anima_merger.ui.widgets.command_view import CommandView
+from anima_merger.ui.widgets.finding_list import FindingList
 from anima_merger.ui.widgets.labels import plain_label
 from anima_merger.ui.widgets.problem_list import ProblemList
 from anima_merger.ui.widgets.styles import ERROR_STYLE
@@ -45,6 +46,7 @@ from anima_merger.viewmodel.convert_result import (
     written_file,
 )
 from anima_merger.viewmodel.convert_validation import validate_form
+from anima_merger.viewmodel.finding_rows import rows_of_events
 from anima_merger.viewmodel.form_checks import FormProblem
 from anima_merger.viewmodel.model_summary import FileFacts
 
@@ -70,6 +72,7 @@ class ConvertPage(QWidget):
     def __init__(self, context: "PageContext", parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.fields = ConvertFields(context)
+        self._language = context.language
         self.tracker = JobTracker(context.worker, self)
         self._build()
         self.gate = FormGate(self._snapshot, self._compute, self.todo_label, self)
@@ -90,6 +93,7 @@ class ConvertPage(QWidget):
         buttons.addStretch(1)
         buttons.addWidget(self.start_button)
         self.result_label = plain_label(wrap=True, bold=True)
+        self.finding_list = FindingList(self._language)
         self.details_view = QPlainTextEdit()
         self.details_view.setReadOnly(True)
         self.details_view.setAccessibleName(t("What the command printed"))
@@ -103,6 +107,7 @@ class ConvertPage(QWidget):
         column.addWidget(self.todo_label)
         column.addLayout(buttons)
         column.addWidget(self.result_label)
+        column.addWidget(self.finding_list)
         column.addWidget(self.details_view)
         column.addWidget(self.command_view)
         column.addStretch(1)
@@ -158,6 +163,7 @@ class ConvertPage(QWidget):
             return
         self.details_view.clear()
         self.details_view.setVisible(False)
+        self.finding_list.clear()
         self.result_label.setText(queued_text(form.operation))
         self.command_view.show_command(spec.args)
         self._refresh()
@@ -166,6 +172,7 @@ class ConvertPage(QWidget):
         submitted = cast(_Submitted, end.context)
         written = written_file(submitted.target, end.lines, end.job)
         self.result_label.setText(start_headline(submitted.operation, end.job, written))
+        self.finding_list.set_rows(rows_of_events(end.job.findings))
         text = details_text(end.lines, end.job)
         self.details_view.setPlainText(text)
         self.details_view.setVisible(bool(text))

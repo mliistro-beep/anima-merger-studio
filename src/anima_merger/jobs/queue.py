@@ -13,7 +13,7 @@ from enum import StrEnum
 from pathlib import Path
 
 from anima_merger.core.errors import AnimaMergerError
-from anima_merger.jobs.events import JobEvent, ProgressEvent
+from anima_merger.jobs.events import FindingEvent, JobEvent, ProgressEvent
 from anima_merger.jobs.runner import JobOutcome, JobResult
 from anima_merger.jobs.spec import JobSpec
 
@@ -30,6 +30,7 @@ class JobStatus(StrEnum):
     CANCELLED = "cancelled"
 
 
+MAX_JOB_FINDINGS = 200  # per job: more than any command reports; a runaway child cannot grow it
 _ENDED = frozenset({JobStatus.FINISHED, JobStatus.FAILED, JobStatus.CANCELLED})
 _STATUS_OF = {
     JobOutcome.FINISHED: JobStatus.FINISHED,
@@ -49,6 +50,7 @@ class JobSnapshot:
     error_lines: tuple[str, ...] = ()
     cancel_requested: bool = False
     cwd: Path | None = None  # the folder it runs in; None: the folder of the app
+    findings: tuple[FindingEvent, ...] = ()  # what the job reported, once each, in order
 
     @property
     def ended(self) -> bool:
@@ -91,11 +93,15 @@ class JobQueue:
             return None
 
     def apply_event(self, job_id: int, event: JobEvent) -> JobSnapshot:
-        """Keep what the queue shows of an event of a running job: the last progress."""
+        """Keep what the queue shows of an event of a running job: the last progress, and the
+        findings (each code and message once, at most `MAX_JOB_FINDINGS`)."""
         with self._lock:
             if isinstance(event, ProgressEvent):
                 return self._update(job_id, progress=event)
-            return self.get(job_id)
+            job = self.get(job_id)
+            if isinstance(event, FindingEvent) and _is_new(job.findings, event):
+                return self._update(job_id, findings=(*job.findings, event))
+            return job
 
     def cancel(self, job_id: int) -> JobSnapshot:
         """A waiting job is cancelled at once; a running one is only asked to stop (it ends with
@@ -135,3 +141,9 @@ class JobQueue:
         updated = replace(self.get(job_id), **changes)  # type: ignore[arg-type]
         self._jobs = tuple(updated if job.job_id == job_id else job for job in self._jobs)
         return updated
+
+
+def _is_new(findings: tuple[FindingEvent, ...], event: FindingEvent) -> bool:
+    if len(findings) >= MAX_JOB_FINDINGS:
+        return False
+    return all((f.code, f.message) != (event.code, event.message) for f in findings)

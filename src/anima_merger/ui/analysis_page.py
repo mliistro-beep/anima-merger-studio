@@ -30,6 +30,7 @@ from anima_merger.i18n import t
 from anima_merger.ui.analysis_fields import AnalysisFields
 from anima_merger.ui.background_call import BackgroundCall
 from anima_merger.ui.form_gate import FormGate
+from anima_merger.ui.widgets.finding_list import FindingList
 from anima_merger.ui.widgets.heatmap_view import HeatmapView
 from anima_merger.ui.widgets.help_card import HelpButton
 from anima_merger.ui.widgets.labels import plain_label
@@ -45,6 +46,7 @@ from anima_merger.viewmodel.analysis_run import (
     save_csv,
     save_json,
 )
+from anima_merger.viewmodel.finding_rows import analysis_findings, rows_of_findings
 from anima_merger.viewmodel.form_checks import FormProblem
 from anima_merger.viewmodel.model_summary import FileFacts
 from anima_merger.viewmodel.progress_box import ProgressBox
@@ -95,6 +97,7 @@ class AnalysisPage(QWidget):
         self.headline_label = plain_label(wrap=True, bold=True)
         self.problem_label = plain_label(wrap=True)
         self.problem_label.setStyleSheet(ERROR_STYLE)
+        self.finding_list = FindingList(self._language)
         self.report_view = QPlainTextEdit()
         self.report_view.setReadOnly(True)
         self.report_view.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
@@ -122,7 +125,8 @@ class AnalysisPage(QWidget):
         column.addWidget(self.fields)
         column.addWidget(self.todo_label)
         column.addLayout(actions)
-        for widget in (self.headline_label, self.problem_label, self.report_view):
+        results = (self.headline_label, self.problem_label, self.finding_list, self.report_view)
+        for widget in results:
             column.addWidget(widget)
         column.addLayout(self._map_row)
         column.addWidget(self.heatmap_view)
@@ -286,6 +290,7 @@ class AnalysisPage(QWidget):
         self.result = result
         self.saves.set_result(result)
         has = result is not None
+        self.finding_list.set_rows(rows_of_findings(analysis_findings(result)))
         self.report_view.setVisible(has)
         self.heatmap_view.setVisible(has and result.heatmap is not None)  # type: ignore[union-attr]
         if result is None:

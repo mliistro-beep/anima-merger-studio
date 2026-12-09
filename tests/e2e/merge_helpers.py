@@ -4,7 +4,7 @@ import threading
 from collections.abc import Callable
 from pathlib import Path
 
-from anima_merger.jobs.events import JobEvent, LineEvent
+from anima_merger.jobs.events import FindingEvent, JobEvent, LineEvent
 from anima_merger.jobs.runner import JobOutcome, JobResult
 from anima_merger.jobs.spec import JobSpec
 from anima_merger.ui.main_window import MainWindow
@@ -25,6 +25,7 @@ class FakeMerge:
             "Check passed: 0 errors and 0 warnings. Nothing was created."
         ]
         self.merge_lines: list[str] = []
+        self.findings: list[FindingEvent] = []  # sent before the lines, by checks and merges
         self.exit_code = 0
         self.produce: Path | None = None  # a model the merge "writes" at --out (else a stub)
         self.gate = threading.Event()
@@ -36,6 +37,8 @@ class FakeMerge:
         self.calls.append(spec)
         self.gate.wait(10)
         checking = "--check" in spec.args
+        for finding in self.findings:
+            on_event(finding)
         for text in self.check_lines if checking else self.merge_lines:
             on_event(LineEvent(stream="out", text=text))
         if self.exit_code == 0:

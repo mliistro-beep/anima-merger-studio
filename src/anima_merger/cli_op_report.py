@@ -1,17 +1,25 @@
 """What the LoRA commands (`lora-merge`, `lora-resize`, `extract`) print the same way: the findings
 of a check, the disk space line and the CSV table written after the work."""
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from pathlib import Path
 
+from anima_merger import cli_events as events
 from anima_merger.cli import EXIT_BAD_INPUT, EXIT_OK, print_error, print_lines
 from anima_merger.cli_format import safe_text
 from anima_merger.cli_op_format import finding_text, space_line, warning_lines, written_line
 from anima_merger.cli_run import failure_text, free_space, size_of
 from anima_merger.core.errors import AnimaMergerError
-from anima_merger.core.safety_types import SafetyReport
+from anima_merger.core.safety_types import Finding, SafetyReport
 
 DISK_FULL = "not enough free disk space"
+
+
+def announce(findings: Iterable[Finding]) -> None:
+    """Send each finding as a `finding` event for a program that reads `--events` (the app shows
+    it with its explanation); without `--events` nothing happens. The text is printed apart."""
+    for found in findings:
+        events.finding(found.level.value, found.code.value, found.reliability.value, found.message)
 
 
 def report_findings(
@@ -20,6 +28,7 @@ def report_findings(
     """Print the warnings of `report` not in `already` (with their reliability label) on the
     output, then the `extra` texts not shown yet, and the errors on the error stream. Return all
     the warning texts shown so far, `already` included, so that a later report can skip them."""
+    announce(report.findings)
     new_findings = [f for f in report.warnings if f.message not in already]
     print_lines(f"warning: {finding_text(f)}" for f in new_findings)
     shown = [*already, *(f.message for f in new_findings)]

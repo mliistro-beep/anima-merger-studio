@@ -347,3 +347,23 @@ def test_the_run_waits_for_the_read_of_the_file(
     release.set()
     settle(page)
     assert page.run_button.isEnabled()
+
+
+def test_the_findings_of_a_lora_are_listed_with_their_card(
+    page: AnalysisPage, tmp_path: Path
+) -> None:
+    lora = write_lora(
+        tmp_path / "alpha.safetensors",
+        blocks=28,
+        fmt="kohya",
+        rank=2,
+        metadata={"ss_network_alpha": "64"},
+    )
+    page.fields.file.set_path(str(lora))
+    settle(page)
+
+    run(page)
+
+    rows = page.finding_list.rows()
+    assert any(row.card_key == "checks.warning.alpha-metadata-disagrees" for row in rows)
+    assert page.finding_list.isVisibleTo(page) and page.finding_list.buttons

@@ -6,6 +6,9 @@ must not scrape text meant for people. Every object has `"v": 1` and a `"type"`:
 - `line`: `{"stream": "out" | "err", "text"}`, what the command would have printed;
 - `progress`: `{"phase": str | null, "done", "total", "unit": "items" | "bytes"}`, at most about
   ten per second and always the last one of a phase, with no terminal needed;
+- `finding`: `{"level": "warning" | "error", "code", "reliability": "certain" | "probable" |
+  "to_verify", "message"}`, one finding of a check or of a finished job (the codes of
+  `core.safety_types.Code`), once per code and message; the same text also comes as a `line`;
 - `exit`: `{"code"}`, always the last line, whatever way the run ended.
 
 The sink is set once by `main` (`run_with_events`); the central printers and progress helpers of
@@ -99,6 +102,7 @@ class EventSink:
         self._held: _Progress | None = None
         self._timer: _Timer | None = None
         self._closed = False
+        self._findings: set[tuple[str, str]] = set()
 
     def text(self, channel: Channel, raw: str) -> None:
         """One `line` event per line of `raw`, the characters a print would have written."""
@@ -112,6 +116,25 @@ class EventSink:
             for line in lines:
                 text = _cut(line, MAX_EVENT_TEXT_CHARS)
                 self._write({"type": "line", "stream": channel, "text": text})
+
+    def finding(self, level: str, code: str, reliability: str, message: str) -> None:
+        """One `finding` event, the first time this code and message come (a check and the job
+        after it can report the same one)."""
+        text = _cut(message, MAX_EVENT_TEXT_CHARS)
+        with self._lock:
+            if (code, text) in self._findings:
+                return
+            self._findings.add((code, text))
+            self.flush_progress()
+            self._write(
+                {
+                    "type": "finding",
+                    "level": level,
+                    "code": code,
+                    "reliability": reliability,
+                    "message": text,
+                }
+            )
 
     def progress(self, phase: str | None, done: int, total: int, unit: Unit = "items") -> None:
         with self._lock:
@@ -189,6 +212,12 @@ _active: EventSink | None = None
 def active_sink() -> EventSink | None:
     """The sink of this run, or None when `--events` was not given."""
     return _active
+
+
+def finding(level: str, code: str, reliability: str, message: str) -> None:
+    """A `finding` event when `--events` was given; nothing otherwise."""
+    if _active is not None:
+        _active.finding(level, code, reliability, message)
 
 
 @contextlib.contextmanager

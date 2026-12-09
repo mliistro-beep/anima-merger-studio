@@ -8,6 +8,7 @@ from PySide6.QtWidgets import QApplication, QFileDialog
 
 from anima_merger.core.inspect import FileReport, inspect_file
 from anima_merger.core.remap_stamp import FROM_KEY, TO_KEY
+from anima_merger.jobs.events import FindingEvent
 from anima_merger.jobs.spec import equivalent_command
 from anima_merger.ui.background_call import wait_for_calls
 from anima_merger.ui.convert_page import ConvertPage
@@ -318,6 +319,11 @@ def test_start_for_a_precision_queues_convert_and_shows_the_command(
     settle(page)
     args = ("convert", f"--out={out}", "--precision=fp16", "--", str(files["ckpt"]))
     fake.merge_lines = [f"Written: {out} (1.0 MB)", "warning: 3 values became zero"]
+    fake.findings = [
+        FindingEvent(
+            level="warning", code="precision_zeroed", reliability="certain", message="3 zero"
+        )
+    ]
 
     page.start_button.click()
     assert page.command_view.text() == equivalent_command(args)
@@ -329,6 +335,7 @@ def test_start_for_a_precision_queues_convert_and_shows_the_command(
     assert (
         page.details_view.isVisible() and "3 values became zero" in page.details_view.toPlainText()
     )
+    assert [row.card_key for row in page.finding_list.rows()] == ["checks.warning.precision-zeroed"]
     assert page.command_view.copy_button.isEnabled()
     page.command_view.copy_button.click()
     assert QApplication.clipboard().text() == page.command_view.text()

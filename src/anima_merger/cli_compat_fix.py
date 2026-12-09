@@ -36,7 +36,7 @@ from anima_merger.cli_compat_fix_format import (
     understood_lines,
 )
 from anima_merger.cli_format import safe_text
-from anima_merger.cli_op_report import check_disk_space, write_report_file
+from anima_merger.cli_op_report import announce, check_disk_space, write_report_file
 from anima_merger.cli_parsers import KEEP_PRECISION
 from anima_merger.cli_run import byte_progress, guarded
 from anima_merger.core.analyze_export import check_json_destination, write_json
@@ -114,6 +114,7 @@ def _check_job(request: CompatFixRequest, dest: Path, json_dest: Path | None) ->
     print_lines([line])
     if problems:
         return _stop_for_space(problems, check=True)
+    announce(check.report.findings)
     print_lines(report_lines(check.report))
     code = _write_json(fix_check_document(check), json_dest, lora=None)
     if code == EXIT_OK:
@@ -139,6 +140,7 @@ def _finish_run(result: LoraFixResult, request: CompatFixRequest, json_dest: Pat
     """The end of a real run: the LoRA is on disk, so a Ctrl+C or a closed pipe here must not say
     the fix was cancelled."""
     try:
+        announce(result.report.findings)
         print_lines(result_lines(result, result.size_bytes, request.reference.path))
         return _write_json(fix_result_document(result), json_dest, lora=result.path)
     except (KeyboardInterrupt, Cancelled):

@@ -11,6 +11,7 @@ from shiboken6 import isValid as valid
 from anima_merger.core.arch import GENERATIONS, build_profile
 from anima_merger.core.source_limits import MAX_BAKE_LORAS
 from anima_merger.core.weights_text import parse_weights
+from anima_merger.jobs.events import FindingEvent
 from anima_merger.jobs.spec import equivalent_command
 from anima_merger.ui.background_call import wait_for_calls
 from anima_merger.ui.bake_page import BakePage
@@ -283,10 +284,16 @@ def expected(
     )
 
 
+ROUNDED = FindingEvent(
+    level="warning", code="bake_rounding_loss", reliability="probable", message="rounded"
+)
+
+
 def test_check_runs_bake_check_and_shows_its_text(
     page: BakePage, fake: FakeMerge, files: tuple[Path, list[Path]], out: Path
 ) -> None:
     fake.check_lines = ["Bake: 1 LoRA", "Check passed: 0 errors."]
+    fake.findings = [ROUNDED]
     fill(page, files[0], files[1][:1], out)
 
     page.check_button.click()
@@ -295,6 +302,8 @@ def test_check_runs_bake_check_and_shows_its_text(
     assert [call.args for call in fake.calls] == [expected(files, out, check=True)]
     assert page.check_view.toPlainText() == "Bake: 1 LoRA\nCheck passed: 0 errors."
     assert not out.exists() and page.check_button.isEnabled()
+    (row,) = page.finding_list.rows()  # the list of the shared operation page
+    assert row.card_key == "checks.warning.bake-rounding-loss"
 
 
 def test_a_check_that_finds_errors_says_so(

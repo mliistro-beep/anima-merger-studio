@@ -38,10 +38,12 @@ from anima_merger.ui.page_texts import (
 from anima_merger.ui.recipe_dialog import RecipeDialog
 from anima_merger.ui.recipe_session import RecipeKind, RecipeSession
 from anima_merger.ui.widgets.command_view import CommandView
+from anima_merger.ui.widgets.finding_list import FindingList
 from anima_merger.ui.widgets.help_card import HelpButton
 from anima_merger.ui.widgets.labels import plain_label
 from anima_merger.ui.widgets.problem_list import ProblemList
 from anima_merger.ui.widgets.styles import ERROR_STYLE
+from anima_merger.viewmodel.finding_rows import rows_of_events
 from anima_merger.viewmodel.form_checks import FormProblem
 from anima_merger.viewmodel.merge_form import InvalidMergeForm, MergeForm, merge_job, merge_target
 from anima_merger.viewmodel.merge_recipe import (
@@ -153,6 +155,7 @@ class MergePage(QWidget):
         self.check_view.setAccessibleName(t("Result of the check"))
         self.check_view.setMaximumHeight(180)
         self.result_label = plain_label(wrap=True, bold=True)
+        self.finding_list = FindingList(self._language)
         self.command_view = CommandView()
         self.show_recipe_button = QPushButton(t("Show recipe"))
         self.show_recipe_button.clicked.connect(self._show_recipe)
@@ -166,6 +169,7 @@ class MergePage(QWidget):
         column.addWidget(self.recipe_label)
         column.addWidget(self.check_headline_label)
         column.addWidget(self.check_view)
+        column.addWidget(self.finding_list)
         column.addWidget(self.result_label)
         column.addWidget(self.command_view)
         column.addWidget(self.show_recipe_button)
@@ -232,6 +236,7 @@ class MergePage(QWidget):
         except (InvalidMergeForm, WorkerClosed) as problem:
             self._fail(str(problem))
             return
+        self.finding_list.clear()
         if kind == "check":
             self.check_headline_label.setText(t("Checking... nothing is written."))
             self.check_view.clear()
@@ -249,6 +254,7 @@ class MergePage(QWidget):
             self.check_view.appendPlainText("\n".join(cast(list[str], lines)))
 
     def _on_ended(self, end: JobEnd) -> None:
+        self.finding_list.set_rows(rows_of_events(end.job.findings))
         if end.kind == "check":
             self.check_headline_label.setText(check_headline(end.job))
             self.check_view.setPlainText(check_text(end.lines, end.job))

@@ -15,6 +15,7 @@ from anima_merger.ui.lora_merge_page import LoraMergePage
 from anima_merger.ui.main_window import MainWindow
 from anima_merger.ui.widgets.help_card import HelpButton
 from tests.unit.compat_cli_helpers import lora_pair_same, lora_pair_unrelated
+from tests.unit.compat_helpers import factors_lora, random_fn
 
 from .conftest import MakeWindow
 from .helpers import wait_until
@@ -304,3 +305,24 @@ def test_a_hand_over_asks_before_dropping_other_loras_and_waits_for_a_recipe(
     page.suggestion_buttons[0].click()
     assert page.send_label.text().startswith("The Merge LoRA page is reading a recipe")
     assert len(asked) == 1
+
+
+def test_the_findings_of_a_check_are_listed_with_their_card(
+    page: CompatPage, tmp_path: Path
+) -> None:
+    tags = {"ss_tag_frequency": json.dumps({"10_x": {"mychar": 50, "1girl": 50}})}
+    a = factors_lora(tmp_path, "mychar_a.safetensors", random_fn(1), metadata=tags)
+    b = factors_lora(tmp_path, "mychar_b.safetensors", random_fn(2), metadata=tags)
+    choose(page, a, b)
+
+    run(page)
+
+    keys = [row.card_key for row in page.finding_list.rows()]
+    assert "checks.warning.compat-same-trigger" in keys
+    assert page.finding_list.isVisibleTo(page)
+
+    plain = tmp_path / "plain"
+    plain.mkdir()
+    choose(page, *lora_pair_unrelated(plain))
+    run(page)
+    assert page.finding_list.rows() == ()

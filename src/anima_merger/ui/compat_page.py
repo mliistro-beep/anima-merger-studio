@@ -47,6 +47,7 @@ from anima_merger.ui.compat_fields import CompatFields
 from anima_merger.ui.epochs_fields import EpochsFields
 from anima_merger.ui.epochs_result import EpochsResultView
 from anima_merger.ui.form_gate import FormGate
+from anima_merger.ui.widgets.finding_list import FindingList
 from anima_merger.ui.widgets.heatmap_view import HeatmapView
 from anima_merger.ui.widgets.help_card import HelpButton
 from anima_merger.ui.widgets.labels import plain_label
@@ -68,6 +69,7 @@ from anima_merger.viewmodel.compat_run import (
 from anima_merger.viewmodel.epochs_form import EpochsForm, EpochsLook
 from anima_merger.viewmodel.epochs_form import validate_form as validate_epochs
 from anima_merger.viewmodel.epochs_run import EpochsResult, compare_epoch_files, summary_text
+from anima_merger.viewmodel.finding_rows import rows_of_findings
 from anima_merger.viewmodel.form_checks import FormProblem
 from anima_merger.viewmodel.model_summary import FileFacts
 from anima_merger.viewmodel.preview_handoff import LoraHandoff, pair_handoff
@@ -145,6 +147,7 @@ class CompatPage(QWidget):
         actions.addWidget(self.cancel_button)
         actions.addWidget(self.run_button)
         self.headline_label = plain_label(wrap=True, bold=True)
+        self.finding_list = FindingList(self._language)
         self._build_suggestions()
         self.report_view = QPlainTextEdit()
         self.report_view.setReadOnly(True)
@@ -168,6 +171,7 @@ class CompatPage(QWidget):
         column.addWidget(self.todo_label)
         column.addLayout(actions)
         column.addWidget(self.headline_label)
+        column.addWidget(self.finding_list)
         column.addWidget(self.suggestions_box)
         column.addWidget(self.send_label)
         column.addWidget(self.epochs_view)
@@ -408,6 +412,8 @@ class CompatPage(QWidget):
         self.result = result
         self.saves.set_result(result)
         self.send_label.clear()
+        found = () if result is None else result.report.findings
+        self.finding_list.set_rows(rows_of_findings(found))
         loras = result if isinstance(result, CompatResult) else None
         epochs = result if isinstance(result, EpochsResult) else None
         self.report_view.setVisible(result is not None)

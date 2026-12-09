@@ -31,7 +31,7 @@ from anima_merger.cli_lora_merge_format import (
     understood_lines,
 )
 from anima_merger.cli_op_format import warning_lines
-from anima_merger.cli_op_report import check_disk_space, report_findings
+from anima_merger.cli_op_report import announce, check_disk_space, report_findings
 from anima_merger.cli_parsers import KEEP_PRECISION
 from anima_merger.cli_rank_options import rank_rule_for
 from anima_merger.cli_run import byte_progress, guarded, size_of
@@ -93,6 +93,7 @@ def _merge_job(request: LoraMergeRequest, dest: Path, check: MergeCheck, total: 
     finally:
         clear_progress(sys.stderr)
     already_shown = {finding.message for finding in check.report.warnings}
+    announce(result.findings)
     late = [w for w in result.warnings if w not in already_shown]
     print_lines(warning_lines(late))
     warned = bool(check.report.warnings or late)

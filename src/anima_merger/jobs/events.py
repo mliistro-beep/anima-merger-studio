@@ -18,6 +18,9 @@ from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError,
 from anima_merger.core.child_output import clean_line
 
 type Stream = Literal["out", "err"]
+type Level = Literal["warning", "error"]
+type FindingReliability = Literal["certain", "probable", "to_verify"]
+MAX_CODE_CHARS = 64  # the codes of `core.safety_types.Code` are far shorter
 type Unit = Literal["items", "bytes"]
 EVENT_VERSION = 1  # the "v" of every event; an event of another version is a raw line
 
@@ -59,6 +62,19 @@ class ProgressEvent(_Event):
     _safe_phase = field_validator("phase")(_safe_optional)
 
 
+class FindingEvent(_Event):
+    """One finding of a check or of a finished job: its code names the guide card that explains
+    it (`guide.findings`); a code this version does not know simply has no card."""
+
+    type: Literal["finding"] = "finding"
+    level: Level
+    code: Annotated[str, Field(min_length=1, max_length=MAX_CODE_CHARS, pattern=r"^[a-z0-9_]+$")]
+    reliability: FindingReliability
+    message: str
+
+    _safe_message = field_validator("message")(_safe)
+
+
 class ExitEvent(_Event):
     """The last event of a run: the exit code the command is about to return."""
 
@@ -78,9 +94,11 @@ class RawLineEvent(BaseModel):
     _safe_text = field_validator("text")(_safe)
 
 
-type JobEvent = LineEvent | ProgressEvent | ExitEvent | RawLineEvent
+type JobEvent = LineEvent | ProgressEvent | FindingEvent | ExitEvent | RawLineEvent
 
-_PARSED = TypeAdapter(Annotated[LineEvent | ProgressEvent | ExitEvent, Field(discriminator="type")])
+_PARSED = TypeAdapter(
+    Annotated[LineEvent | ProgressEvent | FindingEvent | ExitEvent, Field(discriminator="type")]
+)
 
 
 def parse_stdout_line(text: str) -> JobEvent:

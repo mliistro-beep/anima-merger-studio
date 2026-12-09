@@ -48,6 +48,7 @@ from anima_merger.cli_generate_merge_text import keep_lines
 from anima_merger.cli_generate_output import published, remove_unfinished, written
 from anima_merger.cli_generate_plan import Hooks, Plan, make_plan
 from anima_merger.cli_generate_report import Reporter
+from anima_merger.cli_op_report import announce
 from anima_merger.cli_run import guarded, size_of
 from anima_merger.core.merge_snapshot import take_stamps
 from anima_merger.preview.command import Launch, generation_launch
@@ -192,6 +193,8 @@ def _generate(args: argparse.Namespace) -> int:
         print_error(str(exc))
         return EXIT_USAGE
     print_lines(plan.context.warnings, stderr=True)
+    if plan.merge is not None:
+        announce(plan.merge.report.findings)
     print_lines([*summary_lines(plan), *note_lines(plan)])
     for problem in plan.problems:
         print_error(problem)

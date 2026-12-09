@@ -51,6 +51,7 @@ from anima_merger.ui.preview_sheet_modes import (
 from anima_merger.ui.preview_sheet_result import SheetResultBox
 from anima_merger.ui.preview_sheet_run import SheetRun, SheetSubmitted
 from anima_merger.ui.widgets.command_view import CommandView
+from anima_merger.ui.widgets.finding_list import FindingList
 from anima_merger.ui.widgets.help_card import HelpButton
 from anima_merger.ui.widgets.image_view import ImageView
 from anima_merger.ui.widgets.images_folder import ImagesFolderBar
@@ -59,6 +60,7 @@ from anima_merger.ui.widgets.labels import plain_label
 from anima_merger.ui.widgets.preview_mode_bar import PreviewModeBar
 from anima_merger.ui.widgets.problem_list import ProblemList
 from anima_merger.ui.widgets.styles import ERROR_STYLE
+from anima_merger.viewmodel.finding_rows import rows_of_events
 from anima_merger.viewmodel.form_checks import FormProblem
 from anima_merger.viewmodel.preview_blocks_form import BlocksForm
 from anima_merger.viewmodel.preview_blocks_validation import validate_blocks
@@ -237,6 +239,7 @@ class PreviewPage(QWidget):
         self.job_box = JobProgress()
         self.job_box.cancel_clicked.connect(self.cancel)
         self.result_label = plain_label(wrap=True, bold=True)
+        self.finding_list = FindingList(self._context.language)
         self.details_view = QPlainTextEdit()
         self.details_view.setReadOnly(True)
         self.details_view.setAccessibleName(t("What the command printed"))
@@ -312,7 +315,7 @@ class PreviewPage(QWidget):
             column.addWidget(widget)
         column.addWidget(self.images_bar)
         column.addLayout(buttons)
-        for widget in (self.job_box, self.result_label, self.image_box):
+        for widget in (self.job_box, self.result_label, self.finding_list, self.image_box):
             column.addWidget(widget)
         for run in self.runs.values():
             column.addWidget(run.box)
@@ -530,6 +533,7 @@ class PreviewPage(QWidget):
         self.result_label.setStyleSheet("")
         self.details_view.clear()
         self.details_view.setVisible(False)
+        self.finding_list.clear()
         self.command_view.clear()
 
     def _fail(self, text: str) -> None:
@@ -568,6 +572,7 @@ class PreviewPage(QWidget):
             run.started(spec, cast(SheetSubmitted, submitted))
         self.details_view.clear()
         self.details_view.setVisible(False)
+        self.finding_list.clear()
         if run is None:
             self.result_label.setText(queued_text(check=kind == CHECK))
         else:
@@ -612,6 +617,7 @@ class PreviewPage(QWidget):
 
     def _on_ended(self, end: JobEnd) -> None:
         self.result_label.setStyleSheet("")
+        self.finding_list.set_rows(rows_of_events(end.job.findings))
         text = check_text(end.lines, end.job)
         if end.kind in self._starts:
             self._job_id = None

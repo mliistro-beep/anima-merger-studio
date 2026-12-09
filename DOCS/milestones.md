@@ -4118,6 +4118,24 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
       anche sui risultati veri (tipo tenuto, blocchi nuovi, alpha incorporato, timbro illeggibile, tag troppo
       lunghi, energia dell'estrazione); fp32 tiene "quasi" ogni valore (un file in F64 può perderne qualcuno);
       tolta "una parte minima" non detta dal core; italiano più scorrevole; docstring aggiornate.
+  - M4.10b4 (2026-12-09): gli avvisi arrivano alla GUI con la loro scheda. `--events` ha un evento nuovo
+    `finding` (`level`, `code`, `reliability`, `message`), inviato da `cli_op_report.announce` dove la CLI stampa
+    un avviso (merge, bake, merge e resize di LoRA, estrazione, conversione, rimappatura, correggi conflitto,
+    anteprime con merge temporaneo); la riga di testo resta uguale. Il figlio non ripete la stessa coppia (codice,
+    messaggio); `jobs/events.FindingEvent` la convalida (codice `[a-z0-9_]`, messaggio pulito) e la coda la tiene in
+    `JobSnapshot.findings` (al massimo 200, senza doppioni). `viewmodel/finding_rows.py` fa le righe ("Avviso
+    [certo]: ...", chiave della scheda; un codice che questa versione non conosce non ha scheda) e
+    `ui/widgets/finding_list.py` (`FindingList`) le mostra con un "?" che apre la scheda. La lista è nelle 8 pagine
+    dei lavori (Merge, Bake LoRA, Merge LoRA, Estrai LoRA, Resize, Converti, Correggi conflitto, Anteprima: si
+    svuota a ogni nuovo lavoro) e nelle pagine Analisi (solo LoRA: checkpoint e confronto non hanno finding) e
+    Compatibilità (LoRA ed epoche). Test: `test_finding_events.py`, `test_viewmodel_finding_rows.py`,
+    `tests/e2e/test_finding_list.py` e un caso in più nei test e2e di Bake, Converti, Analisi e Compatibilità.
+    - Revisione del 2026-12-09 (python-reviewer: nessun problema critico o grave, 2 medi, alcuni minori). Corretti:
+      le righe vecchie della lista si nascondono subito invece di restare visibili finché Qt non le cancella; l'Anteprima
+      svuota anche la lista quando cambia modalità o riceve le impostazioni di un'immagine; ogni "?" ha come descrizione accessibile il testo della sua
+      riga. Lasciati, con motivo: estrazione e resize annunciano due insiemi diversi (gli avvisi in più del controllo
+      e quelli del rapporto), non un doppione; `RELIABILITY_LABELS` resta in `cli_op_format` (senza Qt, già usato
+      dalla pagina Compatibilità); l'insieme dei doppioni nel figlio non ha un tetto perché lo scrive solo il figlio.
 
 ## M5. Rifinitura e release 0.1 (Fase 5, circa 1-2 giorni)
 

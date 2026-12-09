@@ -37,7 +37,12 @@ from anima_merger.cli_extract_format import (
 )
 from anima_merger.cli_extract_parser import DEFAULT_RANK
 from anima_merger.cli_op_format import warning_lines
-from anima_merger.cli_op_report import check_disk_space, report_findings, write_table
+from anima_merger.cli_op_report import (
+    announce,
+    check_disk_space,
+    report_findings,
+    write_table,
+)
 from anima_merger.cli_parsers import KEEP_PRECISION
 from anima_merger.cli_rank_options import rank_rule_for
 from anima_merger.cli_run import byte_progress, guarded, size_of
@@ -85,6 +90,7 @@ def _extract_job(
         )
     finally:
         clear_progress(sys.stderr)
+    announce(result.findings)
     late = [w for w in result.warnings if w not in shown]
     print_lines(warning_lines(late))
     print_lines(result_lines(result, size_of(result.path), warned=bool(shown or late)))
@@ -109,6 +115,7 @@ def _extract(args: argparse.Namespace) -> int:
     plan = build_extract_plan(request, prepare_extract(request))
     print_lines(understood_lines(request, plan, dest, rank_given=args.rank is not None))
     check = check_lora_extract(request, dest, scan=False)  # the headers only
+    announce(check.findings)
     shown = report_findings(check.report, extra=check.warnings)
     if check.report.has_errors:
         return _stop(args.check, len(check.report.errors), len(shown))

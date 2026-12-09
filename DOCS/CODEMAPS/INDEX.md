@@ -628,3 +628,10 @@ card (compat, epochs and fix codes included).
 Since M4.10b3 the results of the core jobs keep `findings: tuple[Finding, ...]` (codes such as
 `PRECISION_*`, `REMAP_*`, `METADATA_*`, `LORA_ENERGY_LOST`); their `warnings` property gives only the
 messages (`safety_types.messages`), which the CLI prints. Test: `test_result_findings.py`.
+Since M4.10b4 `--events` has a `finding` event (`cli_op_report.announce`, sent once per code and message by
+`cli_events`), parsed as `jobs/events.FindingEvent` and kept in `JobSnapshot.findings` (at most
+`MAX_JOB_FINDINGS`, no duplicates). `viewmodel/finding_rows.py` (Qt-free): `FindingRow`, `rows_of_findings`,
+`rows_of_events`, `analysis_findings`. `ui/widgets/finding_list.py`: `FindingList`, one row per finding with a
+`HelpButton` to its card, on the 8 job pages (through `OperationPage` for five of them) and on the Analysis and
+Compatibility pages. Tests: `test_finding_events.py`, `test_viewmodel_finding_rows.py`,
+`tests/e2e/test_finding_list.py`.
