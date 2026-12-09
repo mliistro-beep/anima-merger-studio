@@ -163,7 +163,7 @@ def _bake(args: argparse.Namespace) -> int:
     lines, problems = _space(build_bake_plan(request, prepared).data_bytes, dest, parts)
     print_lines(lines)
     for problem in problems:
-        print_error(problem)
+        print_error(problem, group="writing")  # the free space of the disk
     if args.check or problems:
         return _stop(args.check, len(problems), len(report.warnings))
     _bake_job(request, dest, parts, report)

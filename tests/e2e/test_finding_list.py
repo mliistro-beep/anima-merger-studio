@@ -6,7 +6,8 @@ from pathlib import Path
 from PySide6.QtWidgets import QApplication
 
 from anima_merger.core.safety_types import Code, Reliability, warning
-from anima_merger.jobs.events import FindingEvent
+from anima_merger.jobs.events import ErrorEvent, FindingEvent
+from anima_merger.ui.analysis_page import AnalysisPage
 from anima_merger.ui.main_window import MainWindow
 from anima_merger.ui.merge_page import MergePage
 from anima_merger.ui.widgets.finding_list import FindingList
@@ -95,3 +96,42 @@ def test_new_rows_take_the_place_of_the_old_ones(qtbot: object) -> None:
     assert [b for b in found.findChildren(HelpButton) if b.isVisible()] == [second]
     found.clear()
     assert not found.isVisible() and found.buttons == []
+
+
+def test_a_job_that_stops_with_an_error_shows_the_card_of_its_group(
+    page: MergePage, fake: FakeMerge, models: tuple[Path, Path, Path], out: Path
+) -> None:
+    fake.check_lines = ["error: not an Anima checkpoint"]
+    fake.exit_code = 1
+    fake.errors = [ErrorEvent(group="not-anima", message="not an Anima checkpoint")]
+    fill(page, models[0], models[1], out)
+
+    page.check_button.click()
+    wait_until(lambda: bool(page.finding_list.rows()))
+
+    assert page.finding_list.rows() == (
+        FindingRow("Error: not an Anima checkpoint", "errors.error.not-anima"),
+    )
+    (button,) = page.finding_list.buttons
+    button.open_card()
+    assert button.dialog is not None
+    assert button.dialog.windowTitle() == "The file is not an Anima model this version can use"
+    button.dialog.close()
+
+
+def test_an_analysis_of_a_file_that_is_not_a_model_shows_the_card(
+    window: MainWindow, tmp_path: Path
+) -> None:
+    window.show_page("analysis")
+    page = window.stack.currentWidget()
+    assert isinstance(page, AnalysisPage)
+    bad = tmp_path / "bad.safetensors"
+    bad.write_bytes(b'\x08\x00\x00\x00\x00\x00\x00\x00{"a":1}')
+    page.fields.file.set_path(str(bad))
+    wait_until(lambda: not any(p.is_reading() for p in page.fields.pickers()))
+    wait_until(lambda: not page.is_checking_form())
+    assert page.run_button.isEnabled()  # the run, not the form, finds what the file is
+    page.run_button.click()
+    wait_until(lambda: not page.is_running())
+
+    assert [row.card_key for row in page.finding_list.rows()] == ["errors.error.file-format"]

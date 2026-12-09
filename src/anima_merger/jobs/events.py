@@ -21,6 +21,7 @@ type Stream = Literal["out", "err"]
 type Level = Literal["warning", "error"]
 type FindingReliability = Literal["certain", "probable", "to_verify"]
 MAX_CODE_CHARS = 64  # the codes of `core.safety_types.Code` are far shorter
+MAX_GROUP_CHARS = 40  # the groups of `guide.error_groups` are far shorter
 type Unit = Literal["items", "bytes"]
 EVENT_VERSION = 1  # the "v" of every event; an event of another version is a raw line
 
@@ -75,6 +76,17 @@ class FindingEvent(_Event):
     _safe_message = field_validator("message")(_safe)
 
 
+class ErrorEvent(_Event):
+    """The error a command stopped with, by its group: the group names the guide card that
+    explains it (`guide.error_groups`); a group this version does not know has no card."""
+
+    type: Literal["error"] = "error"
+    group: Annotated[str, Field(min_length=1, max_length=MAX_GROUP_CHARS, pattern=r"^[a-z0-9-]+$")]
+    message: str
+
+    _safe_message = field_validator("message")(_safe)
+
+
 class ExitEvent(_Event):
     """The last event of a run: the exit code the command is about to return."""
 
@@ -94,10 +106,13 @@ class RawLineEvent(BaseModel):
     _safe_text = field_validator("text")(_safe)
 
 
-type JobEvent = LineEvent | ProgressEvent | FindingEvent | ExitEvent | RawLineEvent
+type JobEvent = LineEvent | ProgressEvent | FindingEvent | ErrorEvent | ExitEvent | RawLineEvent
 
 _PARSED = TypeAdapter(
-    Annotated[LineEvent | ProgressEvent | FindingEvent | ExitEvent, Field(discriminator="type")]
+    Annotated[
+        LineEvent | ProgressEvent | FindingEvent | ErrorEvent | ExitEvent,
+        Field(discriminator="type"),
+    ]
 )
 
 

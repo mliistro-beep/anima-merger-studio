@@ -69,7 +69,7 @@ from anima_merger.viewmodel.compat_run import (
 from anima_merger.viewmodel.epochs_form import EpochsForm, EpochsLook
 from anima_merger.viewmodel.epochs_form import validate_form as validate_epochs
 from anima_merger.viewmodel.epochs_run import EpochsResult, compare_epoch_files, summary_text
-from anima_merger.viewmodel.finding_rows import rows_of_findings
+from anima_merger.viewmodel.finding_rows import rows_of_error, rows_of_findings
 from anima_merger.viewmodel.form_checks import FormProblem
 from anima_merger.viewmodel.model_summary import FileFacts
 from anima_merger.viewmodel.preview_handoff import LoraHandoff, pair_handoff
@@ -404,6 +404,8 @@ class CompatPage(QWidget):
                 problem = failure_text(outcome, "compatibility")
                 text = t("The check could not be done: {problem}", problem=problem)
             self.headline_label.setText(text)
+            if isinstance(outcome, BaseException):
+                self.finding_list.set_rows(rows_of_error(outcome, problem))
         self._refresh()
 
     # -- the result ------------------------------------------------------------------------------

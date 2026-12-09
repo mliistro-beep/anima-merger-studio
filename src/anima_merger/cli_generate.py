@@ -190,14 +190,14 @@ def _generate(args: argparse.Namespace) -> int:
     try:
         plan = make_plan(args, _HOOKS)
     except GenerationRequestError as exc:  # values out of their limits: a usage error
-        print_error(str(exc))
+        print_error(str(exc), error=exc)
         return EXIT_USAGE
     print_lines(plan.context.warnings, stderr=True)
     if plan.merge is not None:
         announce(plan.merge.report.findings)
     print_lines([*summary_lines(plan), *note_lines(plan)])
     for problem in plan.problems:
-        print_error(problem)
+        print_error(problem, group="preview")  # a file, the memory or a value of the run
     if args.check:
         print_lines([check_summary(len(plan.problems))])
         return EXIT_BAD_INPUT if plan.problems else EXIT_OK

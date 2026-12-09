@@ -151,7 +151,9 @@ def _verify() -> int:
         try:
             fresh = _checked(model, link.path)
         except (AnimaMergerError, OSError) as exc:
-            print_error(f"{failure_text(exc).rstrip('.')}. {verify_failed_advice(model)}")
+            print_error(
+                f"{failure_text(exc).rstrip('.')}. {verify_failed_advice(model)}", error=exc
+            )
             failed = True
             continue
         confirmed.append(fresh)
@@ -204,7 +206,8 @@ def _download(name: str) -> int:
         save_settings(settings_path, with_linked_model(load_settings(settings_path), fresh))
     except (AnimaMergerError, OSError) as exc:  # the file is there: say how to use it
         print_error(
-            f"{failure_text(exc).rstrip('.')}. {downloaded_not_linked_advice(model, fresh)}"
+            f"{failure_text(exc).rstrip('.')}. {downloaded_not_linked_advice(model, fresh)}",
+            error=exc,
         )
         return EXIT_BAD_INPUT
     print_lines([downloaded_line(model, fresh)])

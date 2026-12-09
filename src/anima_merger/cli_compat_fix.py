@@ -89,7 +89,7 @@ def _write_json(document: dict[str, object], dest: Path | None, *, lora: Path | 
 
 def _stop_for_space(problems: list[str], *, check: bool) -> int:
     for problem in problems:
-        print_error(problem)
+        print_error(problem, group="writing")  # the free space of the disk
     if check:
         print_lines(
             ["Check failed: 1 error. The conflict fix would not start. Nothing was created."]

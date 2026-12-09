@@ -639,3 +639,7 @@ Since M4.10c1 `guide/error_groups.py` (Qt-free, imports no error class) gives ev
 `error_group(error)` walks the MRO against `GROUP_OF` (`module.Class` names) and stops at `NO_CARD` (form and
 internal errors); `error_key(group)` is the card, `errors.error.<group>` in `guide/texts/{en,it}/errors.toml`.
 Test: `test_error_groups.py`.
+Since M4.10c2 `cli.print_error(text, error=exc)` sends an `error` event (`group`, `message`) through
+`cli_events.error`; parsed as `jobs/events.ErrorEvent`, kept in `JobSnapshot.errors` (`MAX_JOB_ERRORS`).
+`finding_rows.rows_of_job` and `rows_of_error` give the rows; `RecipeSession.failed` carries a recipe error;
+Library and History show `error_help` (a `HelpButton`) beside an error. Test: `test_error_events.py`.

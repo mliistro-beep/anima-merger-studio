@@ -239,6 +239,7 @@ def test_a_history_that_cannot_be_read_says_what_to_do(
     page = opened_page(make_window, qtbot)
     assert "could not be read" in page.message_label.text()
     assert "regular file" in page.message_label.text()
+    assert page.error_help.isVisibleTo(page)
 
 
 def test_a_refresh_keeps_every_selected_entry(

@@ -133,7 +133,7 @@ def _lora_merge(args: argparse.Namespace) -> int:
     )
     print_lines([line])
     for problem in problems:
-        print_error(problem)
+        print_error(problem, group="writing")  # the free space of the disk
     if args.check or problems:
         return _stop(args.check, len(problems), warnings)
     _merge_job(request, dest, check, lora_module_total(request, prepared))

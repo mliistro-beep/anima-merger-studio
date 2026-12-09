@@ -32,6 +32,7 @@ from PySide6.QtWidgets import (
 
 from anima_merger.core.errors import AnimaMergerError
 from anima_merger.core.hashing import sha256_of_file
+from anima_merger.guide.error_groups import error_key
 from anima_merger.i18n import t
 from anima_merger.library.civitai_lookup import civitai_of
 from anima_merger.library.model import LibraryIndex
@@ -94,6 +95,8 @@ if TYPE_CHECKING:
 _KEY_ROLE = Qt.ItemDataRole.UserRole
 
 type Confirm = Callable[[str], bool]
+
+_ERRORS = "library-history"  # the group of the errors this page can meet
 
 
 def _qt_trash(path: Path) -> bool:
@@ -206,6 +209,10 @@ class LibraryPage(QWidget):
         splitter.setStretchFactor(0, 3)
         splitter.setStretchFactor(1, 2)
         self.message_label = plain_label(wrap=True)
+        self.error_help = HelpButton(error_key(_ERRORS), language)  # beside an error only
+        self.error_help.setVisible(False)
+        self._read_failed = False  # the status line tells an error
+        self._said_error = False  # the message line tells an error
         self.waiting_box = LibraryWaitingBox(language)
         self.waiting_box.forget_requested.connect(self.forget)
         layout = QVBoxLayout(self)
@@ -214,7 +221,10 @@ class LibraryPage(QWidget):
         layout.addWidget(self.scanner.job_box)
         layout.addWidget(self.civitai.job_box)
         layout.addWidget(splitter, 1)
-        layout.addWidget(self.message_label)
+        message_row = QHBoxLayout()
+        message_row.addWidget(self.message_label, 1)
+        message_row.addWidget(self.error_help)
+        layout.addLayout(message_row)
         layout.addWidget(self.waiting_box)
 
     # Reading
@@ -251,6 +261,8 @@ class LibraryPage(QWidget):
                 t("The Library could not be read: {reason}", reason=_problem(result))
             )
             self.status_label.setStyleSheet(ERROR_STYLE)
+            self._read_failed = True
+            self._show_error_help()
             return
         self._show_state(result)
         if before is not None and first_scan_wanted(before, result):
@@ -260,6 +272,8 @@ class LibraryPage(QWidget):
         self.state = state
         self.status_label.setText("\n".join(status_lines(state)))
         self.status_label.setStyleSheet("")
+        self._read_failed = False
+        self._show_error_help()
         self.waiting_box.show_entries(waiting_entries(state.index))
         self._fill_table()
         self._update_buttons()
@@ -595,6 +609,12 @@ class LibraryPage(QWidget):
     def _say(self, text: str, *, error: bool = False) -> None:
         self.message_label.setText(text)
         self.message_label.setStyleSheet(ERROR_STYLE if error else "")
+        self._said_error = error
+        self._show_error_help()
+
+    def _show_error_help(self) -> None:
+        """The ? of the errors, while the status or the message line tells one."""
+        self.error_help.setVisible(self._read_failed or self._said_error)
 
     def _ask(self, text: str) -> bool:
         box = QMessageBox(self)

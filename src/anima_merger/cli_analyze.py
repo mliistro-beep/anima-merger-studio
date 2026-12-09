@@ -88,7 +88,8 @@ def _as_checkpoint(
         print_heatmaps(lambda: [heatmap_from_checkpoint(analysis)])
     print_lines(_write_files(analysis, json_dest, csv_dest))
     if analysis.rejection is not None:
-        print_error(f"{analysis.file_name!r}: {analysis.rejection.message}")
+        text = f"{analysis.file_name!r}: {analysis.rejection.message}"
+        print_error(text, group="not-anima")  # the structure check refused the file
         return EXIT_BAD_INPUT
     return EXIT_OK
 

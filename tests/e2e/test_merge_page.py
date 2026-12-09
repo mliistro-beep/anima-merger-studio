@@ -404,6 +404,21 @@ def test_a_file_without_a_recipe_is_told_in_plain_words(
 
     assert "Anima Merger Studio" in page.recipe_label.text()
     assert page.load_button.isEnabled()
+    (row,) = page.finding_list.rows()  # the card of the group explains it
+    assert row.card_key == "errors.error.recipe"
+
+
+def test_the_error_of_a_recipe_goes_when_another_recipe_is_loaded(
+    page: MergePage, models: tuple[Path, Path, Path]
+) -> None:
+    page.load_recipe(str(models[0]))
+    wait_until(lambda: bool(page.finding_list.rows()))
+    _, real = merge(models[2], [models[0], models[1]], glob=0.25, seed=4, name="m.safetensors")
+
+    page.load_recipe(str(real))
+    wait_until(lambda: "Loaded the recipe" in page.recipe_label.text())
+
+    assert page.finding_list.rows() == ()
 
 
 def test_a_recipe_whose_sources_are_gone_is_told_which(page: MergePage, tmp_path: Path) -> None:

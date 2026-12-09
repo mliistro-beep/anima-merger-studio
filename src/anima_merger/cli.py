@@ -87,6 +87,7 @@ from typing import TextIO, cast
 
 from anima_merger import __version__
 from anima_merger.cli_events import Unit, active_sink, run_with_events, wants_events
+from anima_merger.cli_events import error as send_error
 from anima_merger.cli_format import format_summary, report_lines, safe_text
 from anima_merger.cli_history_help import RECORDED_COMMANDS
 from anima_merger.cli_parsers import (
@@ -404,9 +405,19 @@ def write_text(text: str, *, stderr: bool = False, end: str = "\n") -> None:
     print(text, end=end, file=sys.stderr if stderr else sys.stdout)
 
 
-def print_error(text: str) -> None:
+def print_error(text: str, *, error: BaseException | None = None, group: str | None = None) -> None:
+    """Print the error a command stops with. Given the exception, or the group of an error kept
+    as text (`guide.error_groups.GROUPS`), a reader of `--events` also learns its group, so the
+    page can show the card that explains it."""
     note_error(text)  # the History keeps the last error of a failed operation
     write_text(f"{PROG}: error: {safe_text(text)}", stderr=True)
+    if group is None and error is not None:
+        # imported here: the guide package loads pydantic, which parsing a command must not
+        from anima_merger.guide.error_groups import error_group
+
+        group = error_group(error)
+    if group is not None:
+        send_error(group, text)
 
 
 def print_lines(lines: Iterable[str], *, stderr: bool = False) -> None:
@@ -450,7 +461,7 @@ def _inspect(args: argparse.Namespace) -> int:
         write_text(_cancel_text(args.csv is not None, csv_path), stderr=True)
         return EXIT_CANCELLED
     except AnimaMergerError as exc:
-        print_error(str(exc))
+        print_error(str(exc), error=exc)
         return EXIT_BAD_INPUT
     return EXIT_OK
 

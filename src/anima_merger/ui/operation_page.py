@@ -52,7 +52,7 @@ from anima_merger.ui.widgets.labels import plain_label
 from anima_merger.ui.widgets.model_picker import ModelPicker
 from anima_merger.ui.widgets.problem_list import ProblemList
 from anima_merger.ui.widgets.styles import ERROR_STYLE
-from anima_merger.viewmodel.finding_rows import rows_of_events
+from anima_merger.viewmodel.finding_rows import rows_of_error, rows_of_job
 from anima_merger.viewmodel.form_checks import FormProblem
 from anima_merger.viewmodel.model_summary import ModelPathError, check_model_path
 
@@ -134,6 +134,7 @@ class OperationPage(QWidget, Generic[F, R]):  # noqa: UP046 - PySide's meta clas
         self.fields.changed.connect(self._on_fields_changed)
         self.gate.changed.connect(self._refresh)
         self.recipe.message_changed.connect(self._on_recipe_message)
+        self.recipe.failed.connect(self._on_recipe_failed)
         self.recipe.loading_changed.connect(self._on_recipe_loading)
         self._report_call.done.connect(self._on_report)
         self.tracker.lines_added.connect(self._on_lines)
@@ -350,7 +351,7 @@ class OperationPage(QWidget, Generic[F, R]):  # noqa: UP046 - PySide's meta clas
             self.check_view.appendPlainText("\n".join(cast(list[str], lines)))
 
     def _on_ended(self, end: JobEnd) -> None:
-        self.finding_list.set_rows(rows_of_events(end.job.findings))
+        self.finding_list.set_rows(rows_of_job(end.job))
         if end.kind == "check":
             self.check_headline_label.setText(self._check_headline(end))
             self.check_view.setPlainText(self._check_text(end))
@@ -389,11 +390,17 @@ class OperationPage(QWidget, Generic[F, R]):  # noqa: UP046 - PySide's meta clas
         self.recipe.load(path)
         self._refresh()
 
+    def _on_recipe_failed(self, error: object, text: str) -> None:
+        if isinstance(error, BaseException):
+            self.finding_list.set_rows(rows_of_error(error, text))
+
     def _on_recipe_message(self, text: str, is_error: bool) -> None:
         self.recipe_label.setStyleSheet(ERROR_STYLE if is_error else "")
         self.recipe_label.setText(text)
 
     def _on_recipe_loading(self, loading: bool) -> None:
+        if loading:  # what the last job or recipe found is not about the new recipe
+            self.finding_list.clear()
         self.fields.setEnabled(not loading)
         if not loading:
             self._refresh()

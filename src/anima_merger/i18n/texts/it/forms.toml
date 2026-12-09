@@ -502,3 +502,7 @@ text = "Spiega questo avviso o errore"
 [[text]]
 source = "Open the explanation of this warning or error: why it comes and what to do."
 text = "Apre la spiegazione di questo avviso o errore: perché compare e cosa fare."
+
+[[text]]
+source = "Error: {message}"
+text = "Errore: {message}"

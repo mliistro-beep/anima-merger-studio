@@ -46,7 +46,7 @@ from anima_merger.viewmodel.convert_result import (
     written_file,
 )
 from anima_merger.viewmodel.convert_validation import validate_form
-from anima_merger.viewmodel.finding_rows import rows_of_events
+from anima_merger.viewmodel.finding_rows import rows_of_job
 from anima_merger.viewmodel.form_checks import FormProblem
 from anima_merger.viewmodel.model_summary import FileFacts
 
@@ -172,7 +172,7 @@ class ConvertPage(QWidget):
         submitted = cast(_Submitted, end.context)
         written = written_file(submitted.target, end.lines, end.job)
         self.result_label.setText(start_headline(submitted.operation, end.job, written))
-        self.finding_list.set_rows(rows_of_events(end.job.findings))
+        self.finding_list.set_rows(rows_of_job(end.job))
         text = details_text(end.lines, end.job)
         self.details_view.setPlainText(text)
         self.details_view.setVisible(bool(text))

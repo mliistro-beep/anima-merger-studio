@@ -203,6 +203,6 @@ def run_blockmap(args: argparse.Namespace) -> int:
         write_text(_cancel_text(args.out, written), stderr=True)
         return EXIT_CANCELLED
     except AnimaMergerError as exc:
-        print_error(_failure_text(exc, written))
+        print_error(_failure_text(exc, written), error=exc)
         return EXIT_BAD_INPUT
     return EXIT_OK

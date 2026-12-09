@@ -219,6 +219,16 @@ def test_a_damaged_index_is_said_and_kept(
 
     assert "could not be read" in page.status_label.text()
     assert index_file(tmp_path).read_text(encoding="utf-8") == "{nope"
+    assert (
+        page.error_help.isVisibleTo(page)
+        and page.error_help.key() == "errors.error.library-history"
+    )
+
+    index_file(tmp_path).unlink()  # renamed away, as the card says: the Library starts again
+    page.refresh()
+    wait_idle(qtbot, page)
+    assert "could not be read" not in page.status_label.text()
+    assert not page.error_help.isVisibleTo(page)
 
 
 def test_a_failed_scan_says_why(

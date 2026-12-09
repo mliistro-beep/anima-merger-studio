@@ -46,7 +46,11 @@ from anima_merger.viewmodel.analysis_run import (
     save_csv,
     save_json,
 )
-from anima_merger.viewmodel.finding_rows import analysis_findings, rows_of_findings
+from anima_merger.viewmodel.finding_rows import (
+    analysis_findings,
+    rows_of_error,
+    rows_of_findings,
+)
 from anima_merger.viewmodel.form_checks import FormProblem
 from anima_merger.viewmodel.model_summary import FileFacts
 from anima_merger.viewmodel.progress_box import ProgressBox
@@ -276,12 +280,12 @@ class AnalysisPage(QWidget):
             self.headline_label.setText(t("The analysis was cancelled. Nothing was written."))
         else:
             self._show_result(None)
+            problem = failure_text(outcome, self._context)
             self.headline_label.setText(
-                t(
-                    "The analysis could not be done: {problem}",
-                    problem=failure_text(outcome, self._context),
-                )
+                t("The analysis could not be done: {problem}", problem=problem)
             )
+            if isinstance(outcome, BaseException):
+                self.finding_list.set_rows(rows_of_error(outcome, problem))
         self._refresh()
 
     # -- the result ------------------------------------------------------------------------------

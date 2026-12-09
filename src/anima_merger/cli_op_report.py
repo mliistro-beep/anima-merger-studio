@@ -65,7 +65,7 @@ def write_report_file(
         kept = (
             "" if lora is None else f" The LoRA is kept and not touched ({safe_text(str(lora))})."
         )
-        print_error(f"the {kind} was not written: {failure_text(exc)}.{kept} {advice}")
+        print_error(f"the {kind} was not written: {failure_text(exc)}.{kept} {advice}", error=exc)
         return EXIT_BAD_INPUT
     print_lines([written_line(path, size_of(path), label=f"{kind} written")])
     return EXIT_OK

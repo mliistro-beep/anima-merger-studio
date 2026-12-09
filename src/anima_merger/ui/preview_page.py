@@ -60,7 +60,7 @@ from anima_merger.ui.widgets.labels import plain_label
 from anima_merger.ui.widgets.preview_mode_bar import PreviewModeBar
 from anima_merger.ui.widgets.problem_list import ProblemList
 from anima_merger.ui.widgets.styles import ERROR_STYLE
-from anima_merger.viewmodel.finding_rows import rows_of_events
+from anima_merger.viewmodel.finding_rows import rows_of_job
 from anima_merger.viewmodel.form_checks import FormProblem
 from anima_merger.viewmodel.preview_blocks_form import BlocksForm
 from anima_merger.viewmodel.preview_blocks_validation import validate_blocks
@@ -617,7 +617,7 @@ class PreviewPage(QWidget):
 
     def _on_ended(self, end: JobEnd) -> None:
         self.result_label.setStyleSheet("")
-        self.finding_list.set_rows(rows_of_events(end.job.findings))
+        self.finding_list.set_rows(rows_of_job(end.job))
         text = check_text(end.lines, end.job)
         if end.kind in self._starts:
             self._job_id = None

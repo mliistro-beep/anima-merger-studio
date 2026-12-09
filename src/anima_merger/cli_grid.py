@@ -296,7 +296,7 @@ def _check(plan: GridPlan) -> int:
     try:
         pid = live_owner(plan.folder_path)
     except GridLockError as exc:
-        print_error(str(exc))
+        print_error(str(exc), error=exc)
         problems += 1
     else:
         if pid is not None:
@@ -318,14 +318,14 @@ def run_planned(
     try:
         plan = make(_HOOKS)
     except refused as exc:
-        print_error(str(exc))
+        print_error(str(exc), error=exc)
         return EXIT_USAGE
     print_lines([*plan.plan.context.warnings, *plan.warnings], stderr=True)
     if plan.plan.merge is not None:
         announce(plan.plan.merge.report.findings)
     print_lines([*intro(plan), *grid_lines(plan), *note_lines(plan.plan)])
     for problem in plan.problems:
-        print_error(problem)
+        print_error(problem, group="preview")  # a file, the memory or a value of the run
     if args.check:
         return _check(plan)
     if plan.problems:

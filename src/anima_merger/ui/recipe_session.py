@@ -48,6 +48,7 @@ class RecipeKind(Generic[R]):  # noqa: UP046 - PySide's QObject meta class and P
 
 class RecipeSession(QObject, Generic[R]):  # noqa: UP046
     message_changed = Signal(str, bool)
+    failed = Signal(object, str)  # the error a recipe could not be read with, and its text
     loading_changed = Signal(bool)
 
     def __init__(
@@ -98,7 +99,9 @@ class RecipeSession(QObject, Generic[R]):  # noqa: UP046
     def _on_loaded(self, result: object) -> None:
         self.loading_changed.emit(False)
         if not self._kind.accepts(result):
-            self.message_changed.emit(problem_text(result, unexpected_loading_text()), True)
+            text = problem_text(result, unexpected_loading_text())
+            self.message_changed.emit(text, True)
+            self.failed.emit(result, text)
             return
         recipe = cast("R", result)
         self._recipe = recipe

@@ -122,7 +122,7 @@ def _extract(args: argparse.Namespace) -> int:
     line, problems = check_disk_space("LoRA", check.estimated_bytes, dest, exact=False)
     print_lines([line])
     for problem in problems:
-        print_error(problem)
+        print_error(problem, group="writing")  # the free space of the disk
     if problems:
         return _stop(args.check, len(problems), len(shown))
     if not args.check:

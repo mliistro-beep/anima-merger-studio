@@ -78,13 +78,13 @@ def guarded(work: Callable[[], int | None], *, cancelled: str) -> int:
     except BrokenPipeError:
         raise
     except SafetensorsHeaderError as exc:
-        print_error(_header_error_text(exc))
+        print_error(_header_error_text(exc), error=exc)
         return EXIT_BAD_INPUT
     except AnimaMergerError as exc:
-        print_error(str(exc))
+        print_error(str(exc), error=exc)
         return EXIT_BAD_INPUT
     except OSError as exc:  # a missing or unreadable file
-        print_error(os_error_text(exc))
+        print_error(os_error_text(exc), error=exc)
         return EXIT_BAD_INPUT
     return EXIT_OK if code is None else code
 

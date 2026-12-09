@@ -53,10 +53,10 @@ def _compare(args: argparse.Namespace) -> int:
             header_a, header_b, progress=byte_progress(sys.stderr, "compare")
         )
     except TensorValueTooLarge as error:  # not damage: the value just does not fit float32
-        print_error(safe_text(str(error)))
+        print_error(safe_text(str(error)), error=error)
         return EXIT_BAD_INPUT
     except TensorReadError as error:
-        print_error(f"{safe_text(str(error))}. {_DAMAGED_ADVICE}")
+        print_error(f"{safe_text(str(error))}. {_DAMAGED_ADVICE}", error=error)
         return EXIT_BAD_INPUT
     finally:
         clear_progress(sys.stderr)

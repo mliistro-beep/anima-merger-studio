@@ -4156,6 +4156,25 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
       modelli; installazione da Runtime e modelli; Amount e Directions con le etichette della GUI. `group_of(classe)`
       accanto a `error_group(errore)`; il test salta i moduli per segmento del nome e controlla con `ast` le classi
       di `ui/` e `runtime_scripts/` (così `WorkerClosed`, a finestra che si chiude, è tra quelle senza scheda).
+  - M4.10c2 (2026-12-09): l'errore arriva alla GUI con la scheda del suo gruppo. `print_error(testo, error=exc)`
+    manda in `--events` un evento nuovo `error` (`group`, `message`) quando l'errore ha un gruppo; il testo stampato
+    non cambia. Tutte le chiamate dentro un `except ... as` passano l'eccezione (15 punti, controllati da un test
+    con `ast`). `jobs/events.ErrorEvent` (gruppo `[a-z0-9-]`, messaggio pulito), `JobSnapshot.errors` (al massimo
+    20, senza doppioni). `finding_rows`: `rows_of_job` (avvisi, poi errori), `rows_of_error` per gli errori letti
+    dentro l'app ("Errore: ..." con la scheda; nessuna riga per gli errori senza scheda). La lista degli avvisi
+    mostra l'errore nelle 8 pagine dei lavori, in Analisi e Compatibilità e quando una ricetta non si carica
+    (`RecipeSession.failed`); Libreria e Storico hanno un "?" accanto alla riga dei messaggi, visibile solo con un
+    errore (scheda Libreria e Storico). Test: `test_error_events.py`, `test_viewmodel_finding_rows.py`, e2e in
+    `test_finding_list.py`, Merge, Libreria e Storico.
+    - Revisione del 2026-12-09 (python-reviewer: nessun problema critico o grave, 3 medi, 3 minori), corretti: la riga
+      d'errore di una ricetta si toglie quando se ne carica un'altra; il "?" della Libreria segue sia la riga di
+      stato (lettura fallita) sia quella dei messaggi, e sparisce dopo una lettura riuscita; gli errori tenuti come
+      testo hanno il loro gruppo con `print_error(testo, group=...)`: spazio su disco ("scrittura"), problemi dei
+      piani di anteprima e griglie ("anteprima"), file rifiutato dall'analisi ("non Anima"); il test con `ast` vale
+      anche per `except X:` senza nome e controlla che ogni gruppo dato per nome esista; test più stretti.
+      Lasciato: il messaggio di `ErrorEvent` non ha un `max_length` suo, perché `clean_line` già ne limita la
+      lunghezza. Dopo la suite completa: `cli.py` importa `guide.error_groups` dentro `print_error`, perché il
+      pacchetto `guide` carica pydantic e leggere la riga di comando non deve caricarlo (11 test sugli import).
 
 ## M5. Rifinitura e release 0.1 (Fase 5, circa 1-2 giorni)
 

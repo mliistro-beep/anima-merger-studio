@@ -34,6 +34,7 @@ from PySide6.QtWidgets import (
 )
 
 from anima_merger.core.errors import AnimaMergerError
+from anima_merger.guide.error_groups import error_key
 from anima_merger.history.model import HistoryEntry
 from anima_merger.i18n import N_, t, tn
 from anima_merger.jobs.spec import InvalidJobSpec
@@ -75,6 +76,8 @@ _ADD_FILTER: Final = N_("Models and pictures (*.safetensors *.png)")
 
 type Confirm = Callable[[str], bool]
 type ChooseFiles = Callable[[], list[Path]]
+
+_ERRORS = "library-history"  # the group of the errors this page can meet
 
 
 def _problem(result: object) -> str:
@@ -190,12 +193,17 @@ class HistoryPage(QWidget):
         splitter.setStretchFactor(0, 3)
         splitter.setStretchFactor(1, 2)
         self.message_label = plain_label(wrap=True)
+        self.error_help = HelpButton(error_key(_ERRORS), language)  # beside an error only
+        self.error_help.setVisible(False)
         self.note_label = plain_label(wrap=True)
         self.note_label.setStyleSheet(WARNING_STYLE)
         layout = QVBoxLayout(self)
         layout.addLayout(top)
         layout.addWidget(splitter, 1)
-        layout.addWidget(self.message_label)
+        message_row = QHBoxLayout()
+        message_row.addWidget(self.message_label, 1)
+        message_row.addWidget(self.error_help)
+        layout.addLayout(message_row)
         layout.addWidget(self.note_label)
         self._update_buttons()
 
@@ -235,6 +243,7 @@ class HistoryPage(QWidget):
             self._show_error(self._pending_error)
             self._pending_error = ""
         elif self._pending_note:
+            self.error_help.setVisible(False)
             self.message_label.setText(self._pending_note)
         self._pending_note = ""
 
@@ -256,6 +265,7 @@ class HistoryPage(QWidget):
         self.table.resizeColumnsToContents()
         self.table.blockSignals(False)
         self.message_label.setStyleSheet("")
+        self.error_help.setVisible(False)
         self.message_label.setText(empty_text(total=len(entries), shown=len(rows)))
         self._selection_changed()
 
@@ -401,6 +411,7 @@ class HistoryPage(QWidget):
     def _show_error(self, text: str) -> None:
         self.message_label.setStyleSheet(ERROR_STYLE)
         self.message_label.setText(text)
+        self.error_help.setVisible(True)
 
     def _update_buttons(self) -> None:
         self.remove_button.setEnabled(bool(self._selected) and not self._writer.is_running())

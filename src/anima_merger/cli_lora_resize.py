@@ -200,7 +200,7 @@ def _lora_resize(args: argparse.Namespace) -> int:
     )
     print_lines([line])
     for problem in problems:
-        print_error(problem)
+        print_error(problem, group="writing")  # the free space of the disk
     if problems:
         return _stop(args.check, len(problems), len(shown))
     if not args.check:

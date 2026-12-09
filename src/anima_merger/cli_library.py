@@ -317,7 +317,8 @@ def _set(args: argparse.Namespace) -> int:
     except ValidationError as exc:
         print_error(
             f"These values cannot be kept ({validation_problems(exc)}). Use plain text without "
-            "control characters, within the lengths the help gives"
+            "control characters, within the lengths the help gives",
+            error=exc,
         )
         return EXIT_BAD_INPUT
     _save(settings, changed)

@@ -9,6 +9,9 @@ must not scrape text meant for people. Every object has `"v": 1` and a `"type"`:
 - `finding`: `{"level": "warning" | "error", "code", "reliability": "certain" | "probable" |
   "to_verify", "message"}`, one finding of a check or of a finished job (the codes of
   `core.safety_types.Code`), once per code and message; the same text also comes as a `line`;
+- `error`: `{"group", "message"}`, the error a command stopped with, by its group of
+  `guide.error_groups` (errors with no card send none), once per group and message; the same text
+  also comes as a `line`;
 - `exit`: `{"code"}`, always the last line, whatever way the run ended.
 
 The sink is set once by `main` (`run_with_events`); the central printers and progress helpers of
@@ -103,6 +106,7 @@ class EventSink:
         self._timer: _Timer | None = None
         self._closed = False
         self._findings: set[tuple[str, str]] = set()
+        self._errors: set[tuple[str, str]] = set()
 
     def text(self, channel: Channel, raw: str) -> None:
         """One `line` event per line of `raw`, the characters a print would have written."""
@@ -116,6 +120,16 @@ class EventSink:
             for line in lines:
                 text = _cut(line, MAX_EVENT_TEXT_CHARS)
                 self._write({"type": "line", "stream": channel, "text": text})
+
+    def error(self, group: str, message: str) -> None:
+        """One `error` event, the first time this group and message come."""
+        text = _cut(message, MAX_EVENT_TEXT_CHARS)
+        with self._lock:
+            if (group, text) in self._errors:
+                return
+            self._errors.add((group, text))
+            self.flush_progress()
+            self._write({"type": "error", "group": group, "message": text})
 
     def finding(self, level: str, code: str, reliability: str, message: str) -> None:
         """One `finding` event, the first time this code and message come (a check and the job
@@ -218,6 +232,12 @@ def finding(level: str, code: str, reliability: str, message: str) -> None:
     """A `finding` event when `--events` was given; nothing otherwise."""
     if _active is not None:
         _active.finding(level, code, reliability, message)
+
+
+def error(group: str, message: str) -> None:
+    """An `error` event when `--events` was given; nothing otherwise."""
+    if _active is not None:
+        _active.error(group, message)
 
 
 @contextlib.contextmanager
