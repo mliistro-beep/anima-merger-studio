@@ -635,3 +635,7 @@ Since M4.10b4 `--events` has a `finding` event (`cli_op_report.announce`, sent o
 `HelpButton` to its card, on the 8 job pages (through `OperationPage` for five of them) and on the Analysis and
 Compatibility pages. Tests: `test_finding_events.py`, `test_viewmodel_finding_rows.py`,
 `tests/e2e/test_finding_list.py`.
+Since M4.10c1 `guide/error_groups.py` (Qt-free, imports no error class) gives every `AnimaMergerError` a group:
+`error_group(error)` walks the MRO against `GROUP_OF` (`module.Class` names) and stops at `NO_CARD` (form and
+internal errors); `error_key(group)` is the card, `errors.error.<group>` in `guide/texts/{en,it}/errors.toml`.
+Test: `test_error_groups.py`.

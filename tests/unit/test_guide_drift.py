@@ -324,6 +324,28 @@ EXPECTED_LABELS = {
     "explore.limit.save": "da_verificare",
     "explore.limit.sheet": "probabile",
     "explore.limit.resume": "certo",
+    # the cards of the groups of errors (guide/error_groups.py)
+    "errors.error.file-format": "certo",
+    "errors.error.file-damaged": "probabile",
+    "errors.error.not-anima": "certo",
+    "errors.error.lora-format": "certo",
+    "errors.error.models-differ": "certo",
+    "errors.error.remap": "certo",
+    "errors.error.weights": "certo",
+    "errors.error.merge": "probabile",
+    "errors.error.bake": "certo",
+    "errors.error.lora-merge": "certo",
+    "errors.error.extract": "certo",
+    "errors.error.compat": "certo",
+    "errors.error.block-map": "certo",
+    "errors.error.compat-fix": "probabile",
+    "errors.error.precision": "certo",
+    "errors.error.recipe": "certo",
+    "errors.error.writing": "probabile",
+    "errors.error.safety-check": "certo",
+    "errors.error.preview": "probabile",
+    "errors.error.setup": "probabile",
+    "errors.error.library-history": "probabile",
 }
 
 

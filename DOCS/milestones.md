@@ -4136,6 +4136,26 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
       riga. Lasciati, con motivo: estrazione e resize annunciano due insiemi diversi (gli avvisi in più del controllo
       e quelli del rapporto), non un doppione; `RELIABILITY_LABELS` resta in `cli_op_format` (senza Qt, già usato
       dalla pagina Compatibilità); l'insieme dei doppioni nel figlio non ha un tetto perché lo scrive solo il figlio.
+  - M4.10c1 (2026-12-09): ogni errore dell'app ha un gruppo spiegato da una scheda. Le classi di errore sono circa
+    200 (non le 67 stimate in M4.10a). `guide/error_groups.py` dà a ogni sottoclasse di `AnimaMergerError` il
+    gruppo della classe più specifica nominata nella tabella (per nome, `modulo.Classe`, così la guida non importa
+    il core né le pagine); una sottoclasse nuova prende il gruppo del genitore. 21 gruppi (file illeggibile, file
+    cambiato o danneggiato, non Anima, formato della LoRA, file che non vanno insieme, rimappatura, pesi per
+    blocco, merge, bake, merge e resize di LoRA, estrazione, compatibilità, mappa dei blocchi, correggi conflitto,
+    precisione, ricetta, scrittura, controlli di sicurezza, anteprima, installazione e impostazioni, Libreria e
+    Storico): rispetto ai 19 approvati, "file che non vanno insieme" e "mappa dei blocchi" sono a parte. Senza
+    scheda (`NO_CARD`): gli errori dei moduli, detti sotto il campo; quelli interni dell'app (guida, i18n, lavori,
+    campi); la mappa di calore, il cui motivo è detto al posto della mappa. Schede `errors.error.<gruppo>` in
+    italiano e inglese. Test: `test_error_groups.py` (ogni classe ha un gruppo o è senza scheda, ogni nome è una
+    classe vera, ogni gruppo ha la sua scheda) e le etichette in `test_guide_drift.py`.
+    - Revisione del 2026-12-09 (python-reviewer: nessun problema critico, 1 grave, alcuni medi e minori), corretti:
+      la scheda della scrittura diceva che non si pubblica nulla, ma `PublishedSyncError` arriva a file già
+      pubblicato (ora lo dice, con il consiglio di controllare il file); "non viene scritto nulla" diventa "nessun
+      file di uscita viene pubblicato", perché alcuni errori arrivano a scrittura iniziata; il `.partial` del file
+      danneggiato solo se c'era una scrittura; Libreria e Storico: l'errore non cambia né cancella i file dei
+      modelli; installazione da Runtime e modelli; Amount e Directions con le etichette della GUI. `group_of(classe)`
+      accanto a `error_group(errore)`; il test salta i moduli per segmento del nome e controlla con `ast` le classi
+      di `ui/` e `runtime_scripts/` (così `WorkerClosed`, a finestra che si chiude, è tra quelle senza scheda).
 
 ## M5. Rifinitura e release 0.1 (Fase 5, circa 1-2 giorni)
 
