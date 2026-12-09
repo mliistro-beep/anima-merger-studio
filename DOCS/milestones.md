@@ -4064,6 +4064,37 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
       la riga dei messaggi dice "Lettura dello Storico..." mentre i pulsanti sono spenti; ogni file fatto si
       controlla una volta sola. Non cambiato: una riga con corrispondenze certe e probabili è segnata
       "probabile" (la più debole, come dice la scheda); i percorsi si confrontano così come sono registrati.
+- M4.10 (avvisi automatici, schede nella lingua della GUI, E2E di ogni pagina, prove reali, chiusura di M4): piano
+  approvato il 2026-12-09, parti a-g. Decisioni: 1) il testo delle schede parla dei campi della GUI e il nome
+  dell'opzione della riga di comando compare da solo su una riga a parte; 2) schede anche per i comandi senza
+  pagina (`inspect`, `blockmap`, `recipe`, `gui`); 3) una scheda di errore per gruppo di eccezioni, con un test che
+  ogni classe stia in un gruppo; 4) a fine M4.10 proporre il push di `feat/m4-gui` e l'unione in `main`; 5) (dopo
+  M4.10a) temi della guida accanto ai comandi: `anima`, `app`, `checks`, `errors`.
+  - M4.10a fatto il 2026-12-09 (nessun codice): inventario delle 91 voci aperte di "Spiegazioni per l'utente"
+    (in `~/.cache/anima-merger-dev/m410a/inventory.md`): 42 coperte da schede esistenti (da rileggere e spuntare in
+    M4.10d), 8 da riscrivere per la GUI (42 schede che parlano con le `--opzioni`), 35 da scrivere (`inspect`,
+    `blockmap`, `recipe`, primo avvio, Coda, Impostazioni, lingua, "?", Semplice/Avanzata, `--events`, concetti di
+    Anima), 1 agli avvisi (M4.10b), 5 agli errori (M4.10c). Le pagine Impostazioni e Coda non hanno pulsanti "?".
+  - Dettaglio di M4.10b approvato il 2026-12-09: b1 temi e schede dei 27 codici generali; b2 i 27 codici di
+    compatibilità, epoche e rimedio; b3 un codice per gli avvisi che oggi sono solo testo (13 tipi di risultato
+    con `warnings: tuple[str, ...]`); b4 evento `finding` in `--events`, `JobSnapshot.findings`, lista degli
+    avvisi con "?" nelle pagine. Decisioni: tipo della scheda = livello del codice, etichetta = la più debole dei
+    suoi usi (nella riga si mostra quella del singolo avviso); avvisi uguali (codice e messaggio) una volta sola.
+  - M4.10b1 (2026-12-09): `guide/topics.py` (`TOPICS`, un tema non ha schede di opzioni), `guide/findings.py`
+    (`finding_key`, `finding_card`, `from_finding_reliability`), `checks.toml` in italiano e inglese con i 27
+    codici generali (7 errori, 20 avvisi). Livello ed etichetta di ogni codice il test li legge dal core
+    (`ast` sulle chiamate `warning`/`error`), quindi non serve una tabella in più nel core; i 4 codici passati
+    in una variabile sono dichiarati nel test. Le schede dei codici di compatibilità, epoche e rimedio restano
+    in `PENDING_CODES` per M4.10b2.
+    - Revisione del 2026-12-09 (python-reviewer: nessun problema critico, 2 gravi, alcuni medi e minori), corretti:
+      le schede italiane nominavano campi con le parole inglesi ("Made for", "Avanzata"): ora usano le etichette
+      della GUI in ogni lingua (campo Fatta per, modalità avanzata, Cartella del text encoder, Precisione di
+      uscita); la scheda del text encoder in Bake diceva "una copia del text encoder" invece del file LoRA a sé
+      nella cartella scelta; spiegati `ss_network_alpha`, `ss_network_dim` e `llm_adapter`; il connector conta solo
+      quello di A. Nel test: si leggono anche `code=` e le chiamate `modulo.warning(...)`, solo il file dichiarato
+      passa un codice in una variabile, i `Finding` si creano solo con le funzioni del core, messaggio chiaro per
+      un codice con più livelli. Costanti dei temi in un solo posto (`topics.py`). Non cambiato: l'avviso sui pesi
+      dice "da 0 a 1" perché oggi lo usa solo il merge di checkpoint (annotato nel file delle schede).
 
 ## M5. Rifinitura e release 0.1 (Fase 5, circa 1-2 giorni)
 

@@ -617,3 +617,11 @@ match certo, same path probabile, finished operations only) and `viewmodel/libra
 `trash_question(plan, uses)`. `LibraryPage.trash` reads the History off the thread (`_sources`,
 `is_checking_trash`, `_on_sources`), trash buttons off meanwhile. Card `library.limit.trash-sources`. Tests:
 `test_history_dependents.py`, `test_library_trash_sources.py`, three more in `tests/e2e/test_library_actions.py`.
+
+Since M4.10b1 the guide has topics beside the commands (`guide/topics.py`: `TOPICS` = `anima`, `app`, `checks`,
+`errors`; a topic holds no option card) and one card per finding code of the safety checks in
+`guide/texts/{en,it}/checks.toml`, keyed `checks.<level>.<code with hyphens>`. `guide/findings.py` (Qt-free):
+`finding_key(level, code)`, `finding_card(guide, finding)`, `from_finding_reliability`. Tests:
+`test_guide_checks.py` reads the level and label of each code from the `warning(...)`/`error(...)` calls of
+`core/` with `ast` (codes passed through a variable are in `INDIRECT_CODES`) and keeps the codes still without
+cards in `PENDING_CODES` (compat, epochs, fix: M4.10b2).

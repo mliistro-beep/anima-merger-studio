@@ -18,6 +18,7 @@ import pytest
 import anima_merger
 from anima_merger.cli import build_parsers
 from anima_merger.guide import Card, Guide, available_languages, load_guide
+from anima_merger.guide.topics import TOPICS
 
 
 def all_texts(card: Card) -> list[str]:
@@ -111,14 +112,25 @@ def test_every_option_and_positional_has_an_option_card(language: str, command: 
 def test_no_card_is_for_an_unknown_command_or_a_pending_one(language: str) -> None:
     commands = set(load_guide(language).commands())
 
-    assert commands <= set(COMMANDS)
+    assert commands <= set(COMMANDS) | TOPICS
     assert not commands & PENDING_COMMANDS
+
+
+def test_no_topic_has_the_name_of_a_command() -> None:
+    assert not TOPICS & set(COMMANDS)
+
+
+@pytest.mark.parametrize("language", available_languages())
+def test_a_topic_holds_no_option_card(language: str) -> None:
+    guide = load_guide(language)
+    for topic in TOPICS:
+        assert guide.cards_of(topic, "option") == (), topic
 
 
 @pytest.mark.parametrize("language", available_languages())
 def test_no_option_card_refers_to_a_missing_argument(language: str) -> None:
     guide = load_guide(language)
-    for command in guide.commands():
+    for command in set(guide.commands()) - TOPICS:  # a topic has no option card: tested above
         real = {f"{command}.{name}" for name in _argument_names(COMMANDS[command])}
         assert _option_keys(guide, command) <= real
 

@@ -1,0 +1,249 @@
+# Spiegazioni degli avvisi e degli errori dei controlli di sicurezza: una scheda per ogni codice
+# di `core/safety_types.py`, come `checks.<livello>.<codice>`. Livello ed etichetta seguono il
+# core (tests/unit/test_guide_checks.py). Le stesse schede, con le stesse chiavi, sono in
+# en/checks.toml. Affidabilità: certo / probabile / da_verificare (da verificare su Anima).
+# weights-out-of-range dice da 0 a 1: l'intervallo che `check_merge_weights` usa per il merge di
+# checkpoint, oggi il suo unico chiamante; un'operazione sulle LoRA richiederebbe altre parole.
+
+[[card]]
+key = "checks.error.shapes-differ"
+kind = "error"
+title = "I modelli hanno tensori di forme diverse"
+what = "Due checkpoint hanno gli stessi nomi di tensori ma dimensioni diverse, quindi non sono lo stesso tipo di modello."
+effect = "Non viene scritto nulla: valori di dimensioni diverse non si possono mescolare. Succede con modelli di un'altra architettura o con un file danneggiato."
+details = "Scegli checkpoint della stessa grandezza di modello. Il messaggio nomina un tensore d'esempio e il file diverso."
+reliability = "certo"
+
+[[card]]
+key = "checks.error.lora-generation-too-large"
+kind = "error"
+title = "La LoRA è fatta per un modello più grande"
+what = "La LoRA tocca blocchi che il checkpoint non ha: è stata fatta per una generazione con più blocchi."
+effect = "Non viene scritto nulla. Una LoRA si può portare su un modello più grande, mai su uno più piccolo, perché i suoi blocchi in più non avrebbero dove andare."
+details = "Usa un checkpoint della generazione per cui la LoRA è fatta, o di una più grande, oppure una LoRA fatta per questo checkpoint."
+reliability = "certo"
+
+[[card]]
+key = "checks.error.lora-sizes-mismatch"
+kind = "error"
+title = "La LoRA non si adatta a questo checkpoint"
+what = "Le dimensioni dei moduli della LoRA non corrispondono agli strati del checkpoint."
+effect = "Non viene scritto nulla. La LoRA è stata fatta per un modello di un'altra grandezza, o per un altro modello."
+details = "Usa una LoRA fatta per la stessa generazione di Anima del checkpoint. Il messaggio elenca i moduli che non si adattano."
+reliability = "certo"
+
+[[card]]
+key = "checks.error.output-drops-keys"
+kind = "error"
+title = "Al risultato mancherebbero dei tensori"
+what = "Al file previsto mancano tensori che il modello A ha."
+effect = "Non viene scritto nulla: un file senza quei tensori potrebbe non aprirsi, o altri programmi potrebbero non riconoscerlo come Anima."
+details = "Con le scelte normali non dovrebbe succedere: segnalalo insieme al messaggio, che nomina i tensori mancanti."
+reliability = "certo"
+
+[[card]]
+key = "checks.error.larger-model-not-a"
+kind = "error"
+title = "Il modello più grande deve essere il primo (A)"
+what = "Un modello con più blocchi di A è stato scelto come B o C."
+effect = "Non viene scritto nulla: un file non viene mai portato a meno blocchi, quindi il modello più grande deve essere A e i più piccoli vengono portati su di lui."
+details = "Metti per primo il modello con più blocchi. Anima 2B ha 28 blocchi, 2.9B ne ha 40, 3.8B ne ha 52."
+reliability = "certo"
+
+[[card]]
+key = "checks.error.destination-refused"
+kind = "error"
+title = "Il file di uscita non si può scrivere lì"
+what = "Il percorso di uscita scelto viene rifiutato prima di iniziare il lavoro."
+effect = "Non viene scritto nulla. I motivi più comuni: esiste già un file con quel nome (non viene mai sostituito), è uno dei file di partenza, la cartella non esiste o non si può scrivere, oppure il nome ha l'estensione sbagliata."
+details = "Leggi il motivo nel messaggio e scegli un altro nome o un'altra cartella."
+reliability = "certo"
+
+[[card]]
+key = "checks.error.extract-same-file"
+kind = "error"
+title = "Modello base e addestrato sono lo stesso file"
+what = "Lo stesso checkpoint è stato dato come base e come modello addestrato."
+effect = "Non viene scritto nulla: la differenza tra un file e sé stesso è zero, quindi non c'è niente da estrarre."
+details = "Dai il modello base da cui è partito l'addestramento e il modello addestrato: due file diversi."
+reliability = "certo"
+
+[[card]]
+key = "checks.warning.generations-differ"
+kind = "warning"
+title = "I checkpoint sono di generazioni diverse"
+what = "I modelli hanno un numero di blocchi diverso; i blocchi dei più piccoli vengono portati sul più grande, il modello A."
+effect = "Il lavoro prosegue. Quale blocco va dove è un dato noto, ma la resa del modello mescolato non è verificata su Anima."
+details = "Genera un'immagine di prova con il risultato e confrontala con gli originali prima di tenerlo."
+reliability = "da_verificare"
+
+[[card]]
+key = "checks.warning.lora-will-be-remapped"
+kind = "warning"
+title = "La LoRA viene portata su un modello più grande"
+what = "La LoRA è fatta per meno blocchi di quelli del checkpoint, quindi i suoi blocchi vengono portati in memoria sul modello più grande."
+effect = "Il lavoro prosegue e il file della LoRA non cambia. La corrispondenza è certa; quanto bene la LoRA funziona sul modello più grande non è verificato su Anima. Quando il file non dice la sua generazione, si presume la più piccola che la contiene."
+details = "Genera un'immagine di prova con e senza la LoRA. Se la LoRA è fatta per un modello più grande, indica la sua generazione vera nel campo Fatta per (modalità avanzata), altrimenti finisce sugli strati sbagliati."
+reliability = "da_verificare"
+
+[[card]]
+key = "checks.warning.lora-generation-note"
+kind = "warning"
+title = "Come è stata decisa la generazione della LoRA"
+what = "Una nota su da dove viene la generazione della LoRA: il timbro di una rimappatura fatta prima da questa app, oppure una stima dai suoi blocchi."
+effect = "Il lavoro prosegue. Una LoRA non dice per quale generazione è fatta, quindi una stima sbagliata metterebbe le sue modifiche sugli strati sbagliati."
+details = "Controlla che sia la generazione per cui la LoRA è fatta, e indica quella giusta nel campo Fatta per (modalità avanzata) se non lo è."
+reliability = "da_verificare"
+
+[[card]]
+key = "checks.warning.lora-without-adaln"
+kind = "warning"
+title = "Il controllo adaLN non ha effetto su questa LoRA"
+what = "È stato impostato un fattore adaLN diverso da 1, ma questa LoRA non ha moduli adaLN."
+effect = "Il lavoro prosegue e il fattore non cambia nulla per questa LoRA: modifica solo attenzione e MLP."
+details = "Lascia il controllo adaLN a 1 per questa LoRA."
+reliability = "certo"
+
+[[card]]
+key = "checks.warning.lora-has-text-encoder"
+kind = "warning"
+title = "La parte text encoder della LoRA resta fuori"
+what = "La LoRA modifica anche il text encoder (Qwen3), e quella parte non entra nel risultato."
+effect = "Il lavoro prosegue. Un checkpoint contiene solo il modello delle immagini, quindi la parte text encoder resta fuori (oppure, in Merge LoRA e Resize LoRA, è stato chiesto di lasciarla fuori): il risultato può comportarsi un po' diversamente dalla LoRA caricata così com'è."
+details = "Tieni la LoRA originale per la parte text encoder. In Bake LoRA puoi salvare quella parte come file LoRA a sé, nella Cartella del text encoder (modalità avanzata)."
+reliability = "certo"
+
+[[card]]
+key = "checks.warning.same-file-twice"
+kind = "warning"
+title = "Lo stesso file è stato scelto più volte"
+what = "Un file compare due o più volte tra gli ingressi."
+effect = "Il lavoro prosegue. Per i checkpoint, mescolare un file con sé stesso non cambia nulla; per le LoRA, le copie si sommano, come farebbe una forza più alta."
+details = "Togli il file ripetuto se non è quello che vuoi."
+reliability = "certo"
+
+[[card]]
+key = "checks.warning.alpha-metadata-disagrees"
+kind = "warning"
+title = "I metadati dicono un alpha diverso da quello che la LoRA applica"
+what = "Lo strumento di addestramento ha scritto nel file un alpha (ss_network_alpha, il numero che scala la forza), ma i suoi moduli ne applicano un altro."
+effect = "Il lavoro prosegue. ComfyUI, Krita e questa app usano l'alpha dei moduli, quindi la forza che vedi lì è quella vera; gli strumenti che si fidano dei metadati mostrerebbero un altro valore."
+details = "Fidati dell'alpha dei moduli, e controlla con un'immagine di prova se hai dubbi."
+reliability = "certo"
+
+[[card]]
+key = "checks.warning.dim-metadata-disagrees"
+kind = "warning"
+title = "I metadati dicono un rank diverso da quello della LoRA"
+what = "Lo strumento di addestramento ha scritto nel file un rank (ss_network_dim, la grandezza della LoRA), ma alcuni moduli ne hanno un altro."
+effect = "Nel risultato non cambia nulla: i programmi che caricano le LoRA leggono le dimensioni vere dei moduli e ignorano questo testo, e così fa questa app. Vuol dire solo che i metadati non sono affidabili."
+details = "Niente da fare; prendi il rank dall'analisi, non dai metadati."
+reliability = "certo"
+
+[[card]]
+key = "checks.warning.connector-mismatch"
+kind = "warning"
+title = "Solo alcuni modelli hanno il Semantic Connector"
+what = "Alcuni checkpoint hanno il Semantic Connector (Anima-3.8B v1.1) e altri no."
+effect = "Il lavoro prosegue. Il connector non viene mai mescolato e conta solo quello del modello A: se il modello A lo ha, viene copiato così com'è; se il modello A non lo ha, il risultato ne è senza."
+details = "Se puoi, mescola modelli dello stesso tipo. Un modello con il connector richiede anche il text encoder Qwen3.5 4B e nodi dedicati per essere usato."
+reliability = "certo"
+
+[[card]]
+key = "checks.warning.turbo"
+kind = "warning"
+title = "Questo modello sembra un Turbo"
+what = "Il nome o i metadati del modello dicono Turbo: un modello distillato, fatto per generare in pochi passi."
+effect = "Il lavoro prosegue. Un Turbo si usa con CFG 1 e 8-12 passi; le impostazioni solite di un modello base danno immagini scadenti. Un Turbo rinominato e senza quei metadati non si può riconoscere."
+details = "Genera con CFG 1 e 8-12 passi, e confronta con l'originale prima di fidarti del risultato."
+reliability = "probabile"
+
+[[card]]
+key = "checks.warning.turbo-mixed"
+kind = "warning"
+title = "Un Turbo viene mescolato con un modello che non lo è"
+what = "Uno dei modelli sembra un Turbo e un altro no."
+effect = "Il lavoro prosegue. Il miscuglio non è né un Turbo né un modello base, quindi possono non andare bene né le impostazioni di un Turbo (CFG 1, 8-12 passi) né quelle di un modello base."
+details = "Fai una prova con CFG 1 e 8-12 passi, poi con le impostazioni del modello base, e tieni gli originali finché non sei sicuro."
+reliability = "probabile"
+
+[[card]]
+key = "checks.warning.turbo-derived"
+kind = "warning"
+title = "Questo modello è stato fatto da un Turbo"
+what = "La ricetta del modello dice che una delle sue sorgenti era un Turbo."
+effect = "Il lavoro prosegue. Il risultato è un miscuglio, non per forza un Turbo, quindi le impostazioni solite possono non andare bene."
+details = "Fai una prova con CFG 1 e 8-12 passi, poi con le impostazioni del modello base, e confronta prima di fidarti."
+reliability = "probabile"
+
+[[card]]
+key = "checks.warning.turbo-lora"
+kind = "warning"
+title = "Questa LoRA sembra fatta per un Turbo"
+what = "Il nome o i metadati della LoRA dicono Turbo: può essere stata addestrata su un Turbo, oppure essere una LoRA che fa comportare un modello come un Turbo."
+effect = "Il lavoro prosegue. Una LoRA così può richiedere le impostazioni di un Turbo (CFG 1, 8-12 passi), o dare immagini scadenti con quelle di un modello base."
+details = "Fai una prova con e senza la LoRA, con le tue impostazioni solite e con CFG 1 e 8-12 passi, e confronta."
+reliability = "probabile"
+
+[[card]]
+key = "checks.warning.leftover-partials"
+kind = "warning"
+title = "File non finiti di un lavoro precedente"
+what = "Accanto al file di uscita ci sono file che finiscono con .partial, lasciati da un lavoro che non è finito."
+effect = "Il lavoro prosegue e quei file non vengono toccati; occupano solo spazio su disco, ciascuno quanto un file finito."
+details = "Cancellali se in questo momento nessun altro lavoro sta scrivendo in questa cartella."
+reliability = "certo"
+
+[[card]]
+key = "checks.warning.recorded-name-differs"
+kind = "warning"
+title = "La ricetta registra un altro nome per una sorgente"
+what = "Un file di partenza ha un nome che non si può salvare così com'è nella ricetta (caratteri invisibili, byte che non sono testo, una barra rovesciata, oppure troppo lungo)."
+effect = "Né il file né il risultato hanno problemi; la ricetta mostra una forma sicura del nome. Il file resta riconoscibile dalla sua impronta (hash), se è stata calcolata."
+details = "Rinomina il file se vuoi che la ricetta mostri il suo nome vero."
+reliability = "certo"
+
+[[card]]
+key = "checks.warning.weights-out-of-range"
+kind = "warning"
+title = "Alcuni pesi sono fuori dall'intervallo solito"
+what = "Alcuni pesi effettivi (dopo aver moltiplicato i pesi dei blocchi e delle componenti) sono sotto 0 o sopra 1."
+effect = "Il lavoro prosegue. Valori fuori da 0-1 spingono il modello oltre le sue sorgenti e spesso danno immagini distorte o inattese."
+details = "Usa valori da 0 a 1, a meno che tu non lo voglia apposta."
+reliability = "probabile"
+
+[[card]]
+key = "checks.warning.lora-unverified-modules"
+kind = "warning"
+title = "La LoRA modifica parti fuori dai blocchi principali"
+what = "Alcuni moduli della LoRA sono fuori dai blocchi del transformer (per esempio llm_adapter, la parte che passa il testo al modello delle immagini, o lo strato finale)."
+effect = "Il lavoro prosegue e questi moduli vengono applicati come gli altri, come fa ComfyUI; non è stato verificato che un programma li applichi per Anima."
+details = "Genera un'immagine di prova con e senza la LoRA prima di fidarti del risultato."
+reliability = "probabile"
+
+[[card]]
+key = "checks.warning.merge-text-encoder-unverified"
+kind = "warning"
+title = "Anche la parte text encoder viene unita o ridotta"
+what = "La LoRA modifica anche il text encoder (Qwen3), e quella parte viene unita o ridotta con le stesse regole del resto."
+effect = "Il lavoro prosegue. Non è verificato che ComfyUI e Krita applichino la parte text encoder di una LoRA per Anima, quindi il suo effetto è incerto."
+details = "Genera un'immagine di prova con il risultato. Spunta \"Lascia fuori la parte text encoder\" (modalità avanzata) se non ti serve."
+reliability = "da_verificare"
+
+[[card]]
+key = "checks.warning.extract-unmatched-tensors"
+kind = "warning"
+title = "Alcuni tensori esistono in uno solo dei due checkpoint"
+what = "Un checkpoint ha tensori che l'altro non ha (per esempio un Semantic Connector)."
+effect = "Non c'è nessun problema: una LoRA non può contenerli, quindi non vengono estratti. La LoRA copre i pesi che entrambi i checkpoint hanno."
+details = "Niente da fare."
+reliability = "certo"
+
+[[card]]
+key = "checks.warning.extract-mixed-types"
+kind = "warning"
+title = "Il modello addestrato salva i pesi in più tipi"
+what = "I pesi del modello addestrato non sono tutti dello stesso tipo (per esempio quasi tutti in bf16 e alcuni in fp32)."
+effect = "La LoRA viene scritta nel più ampio di quei tipi, a meno che tu non scelga un'altra precisione di uscita."
+details = "Scegli un'altra Precisione di uscita (fp32, bf16 o fp16, in modalità avanzata) se vuoi un altro tipo."
+reliability = "certo"

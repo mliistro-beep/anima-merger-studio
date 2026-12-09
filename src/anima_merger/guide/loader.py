@@ -84,7 +84,7 @@ class Guide:
         return tuple(self.cards)
 
     def commands(self) -> tuple[str, ...]:
-        """The commands that have cards, in file order."""
+        """The commands and the topics (`guide.topics.TOPICS`) that have cards, in file order."""
         return tuple(self._by_command)
 
     def cards_of(self, command: str, kind: Kind | None = None) -> tuple[Card, ...]:

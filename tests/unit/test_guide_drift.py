@@ -342,7 +342,11 @@ def _value_names(language: str, key: str) -> list[str]:
 def test_every_card_has_the_label_of_its_weakest_claim(language: str) -> None:
     guide = load_guide(language)
 
-    assert {key: guide.card(key).reliability for key in guide.card_keys()} == EXPECTED_LABELS
+    labels = {key: guide.card(key).reliability for key in guide.card_keys()}
+    # the cards of the findings follow the core: test_guide_checks.py
+    assert {key: label for key, label in labels.items() if not key.startswith("checks.")} == (
+        EXPECTED_LABELS
+    )
 
 
 @pytest.mark.parametrize("language", available_languages())
