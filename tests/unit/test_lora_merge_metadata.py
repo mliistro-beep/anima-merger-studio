@@ -19,6 +19,7 @@ from anima_merger.core.lora_merge_metadata import (
 )
 from anima_merger.core.lora_merge_request import MetadataMode
 from anima_merger.core.recipe import RECIPE_KEY
+from anima_merger.core.safety_types import Code
 
 RECIPE = '{"recipe":"x"}'
 
@@ -163,6 +164,7 @@ def test_summed_tags_that_would_be_too_long_are_left_out() -> None:
     result = build_metadata(MetadataMode.MERGED, (one, two, three), RECIPE, rank=2)
     assert "ss_tag_frequency" not in result.metadata
     assert "too long" in result.warnings[0]
+    assert result.findings[0].code is Code.METADATA_TAGS_TOO_LONG
 
 
 def test_the_summed_tags_are_valid_json_even_with_odd_characters() -> None:

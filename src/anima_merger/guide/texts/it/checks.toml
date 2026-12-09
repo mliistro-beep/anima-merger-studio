@@ -496,3 +496,203 @@ what = "Alcuni metadati delle LoRA di partenza sono rimasti fuori dal file scrit
 effect = "I pesi non cambiano; i metadati sono solo informazioni sull'addestramento."
 details = "Tieni le LoRA originali se ti servono quelle informazioni. Il messaggio nomina le voci lasciate fuori."
 reliability = "certo"
+
+# Le note di un lavoro finito (merge, bake, merge di LoRA, estrazione, resize, conversione, rimappatura).
+
+[[card]]
+key = "checks.warning.precision-already-fp8"
+kind = "warning"
+title = "Il file era già in fp8"
+what = "Hai chiesto fp8, e questo file salva già i suoi pesi in fp8."
+effect = "Questo passo non ha convertito niente: i valori sono gli stessi del file di partenza."
+details = "Niente da fare."
+reliability = "certo"
+
+[[card]]
+key = "checks.warning.precision-fp8-loss"
+kind = "warning"
+title = "fp8 ha perso un po' di dettaglio"
+what = "fp8 tiene pochissime cifre di ogni numero: alcuni valori diversi da zero sono diventati zero e gli altri sono stati arrotondati. Il messaggio dà la quota, misurata su questo file."
+effect = "Il file è grande circa la metà di uno in bf16. Quanto l'arrotondamento cambi le immagini non è stato verificato su Anima."
+details = "Confronta le immagini con l'originale prima di affidarti a questo file, e usa bf16 o fp16 se hai dubbi."
+reliability = "da_verificare"
+
+[[card]]
+key = "checks.warning.precision-zeroed"
+kind = "warning"
+title = "Alcuni valori sono stati arrotondati a zero"
+what = "Alcuni valori diversi da zero erano troppo piccoli per la precisione di uscita e sono stati scritti come zero. Il messaggio dice quanti."
+effect = "L'effetto sulle immagini non è stato misurato."
+details = "Scegli fp32 come precisione di uscita per tenere quasi ogni valore (un file di partenza in F64 può ancora perderne qualcuno), oppure confronta un'immagine di prova con il file di partenza."
+reliability = "certo"
+
+[[card]]
+key = "checks.warning.precision-kept-type"
+kind = "warning"
+title = "Alcuni tensori tengono il loro tipo"
+what = "Alcuni tensori, come i buffer (pos_embedder) e il Semantic Connector, vengono copiati così come sono e tengono il tipo in cui sono salvati, non la precisione di uscita."
+effect = "Il file non è tutto nella precisione che hai scelto. Non c'è niente di sbagliato: merge e bake trattano sempre così questi tensori."
+details = "Niente da fare."
+reliability = "certo"
+
+[[card]]
+key = "checks.warning.bake-rounding-loss"
+kind = "warning"
+title = "Una parte della LoRA si è persa nell'arrotondamento"
+what = "Una parte della modifica della LoRA è più piccola di quanto la precisione di uscita possa contenere, quindi è stata persa nell'arrotondamento quando è stata aggiunta al checkpoint. La quota è misurata."
+effect = "Succede lo stesso quando ComfyUI o Krita applicano questa LoRA a un modello in quella precisione, quindi probabilmente il modello con la LoRA dentro si comporta come la LoRA caricata normalmente."
+details = "fp32 tiene tutta la modifica solo per i programmi che usano il modello in fp32 (in ComfyUI l'opzione --fp32-unet); altrimenti rende solo il file grande il doppio."
+reliability = "probabile"
+
+[[card]]
+key = "checks.warning.merge-new-blocks-from-source"
+kind = "warning"
+title = "I blocchi nuovi sono stati mescolati con il modello B"
+what = "Il modello A ha più blocchi del modello B. Con from_source in Blocchi nuovi (modalità avanzata), ogni blocco che ha solo A viene mescolato con il blocco di B di cui è una copia."
+effect = "Quando quei blocchi sono stati aggiunti al modello più grande, sono partiti come copie con l'effetto spento. Come cambino le immagini mescolandoli con B non è stato verificato su Anima."
+details = "Confronta su qualche immagine di prova con keep_a, che lascia quei blocchi come sono in A."
+reliability = "da_verificare"
+
+[[card]]
+key = "checks.warning.convert-alpha-folded"
+kind = "warning"
+title = "L'alpha è stato incorporato nella LoRA"
+what = "L'altro formato non ha l'alpha, quindi la scala alpha / rank è stata moltiplicata nelle matrici up e i valori alpha sono stati tolti."
+effect = "La LoRA ha lo stesso effetto in ogni programma che la carica. Riconvertita, dà lo stesso effetto ma non gli stessi byte. Se il messaggio conta valori arrotondati a zero, quei valori sono andati persi."
+details = "Niente da fare."
+reliability = "certo"
+
+[[card]]
+key = "checks.warning.remap-stamp-unreadable"
+kind = "warning"
+title = "Il timbro di rimappatura del file era illeggibile"
+what = "Il file aveva un timbro di rimappatura scritto da questa app, ma è danneggiato o è stato modificato."
+effect = "È stato sostituito da uno nuovo, e la generazione per cui la LoRA era stata fatta all'inizio viene ricavata dai suoi blocchi."
+details = "Se sai per quale generazione è fatta la LoRA, sceglila in Fatta per (modalità avanzata)."
+reliability = "certo"
+
+[[card]]
+key = "checks.warning.remap-source-assumed"
+kind = "warning"
+title = "La generazione di partenza è una supposizione"
+what = "Il file non dice per quale generazione è fatta la LoRA, quindi è stata usata la generazione più piccola che contiene i suoi blocchi."
+effect = "Se la LoRA è fatta per una generazione più grande, i suoi blocchi finiscono nei posti sbagliati. La corrispondenza tra generazioni è certa; per quale generazione sia fatta la LoRA è da verificare."
+details = "Se lo sai, rimappa di nuovo il file originale e scegli la generazione in Fatta per (modalità avanzata)."
+reliability = "da_verificare"
+
+[[card]]
+key = "checks.warning.remap-source-from-stamp"
+kind = "warning"
+title = "La generazione di partenza viene dal timbro di rimappatura"
+what = "Il file ha un timbro di rimappatura scritto da questa app, e la generazione da cui partire è stata presa da lì."
+effect = "Il timbro è un semplice metadato che chiunque può modificare: se il file è stato modificato, il timbro può essere sbagliato."
+details = "Se conosci la generazione, sceglila in Fatta per (modalità avanzata): vale più del timbro."
+reliability = "da_verificare"
+
+[[card]]
+key = "checks.warning.remap-stamp-disagrees"
+kind = "warning"
+title = "La generazione che hai scelto è diversa da quella del timbro"
+what = "La generazione che hai scelto in Fatta per non è quella registrata dal timbro di rimappatura del file."
+effect = "È stata usata la tua scelta e il timbro è stato sostituito."
+details = "Controlla per quale generazione è davvero fatta la LoRA: con quella sbagliata i blocchi finiscono nei posti sbagliati."
+reliability = "da_verificare"
+
+[[card]]
+key = "checks.warning.remap-first-source-assumed"
+kind = "warning"
+title = "La prima generazione di questa LoRA era una supposizione"
+what = "Quando questa LoRA è stata rimappata la prima volta, la generazione per cui era fatta è stata solo supposta (la più piccola che conteneva i suoi blocchi), e nessuno l'ha mai confermata."
+effect = "Se la supposizione era sbagliata, anche in questo file i blocchi sono nei posti sbagliati."
+details = "Se conosci la generazione, rimappa di nuovo il file originale e sceglila in Fatta per (modalità avanzata)."
+reliability = "da_verificare"
+
+[[card]]
+key = "checks.warning.remap-no-blocks"
+kind = "warning"
+title = "Nessun blocco è stato spostato"
+what = "Questa LoRA non ha moduli nei blocchi principali, quindi la rimappatura non ha spostato niente: sono cambiati solo i metadati."
+effect = "Qualsiasi programma che legge il file vede una LoRA della generazione più piccola."
+details = "Niente da fare."
+reliability = "certo"
+
+[[card]]
+key = "checks.warning.remap-looks-smaller"
+kind = "warning"
+title = "I programmi vedranno una generazione più piccola"
+what = "Dopo la rimappatura la LoRA tocca solo blocchi che ha anche una generazione più piccola."
+effect = "Un programma che legge solo il file la prende per una LoRA di quella generazione più piccola: il formato può dire solo il minimo che le serve. Quanto bene funzioni sul modello più grande è da verificare su Anima."
+details = "Niente da fare se sai con quale modello la usi."
+reliability = "da_verificare"
+
+[[card]]
+key = "checks.warning.lora-energy-lost"
+kind = "warning"
+title = "Alcuni moduli perdono una parte della LoRA"
+what = "Con il rank scelto, alcuni moduli tengono meno della quota minima che l'app si aspetta dell'energia (la grandezza della modifica) della LoRA. La perdita è misurata sui pesi."
+effect = "Quella parte è persa per sempre in questo file. Quanto questo cambi le immagini è da verificare su Anima."
+details = "Usa un Rank più alto o una regola del rank che tiene di più. In un merge di LoRA puoi anche scegliere concat, che non perde niente."
+reliability = "da_verificare"
+
+[[card]]
+key = "checks.warning.resize-small-modules"
+kind = "warning"
+title = "Alcuni moduli tengono il loro rank"
+what = "Alcuni moduli hanno un rank più basso di quello richiesto."
+effect = "Un resize non alza mai un rank, quindi quei moduli tengono il loro."
+details = "Niente da fare."
+reliability = "certo"
+
+[[card]]
+key = "checks.warning.extract-energy-lost"
+kind = "warning"
+title = "La LoRA tiene solo una parte della differenza"
+what = "Con il rank scelto, alcuni moduli tengono meno della quota minima che l'app si aspetta dell'energia (la grandezza) della differenza tra i due checkpoint. La quota è misurata."
+effect = "Il resto della differenza non è nella LoRA. Quanto questo cambi le immagini è da verificare su Anima."
+details = "Usa un Rank più alto, oppure una regola del rank che tiene di più (sv_fro con una quota più alta)."
+reliability = "da_verificare"
+
+[[card]]
+key = "checks.warning.extract-identical-modules"
+kind = "warning"
+title = "Alcuni moduli sono uguali nei due checkpoint"
+what = "Alcuni moduli hanno esattamente gli stessi pesi nei due checkpoint."
+effect = "Non hanno nessuna differenza da estrarre, quindi non sono nella LoRA. Ogni modulo con anche la più piccola differenza viene estratto."
+details = "Niente da fare."
+reliability = "certo"
+
+[[card]]
+key = "checks.warning.metadata-entries-skipped"
+kind = "warning"
+title = "Alcune voci dei metadati non sono state copiate"
+what = "Alcune voci dei metadati del file di partenza hanno caratteri di controllo, invisibili o separatori, oppure sono troppo lunghe."
+effect = "Sono state lasciate fuori. I pesi non cambiano; le voci sono solo informazioni."
+details = "Tieni le LoRA originali se ti servono."
+reliability = "certo"
+
+[[card]]
+key = "checks.warning.metadata-keys-left-out"
+kind = "warning"
+title = "Alcune chiavi di addestramento sono state lasciate fuori"
+what = "Una chiave di addestramento (come la versione del modello base o il modulo di rete) si tiene solo se ogni file di partenza ha lo stesso valore in testo semplice; queste sono diverse o non sono testo semplice."
+effect = "Sono state lasciate fuori dai metadati. I pesi non cambiano."
+details = "Niente da fare."
+reliability = "certo"
+
+[[card]]
+key = "checks.warning.metadata-tags-too-long"
+kind = "warning"
+title = "I tag sommati sono troppo lunghi"
+what = "Le frequenze dei tag delle LoRA, sommate, sono troppo lunghe per essere salvate nel file."
+effect = "Sono state lasciate fuori. I pesi non cambiano."
+details = "Scegli minimal in Metadati (modalità avanzata) per avere lo stesso risultato senza tag."
+reliability = "certo"
+
+[[card]]
+key = "checks.warning.metadata-tags-unreadable"
+kind = "warning"
+title = "Non si sono potuti leggere i tag di alcune LoRA"
+what = "Le frequenze dei tag (ss_tag_frequency) di alcune LoRA non sono valide, non hanno la forma prevista o sono troppo grandi."
+effect = "Restano fuori dai tag sommati. I pesi non cambiano: i tag sono solo informazioni per le persone e i programmi."
+details = "Niente da fare."
+reliability = "certo"

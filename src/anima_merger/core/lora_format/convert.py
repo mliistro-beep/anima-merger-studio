@@ -63,6 +63,7 @@ from anima_merger.core.precision import (
     encode_tensor,
     without_hashes,
 )
+from anima_merger.core.safety_types import Code, Finding, messages, warning
 
 if TYPE_CHECKING:
     from _typeshed import ReadableBuffer
@@ -79,7 +80,12 @@ class LoraConversionResult:
     """The file written, and what the user has to be told about the conversion."""
 
     path: Path
-    warnings: tuple[str, ...]
+    findings: tuple[Finding, ...]
+
+    @property
+    def warnings(self) -> tuple[str, ...]:
+        """The messages of the findings, as the CLI prints them."""
+        return messages(self.findings)
 
 
 @dataclass(frozen=True)
@@ -127,7 +133,7 @@ def convert_lora_format(
         progress=progress,
         cancel=cancel,
     )
-    return LoraConversionResult(written, _warnings(plan, tally))
+    return LoraConversionResult(written, _findings(plan, tally))
 
 
 def _identified(header: SafetensorsHeader) -> IdentifiedLora:
@@ -240,7 +246,7 @@ def _baked(
     return encoded.data
 
 
-def _warnings(plan: _Plan, tally: LossTally) -> tuple[str, ...]:
+def _findings(plan: _Plan, tally: LossTally) -> tuple[Finding, ...]:
     if not plan.scales:
         return ()
     text = (
@@ -254,4 +260,4 @@ def _warnings(plan: _Plan, tally: LossTally) -> tuple[str, ...]:
             f". {tally.zeroed} of {tally.nonzero} non-zero values of the up matrices were too "
             "small for their dtype after the multiplication and were rounded to zero"
         )
-    return (text,)
+    return (warning(Code.CONVERT_ALPHA_FOLDED, text),)

@@ -18,11 +18,11 @@ from anima_merger.core.lora_merge_result import (
     MergeEnergy,
     MergeStats,
     ModuleRanks,
-    energy_warnings,
+    energy_findings,
 )
 from anima_merger.core.lora_rank_rules import RankRule
 from anima_merger.core.recipe_lora_merge import LoraMergeRecipe
-from anima_merger.core.safety_types import SafetyReport
+from anima_merger.core.safety_types import Code, Finding, SafetyReport, messages, warning
 
 WEAKEST_COUNT: Final = 5  # how many modules with the lowest energy are listed
 
@@ -80,11 +80,16 @@ class LoraResizeResult:
     """
 
     path: Path
-    warnings: tuple[str, ...]
+    findings: tuple[Finding, ...]
     recipe: LoraMergeRecipe
     summary: ResizeSummary
     modules: tuple[ResizeModule, ...]
     text_encoder_unverified: int
+
+    @property
+    def warnings(self) -> tuple[str, ...]:
+        """The messages of the findings, as the CLI prints them."""
+        return messages(self.findings)
 
 
 @dataclass(frozen=True)
@@ -103,7 +108,12 @@ class LoraResizeCheck:
     recipe: LoraMergeRecipe
     target_blocks: int
     scanned: bool
-    warnings: tuple[str, ...]
+    findings: tuple[Finding, ...]
+
+    @property
+    def warnings(self) -> tuple[str, ...]:
+        """The messages of the findings, as the CLI prints them."""
+        return messages(self.findings)
 
 
 def resize_modules(
@@ -150,7 +160,7 @@ def _share_of_module(item: ResizeModule) -> float:
     return item.energy_share or 0.0
 
 
-def small_modules_note(summary: ResizeSummary, rule: RankRule) -> tuple[str, ...]:
+def small_modules_findings(summary: ResizeSummary, rule: RankRule) -> tuple[Finding, ...]:
     """One note, only if the rank asked for is above the own rank of some modules: the request
     cannot be met for them, so they keep their own rank (modules at the rank asked for, or above
     it, are not worth a note)."""
@@ -162,15 +172,18 @@ def small_modules_note(summary: ResizeSummary, rule: RankRule) -> tuple[str, ...
         else f"the {rule.max_rank} asked for"
     )
     return (
-        f"{summary.below_request} of {summary.modules} modules have a rank below {asked}, so they "
-        "keep their own rank: a resize never raises a rank (certain: it follows from the sizes "
-        "in the file)",
+        warning(
+            Code.RESIZE_SMALL_MODULES,
+            f"{summary.below_request} of {summary.modules} modules have a rank below {asked}, so "
+            "they keep their own rank: a resize never raises a rank (certain: it follows from the "
+            "sizes in the file)",
+        ),
     )
 
 
-def check_warnings(
+def check_findings(
     summary: ResizeSummary, energy: MergeEnergy | None, rule: RankRule
-) -> tuple[str, ...]:
+) -> tuple[Finding, ...]:
     """The warnings of a check: the energy lost (if scanned) and the note on small modules."""
-    lost = () if energy is None else energy_warnings(energy, rule, RESIZE_PURPOSE)
-    return lost + small_modules_note(summary, rule)
+    lost = () if energy is None else energy_findings(energy, rule, RESIZE_PURPOSE)
+    return lost + small_modules_findings(summary, rule)

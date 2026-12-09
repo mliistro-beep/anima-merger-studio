@@ -625,3 +625,6 @@ Since M4.10b1 the guide has topics beside the commands (`guide/topics.py`: `TOPI
 `test_guide_checks.py` reads the level and label of each code from the `warning(...)`/`error(...)` calls of
 `core/` with `ast` (codes passed through a variable are in `INDIRECT_CODES`); since M4.10b2 every code has its
 card (compat, epochs and fix codes included).
+Since M4.10b3 the results of the core jobs keep `findings: tuple[Finding, ...]` (codes such as
+`PRECISION_*`, `REMAP_*`, `METADATA_*`, `LORA_ENERGY_LOST`); their `warnings` property gives only the
+messages (`safety_types.messages`), which the CLI prints. Test: `test_result_findings.py`.

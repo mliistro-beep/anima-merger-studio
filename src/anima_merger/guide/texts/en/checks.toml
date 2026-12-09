@@ -496,3 +496,203 @@ what = "Some metadata of the source LoRAs were left out of the written file: ent
 effect = "The weights are not affected; the metadata are only information about the training."
 details = "Keep the original LoRAs if you need that information. The message names the entries left out."
 reliability = "certo"
+
+# The notes of a finished job (merge, bake, LoRA merge, extraction, resize, conversion, remap).
+
+[[card]]
+key = "checks.warning.precision-already-fp8"
+kind = "warning"
+title = "The file was already in fp8"
+what = "You asked for fp8, and this file already stores its weights in fp8."
+effect = "Nothing was converted by this step: the values are the same as in the source."
+details = "Nothing to do."
+reliability = "certo"
+
+[[card]]
+key = "checks.warning.precision-fp8-loss"
+kind = "warning"
+title = "fp8 lost some detail"
+what = "fp8 keeps very few digits of each number: some non-zero values became zero and the others were rounded. The message gives the share, measured on this file."
+effect = "The file is about half the size of bf16. How much the rounding changes the images was not verified on Anima."
+details = "Compare images with the original before you rely on this file, and use bf16 or fp16 if in doubt."
+reliability = "da_verificare"
+
+[[card]]
+key = "checks.warning.precision-zeroed"
+kind = "warning"
+title = "Some values were rounded to zero"
+what = "Some non-zero values were too small for the output precision and were written as zero. The message says how many."
+effect = "The effect on the images was not measured."
+details = "Choose fp32 as the output precision to keep nearly every value (an F64 source can still lose a few), or compare a test image with the source."
+reliability = "certo"
+
+[[card]]
+key = "checks.warning.precision-kept-type"
+kind = "warning"
+title = "Some tensors keep their own type"
+what = "A few tensors, such as buffers (pos_embedder) and the Semantic Connector, are copied as they are and keep the type they are stored in, not the output precision."
+effect = "The file is not entirely in the precision you chose. Nothing is wrong: merges and bakes always treat these tensors this way."
+details = "Nothing to do."
+reliability = "certo"
+
+[[card]]
+key = "checks.warning.bake-rounding-loss"
+kind = "warning"
+title = "Part of the LoRA was rounded away"
+what = "Part of the change the LoRA makes is smaller than what the output precision can hold, so it was rounded away when it was added to the checkpoint. The share is measured."
+effect = "The same happens when ComfyUI or Krita applies this LoRA to a model in that precision, so the baked model probably behaves like the LoRA loaded normally."
+details = "fp32 keeps the whole change only for programs that run the model in fp32 (in ComfyUI the --fp32-unet option); otherwise it only makes the file twice as large."
+reliability = "probabile"
+
+[[card]]
+key = "checks.warning.merge-new-blocks-from-source"
+kind = "warning"
+title = "The new blocks were blended with model B"
+what = "Model A has more blocks than model B. With from_source in New blocks (Advanced mode), each block that only A has is blended with the block of B that it is a copy of."
+effect = "When those blocks were added to the larger model they started as copies whose effect was switched off. How blending them with B changes the images was not verified on Anima."
+details = "Compare with keep_a, which leaves those blocks as they are in A, on a few test images."
+reliability = "da_verificare"
+
+[[card]]
+key = "checks.warning.convert-alpha-folded"
+kind = "warning"
+title = "The alpha was folded into the LoRA"
+what = "The other format has no alpha, so the scale alpha / rank was multiplied into the up matrices and the alpha values were removed."
+effect = "The LoRA has the same effect in every program that loads it. Converting it back gives the same effect, not the same bytes. If the message counts values rounded to zero, those values were lost."
+details = "Nothing to do."
+reliability = "certo"
+
+[[card]]
+key = "checks.warning.remap-stamp-unreadable"
+kind = "warning"
+title = "The remap stamp of the file was unreadable"
+what = "The file had a remap stamp written by this app, but it is damaged or was edited."
+effect = "It was replaced by a new one, and the generation the LoRA was first made for is taken from its blocks."
+details = "If you know the generation the LoRA was made for, choose it in Made for (Advanced mode)."
+reliability = "certo"
+
+[[card]]
+key = "checks.warning.remap-source-assumed"
+kind = "warning"
+title = "The source generation is a guess"
+what = "The file does not say which generation the LoRA was made for, so the smallest generation that holds its blocks was used."
+effect = "If the LoRA was made for a larger generation, its blocks land in the wrong places. The mapping between generations is certain; which generation the LoRA was made for is to verify."
+details = "If you know it, remap the original file again and choose the generation in Made for (Advanced mode)."
+reliability = "da_verificare"
+
+[[card]]
+key = "checks.warning.remap-source-from-stamp"
+kind = "warning"
+title = "The source generation came from the remap stamp"
+what = "The file has a remap stamp written by this app, and the generation to start from was taken from it."
+effect = "The stamp is plain metadata that anyone can edit: if the file was edited, the stamp may be wrong."
+details = "If you know the generation, choose it in Made for (Advanced mode): it wins over the stamp."
+reliability = "da_verificare"
+
+[[card]]
+key = "checks.warning.remap-stamp-disagrees"
+kind = "warning"
+title = "The generation you chose differs from the stamp"
+what = "The generation you chose in Made for is not the one the remap stamp of the file records."
+effect = "Your choice was used and the stamp was replaced."
+details = "Check which generation the LoRA was really made for: with the wrong one the blocks land in the wrong places."
+reliability = "da_verificare"
+
+[[card]]
+key = "checks.warning.remap-first-source-assumed"
+kind = "warning"
+title = "The first generation of this LoRA was a guess"
+what = "When this LoRA was first remapped, the generation it was made for was only assumed (the smallest that held its blocks), and it was never confirmed."
+effect = "If the guess was wrong, the blocks are in the wrong places in this file too."
+details = "If you know the generation, remap the original file again and choose it in Made for (Advanced mode)."
+reliability = "da_verificare"
+
+[[card]]
+key = "checks.warning.remap-no-blocks"
+kind = "warning"
+title = "No block moved"
+what = "This LoRA has no module in the main blocks, so the remap moved nothing: only the metadata changed."
+effect = "Any program that reads the file sees a LoRA of the smallest generation."
+details = "Nothing to do."
+reliability = "certo"
+
+[[card]]
+key = "checks.warning.remap-looks-smaller"
+kind = "warning"
+title = "Programs will see a smaller generation"
+what = "After the remap the LoRA only touches blocks that a smaller generation also has."
+effect = "A program that reads only the file takes it for a LoRA of that smaller generation: the format can only say the least it needs. How well it works on the larger model is to verify on Anima."
+details = "Nothing to do if you know which model you use it with."
+reliability = "da_verificare"
+
+[[card]]
+key = "checks.warning.lora-energy-lost"
+kind = "warning"
+title = "Some modules lose part of the LoRA"
+what = "At the rank chosen, some modules keep less than the limit the app uses of the energy (the size of the change) of the LoRA. The loss is measured on the weights."
+effect = "That part is lost for good in this file. How much it changes the images is to verify on Anima."
+details = "Use a higher Rank or a rank rule that keeps more. In a LoRA merge you can also choose concat, which loses nothing."
+reliability = "da_verificare"
+
+[[card]]
+key = "checks.warning.resize-small-modules"
+kind = "warning"
+title = "Some modules keep their own rank"
+what = "Some modules have a rank below the one asked for."
+effect = "A resize never raises a rank, so those modules keep their own."
+details = "Nothing to do."
+reliability = "certo"
+
+[[card]]
+key = "checks.warning.extract-energy-lost"
+kind = "warning"
+title = "The LoRA keeps only part of the difference"
+what = "At the rank chosen, some modules keep less than the limit the app uses of the energy (the size) of the difference between the two checkpoints. The share is measured."
+effect = "The rest of the difference is not in the LoRA. How much that changes the images is to verify on Anima."
+details = "Use a higher Rank, or a rank rule that keeps more (sv_fro with a higher share)."
+reliability = "da_verificare"
+
+[[card]]
+key = "checks.warning.extract-identical-modules"
+kind = "warning"
+title = "Some modules are the same in both checkpoints"
+what = "Some modules have exactly the same weights in the two checkpoints."
+effect = "They have no difference to extract, so they are not in the LoRA. Any module with even the smallest difference is extracted."
+details = "Nothing to do."
+reliability = "certo"
+
+[[card]]
+key = "checks.warning.metadata-entries-skipped"
+kind = "warning"
+title = "Some metadata entries were not copied"
+what = "Some metadata entries of the source have control, invisible or separator characters, or are too long."
+effect = "They were left out. The weights are not affected; the entries are only information."
+details = "Keep the original LoRAs if you need them."
+reliability = "certo"
+
+[[card]]
+key = "checks.warning.metadata-keys-left-out"
+kind = "warning"
+title = "Some training keys were left out"
+what = "A training key (such as the base model version or the network module) is kept only when every source has the same plain value; these differ or are not plain text."
+effect = "They were left out of the metadata. The weights are not affected."
+details = "Nothing to do."
+reliability = "certo"
+
+[[card]]
+key = "checks.warning.metadata-tags-too-long"
+kind = "warning"
+title = "The summed tags are too long"
+what = "The tag frequencies of the LoRAs, added together, are too long to store in the file."
+effect = "They were left out. The weights are not affected."
+details = "Choose minimal in Metadata (Advanced mode) to get the same result without tags."
+reliability = "certo"
+
+[[card]]
+key = "checks.warning.metadata-tags-unreadable"
+kind = "warning"
+title = "The tags of some LoRAs could not be read"
+what = "The tag frequencies (ss_tag_frequency) of some LoRAs are not valid, not in the expected shape, or too big."
+effect = "They are left out of the merged tags. The weights are not affected: the tags are only information for people and tools."
+details = "Nothing to do."
+reliability = "certo"

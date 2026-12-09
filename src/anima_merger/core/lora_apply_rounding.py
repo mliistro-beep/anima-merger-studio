@@ -11,7 +11,7 @@ definition and decoding them would only cost time) and updates or results that a
 The loss is an estimate of the numbers, not of how the images change. ComfyUI runs Anima in bf16
 by default on a GPU that supports it and rounds a LoRA applied at generation time the same way, so
 the same loss happens when the LoRA is loaded normally (probabile): the warning of
-`rounding_warnings` (above `LOSS_WARNING_THRESHOLD`, a rule of thumb) is information, and fp32 only
+`rounding_findings` (above `LOSS_WARNING_THRESHOLD`, a rule of thumb) is information, and fp32 only
 helps programs that run the model in fp32.
 """
 
@@ -22,6 +22,7 @@ from typing import TYPE_CHECKING
 import torch
 
 from anima_merger.core.precision import Precision
+from anima_merger.core.safety_types import Code, Finding, Reliability, warning
 
 if TYPE_CHECKING:
     from _typeshed import ReadableBuffer
@@ -107,7 +108,7 @@ _FACT = (
 )
 
 
-def rounding_warnings(stats: RoundingStats, precision: Precision) -> tuple[str, ...]:
+def rounding_findings(stats: RoundingStats, precision: Precision) -> tuple[Finding, ...]:
     """The information above the threshold (none for fp32, which holds the update)."""
     if precision is Precision.FP32 or stats.measured == 0:
         return ()
@@ -116,14 +117,23 @@ def rounding_warnings(stats: RoundingStats, precision: Precision) -> tuple[str, 
     worst = f"the tensor {stats.worst_name} lost {stats.worst:.1%}"
     if stats.mean > LOSS_WARNING_THRESHOLD:
         return (
-            f"On average {stats.mean:.1%} of the update of the LoRA is below the resolution of "
-            f"{precision.value} and was rounded away, more than {limit} ({stats.measured} "
-            f"tensors measured; worst: {worst}). {fact}",
+            _rounding(
+                f"On average {stats.mean:.1%} of the update of the LoRA is below the resolution of "
+                f"{precision.value} and was rounded away, more than {limit} ({stats.measured} "
+                f"tensors measured; worst: {worst}). {fact}"
+            ),
         )
     if stats.worst > LOSS_WARNING_THRESHOLD:
         return (
-            f"Most of the update of the LoRA is kept ({stats.mean:.1%} lost on average), but "
-            f"{worst}, more than {limit}: that part is below the resolution of {precision.value} "
-            f"and was rounded away. {fact}",
+            _rounding(
+                f"Most of the update of the LoRA is kept ({stats.mean:.1%} lost on average), "
+                f"but {worst}, more than {limit}: that part is below the resolution of "
+                f"{precision.value} and was rounded away. {fact}"
+            ),
         )
     return ()
+
+
+def _rounding(text: str) -> Finding:
+    """The loss is measured; that the baked model behaves like the LoRA loaded is probable."""
+    return warning(Code.BAKE_ROUNDING_LOSS, text, Reliability.PROBABLE)

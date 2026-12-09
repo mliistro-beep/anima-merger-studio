@@ -9,6 +9,7 @@ from anima_merger.core.arch import GENERATIONS, build_profile, detect_anima
 from anima_merger.core.io import read_header
 from anima_merger.core.methods import model_stock
 from anima_merger.core.safety import SafetyCheckFailed
+from anima_merger.core.safety_types import Code
 from tests.unit.conversion_helpers import names_in_dir, reference_tensors, stored
 from tests.unit.merge_helpers import ckpt, merge, same_bytes
 from tests.unit.remap_helpers import checkpoint_with_connector
@@ -81,6 +82,7 @@ def test_from_source_blends_a_new_block_with_the_block_it_was_copied_from(
     assert result.stats.kept_unmatched == 0
     assert result.recipe.new_blocks == "from_source"
     assert any("unverified" in w for w in result.warnings)
+    assert Code.MERGE_NEW_BLOCKS_FROM_SOURCE in {finding.code for finding in result.findings}
 
 
 def test_from_source_uses_the_weight_at_the_key_of_a(tmp_path: Path, pair: list[Path]) -> None:

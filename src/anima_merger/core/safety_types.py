@@ -4,6 +4,7 @@ A check is a pure function of headers already read. It never raises for an expec
 combination: it returns findings. Messages are in English, say what is wrong and what to do.
 """
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from enum import StrEnum
 
@@ -82,6 +83,29 @@ class Code(StrEnum):
     FIX_COPIED_NO_UPDATE = "fix_copied_no_update"
     FIX_MODULE_PROBLEM = "fix_module_problem"
     FIX_METADATA = "fix_metadata"
+    # The findings of a finished job that used to be plain text (M4.10b3).
+    PRECISION_ALREADY_FP8 = "precision_already_fp8"
+    PRECISION_FP8_LOSS = "precision_fp8_loss"
+    PRECISION_ZEROED = "precision_zeroed"
+    PRECISION_KEPT_TYPE = "precision_kept_type"
+    BAKE_ROUNDING_LOSS = "bake_rounding_loss"
+    MERGE_NEW_BLOCKS_FROM_SOURCE = "merge_new_blocks_from_source"
+    CONVERT_ALPHA_FOLDED = "convert_alpha_folded"
+    REMAP_STAMP_UNREADABLE = "remap_stamp_unreadable"
+    REMAP_SOURCE_ASSUMED = "remap_source_assumed"
+    REMAP_SOURCE_FROM_STAMP = "remap_source_from_stamp"
+    REMAP_STAMP_DISAGREES = "remap_stamp_disagrees"
+    REMAP_FIRST_SOURCE_ASSUMED = "remap_first_source_assumed"
+    REMAP_NO_BLOCKS = "remap_no_blocks"
+    REMAP_LOOKS_SMALLER = "remap_looks_smaller"
+    LORA_ENERGY_LOST = "lora_energy_lost"
+    RESIZE_SMALL_MODULES = "resize_small_modules"
+    EXTRACT_ENERGY_LOST = "extract_energy_lost"
+    EXTRACT_IDENTICAL_MODULES = "extract_identical_modules"
+    METADATA_ENTRIES_SKIPPED = "metadata_entries_skipped"
+    METADATA_KEYS_LEFT_OUT = "metadata_keys_left_out"
+    METADATA_TAGS_TOO_LONG = "metadata_tags_too_long"
+    METADATA_TAGS_UNREADABLE = "metadata_tags_unreadable"
 
 
 @dataclass(frozen=True)
@@ -100,6 +124,11 @@ def error(code: Code, message: str, reliability: Reliability = Reliability.CERTA
 
 def warning(code: Code, message: str, reliability: Reliability = Reliability.CERTAIN) -> Finding:
     return Finding(Level.WARNING, code, message, reliability)
+
+
+def messages(findings: Iterable[Finding]) -> tuple[str, ...]:
+    """The messages of `findings`, in order: the text the CLI prints for each."""
+    return tuple(finding.message for finding in findings)
 
 
 class SafetyCheckFailed(AnimaMergerError):

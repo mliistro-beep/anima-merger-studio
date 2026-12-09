@@ -2,6 +2,7 @@
 
 from anima_merger.core.arch import generation_containing_block
 from anima_merger.core.remap_stamp import RemapStamp
+from anima_merger.core.safety_types import Code, Finding, Reliability, warning
 
 UNREADABLE_STAMP = (
     "The file had a remap stamp of this app that was unreadable (it is damaged or was edited): "
@@ -22,23 +23,26 @@ def assumed_source(blocks: int) -> str:
     )
 
 
-def result_reach(highest_block: int | None, target_blocks: int) -> str | None:
+def reach_finding(highest_block: int | None, target_blocks: int) -> Finding | None:
     """A warning when the file written will not look like a LoRA of the target generation."""
     if highest_block is None:
-        return (
+        return warning(
+            Code.REMAP_NO_BLOCKS,
             "This LoRA has no module in the main blocks, so no block moved: only the metadata "
             "changed. It is a LoRA of the smallest generation for any reader of the file "
-            "(certain, it is how the file reads)"
+            "(certain, it is how the file reads)",
         )
     seen = generation_containing_block(highest_block)
     if seen is None or seen.blocks == target_blocks:
         return None
-    return (
+    return warning(
+        Code.REMAP_LOOKS_SMALLER,
         f"After the remap this LoRA only touches blocks up to {highest_block}, which a "
         f"model with {seen.blocks} blocks has too, so a tool that reads only the file will take "
         f"it for a LoRA of {seen.blocks} blocks (the generation of a LoRA is only a lower bound, "
         f"a limit of the format; certain, it is how the file reads). It is mapped for "
-        f"{target_blocks} blocks; how well it works on such a model is to verify on Anima"
+        f"{target_blocks} blocks; how well it works on such a model is to verify on Anima",
+        Reliability.TO_VERIFY,
     )
 
 

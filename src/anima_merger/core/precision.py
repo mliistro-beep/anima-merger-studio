@@ -38,6 +38,7 @@ from anima_merger.core.io_tensor_data import WEIGHT_DTYPES, TensorReader, open_t
 from anima_merger.core.io_write import PlannedTensor, write_safetensors
 from anima_merger.core.jobs import CancelFn, ProgressFn
 from anima_merger.core.messages import message
+from anima_merger.core.safety_types import Code, Finding, Reliability, messages, warning
 
 if TYPE_CHECKING:
     from _typeshed import ReadableBuffer
@@ -110,7 +111,12 @@ class PrecisionResult:
     """The file written, and what the user has to be told about the conversion."""
 
     path: Path
-    warnings: tuple[str, ...]
+    findings: tuple[Finding, ...]
+
+    @property
+    def warnings(self) -> tuple[str, ...]:
+        """The messages of the findings, as the CLI prints them."""
+        return messages(self.findings)
 
 
 def encode_tensor(
@@ -203,17 +209,18 @@ class LossTally:
         self.converted += 1
 
 
-def kept_type_warning(
+def kept_type_finding(
     count: int, types: Sequence[str], precision: Precision, reason: str, closing: str
-) -> str:
+) -> Finding:
     """The warning that `count` float tensors keep their stored `types` and not `precision`.
 
     `reason` says why (what those tensors are and who keeps them), `closing` is the last
     sentence; a merge and a bake share the rest of the words."""
     verb = "tensor keeps its" if count == 1 else "tensors keep their"
-    return (
+    return warning(
+        Code.PRECISION_KEPT_TYPE,
         f"{count} {verb} stored type ({', '.join(types)}) and not {precision.value}: {reason}, "
-        f"so the file is not entirely in {precision.value}. {closing}"
+        f"so the file is not entirely in {precision.value}. {closing}",
     )
 
 
@@ -271,7 +278,7 @@ def convert_precision(
         progress=progress,
         cancel=cancel,
     )
-    return PrecisionResult(written, precision_warnings(precision, tally))
+    return PrecisionResult(written, precision_findings(precision, tally))
 
 
 def _target_dtype(info: TensorInfo, precision: Precision) -> str:
@@ -328,17 +335,38 @@ def _narrow_f64(
     return narrow, int(((wide != 0) & (narrow == 0)).sum())
 
 
-def precision_warnings(precision: Precision, tally: LossTally) -> tuple[str, ...]:
+def precision_findings(precision: Precision, tally: LossTally) -> tuple[Finding, ...]:
+    """What the user is told about the values the conversion to `precision` lost."""
     if precision is Precision.FP8 and tally.converted == 0:
-        return ("This file already stores its weights in fp8: nothing was converted by this step",)
+        return (
+            warning(
+                Code.PRECISION_ALREADY_FP8,
+                "This file already stores its weights in fp8: nothing was converted by this step",
+            ),
+        )
     if precision is Precision.FP8:
-        return (fp8_loss_warning(nonzero=tally.nonzero, zeroed=tally.zeroed),)
+        return (
+            warning(
+                Code.PRECISION_FP8_LOSS,
+                fp8_loss_warning(nonzero=tally.nonzero, zeroed=tally.zeroed),
+                Reliability.TO_VERIFY,
+            ),
+        )
     if tally.zeroed:
         return (
-            f"{tally.zeroed} of {tally.nonzero} non-zero values were too small for "
-            f"{precision.value} (or for float32, in an F64 source) and were rounded to zero",
+            warning(
+                Code.PRECISION_ZEROED,
+                f"{tally.zeroed} of {tally.nonzero} non-zero values were too small for "
+                f"{precision.value} (or for float32, in an F64 source) and were rounded to zero",
+            ),
         )
     return ()
+
+
+def precision_warnings(precision: Precision, tally: LossTally) -> tuple[str, ...]:
+    """The messages of `precision_findings`, for the conflict fix report: it gives them its own
+    code (`FIX_PRECISION_LOSS`), which its JSON report already writes."""
+    return messages(precision_findings(precision, tally))
 
 
 _SCOPE = (

@@ -57,7 +57,7 @@ from anima_merger.core.lora_merge_result import (
     MergePurpose,
     MergeStats,
     ModuleRanks,
-    energy_warnings,
+    energy_findings,
     merge_stats,
     module_ranks,
     summarize_energy,
@@ -76,9 +76,9 @@ from anima_merger.core.output_destination import (
     destination_findings,
     leftover_findings,
 )
-from anima_merger.core.precision import precision_warnings
+from anima_merger.core.precision import precision_findings
 from anima_merger.core.recipe_lora_merge import LoraMergeRecipe
-from anima_merger.core.safety_types import SafetyReport
+from anima_merger.core.safety_types import Finding, SafetyReport
 
 __all__ = [
     "LoraMergeRequest",
@@ -285,10 +285,10 @@ def _run(
         progress=meter.written,
         cancel=cancel,
     )
-    warnings = _warnings(request, plan, job.report, final, run, energy, purpose)
+    findings = _findings(request, plan, job.report, final, run, energy, purpose)
     return LoraMergeResult(
         written,
-        warnings,
+        findings,
         recipe,
         merge_stats(plan),
         energy,
@@ -297,7 +297,7 @@ def _run(
     )
 
 
-def _warnings(
+def _findings(
     request: LoraMergeRequest,
     plan: MergePlan,
     report: SafetyReport,
@@ -305,10 +305,10 @@ def _warnings(
     run: MergeRun,
     energy: MergeEnergy | None,
     purpose: MergePurpose,
-) -> tuple[str, ...]:
-    found = [finding.message for finding in report.warnings]
-    found += metadata.warnings
-    found += precision_warnings(plan.precision, run.tally)
+) -> tuple[Finding, ...]:
+    found = list(report.warnings)
+    found += metadata.findings
+    found += precision_findings(plan.precision, run.tally)
     if energy is not None and request.rule is not None:
-        found += energy_warnings(energy, request.rule, purpose)
+        found += energy_findings(energy, request.rule, purpose)
     return tuple(found)

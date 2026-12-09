@@ -22,10 +22,11 @@ from anima_merger.core.remap_lora_source import SourceChoice, resolve_source
 from anima_merger.core.remap_lora_text import (
     UNREADABLE_STAMP,
     nothing_to_do_by_stamp,
-    result_reach,
+    reach_finding,
 )
 from anima_merger.core.remap_stamp import RemapStamp, read_stamp, with_stamp
 from anima_merger.core.remap_write import write_renamed
+from anima_merger.core.safety_types import Code, Finding, messages, warning
 
 
 @dataclass(frozen=True)
@@ -33,9 +34,14 @@ class LoraRemapResult:
     """The file written, the generations used, and what the user has to be told."""
 
     path: Path
-    warnings: tuple[str, ...]
+    findings: tuple[Finding, ...]
     source_blocks: int
     target_blocks: int
+
+    @property
+    def warnings(self) -> tuple[str, ...]:
+        """The messages of the findings, as the CLI prints them."""
+        return messages(self.findings)
 
 
 def remap_lora(
@@ -86,8 +92,8 @@ def remap_lora(
         progress=progress,
         cancel=cancel,
     )
-    warnings = _warnings(unreadable, choice, reach, target_blocks)
-    return LoraRemapResult(written, warnings, source, target_blocks)
+    findings = _findings(unreadable, choice, reach, target_blocks)
+    return LoraRemapResult(written, findings, source, target_blocks)
 
 
 def _nothing_to_do(path: Path, choice: SourceChoice, stamp: RemapStamp | None, target: int) -> str:
@@ -115,12 +121,12 @@ def _metadata(
     return with_stamp(without_hashes(metadata, [LEGACY_HASH_KEY]), new)
 
 
-def _warnings(
+def _findings(
     unreadable_stamp: bool, choice: SourceChoice, reach: int | None, target: int
-) -> tuple[str, ...]:
+) -> tuple[Finding, ...]:
     found = [
-        UNREADABLE_STAMP if unreadable_stamp else None,
-        *choice.warnings,
-        result_reach(reach, target),
+        warning(Code.REMAP_STAMP_UNREADABLE, UNREADABLE_STAMP) if unreadable_stamp else None,
+        *choice.findings,
+        reach_finding(reach, target),
     ]
-    return tuple(text for text in found if text is not None)
+    return tuple(finding for finding in found if finding is not None)

@@ -11,8 +11,8 @@ from anima_merger.core.lora_apply_rounding import (
     RoundingStats,
     RoundingTally,
     decode_stored,
+    rounding_findings,
     rounding_loss,
-    rounding_warnings,
 )
 from anima_merger.core.precision import Precision, encode_tensor
 from tests.unit.bake_helpers import bake, default_weights, entry, make_checkpoint, make_lora
@@ -75,7 +75,7 @@ def test_the_tally_keeps_the_mean_and_the_worst_tensor() -> None:
 def test_an_empty_tally_has_nothing_to_report() -> None:
     stats = RoundingTally().stats()
     assert (stats.measured, stats.mean, stats.worst, stats.worst_name) == (0, 0.0, 0.0, None)
-    assert rounding_warnings(stats, Precision.BF16) == ()
+    assert rounding_findings(stats, Precision.BF16) == ()
 
 
 def test_the_warning_threshold_is_ten_percent() -> None:
@@ -83,15 +83,17 @@ def test_the_warning_threshold_is_ten_percent() -> None:
     just_under = RoundingStats(2, 0.05, 0.10, "t")
     over_worst = RoundingStats(2, 0.05, 0.1001, "net.blocks.1.mlp.layer1.weight")
     over_mean = RoundingStats(2, 0.1001, 0.2, "t")
-    assert rounding_warnings(just_under, Precision.BF16) == ()
-    (worst,) = rounding_warnings(over_worst, Precision.BF16)
+    assert rounding_findings(just_under, Precision.BF16) == ()
+    (found,) = rounding_findings(over_worst, Precision.BF16)
+    worst = found.message
     assert "net.blocks.1.mlp.layer1.weight" in worst
     assert "fp32" in worst and "probabile" in worst and "--fp32-unet" in worst
     assert "below the resolution of bf16" in worst and "ComfyUI or Krita" in worst
-    (mean,) = rounding_warnings(over_mean, Precision.FP16)
+    (found,) = rounding_findings(over_mean, Precision.FP16)
+    mean = found.message
     assert "average" in mean and "fp32" in mean and "below the resolution of fp16" in mean
     assert "twice as large" in mean
-    assert rounding_warnings(over_mean, Precision.FP32) == ()
+    assert rounding_findings(over_mean, Precision.FP32) == ()
 
 
 def test_the_bake_reports_a_lost_update_and_advises_fp32(tmp_path: Path) -> None:

@@ -24,7 +24,14 @@ from anima_merger.core.lora_rank_rules import RankRule
 from anima_merger.core.lora_resize_result import WEAKEST_COUNT, RankSpread
 from anima_merger.core.messages import count_phrase
 from anima_merger.core.recipe_lora_extract import LoraExtractRecipe
-from anima_merger.core.safety_types import SafetyReport
+from anima_merger.core.safety_types import (
+    Code,
+    Finding,
+    Reliability,
+    SafetyReport,
+    messages,
+    warning,
+)
 
 __all__ = [
     "BlockChange",
@@ -33,9 +40,9 @@ __all__ = [
     "ExtractedModule",
     "LoraExtractResult",
     "energy_share",
-    "energy_warning",
+    "extract_energy_findings",
     "extracted_modules",
-    "identical_note",
+    "identical_findings",
     "summarize_extract",
 ]
 
@@ -101,10 +108,15 @@ class LoraExtractResult:
     """The file written, what the user has to be told, the recipe stored in it and the numbers."""
 
     path: Path
-    warnings: tuple[str, ...]
+    findings: tuple[Finding, ...]
     recipe: LoraExtractRecipe
     summary: ExtractSummary
     modules: tuple[ExtractedModule, ...]
+
+    @property
+    def warnings(self) -> tuple[str, ...]:
+        """The messages of the findings, as the CLI prints them."""
+        return messages(self.findings)
 
 
 @dataclass(frozen=True)
@@ -123,7 +135,12 @@ class ExtractCheck:
     recipe: LoraExtractRecipe
     target_blocks: int
     scanned: bool
-    warnings: tuple[str, ...]
+    findings: tuple[Finding, ...]
+
+    @property
+    def warnings(self) -> tuple[str, ...]:
+        """The messages of the findings, as the CLI prints them."""
+        return messages(self.findings)
 
 
 def extracted_modules(
@@ -200,26 +217,29 @@ def _block_changes(modules: Sequence[ExtractedModule]) -> tuple[BlockChange, ...
     )
 
 
-def identical_note(summary: ExtractSummary) -> tuple[str, ...]:
+def identical_findings(summary: ExtractSummary) -> tuple[Finding, ...]:
     """One note, only when some modules are the same in both checkpoints."""
     if not summary.identical:
         return ()
     return (
-        f"{summary.identical} of {summary.candidates} modules are identical in the two "
-        "checkpoints (the weights are exactly the same), so they have no difference to extract "
-        "and are not in the LoRA (certain: counted on the weights). No threshold is used: a "
-        "module with the smallest difference is extracted",
+        warning(
+            Code.EXTRACT_IDENTICAL_MODULES,
+            f"{summary.identical} of {summary.candidates} modules are identical in the two "
+            "checkpoints (the weights are exactly the same), so they have no difference to "
+            "extract and are not in the LoRA (certain: counted on the weights). No threshold is "
+            "used: a module with the smallest difference is extracted",
+        ),
     )
 
 
-def energy_warning(summary: ExtractSummary, rule: RankRule) -> tuple[str, ...]:
+def extract_energy_findings(summary: ExtractSummary, rule: RankRule) -> tuple[Finding, ...]:
     """The warning for the modules that keep less than the threshold, in plain words."""
     if not summary.low or summary.energy_share is None:
         return ()
     where = f"At rank {rule.max_rank}" if not rule.is_dynamic else f"With {rule.describe()}"
     weakest = summary.low[0]
     keeping = count_phrase("module keeps", "modules keep", [item.module for item in summary.low])
-    return (
+    text = (
         f"{where}, {keeping} less than {ENERGY_WARNING_THRESHOLD:.0%} of the energy of the "
         f"difference between the two checkpoints (the weakest, {weakest.module}, keeps "
         f"{weakest.energy_share:.1%}; overall {summary.energy_share:.1%}). The energy is the "
@@ -229,5 +249,6 @@ def energy_warning(summary: ExtractSummary, rule: RankRule) -> tuple[str, ...]:
         "the weights). With a flat spectrum (a difference spread over many directions) the "
         "randomized decomposition used for large modules can keep a little less than the best "
         "possible at that rank. How much that changes the images is to verify on Anima. Use a "
-        "higher rank, or a rule that keeps more (sv_fro with a higher share)",
+        "higher rank, or a rule that keeps more (sv_fro with a higher share)"
     )
+    return (warning(Code.EXTRACT_ENERGY_LOST, text, Reliability.TO_VERIFY),)

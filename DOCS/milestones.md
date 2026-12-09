@@ -4104,6 +4104,20 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
       `fix-precision-loss` diceva "la LoRA si comporta allo stesso modo", non misurato; "ortogonale" reso meglio in
       inglese; `compat-same-training` meno netto; `fix-module-problem` con il consiglio di riaddestrare o usare
       un'altra epoca; Lato e Blocchi da correggere segnati come campi della modalità avanzata.
+  - M4.10b3 (2026-12-09): gli avvisi di un lavoro finito che erano solo testo hanno un codice. Nei 13 tipi
+    (`BakeResult`, `MergeResult`, `LoraMergeResult`, `MetadataResult`, `LoraExtractResult`, `ExtractCheck`,
+    `LoraResizeResult`, `LoraResizeCheck`, `LoraConversionResult`, `PrecisionResult`, `PrefixResult`,
+    `LoraRemapResult`, `SourceChoice`) il campo è `findings: tuple[Finding, ...]` e `warnings` è una proprietà
+    con i soli messaggi, quindi la CLI stampa lo stesso testo e chi legge `warnings` non cambia. 22 codici nuovi
+    (precisione 4, arrotondamento del bake, blocchi nuovi del merge, alpha incorporato, rimappatura 7, energia
+    persa di merge/resize ed estrazione, moduli piccoli del resize, moduli identici dell'estrazione, metadati 4)
+    con le loro schede in italiano e inglese. `FIX_PRECISION_LOSS` e `FIX_METADATA` restano: il rapporto JSON
+    di compat-fix li scrive già, e cambiarli cambierebbe il formato del rapporto. Test: `test_result_findings.py`.
+    - Revisione del 2026-12-09 (python-reviewer: nessun problema critico o grave, 2 medi, alcuni minori), corretti:
+      la scheda dell'energia persa suggeriva concat anche a chi fa un resize; i test controllano ora i codici
+      anche sui risultati veri (tipo tenuto, blocchi nuovi, alpha incorporato, timbro illeggibile, tag troppo
+      lunghi, energia dell'estrazione); fp32 tiene "quasi" ogni valore (un file in F64 può perderne qualcuno);
+      tolta "una parte minima" non detta dal core; italiano più scorrevole; docstring aggiornate.
 
 ## M5. Rifinitura e release 0.1 (Fase 5, circa 1-2 giorni)
 

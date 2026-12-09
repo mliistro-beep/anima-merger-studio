@@ -7,6 +7,7 @@ import pytest
 
 from anima_merger.core.io import read_header
 from anima_merger.core.remap_stamp import FROM_KEY, TO_KEY
+from anima_merger.core.safety_types import Code
 from tests.synthetic import LoraFormat, write_lora
 from tests.unit.conversion_helpers import stored
 from tests.unit.lora_convert_helpers import rewrite
@@ -85,6 +86,7 @@ def test_a_damaged_stamp_is_replaced_and_reported(tmp_path: Path) -> None:
     lora = write_lora(tmp_path / "a.safetensors", blocks=28, metadata={FROM_KEY: "x", TO_KEY: "40"})
     result, dest = remap(lora, "b.safetensors", 40)
     assert any("stamp" in w and "unreadable" in w for w in result.warnings)
+    assert Code.REMAP_STAMP_UNREADABLE in {finding.code for finding in result.findings}
     assert (metadata_of(dest)[FROM_KEY], metadata_of(dest)[TO_KEY]) == ("28", "40")
 
 

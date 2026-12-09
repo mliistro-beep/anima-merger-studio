@@ -10,7 +10,14 @@ from anima_merger.core.lora_merge_tensors import ModuleEnergy
 from anima_merger.core.lora_rank_rules import RankRule
 from anima_merger.core.messages import count_phrase
 from anima_merger.core.recipe_lora_merge import LoraMergeRecipe
-from anima_merger.core.safety_types import SafetyReport
+from anima_merger.core.safety_types import (
+    Code,
+    Finding,
+    Reliability,
+    SafetyReport,
+    messages,
+    warning,
+)
 
 # A module that keeps less of the energy of its update than this gets a warning. 90% is a
 # judgement, not a measured limit: how much loss shows in the images is to verify on Anima.
@@ -114,9 +121,9 @@ RESIZE_PURPOSE: Final = MergePurpose(
 )
 
 
-def energy_warnings(
+def energy_findings(
     energy: MergeEnergy, rule: RankRule, purpose: MergePurpose = MERGE_PURPOSE
-) -> tuple[str, ...]:
+) -> tuple[Finding, ...]:
     """The warning for the modules that keep less than the threshold, in plain words."""
     if not energy.low:
         return ()
@@ -133,7 +140,7 @@ def energy_warnings(
         "(for bf16 or fp16); the rest is lost for good in this file (certain, it is measured "
         f"on the weights). How much that changes the images is to verify on Anima. {purpose.advice}"
     )
-    return (text,)
+    return (warning(Code.LORA_ENERGY_LOST, text, Reliability.TO_VERIFY),)
 
 
 @dataclass(frozen=True)
@@ -145,12 +152,17 @@ class LoraMergeResult:
     """
 
     path: Path
-    warnings: tuple[str, ...]
+    findings: tuple[Finding, ...]
     recipe: LoraMergeRecipe
     stats: MergeStats
     energy: MergeEnergy | None
     text_encoder_unverified: int
     ranks: tuple[ModuleRanks, ...] = ()
+
+    @property
+    def warnings(self) -> tuple[str, ...]:
+        """The messages of the findings, as the CLI prints them."""
+        return messages(self.findings)
 
 
 @dataclass(frozen=True)

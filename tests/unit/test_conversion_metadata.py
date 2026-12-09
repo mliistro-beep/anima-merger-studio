@@ -7,6 +7,7 @@ import pytest
 
 from anima_merger.core.io import read_header
 from anima_merger.core.precision import Precision, convert_precision
+from anima_merger.core.safety_types import Code
 from tests.st_files import write_safetensors
 from tests.synthetic import checkpoint_layout, write_checkpoint
 from tests.unit.conversion_helpers import stored
@@ -102,6 +103,7 @@ def test_the_baking_counts_values_it_rounds_to_zero(tmp_path: Path) -> None:
     result, _ = convert(source, "b.safetensors", "peft")
     assert len(result.warnings) == 1
     assert "multiplied" in result.warnings[0]
+    assert result.findings[0].code is Code.CONVERT_ALPHA_FOLDED
     assert "rounded to zero" in result.warnings[0]
     assert "1 of" in result.warnings[0]
 
