@@ -146,7 +146,7 @@ key = "library.limit.trash"
 kind = "limit"
 title = "Move to the trash, Keep only this epoch"
 what = "They move epoch files of the training to the trash of the system: the selected epoch, or every other one."
-effect = "Nothing is deleted: the question lists the files and their size, and you can put them back from the trash (the space is freed when the trash is emptied). The chosen epoch is never moved. A file with data of its own (Only this file) is said: its data wait, and come back if you restore the file and scan. Only files of the Library are ever moved. When the system has no trash for those files (for example on some external or network disks) nothing is moved and the page says so."
+effect = "Nothing is deleted: the question lists the files and their size, and you can put them back from the trash (the space is freed when the trash is emptied). The chosen epoch is never moved. A file with data of its own (Only this file) is said: its data wait, and come back if you restore the file and scan. Only files of the Library are ever moved. A file used to make files of this app is said first (see Files used to make files of this app). When the system has no trash for those files (for example on some external or network disks) nothing is moved and the page says so."
 reliability = "certo"
 
 [[card]]
@@ -164,3 +164,12 @@ title = "Civitai"
 what = "The Library can ask Civitai which model and version have a LoRA file, by its SHA-256: its name, creator, base model, trigger words, tags and the link to its page. It is off until you choose the sites (Settings, or anima-merger library civitai-site). Only the SHA-256 of the files you look up is sent, to the sites you chose; nothing is downloaded, and the search starts only when you ask it, never during Scan."
 effect = "When Civitai has the file, it is the same file (certain): the facts are those its author published, and the trigger words are shown, not written into yours. civitai.com and civitai.red show different models: civitai.com may hide some, not only adult ones. The choice civitai.com, then civitai.red asks civitai.com first, then civitai.red for the files civitai.com does not have; your SHA-256 then reaches both sites (of the same company). A not found is kept per site, so a file is not asked again unless you ask (Ask again in the Civitai tab, --refresh); choosing another site later asks it. A base model other than Anima means the LoRA was made for another model: it may not work on Anima (probable). Searching the whole Library sends one request a second; if a request fails (no connection, too many requests) the search stops and keeps the answers received. If the system uses a proxy (proxy settings of the environment), the requests go through it. A site that refuses the request (it may hide the model) is passed over for the next site of your choice. When the answer of Civitai gives no SHA-256 to compare, the match is shown as probable."
 reliability = "certo"
+
+[[card]]
+key = "library.limit.trash-sources"
+kind = "limit"
+title = "Files used to make files of this app"
+what = "Before Move to the trash or Keep only this epoch asks, the History is read: a file that served as a source of a finished operation (a merge, a LoRA applied or merged, an extraction) is said in the question, with the files made from it that are still there."
+effect = "Only a warning: you can move the file all the same, and put it back from the trash. While it is in the trash, Load into the page and Resume of the History will not find it, and the recipes that name it cannot be made again. A file is matched by its SHA-256 when both the Library and the History know it (certain, even when the file was moved or renamed); otherwise by the same path (probable: another file may have taken that path since). Operations whose files are all gone are counted apart."
+details = "The SHA-256 of a Library file is known once some step hashed it (a Civitai look-up, a match with a picture); the History knows it from the recipe of the file made. No file is hashed when you press the button, so the question comes at once. When the History cannot be read the question says so. Files made outside this app are not known unless you added them to the History with Add files."
+reliability = "probabile"

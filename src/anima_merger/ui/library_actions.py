@@ -65,6 +65,7 @@ class LibraryActions(QWidget):
         trash.addWidget(self.keep_only_button)
         trash.addStretch(1)
         trash.addWidget(HelpButton("library.limit.trash", language))
+        trash.addWidget(HelpButton("library.limit.trash-sources", language))
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.addLayout(send)

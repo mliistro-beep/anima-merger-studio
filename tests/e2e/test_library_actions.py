@@ -4,13 +4,16 @@ by the test are moved."""
 
 from pathlib import Path
 
+import pytest
 from pytestqt.qtbot import QtBot
 
+from anima_merger.history.journal import append_entry, journal_file
 from anima_merger.library.index_file import load_index
 from anima_merger.ui.analysis_page import AnalysisPage
 from anima_merger.ui.compat_page import CompatPage
 from anima_merger.ui.preview_page import PreviewPage
 from anima_merger.viewmodel.analysis_form import AnalysisMode
+from tests.unit.history_helpers import entry
 
 from .conftest import MakeWindow
 from .library_helpers import index_file, scanned_window, select, wait_idle
@@ -175,3 +178,171 @@ def test_no_scan_starts_while_a_change_is_written(
 
     assert not page.is_scanning()
     assert "Wait until your change is saved" in page.message_label.text()
+
+
+# -- files that served to make files of this app ---------------------------------------------
+
+
+def made_from(tmp_path: Path, source: Path) -> Path:
+    """An entry of the History: a merge of `source` that wrote a file still there."""
+    out = tmp_path / "made" / "merged.safetensors"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_bytes(b"x")
+    path = journal_file(tmp_path / "datadir")  # ANIMA_MERGER_DATA_DIR of the e2e conftest
+    path.parent.mkdir(parents=True, exist_ok=True)
+    append_entry(
+        path,
+        entry(
+            1,
+            outputs=({"path": out, "size": 1},),
+            sources=({"path": source, "sha256": None},),
+        ),
+    )
+    return out
+
+
+def test_a_file_used_to_make_another_is_said_in_the_question(
+    make_window: MakeWindow, qtbot: QtBot, settings_path: Path, tmp_path: Path
+) -> None:
+    _, page, lib = scanned_window(make_window, qtbot, settings_path, tmp_path)
+    made_from(tmp_path, lib / "acl" / "acl-000001.safetensors")
+    select(page, "acl")
+    asked: list[str] = []
+
+    def refuse(text: str) -> bool:
+        asked.append(text)
+        return False
+
+    page.confirm = refuse
+
+    page.action_bar.keep_only_button.click()
+    assert not page.action_bar.keep_only_button.isEnabled()  # the History is read first
+    wait_idle(qtbot, page)
+
+    (question,) = asked
+    assert "- acl-000001.safetensors: used to make merged.safetensors (probabile" in question
+    assert "put them back from the trash" in question
+    assert (lib / "acl" / "acl-000001.safetensors").is_file()
+    assert page.action_bar.keep_only_button.isEnabled()
+
+
+def test_a_history_that_cannot_be_read_is_said_and_the_files_still_move(
+    make_window: MakeWindow, qtbot: QtBot, settings_path: Path, tmp_path: Path
+) -> None:
+    (tmp_path / "data").mkdir(exist_ok=True)  # the trash of the test's home goes in it
+    _, page, lib = scanned_window(make_window, qtbot, settings_path, tmp_path)
+    journal_file(tmp_path / "datadir").mkdir(parents=True)  # a folder where the file goes
+    select(page, "acl")
+    asked: list[str] = []
+
+    def accept(text: str) -> bool:
+        asked.append(text)
+        return True
+
+    page.confirm = accept
+
+    page.action_bar.keep_only_button.click()
+    wait_idle(qtbot, page)
+
+    assert "it is not known whether" in asked[0]
+    assert not (lib / "acl" / "acl-000001.safetensors").exists()
+
+
+def test_a_file_never_used_gets_the_usual_question(
+    make_window: MakeWindow, qtbot: QtBot, settings_path: Path, tmp_path: Path
+) -> None:
+    _, page, lib = scanned_window(make_window, qtbot, settings_path, tmp_path)
+    made_from(tmp_path, lib / "ink" / "ink.safetensors")
+    select(page, "acl")
+    asked: list[str] = []
+
+    def refuse(text: str) -> bool:
+        asked.append(text)
+        return False
+
+    page.confirm = refuse
+
+    page.action_bar.keep_only_button.click()
+    wait_idle(qtbot, page)
+
+    assert "files of this app" not in asked[0]
+
+
+def test_a_change_waits_while_the_history_is_read(
+    make_window: MakeWindow, qtbot: QtBot, settings_path: Path, tmp_path: Path
+) -> None:
+    _, page, _ = scanned_window(make_window, qtbot, settings_path, tmp_path)
+    select(page, "acl")
+    page._sources.is_running = lambda: True  # type: ignore[method-assign]
+    before = index_file(tmp_path).read_bytes()
+
+    page.user_box.proposed_check.setChecked(False)
+    page.user_box.triggers_edit.setText("alice")
+    page.user_box.save_button.click()
+
+    assert "Wait until the History is read" in page.message_label.text()
+    assert index_file(tmp_path).read_bytes() == before
+
+
+def test_the_history_read_is_said_while_it_runs(
+    make_window: MakeWindow, qtbot: QtBot, settings_path: Path, tmp_path: Path
+) -> None:
+    _, page, _ = scanned_window(make_window, qtbot, settings_path, tmp_path)
+    select(page, "acl")
+    page.confirm = lambda text: False
+
+    page.action_bar.keep_only_button.click()
+    assert "Reading the History" in page.message_label.text()
+    wait_idle(qtbot, page)
+
+    assert "Reading the History" not in page.message_label.text()
+
+
+def test_a_library_changed_during_the_read_asks_nothing(
+    make_window: MakeWindow, qtbot: QtBot, settings_path: Path, tmp_path: Path
+) -> None:
+    _, page, lib = scanned_window(make_window, qtbot, settings_path, tmp_path)
+    select(page, "acl")
+    asked: list[str] = []
+
+    def accept(text: str) -> bool:
+        asked.append(text)
+        return True
+
+    page.confirm = accept
+
+    page.action_bar.keep_only_button.click()
+    assert page.state is not None
+    page.state = page.state.with_index(page.state.index.model_copy(update={"files": ()}))
+    wait_idle(qtbot, page)
+
+    assert asked == []
+    assert "changed while the History was read" in page.message_label.text()
+    assert (lib / "acl" / "acl-000001.safetensors").is_file()
+
+
+def test_an_unexpected_failure_of_the_read_is_said_in_the_question(
+    make_window: MakeWindow,
+    qtbot: QtBot,
+    settings_path: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def broken(*_args: object) -> object:
+        raise ValueError("odd")
+
+    monkeypatch.setattr("anima_merger.ui.library_page.read_uses", broken)
+    _, page, _ = scanned_window(make_window, qtbot, settings_path, tmp_path)
+    select(page, "acl")
+    asked: list[str] = []
+
+    def refuse(text: str) -> bool:
+        asked.append(text)
+        return False
+
+    page.confirm = refuse
+
+    page.action_bar.keep_only_button.click()
+    wait_idle(qtbot, page)
+
+    assert "it is not known whether" in asked[0]

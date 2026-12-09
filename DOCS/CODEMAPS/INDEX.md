@@ -609,3 +609,11 @@ Since M4.9c2 the window adds files and uses pictures. Qt-free `viewmodel/history
 `MainWindow.picture_in_preview` -> `PreviewPage.receive_picture(path, confirm)` ->
 `PreviewFields.receive_picture(form, note)` (`picture_label`). Tests: `test_history_add_window.py`,
 `test_preview_picture.py`, `tests/e2e/test_history_added.py`, one more in `test_library_pictures.py`.
+
+Since M4.9d the Library trash question names files that served to make files of this app. Qt-free
+`history/dependents.py` (`uses_of(entries, files, exists)` -> `SourceUse(path, made, gone, reliability)`: SHA-256
+match certo, same path probabile, finished operations only) and `viewmodel/library_trash_sources.py`
+(`read_uses(settings_path, files)` -> `SourcesRead(uses, problem)`, `uses_lines`, `MAX_NAMES`);
+`trash_question(plan, uses)`. `LibraryPage.trash` reads the History off the thread (`_sources`,
+`is_checking_trash`, `_on_sources`), trash buttons off meanwhile. Card `library.limit.trash-sources`. Tests:
+`test_history_dependents.py`, `test_library_trash_sources.py`, three more in `tests/e2e/test_library_actions.py`.

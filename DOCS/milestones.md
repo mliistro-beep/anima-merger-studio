@@ -4040,6 +4040,30 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
       in parole semplici che il file potrebbe essere rovinato; un errore del registro durante "Aggiungi
       file..." dice che i file scelti prima del problema potrebbero essere stati aggiunti. Non cambiato:
       un modello dell'immagine non trovato lascia il campo vuoto, come da decisione 3 approvata.
+  - Dettaglio di M4.9d approvato il 2026-12-09 (decisioni: 1) confronto per SHA-256 quando entrambi lo conoscono,
+    altrimenti per percorso, senza calcolare hash al momento del cestino; 2) solo un avviso nella domanda, nessun
+    blocco; 3) le operazioni i cui file fatti non ci sono più si contano a parte, senza nomi; 4) l'avviso vive solo
+    nel cestino della Libreria, con una funzione riusabile).
+  - M4.9d committed il 2026-12-09:
+    - `history/dependents.py` (senza Qt): `uses_of` trova le operazioni finite che hanno usato un file come
+      sorgente, per SHA-256 (certo, anche se il file è stato spostato o rinominato; due hash diversi sono due file
+      diversi anche allo stesso percorso) o per percorso quando un hash manca (probabile); per ogni file i file
+      fatti che ci sono ancora (i più recenti prima, senza quelli che vanno nello stesso cestino) e il numero di
+      operazioni senza più file;
+    - `viewmodel/library_trash_sources.py`: lettura dello Storico (`read_uses`) e righe della domanda
+      (`uses_lines`: al più 5 file e 5 nomi per file, poi "e altri N"; lo Storico illeggibile è detto e si può
+      cestinare lo stesso); `trash_question` accetta queste righe;
+    - pagina Libreria: dopo Sposta nel cestino / Tieni solo questa epoca lo Storico si legge fuori dal thread, i
+      due pulsanti sono spenti durante la lettura, poi arriva la domanda;
+    - spiegazioni: scheda `library.limit.trash-sources` (probabile), italiano e inglese, con il suo pulsante
+      accanto a quello del cestino; la scheda `library.limit.trash` la richiama; testi italiani in
+      `library_page.toml`.
+    - revisione del 2026-12-09 (nessun problema critico o grave, 2 medi e alcuni minori), corretti: mentre lo
+      Storico si legge un salvataggio dei dati è rifiutato con un messaggio (prima la domanda del cestino poteva
+      sparire senza dire nulla); se la Libreria cambia durante la lettura non si chiede nulla e la pagina lo dice;
+      la riga dei messaggi dice "Lettura dello Storico..." mentre i pulsanti sono spenti; ogni file fatto si
+      controlla una volta sola. Non cambiato: una riga con corrispondenze certe e probabili è segnata
+      "probabile" (la più debole, come dice la scheda); i percorsi si confrontano così come sono registrati.
 
 ## M5. Rifinitura e release 0.1 (Fase 5, circa 1-2 giorni)
 

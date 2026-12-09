@@ -901,3 +901,53 @@ text = "civitai.red mostra modelli che civitai.com può nascondere, non solo que
 [[text]]
 source = "What you typed in Your data and did not save is dropped."
 text = "Quello che hai scritto in I tuoi dati e non hai salvato viene scartato."
+
+[[text]]
+source = "{names} and {count} more"
+text = "{names} e altri {count}"
+
+[[text]]
+source = "used to make {names}"
+text = "usato per fare {names}"
+
+[[plural]]
+source = "used by {count} operation whose files are no longer there"
+plural = "used by {count} operations whose files are no longer there"
+forms = ["usato da {count} operazione i cui file non ci sono più", "usato da {count} operazioni i cui file non ci sono più"]
+
+[[text]]
+source = "(certo)"
+text = "(certo)"
+
+[[text]]
+source = "(probabile: matched by the path only, another file may have taken it)"
+text = "(probabile: riconosciuto solo dal percorso, un altro file potrebbe averlo preso)"
+
+[[text]]
+source = "The History could not be read ({reason}), so it is not known whether these files were used to make files of this app."
+text = "Lo Storico non si è potuto leggere ({reason}), quindi non si sa se questi file sono serviti a fare file di questa app."
+
+[[text]]
+source = "Some of these files were used to make files of this app (from the History):"
+text = "Alcuni di questi file sono serviti a fare file di questa app (dallo Storico):"
+
+[[plural]]
+source = "- and {count} more file"
+plural = "- and {count} more files"
+forms = ["- e ancora {count} file", "- e altri {count} file"]
+
+[[text]]
+source = "The History keeps their recipes, but Load into the page and Resume will not find these files until you put them back from the trash."
+text = "Lo Storico ne conserva le ricette, ma Carica nella pagina e Riprendi non troveranno questi file finché non li rimetti dal cestino."
+
+[[text]]
+source = "Wait until the History is read for the trash question, then try again. What you typed stays in the form."
+text = "Aspetta che lo Storico sia letto per la domanda del cestino, poi riprova. Quello che hai scritto resta nel modulo."
+
+[[text]]
+source = "Reading the History, to see whether these files made other files..."
+text = "Lettura dello Storico, per vedere se questi file sono serviti a fare altri file..."
+
+[[text]]
+source = "The Library changed while the History was read (a scan, or new folders): nothing was moved. Select the epoch and press the button again."
+text = "La Libreria è cambiata mentre si leggeva lo Storico (una scansione, o cartelle nuove): non è stato spostato nulla. Seleziona l'epoca e premi di nuovo il pulsante."

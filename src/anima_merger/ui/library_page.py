@@ -35,6 +35,7 @@ from anima_merger.core.hashing import sha256_of_file
 from anima_merger.i18n import t
 from anima_merger.library.civitai_lookup import civitai_of
 from anima_merger.library.model import LibraryIndex
+from anima_merger.library.named_files import KnownFile
 from anima_merger.library.pictures_match import FoundPicture, pictures_of_run
 from anima_merger.library.runs import Run, file_record_of
 from anima_merger.runtime.settings import Settings
@@ -77,6 +78,7 @@ from anima_merger.viewmodel.library_table import (
 )
 from anima_merger.viewmodel.library_trash import (
     TrashOutcome,
+    TrashPlan,
     nothing_text,
     others_of,
     trash_end_text,
@@ -84,6 +86,7 @@ from anima_merger.viewmodel.library_trash import (
     trash_plan,
     trash_question,
 )
+from anima_merger.viewmodel.library_trash_sources import SourcesRead, read_uses, uses_lines
 
 if TYPE_CHECKING:
     from anima_merger.ui.pages import PageContext
@@ -134,6 +137,9 @@ class LibraryPage(QWidget):
         self._reader.done.connect(self._on_read)
         self._writer = BackgroundCall(self)
         self._writer.done.connect(self._on_written)
+        self._sources = BackgroundCall(self)  # the History, read before a trash question
+        self._sources.done.connect(self._on_sources)
+        self._trash_plan: TrashPlan | None = None
         self._build(context.language)
         self.refresh()
 
@@ -347,7 +353,14 @@ class LibraryPage(QWidget):
         if self.state is not None and facts is not None:
             record = file_record_of(self.state.index, facts.path)
         self.user_box.show_for(run, facts, record)
-        self.action_bar.show_for(run, facts)
+        self._show_actions()
+
+    def _show_actions(self) -> None:
+        """The actions of the selected epoch; the trash ones off while the History is read."""
+        self.action_bar.show_for(self.selected_run(), self.detail.selected_facts())
+        if self._sources.is_running():
+            self.action_bar.trash_button.setEnabled(False)
+            self.action_bar.keep_only_button.setEnabled(False)
         self._update_buttons()
 
     def _show_civitai(self) -> None:
@@ -366,6 +379,15 @@ class LibraryPage(QWidget):
                 t(
                     "Wait for the scan to end, then try again: the scan writes the Library when "
                     "it ends, and your change could be lost. What you typed stays in the form."
+                ),
+                error=True,
+            )
+            return False
+        if self._sources.is_running():
+            self._say(
+                t(
+                    "Wait until the History is read for the trash question, then try again. "
+                    "What you typed stays in the form."
                 ),
                 error=True,
             )
@@ -423,17 +445,45 @@ class LibraryPage(QWidget):
         """Move the epoch at `path` (or, `keep_only`, every other one) to the trash, after a
         question; the chosen epoch stays."""
         state, run = self.state, self.selected_run()
-        if state is None or run is None or not self._can_write():
+        if state is None or run is None or self._sources.is_running() or not self._can_write():
             return
         plan = trash_plan(state.index, run, others_of(run, path) if keep_only else (path,))
         if not plan.files:
             self._say(nothing_text(plan), error=True)
             return
-        if not self.confirm(trash_question(plan)):
+        files = tuple(KnownFile(item.path, item.sha256) for item in plan.files)
+        settings_path = self._settings_path
+        self._trash_plan = plan
+        self._sources.start(lambda: read_uses(settings_path, files))
+        self._say(t("Reading the History, to see whether these files made other files..."))
+        self._show_actions()
+
+    def is_checking_trash(self) -> bool:
+        """Whether the History is read before a trash question."""
+        return self._sources.is_running()
+
+    def _on_sources(self, result: object) -> None:
+        plan, self._trash_plan = self._trash_plan, None
+        self._say("")
+        self._show_actions()
+        if plan is None or self.state is None or not self._can_write():
+            return
+        listed = {item.path for item in self.state.index.files}
+        if any(item.path not in listed for item in plan.files):
+            self._say(
+                t(
+                    "The Library changed while the History was read (a scan, or new folders): "
+                    "nothing was moved. Select the epoch and press the button again."
+                ),
+                error=True,
+            )
+            return
+        read = result if isinstance(result, SourcesRead) else SourcesRead((), _problem(result))
+        if not self.confirm(trash_question(plan, uses_lines(read))):
             return
         paths = tuple(item.path for item in plan.files)
-        trash = self.move_to_trash
-        self._write(lambda: trash_files(state.index_path, paths, trash), "")
+        trash, index_path = self.move_to_trash, self.state.index_path
+        self._write(lambda: trash_files(index_path, paths, trash), "")
 
     def _write(self, function: Callable[[], object], done_text: str) -> None:
         self._done_text = done_text
@@ -534,7 +584,7 @@ class LibraryPage(QWidget):
     # Small parts
 
     def _is_busy(self) -> bool:
-        return self.scanner.is_running() or self._writer.is_running()
+        return self.scanner.is_running() or self._writer.is_running() or self._sources.is_running()
 
     def _update_buttons(self) -> None:
         has_folders = self.state is not None and bool(self.state.folders)

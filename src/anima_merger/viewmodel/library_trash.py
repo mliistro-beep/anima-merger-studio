@@ -56,8 +56,9 @@ def others_of(run: Run, path: Path) -> tuple[Path, ...]:
     return tuple(item.path for item in run.files if item.path != path)
 
 
-def trash_question(plan: TrashPlan) -> str:
-    """The question asked before the files of `plan` go to the trash."""
+def trash_question(plan: TrashPlan, uses: Sequence[str] = ()) -> str:
+    """The question asked before the files of `plan` go to the trash; `uses` are the lines about
+    files that served to make files of this app (`library_trash_sources`)."""
     lines = [
         tn(
             "Move {count} file ({size}) to the trash?",
@@ -85,6 +86,7 @@ def trash_question(plan: TrashPlan) -> str:
         lines.append(
             t("The chosen epoch {name} stays where it is.", name=plan.kept_chosen.path.name)
         )
+    lines.extend(uses)
     lines.append(
         t(
             "Nothing is deleted: you can put the files back from the trash. The space is freed "

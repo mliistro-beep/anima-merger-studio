@@ -63,6 +63,7 @@ def wait_idle(qtbot: QtBot, page: LibraryPage) -> None:
             not page.is_scanning()
             and not page._reader.is_running()
             and not page._writer.is_running()
+            and not page.is_checking_trash()
         ),
         timeout=60_000,
     )
