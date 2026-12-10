@@ -8,13 +8,13 @@ title = "History"
 what = "The History lists the operations the app ran, from the window or from the terminal (merge, bake, lora-merge, lora-resize, extract, convert, remap, compat, compat-fix, analyze, compare, blockmap, generate, grid, blocks, explore): command line, folder, start time, duration, outcome (finished, failed, cancelled), last error, files written and models read."
 effect = "Each operation records itself when it ends, so nothing has to be done. The History only reads and lists: it never moves, changes or deletes a file, and the files may have been moved or deleted since. It is kept in history.jsonl in the data folder, private to you (it holds full paths, never put in the files the app shares); the newest 10,000 entries are kept (fewer only if they are very big: the file stays under about 48 MB). Without an action the command shows the newest 20 entries."
 when = "Find again how a model or an image was made, which models a run read, why a run failed, or where its files went."
-details = "The command line, outcome, times and files written are certain. The SHA-256 of a model read is taken from the recipe stored in the file written: certain for that file; without such a file (a failed run, a preview, an analysis), or when two models read have the same file name, it says 'not known'. A --check run and the commands that only show or set things up are not recorded. If the History file cannot be written the operation still runs and a warning says so."
+details = "The command line, outcome, times and files written are certain. The SHA-256 of a model read is taken from the recipe stored in the file written: certain for that file; without such a file (a failed run, a preview, an analysis), or when two models read have the same file name, it says 'not known'. A check (the Check button) and the commands that only show or set things up are not recorded. If the History file cannot be written the operation still runs and a warning says so."
 reliability = "certo"
 
 [[card.values]]
 name = "list"
 reliability = "certo"
-text = "The entries, newest first, one per line: short id, local time, outcome, command, duration, first file written or the error. --limit N shows more (0: all), --outcome and --command filter, --search keeps the entries that hold a text."
+text = "The entries, newest first, one per line: short id, local time, outcome, command, duration, first file written or the error. On the page they are all listed, with the Search box and the Outcome, Command and Origin filters."
 
 [[card.values]]
 name = "search"
@@ -55,7 +55,7 @@ kind = "limit"
 title = "Load into the page and Resume"
 what = "Load into the page shows the page of a merge, bake, lora-merge, lora-resize, extract or compat-fix with the choices stored in the model it wrote, as Load recipe... does. Resume (grid, block analysis, exploration) puts the same run back in the Queue, in the same folder, after a question that says how many images are missing."
 effect = "Load into the page starts nothing: the page checks the files named in the recipe and their SHA-256, and says when one is not the same. It uses the first model written that is still there; when none is, the button is off. Resume makes only the missing images: those already there stay. The command runs in the folder it was started in, so a command typed in a terminal with relative paths still finds its files. The run itself refuses a folder whose models changed or that was begun with another version of the noise, and says what to do."
-details = "Use it to make again or change a model you made days ago; finish a grid, an analysis or an exploration stopped by a cancel, an error or a restart. Resume is off when the folder is not known (a run without --out that wrote no image), when its grid.json is gone or damaged, and when no image is missing: a sheet that is missing alone is rebuilt by the Preview page while it is open, or by running the command again. A queue of grids (--queue) is resumed from a terminal with the same command (Copy the command). An exploration started without an explore seed gets back the one it drew, from grid.json."
+details = "Use it to make again or change a model you made days ago; finish a grid, an analysis or an exploration stopped by a cancel, an error or a restart. Resume is off when the folder is not known (a run whose folder the app made itself and that wrote no image), when its grid.json is gone or damaged, and when no image is missing: a sheet that is missing alone is rebuilt by the Preview page while it is open, or by running the command again. A queue of grids is resumed from a terminal with the same command (Copy the command). An exploration started without an explore seed gets back the one it drew, from grid.json."
 reliability = "certo"
 
 [[card]]

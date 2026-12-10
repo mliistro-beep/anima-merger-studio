@@ -133,3 +133,21 @@ def test_a_card_deleted_behind_the_buttons_back_does_not_break_the_next_click(
 
     assert button.dialog is not None and shiboken6.isValid(button.dialog)
     button.dialog.close()
+
+
+def test_the_card_of_an_option_names_the_option_of_the_command_line(qtbot: QtBot) -> None:
+    button, texts = open_card(qtbot, "merge.method", "it")
+
+    assert texts[1] == f"{SECTION_HEADINGS['it']['command_line']}: --method"
+    assert button.dialog is not None
+    button.dialog.close()
+
+
+def test_a_limit_card_has_no_command_line(qtbot: QtBot) -> None:
+    key = load_guide("en").cards_of("merge", "limit")[0].key
+
+    button, texts = open_card(qtbot, key, "en")
+
+    assert not any(text.startswith(SECTION_HEADINGS["en"]["command_line"]) for text in texts)
+    assert button.dialog is not None
+    button.dialog.close()

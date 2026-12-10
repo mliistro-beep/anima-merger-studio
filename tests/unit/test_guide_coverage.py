@@ -135,6 +135,28 @@ def test_no_option_card_refers_to_a_missing_argument(language: str) -> None:
         assert _option_keys(guide, command) <= real
 
 
+# Commands without a page: their cards can only speak of the command line (decision 2 of M4.10d).
+# `setup` and `models` have the Runtime e modelli window, which opens only limit cards of theirs.
+COMMANDS_WITHOUT_PAGE = frozenset({"inspect", "blockmap", "recipe", "gui", "setup", "models"})
+_OPTION_IN_TEXT = re.compile(r"--[a-z][a-z0-9-]*")
+
+
+def _our_options() -> set[str]:
+    return {f"--{name}" for parser in COMMANDS.values() for name in _long_options(parser)}
+
+
+@pytest.mark.parametrize("language", available_languages())
+def test_the_cards_of_a_page_name_its_fields_not_the_options(language: str) -> None:
+    """The window adds the option on a line of its own (decision 1): the text speaks of the
+    fields. An option of another program (ComfyUI --fp32-unet) may be named."""
+    guide = load_guide(language)
+    ours = _our_options()
+    for command in set(guide.commands()) - COMMANDS_WITHOUT_PAGE:
+        for card in guide.cards_of(command):
+            named = {m for text in all_texts(card) for m in _OPTION_IN_TEXT.findall(text)}
+            assert not named & ours, (card.key, sorted(named & ours))
+
+
 def test_italian_and_english_have_exactly_the_same_cards() -> None:
     italian, english = load_guide("it"), load_guide("en")
 

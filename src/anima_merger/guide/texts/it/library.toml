@@ -23,7 +23,7 @@ text = "Legge i file nuovi e quelli cambiati. La prima scansione di qualche cent
 [[card.values]]
 name = "list"
 reliability = "certo"
-text = "Una riga per addestramento: tipo, generazione, formato, numero di epoche, parole trigger e cartella. --search cerca parole in nomi, parole trigger, tag, tipo e nota; --type, --blocks, --format e --folder filtrano; --missing elenca i dati che aspettano un file sparito."
+text = "Una riga per addestramento: tipo, generazione, formato, numero di epoche, parole trigger e cartella. Nella pagina la casella Cerca trova parole in nomi, parole trigger, tag, tipo e nota; Tipo, Generazione, Formato e Cartella filtrano; Dati in attesa elenca i dati che aspettano un file sparito."
 
 [[card.values]]
 name = "show"
@@ -33,12 +33,12 @@ text = "Un addestramento con le sue epoche e tutto quello che dice uno dei suoi 
 [[card.values]]
 name = "set"
 reliability = "certo"
-text = "Scrive i tuoi dati sull'addestramento di un file: --type, --triggers (sostituiscono le parole proposte; --proposed-triggers torna a quelle), --tags, --note, --chosen per fare di quel file l'epoca scelta, --no-chosen per dimenticarla. Con --only-this-file i dati vanno solo su quel file e prevalgono su quelli del suo addestramento."
+text = "Scrive i tuoi dati sull'addestramento di un file. Nella pagina: il riquadro I tuoi dati (Tipo; Parole trigger, che sostituiscono le parole proposte, e Usa le parole proposte per tornare a quelle; I tuoi tag; Nota; poi Salva), Usa questa epoca per fare di quel file l'epoca scelta, Mostra l'ultima epoca per dimenticarla. Con Solo questo file i dati vanno solo su quel file e prevalgono su quelli del suo addestramento."
 
 [[card.values]]
 name = "forget"
 reliability = "certo"
-text = "Dimentica i dati che aspettano un file sparito, in una cartella (o di un file) che indichi; --all li dimentica tutti. I dati il cui file c'è non vengono mai toccati."
+text = "Dimentica i dati che aspettano un file sparito: nella pagina Dimentica per quelli scelti in Dati in attesa, Dimentica tutto per tutti. I dati il cui file c'è non vengono mai toccati."
 
 [[card.values]]
 name = "import-labels"
@@ -162,7 +162,7 @@ key = "library.limit.civitai"
 kind = "limit"
 title = "Civitai"
 what = "La Libreria può chiedere a Civitai quale modello e quale versione hanno un file LoRA, tramite il suo SHA-256: nome, autore, modello base, parole trigger, tag e link alla pagina. È spenta finché non scegli i siti (Impostazioni, oppure anima-merger library civitai-site). Viene inviato solo lo SHA-256 dei file che cerchi, ai siti che hai scelto; non viene scaricato nulla, e la ricerca parte solo quando la chiedi, mai durante la Scansione."
-effect = "Quando Civitai ha il file, è lo stesso file (certo): i dati sono quelli pubblicati dal suo autore, e le parole trigger vengono mostrate, non scritte nelle tue. civitai.com e civitai.red mostrano modelli diversi: civitai.com può nasconderne alcuni, non solo quelli per adulti. La scelta «civitai.com, poi civitai.red» chiede prima a civitai.com, poi a civitai.red per i file che civitai.com non ha; il tuo SHA-256 arriva allora a entrambi i siti (della stessa società). Un \"non trovato\" viene ricordato per ogni sito, così un file non viene richiesto di nuovo finché non lo chiedi tu (Chiedi di nuovo nella scheda Civitai, --refresh); scegliere poi un altro sito lo interroga. Un modello base diverso da Anima significa che la LoRA è stata fatta per un altro modello: su Anima può non funzionare (probabile). La ricerca su tutta la Libreria invia una richiesta al secondo; se una richiesta non riesce (nessuna connessione, troppe richieste) la ricerca si ferma e tiene le risposte ricevute. Se il sistema usa un proxy (impostazioni proxy dell'ambiente), le richieste passano da lì. Un sito che rifiuta la richiesta (può nascondere il modello) viene saltato e si passa al sito successivo della tua scelta. Quando la risposta di Civitai non dà uno SHA-256 da confrontare, l'abbinamento è mostrato come probabile."
+effect = "Quando Civitai ha il file, è lo stesso file (certo): i dati sono quelli pubblicati dal suo autore, e le parole trigger vengono mostrate, non scritte nelle tue. civitai.com e civitai.red mostrano modelli diversi: civitai.com può nasconderne alcuni, non solo quelli per adulti. La scelta «civitai.com, poi civitai.red» chiede prima a civitai.com, poi a civitai.red per i file che civitai.com non ha; il tuo SHA-256 arriva allora a entrambi i siti (della stessa società). Un \"non trovato\" viene ricordato per ogni sito, così un file non viene richiesto di nuovo finché non lo chiedi tu (Chiedi di nuovo nella scheda Civitai); scegliere poi un altro sito lo interroga. Un modello base diverso da Anima significa che la LoRA è stata fatta per un altro modello: su Anima può non funzionare (probabile). La ricerca su tutta la Libreria invia una richiesta al secondo; se una richiesta non riesce (nessuna connessione, troppe richieste) la ricerca si ferma e tiene le risposte ricevute. Se il sistema usa un proxy (impostazioni proxy dell'ambiente), le richieste passano da lì. Un sito che rifiuta la richiesta (può nascondere il modello) viene saltato e si passa al sito successivo della tua scelta. Quando la risposta di Civitai non dà uno SHA-256 da confrontare, l'abbinamento è mostrato come probabile."
 reliability = "certo"
 
 [[card]]

@@ -4175,6 +4175,24 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
       Lasciato: il messaggio di `ErrorEvent` non ha un `max_length` suo, perché `clean_line` già ne limita la
       lunghezza. Dopo la suite completa: `cli.py` importa `guide.error_groups` dentro `print_error`, perché il
       pacchetto `guide` carica pydantic e leggere la riga di comando non deve caricarlo (11 test sugli import).
+  - Dettaglio di M4.10d approvato il 2026-12-10: d1 riga della riga di comando nelle schede e schede riscritte
+    con i campi della GUI; d2 schede di `inspect`, `blockmap`, `recipe`, `gui` (`PENDING_COMMANDS` vuoto); d3 temi
+    `anima` e `app`, "?" nuovi in Impostazioni, Coda, pesi per blocco e scelta del modello; d4 rilettura delle voci
+    coperte, spunta delle 91 voci, CODEMAPS. Decisioni: 1) "Riga di comando: `--opzione`" sotto il titolo, solo
+    nelle schede delle opzioni; 2) le schede dei comandi senza pagina possono parlare della riga di comando; 3) "?"
+    nuovi solo in quei quattro punti, nessuna finestra indice della guida per ora; 4) ordine d1-d4.
+  - M4.10d1 (2026-12-10): `guide/command_line.py` (`command_line_of`, nomi letti dai parser veri) e la riga
+    "Riga di comando: --method" (o "argomento PATH") sotto il titolo della scheda, anche nel testo copiato. 44
+    schede per lingua che parlavano con le `--opzioni` (bake, blocks, compat, convert, explore, generate, grid,
+    history, library, merge, remap) ora nominano i campi della pagina con le loro etichette; un test rifiuta le
+    nostre opzioni nel testo delle schede dei comandi con una pagina (resta `--fp32-unet`, opzione di ComfyUI).
+    Test: `test_guide_command_line.py`, `test_guide_coverage.py`, e2e in `test_help_card.py`.
+    - Revisione del 2026-12-10 (python-reviewer: approvato, nessun problema critico o grave, 3 medi, 6 minori),
+      corretti: `cli.command_parsers()` pubblico al posto di frugare nel parser dalla guida; due argomenti con la
+      stessa chiave di scheda sono un errore, non una sovrascrittura; tolta un'eccezione del test per una scheda
+      che non c'è ancora (arriva con d3); testi italiani più chiari (Riprendi spento, campi di ogni LoRA in Bake).
+      Lasciati: un test che le etichette citate nelle schede esistano nella GUI (serve un elenco per scheda: da
+      valutare in d4); "seme" nella pagina Merge e "Seed" nell'Anteprima seguono le etichette dei due campi.
 
 ## M5. Rifinitura e release 0.1 (Fase 5, circa 1-2 giorni)
 

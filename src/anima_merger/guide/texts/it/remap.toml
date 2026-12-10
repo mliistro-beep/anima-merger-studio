@@ -16,8 +16,8 @@ key = "remap.file"
 kind = "option"
 title = "LoRA da spostare"
 what = "La LoRA da spostare su un'altra generazione di Anima (viene solo letta)."
-effect = "La LoRA di partenza non viene mai modificata: il risultato va in un file nuovo (--out)."
-when = "Dai una LoRA fatta per una generazione più piccola di quella di arrivo (--blocks). Se non sai per quale generazione è stata fatta, vedi --source-blocks."
+effect = "La LoRA di partenza non viene mai modificata: il risultato va in un file nuovo (File di uscita)."
+when = "Dai una LoRA fatta per una generazione più piccola della Generazione di arrivo. Se non sai per quale generazione è stata fatta, vedi Generazione per cui la LoRA è stata fatta."
 reliability = "certo"
 
 [[card]]

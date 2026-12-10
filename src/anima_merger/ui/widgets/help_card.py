@@ -36,6 +36,9 @@ class HelpCardDialog(QDialog):
         column = QVBoxLayout(body)
         column.setAlignment(Qt.AlignmentFlag.AlignTop)
         column.addWidget(plain_label(view.title, bold=True, wrap=True))
+        if view.command_line:  # the option of the terminal, on a line of its own (decision 1)
+            line = f"{view.command_line_heading}: {view.command_line}"
+            column.addWidget(plain_label(line, wrap=True))
         if not view.found:
             column.addWidget(plain_label(view.message, wrap=True))
         for section in view.sections:

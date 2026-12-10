@@ -284,6 +284,14 @@ def _build_parsers() -> _Parsers:
     return build_parsers()
 
 
+def command_parsers() -> dict[str, argparse.ArgumentParser]:
+    """The parser of every command by name (`inspect`, `merge`, ...), for the guide."""
+    for action in build_parsers()[0]._actions:
+        if isinstance(action, argparse._SubParsersAction):
+            return dict(action.choices)
+    raise RuntimeError("the root parser has no commands")
+
+
 def build_parsers() -> _Parsers:
     """The root parser, then those of `inspect`, `blockmap` and the other commands by name."""
     parser = SafeArgumentParser(

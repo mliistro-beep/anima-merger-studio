@@ -67,21 +67,21 @@ what = "The weights of the merge, written as text: how much each block takes fro
 effect = "The named form lists only what you want to change, for example global=0.5, blocks.0-13=0.2, blocks.14-27=0.8 (for a 28-block model). global is the weight of everything; blocks.A-B is a range of blocks (both ends included); blocks.12 is one block and wins over its range. The groups (x_embedder, t_embedder, llm_adapter, final_layer) follow global unless you set them. The components (self_attn, cross_attn, adaln, mlp) multiply the weight of their tensors: block 5 at 0.6 with mlp=0.5 gives 0.3 for the mlp of block 5. The key of one tensor, without the file prefix, sets that tensor alone. Negative numbers are accepted."
 when = "It is required for weighted_sum, add_difference and slerp, because a silent default would be a guess. With weighted_sum a weight of 0 gives A unchanged and 1 gives B. Before working, the command prints the weights back in the named form: read that line, it catches a misread value. What each block does in Anima images is not verified."
 reliability = "da_verificare"
-details = "Instead of the named form you can give a plain list: one number per block or group, in the order of the sliders (for example 0.5,0.5,0.3,...). Numbers use a point as the decimal separator (0.5, not 0,5).\nUse only one of --weights, --preset and --random-seed."
+details = "Instead of the named form you can give a plain list: one number per block or group, in the order of the sliders (for example 0.5,0.5,0.3,...). Numbers use a point as the decimal separator (0.5, not 0,5).\nChoose one way in How the weights are given: by block, a preset or random."
 
 [[card]]
 key = "merge.preset"
 kind = "option"
 title = "Weights preset"
 what = "A ready-made shape of weights that depends only on the position of the blocks."
-effect = "It gives each block a weight from a curve over their position, from the first to the last, the same for 28, 40 and 52 blocks. --low and --high set the value at the bottom and at the top of the shape (default 0 and 1). The presets use only the position: what each block does on Anima is not verified, so no preset claims a meaning."
-when = "Use it to quickly try a distribution of weights without writing it by hand. Use only one of --weights, --preset and --random-seed."
+effect = "It gives each block a weight from a curve over their position, from the first to the last, the same for 28, 40 and 52 blocks. Lower value and Upper value set the value at the bottom and at the top of the shape (default 0 and 1). The presets use only the position: what each block does on Anima is not verified, so no preset claims a meaning."
+when = "Use it to quickly try a distribution of weights without writing it by hand. Choose one way in How the weights are given: by block, a preset or random."
 reliability = "da_verificare"
 
 [[card.values]]
 name = "flat"
 reliability = "da_verificare"
-text = "The same value everywhere; it uses only --high and --low is refused."
+text = "The same value everywhere: the Upper value; the Lower value is not used."
 
 [[card.values]]
 name = "initial_blocks"
@@ -113,26 +113,26 @@ key = "merge.random-seed"
 kind = "option"
 title = "Seed of random weights"
 what = "Random but repeatable weights, made from a whole number."
-effect = "The same seed, the same bounds (--low and --high, default 0 and 1) and the same model layout always give the same weights, and the seed is saved in the recipe. The seed is a whole number from 0 to 9223372036854775807."
-when = "It is an exploration tool, not a recipe for a good model: use it to try many combinations and to be able to redo the one you liked. Use only one of --weights, --preset and --random-seed."
+effect = "The same seed, the same bounds (Lower value and Upper value, default 0 and 1) and the same model layout always give the same weights, and the seed is saved in the recipe. The seed is a whole number from 0 to 9223372036854775807."
+when = "It is an exploration tool, not a recipe for a good model: use it to try many combinations and to be able to redo the one you liked. Choose one way in How the weights are given: by block, a preset or random."
 reliability = "certo"
 
 [[card]]
 key = "merge.low"
 kind = "option"
 title = "Lower value"
-what = "The lowest value of the weights when you use --preset or --random-seed."
+what = "The lowest value of the weights with a preset or random weights."
 effect = "It sets the weight at the bottom of the preset shape or the minimum of the random weights. The default is 0."
-when = "Use it only together with --preset or --random-seed: alone, the command stops. It is not needed with the flat preset, whose value everywhere is --high, and --low is refused."
+when = "It counts only with a preset or random weights. It is not used with the flat preset, whose value everywhere is the Upper value."
 reliability = "certo"
 
 [[card]]
 key = "merge.high"
 kind = "option"
 title = "Upper value"
-what = "The highest value of the weights when you use --preset or --random-seed."
+what = "The highest value of the weights with a preset or random weights."
 effect = "It sets the weight at the top of the preset shape or the maximum of the random weights. The default is 1. With the flat preset it is the value of every block."
-when = "Use it only together with --preset or --random-seed: alone, the command stops."
+when = "It counts only with a preset or random weights."
 reliability = "certo"
 
 [[card]]
@@ -211,7 +211,7 @@ key = "merge.check"
 kind = "option"
 title = "Checks only"
 what = "Runs all the safety checks and stops, without creating anything."
-effect = "It prints what was understood and what was found. --out is still required, so that destination problems are reported too: a file that already exists, a name that does not end in .safetensors, a destination that is one of the sources, a folder that cannot be written (an early check: the real write has the last word) or .partial leftovers beside it. Exit code 0 if there is no error, 1 otherwise; warnings do not change the code."
+effect = "It shows what was understood and what was found. The Output file is still required, so that destination problems are reported too: a file that already exists, a name that does not end in .safetensors, a destination that is one of the sources, a folder that cannot be written (an early check: the real write has the last word) or .partial leftovers beside it. The check writes nothing."
 when = "Use it before a long merge, to find the problems right away."
 reliability = "certo"
 

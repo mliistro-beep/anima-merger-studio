@@ -16,8 +16,8 @@ key = "remap.file"
 kind = "option"
 title = "LoRA to move"
 what = "The LoRA to move to another generation of Anima (it is only read)."
-effect = "The source LoRA is never changed: the result goes to a new file (--out)."
-when = "Give a LoRA made for a smaller generation than the one you go to (--blocks). If you do not know which generation it was made for, see --source-blocks."
+effect = "The source LoRA is never changed: the result goes to a new file (Output file)."
+when = "Give a LoRA made for a smaller generation than the Target generation. If you do not know which generation it was made for, see Generation the LoRA was made for."
 reliability = "certo"
 
 [[card]]

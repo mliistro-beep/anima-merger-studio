@@ -16,8 +16,8 @@ key = "convert.file"
 kind = "option"
 title = "File to convert"
 what = "The checkpoint or LoRA to convert (it is only read)."
-effect = "The source file is never changed: the result goes to a new file (--out). What changes depends on the option you choose: --precision, --format (a LoRA) or --prefix (a checkpoint)."
-when = "Give only one of --precision, --format and --prefix."
+effect = "The source file is never changed: the result goes to a new file (Output file). What changes depends on the Operation you choose: New precision, New LoRA format (a LoRA) or New key prefix (a checkpoint)."
+when = "The page does one change at a time: choose it in Operation."
 reliability = "certo"
 
 [[card]]
@@ -26,7 +26,7 @@ kind = "option"
 title = "Change the precision"
 what = "Rewrites every float tensor in another type of numbers (a checkpoint or a LoRA)."
 effect = "Rewrites all the floating-point tensors in another type (checkpoint or LoRA). ComfyUI 'fp8 scaled' files are refused. Tensors that are not floats are copied as they are. A warning tells how many values became zero."
-when = "Choose a smaller type to reduce the file. Give only one of --precision, --format and --prefix."
+when = "Choose a smaller type to reduce the file. The page does one change at a time: choose it in Operation."
 reliability = "da_verificare"
 
 [[card.values]]
@@ -50,7 +50,7 @@ kind = "option"
 title = "Change the LoRA format"
 what = "Converts a LoRA between the two formats: kohya and peft."
 effect = "The effect of the LoRA is the same (certo): the tensors are only renamed. From kohya to PEFT the strength (alpha / rank) is multiplied into the up matrices, because PEFT files have no alpha, so the numbers inside change a little by rounding in the stored type. A LoRA with a text encoder part cannot go to PEFT (the part would be lost) and is refused."
-when = "Use it when the program you will use wants the other format. Give only one of --precision, --format and --prefix."
+when = "Use it when the program you will use wants the other format. The page does one change at a time: choose it in Operation."
 reliability = "certo"
 
 [[card]]
@@ -59,7 +59,7 @@ kind = "option"
 title = "Change the prefix"
 what = "Renames the tensor names of a checkpoint with the chosen prefix (net. or model.diffusion_model.)."
 effect = "Only names change: the bytes of every tensor stay the same (certo). net. is the prefix of the base v1.0 files and model.diffusion_model. the one of the aesthetic v1.1 files; both loaded in the tools that were checked (probabile). Choosing the prefix the file already has is refused, as there is nothing to do."
-when = "Use it when the program you will use expects the other prefix. Give only one of --precision, --format and --prefix."
+when = "Use it when the program you will use expects the other prefix. The page does one change at a time: choose it in Operation."
 reliability = "probabile"
 
 [[card]]

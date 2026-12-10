@@ -67,21 +67,21 @@ what = "I pesi del merge, scritti come testo: quanto ogni blocco prende dal seco
 effect = "Nella forma con nome si elenca solo ciò che si vuole cambiare, per esempio global=0.5, blocks.0-13=0.2, blocks.14-27=0.8 (per un modello a 28 blocchi). global è il peso di tutto; blocks.A-B è un intervallo di blocchi (estremi inclusi); blocks.12 è un blocco solo e vince sul suo intervallo. I gruppi (x_embedder, t_embedder, llm_adapter, final_layer) seguono global se non li imposti. I componenti (self_attn, cross_attn, adaln, mlp) moltiplicano il peso dei loro tensori: il blocco 5 a 0.6 con mlp=0.5 dà 0.3 per l'mlp del blocco 5. La chiave di un solo tensore, senza il prefisso del file, imposta quel tensore da solo. Si accettano anche numeri negativi."
 when = "Serve per weighted_sum, add_difference e slerp, perché un valore predefinito sarebbe un'ipotesi. Con weighted_sum 0 dà A senza cambiamenti e 1 dà B. Prima di lavorare il comando stampa i pesi nella forma con nome: leggi quella riga, perché fa vedere un valore letto male. Che cosa faccia ciascun blocco sulle immagini di Anima non è verificato."
 reliability = "da_verificare"
-details = "In alternativa all'espressione con nome si può dare un elenco semplice: un numero per ogni blocco o gruppo, nell'ordine dei cursori (per esempio 0.5,0.5,0.3,...). I numeri usano il punto come separatore decimale (0.5, non 0,5).\nSi può usare uno solo tra --weights, --preset e --random-seed."
+details = "In alternativa all'espressione con nome si può dare un elenco semplice: un numero per ogni blocco o gruppo, nell'ordine dei cursori (per esempio 0.5,0.5,0.3,...). I numeri usano il punto come separatore decimale (0.5, non 0,5).\nScegli un modo in Come si danno i pesi: per blocco, un preset o casuali."
 
 [[card]]
 key = "merge.preset"
 kind = "option"
 title = "Preset dei pesi"
 what = "Una forma di pesi pronta, che dipende solo dalla posizione dei blocchi."
-effect = "Dà un peso a ogni blocco secondo una curva sulla loro posizione, dal primo all'ultimo, uguale per 28, 40 e 52 blocchi. --low e --high fissano il valore in basso e in alto della forma (predefiniti 0 e 1). I preset usano solo la posizione: che cosa faccia ogni blocco su Anima non è verificato, quindi nessun preset dichiara un significato."
-when = "Usalo per provare in fretta una distribuzione dei pesi senza scriverla a mano. Si usa uno solo tra --weights, --preset e --random-seed."
+effect = "Dà un peso a ogni blocco secondo una curva sulla loro posizione, dal primo all'ultimo, uguale per 28, 40 e 52 blocchi. Valore più basso e Valore più alto fissano il valore in basso e in alto della forma (predefiniti 0 e 1). I preset usano solo la posizione: che cosa faccia ogni blocco su Anima non è verificato, quindi nessun preset dichiara un significato."
+when = "Usalo per provare in fretta una distribuzione dei pesi senza scriverla a mano. Scegli un modo in Come si danno i pesi: per blocco, un preset o casuali."
 reliability = "da_verificare"
 
 [[card.values]]
 name = "flat"
 reliability = "da_verificare"
-text = "Lo stesso valore ovunque; usa solo --high e --low è rifiutato."
+text = "Lo stesso valore ovunque: il Valore più alto; il Valore più basso non si usa."
 
 [[card.values]]
 name = "initial_blocks"
@@ -113,26 +113,26 @@ key = "merge.random-seed"
 kind = "option"
 title = "Seme dei pesi casuali"
 what = "Pesi casuali ma ripetibili, generati da un numero intero."
-effect = "Lo stesso seme, gli stessi limiti (--low e --high, predefiniti 0 e 1) e la stessa struttura del modello danno sempre gli stessi pesi, e il seme viene salvato nella ricetta. Il seme è un numero intero da 0 a 9223372036854775807."
-when = "È uno strumento di esplorazione, non una ricetta per un buon modello: serve a provare molte combinazioni e a poter rifare quella che è piaciuta. Si usa uno solo tra --weights, --preset e --random-seed."
+effect = "Lo stesso seme, gli stessi limiti (Valore più basso e Valore più alto, predefiniti 0 e 1) e la stessa struttura del modello danno sempre gli stessi pesi, e il seme viene salvato nella ricetta. Il seme è un numero intero da 0 a 9223372036854775807."
+when = "È uno strumento di esplorazione, non una ricetta per un buon modello: serve a provare molte combinazioni e a poter rifare quella che è piaciuta. Scegli un modo in Come si danno i pesi: per blocco, un preset o casuali."
 reliability = "certo"
 
 [[card]]
 key = "merge.low"
 kind = "option"
 title = "Valore più basso"
-what = "Il valore più basso dei pesi quando si usa --preset o --random-seed."
+what = "Il valore più basso dei pesi con un preset o con i pesi casuali."
 effect = "Fissa il peso in fondo alla forma del preset o il minimo dei pesi casuali. Il predefinito è 0."
-when = "Si usa solo insieme a --preset o --random-seed: da solo il comando si ferma. Con il preset flat non serve, perché il suo valore ovunque è --high, e --low viene rifiutato."
+when = "Conta solo con un preset o con i pesi casuali. Con il preset flat non si usa, perché il suo valore ovunque è il Valore più alto."
 reliability = "certo"
 
 [[card]]
 key = "merge.high"
 kind = "option"
 title = "Valore più alto"
-what = "Il valore più alto dei pesi quando si usa --preset o --random-seed."
+what = "Il valore più alto dei pesi con un preset o con i pesi casuali."
 effect = "Fissa il peso in cima alla forma del preset o il massimo dei pesi casuali. Il predefinito è 1. Con il preset flat è il valore di tutti i blocchi."
-when = "Si usa solo insieme a --preset o --random-seed: da solo il comando si ferma."
+when = "Conta solo con un preset o con i pesi casuali."
 reliability = "certo"
 
 [[card]]
@@ -211,7 +211,7 @@ key = "merge.check"
 kind = "option"
 title = "Solo controlli"
 what = "Esegue tutti i controlli di sicurezza e si ferma, senza creare niente."
-effect = "Stampa che cosa ha capito e che cosa ha trovato. --out serve comunque, così vengono segnalati anche i problemi della destinazione: file che esiste già, nome che non finisce in .safetensors, destinazione uguale a un file di partenza, cartella non scrivibile (un controllo anticipato: la scrittura vera ha l'ultima parola) o avanzi .partial accanto. Codice di uscita 0 se non c'è nessun errore, 1 altrimenti; gli avvisi non cambiano il codice."
+effect = "Mostra che cosa ha capito e che cosa ha trovato. Il File di uscita serve comunque, così vengono segnalati anche i problemi della destinazione: file che esiste già, nome che non finisce in .safetensors, destinazione uguale a un file di partenza, cartella non scrivibile (un controllo anticipato: la scrittura vera ha l'ultima parola) o avanzi .partial accanto. Il controllo non scrive niente."
 when = "Usala prima di un merge lungo, per scoprire i problemi subito."
 reliability = "certo"
 

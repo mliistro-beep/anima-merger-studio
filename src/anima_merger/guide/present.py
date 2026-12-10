@@ -10,6 +10,7 @@ from types import MappingProxyType
 
 from anima_merger.core.io import short_text
 from anima_merger.guide.card import Card
+from anima_merger.guide.command_line import command_line_of
 from anima_merger.guide.errors import GuideError
 from anima_merger.guide.loader import Guide, load_guide
 
@@ -23,6 +24,7 @@ SECTION_HEADINGS: Mapping[str, Mapping[str, str]] = MappingProxyType(
                 "details": "Dettagli",
                 "values": "Valori",
                 "reliability": "Affidabilità",
+                "command_line": "Riga di comando",
             }
         ),
         "en": MappingProxyType(
@@ -33,6 +35,7 @@ SECTION_HEADINGS: Mapping[str, Mapping[str, str]] = MappingProxyType(
                 "details": "Details",
                 "values": "Values",
                 "reliability": "Reliability",
+                "command_line": "Command line",
             }
         ),
     }
@@ -63,12 +66,17 @@ class CardView:
     values_heading: str = ""
     values: tuple[ValueView, ...] = ()
     message: str = ""
+    command_line_heading: str = ""
+    command_line: str = ""  # the option of the terminal, empty for a card that is not an option
 
     def as_text(self) -> str:
         """The whole card as plain text (for copying)."""
         if not self.found:
             return f"{self.title}\n\n{self.message}"
-        lines = [self.title, ""]
+        lines = [self.title]
+        if self.command_line:
+            lines.append(f"{self.command_line_heading}: {self.command_line}")
+        lines.append("")
         lines += [f"{section.heading}: {section.text}" for section in self.sections]
         if self.values:
             lines.append(f"{self.values_heading}:")
@@ -88,7 +96,16 @@ def view_of_card(guide: Guide, card: Card) -> CardView:
     values = tuple(
         ValueView(item.name, guide.label(item.reliability), item.text) for item in card.values or ()
     )
-    return CardView(True, card.title, tuple(body), heading["values"], values)
+    command_line = command_line_of(card.key, guide.language) if card.kind == "option" else None
+    return CardView(
+        True,
+        card.title,
+        tuple(body),
+        heading["values"],
+        values,
+        command_line_heading=heading["command_line"],
+        command_line=command_line or "",
+    )
 
 
 def card_view(language: str, key: str) -> CardView:

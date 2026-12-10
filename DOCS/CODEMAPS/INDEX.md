@@ -643,3 +643,8 @@ Since M4.10c2 `cli.print_error(text, error=exc)` sends an `error` event (`group`
 `cli_events.error`; parsed as `jobs/events.ErrorEvent`, kept in `JobSnapshot.errors` (`MAX_JOB_ERRORS`).
 `finding_rows.rows_of_job` and `rows_of_error` give the rows; `RecipeSession.failed` carries a recipe error;
 Library and History show `error_help` (a `HelpButton`) beside an error. Test: `test_error_events.py`.
+Since M4.10d1 `guide/command_line.py` `command_line_of(key, language)` names the argument of an option card as
+the command line does (`--method`, `argument PATH`), read from `cli.build_parsers` (lazy, cached); `CardView`
+shows it on its own line (`command_line_heading`, `command_line`). The cards of a command with a page speak of
+its fields: `test_guide_coverage.py` refuses our `--options` in them (not for `COMMANDS_WITHOUT_PAGE`).
+Tests: `test_guide_command_line.py`, `tests/e2e/test_help_card.py`.
