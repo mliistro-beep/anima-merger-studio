@@ -4380,6 +4380,16 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
     Revisione: nessun HIGH; applicati l'avviso A anche per i metodi automatici, niente avviso B con i blocchi
     tenuti da A, la nota dell'editor vuoto, Copia e Salva senza pesi, i test di un componente e di un gruppo con
     un altro peso.
+  - M4.10f2 prova a schermo dell'utente il 2026-12-10, dopo la correzione 87eef96 e `setup --reinstall-app`
+    (copia installata uguale al codice): esito positivo, nessun difetto. Merge LoRA di `@manara` e
+    `frank_feazetta_test2` in concat (1 s) e in SVD a rank 320 (3 s), Ridimensiona di `f2_concat` con sv_fro
+    0.95 (3 s), Estrai da `anima_baseV10` e `f1_bake` (166 s), Compatibilità, e un'immagine dell'anteprima con
+    `anima_baseV10` e la LoRA estratta (101 s). Le uscite sono di nuovo finite nella cartella di una LoRA
+    (`@fank_frazetta2`): conferma l'idea 3 qui sotto; spostate in `~/.cache/anima-merger-dev/m410f/`.
+  - M4.10f, decisione 4 (prima di f3): le schede di Griglia, Blocchi ed Esplora per prompt, negativo,
+    larghezza, altezza, passi, CFG, seed, sampler e flow shift ripetono intervalli e valori vuoti della scheda
+    del modo Immagine (stesso modello `ImageSettings` in `preview/request.py` per i quattro comandi), più
+    "uguale in ogni immagine" del modo; prima dicevano solo "come nel modo Immagine".
   - Idee da valutare in M4.10g (dalle prove a schermo):
     1. Il motivo per cui Avvia è spento ("Prima di poter avviare") sta sotto i campi, lontano dal pulsante: un
        utente può non collegarli (f1, Converti).
