@@ -553,6 +553,25 @@ effect = "Quando quei blocchi sono stati aggiunti al modello più grande, sono p
 details = "Confronta su qualche immagine di prova con keep_a, che lascia quei blocchi come sono in A."
 reliability = "da_verificare"
 
+
+[[card]]
+key = "checks.warning.merge-gives-a"
+kind = "warning"
+title = "Il merge dà il modello A invariato"
+what = "Tutti i pesi sono 0. Con ogni metodo un peso 0 lascia il modello A com'è, quindi il file scritto sarebbe una copia di A."
+effect = "Non si mescola niente: le immagini sono quelle di A. Il merge consuma solo tempo e spazio su disco."
+details = "Dai ai pesi quanto prendere dall'altro modello: nei pesi per blocco, con un preset con il Valore più alto sopra 0, oppure con un valore scritto come global=0.5. Se volevi una copia di A con un'altra precisione o un altro prefisso delle chiavi, la pagina Converti lo fa senza il secondo modello."
+reliability = "certo"
+
+[[card]]
+key = "checks.warning.merge-gives-b"
+kind = "warning"
+title = "Il merge dà il modello B invariato"
+what = "Tutti i pesi sono 1. Con weighted_sum e slerp un peso 1 prende tutto dal modello B, quindi il file scritto sarebbe una copia di B."
+effect = "Non si mescola niente: le immagini sono quelle di B. Il merge consuma solo tempo e spazio su disco."
+details = "Con il preset flat succede quando il Valore più alto resta vuoto, perché vuoto vuol dire 1: scrivi quanto prendere da B, per esempio 0.5. Nei pesi per blocco, abbassa i blocchi che devono tenere A. Con add_difference un peso 1 è un merge vero (A più tutta la differenza tra B e C), quindi lì questo avviso non compare; con cosine e Model Stock un peso 1 è il loro risultato automatico completo."
+reliability = "certo"
+
 [[card]]
 key = "checks.warning.convert-alpha-folded"
 kind = "warning"

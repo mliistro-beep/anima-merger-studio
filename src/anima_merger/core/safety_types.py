@@ -90,6 +90,8 @@ class Code(StrEnum):
     PRECISION_KEPT_TYPE = "precision_kept_type"
     BAKE_ROUNDING_LOSS = "bake_rounding_loss"
     MERGE_NEW_BLOCKS_FROM_SOURCE = "merge_new_blocks_from_source"
+    MERGE_GIVES_A = "merge_gives_a"
+    MERGE_GIVES_B = "merge_gives_b"
     CONVERT_ALPHA_FOLDED = "convert_alpha_folded"
     REMAP_STAMP_UNREADABLE = "remap_stamp_unreadable"
     REMAP_SOURCE_ASSUMED = "remap_source_assumed"

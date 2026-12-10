@@ -66,6 +66,15 @@ _PRESET_TIP = N_(
 _FILE_FILTER = N_("Text files (*.txt)")
 _CHOOSE_PRESET = N_("Choose a preset...")
 _NOT_SAVED = N_("Not saved: the file that was there is unchanged. Choose another name to save.")
+_EMPTY_NOTE = N_(
+    "No weights given yet. The boxes show 1, the neutral value, only as a starting point: in a "
+    "merge, 1 everywhere would give model B unchanged. Write the weights or move a block."
+)
+_NOTHING_TO_SAVE = N_("There are no weights yet to copy or save: write them first.")
+_EMPTY_HINT = N_(
+    "No weights yet: write them (for example global=0.5 for half of B), move a block or choose "
+    "a preset."
+)
 
 
 class BlockWeightsWidget(QWidget):
@@ -77,10 +86,14 @@ class BlockWeightsWidget(QWidget):
         parent: QWidget | None = None,
         *,
         language: Callable[[], str] = current_language,
+        may_be_empty: bool = False,
     ) -> None:
         super().__init__(parent)
         self._language = language
-        self._edit = WeightsEdit.initial(build_profile(GENERATIONS[block_count]))
+        profile = build_profile(GENERATIONS[block_count])
+        # may_be_empty: no weights until the user gives them (the Merge page, where the neutral
+        # weight of 1 everywhere would silently give model B).
+        self._edit = WeightsEdit.empty(profile) if may_be_empty else WeightsEdit.initial(profile)
         self._syncing = False
         self.spins: list[QDoubleSpinBox] = []
         self.setToolTip(t(_COMPONENT_NOTE))
@@ -207,6 +220,8 @@ class BlockWeightsWidget(QWidget):
         self.text_edit = QLineEdit()
         self.text_edit.setAccessibleName(t("Weights as text"))
         self.text_edit.setToolTip(t(_TEXT_TIP))
+        if self._edit.may_be_empty:
+            self.text_edit.setPlaceholderText(t(_EMPTY_HINT))
         self.text_edit.textEdited.connect(self._on_text_edited)
         self.text_edit.editingFinished.connect(self._on_text_finished)
         self.copy_button = QPushButton(t("Copy"))
@@ -275,8 +290,21 @@ class BlockWeightsWidget(QWidget):
         self._set_message(edit.message or "")
 
     def _set_message(self, text: str) -> None:
+        """Show a problem; with none, an editor still empty says so (a note, not an error)."""
+        if not text and self._edit.may_be_empty and not self._edit.text:
+            self.message_label.setText(t(_EMPTY_NOTE))
+            self.message_label.setStyleSheet("")
+            return
         self.message_label.setText(text)
         self.message_label.setStyleSheet(ERROR_STYLE if text else "")
+
+    def _refuse_when_empty(self) -> bool:
+        """True (and the reason shown) when there are no weights yet to copy or save."""
+        if self._edit.text:
+            return False
+        self.message_label.setText(t(_NOTHING_TO_SAVE))
+        self.message_label.setStyleSheet(ERROR_STYLE)
+        return True
 
     def _apply(self, new: WeightsEdit, *, text_is_typed: bool) -> bool:
         """Take a new state; one with a message was refused and changes nothing but the message."""
@@ -337,7 +365,8 @@ class BlockWeightsWidget(QWidget):
     # -- clipboard and files ------------------------------------------------------------------
 
     def _copy(self) -> None:
-        QApplication.clipboard().setText(self._edit.text)
+        if not self._refuse_when_empty():
+            QApplication.clipboard().setText(self._edit.text)
 
     def _paste(self) -> None:
         self.set_text(QApplication.clipboard().text().strip())
@@ -348,6 +377,8 @@ class BlockWeightsWidget(QWidget):
             self.import_file(Path(chosen))
 
     def _save(self) -> None:
+        if self._refuse_when_empty():
+            return
         chosen, _ = QFileDialog.getSaveFileName(
             self, t("Save weights"), "weights.txt", t(_FILE_FILTER)
         )

@@ -553,6 +553,25 @@ effect = "When those blocks were added to the larger model they started as copie
 details = "Compare with keep_a, which leaves those blocks as they are in A, on a few test images."
 reliability = "da_verificare"
 
+
+[[card]]
+key = "checks.warning.merge-gives-a"
+kind = "warning"
+title = "The merge gives model A unchanged"
+what = "Every weight is 0. With every method a weight of 0 keeps model A as it is, so the file written would be a copy of A."
+effect = "Nothing is mixed: the images are those of A. The merge only spends time and disk space."
+details = "Give the weights how much to take from the other model: in the block weights, a preset with an Upper value above 0, or a value typed such as global=0.5. If you wanted a copy of A with another precision or key prefix, the Convert page does it without the second model."
+reliability = "certo"
+
+[[card]]
+key = "checks.warning.merge-gives-b"
+kind = "warning"
+title = "The merge gives model B unchanged"
+what = "Every weight is 1. With weighted_sum and slerp a weight of 1 takes everything from model B, so the file written would be a copy of B."
+effect = "Nothing is mixed: the images are those of B. The merge only spends time and disk space."
+details = "With the flat preset this happens when the Upper value is left empty, because empty means 1: write how much to take from B, for example 0.5. In the block weights, lower the blocks that should keep A. With add_difference a weight of 1 is a real merge (A plus the whole difference of B and C), so this warning is not given there; with cosine and Model Stock a weight of 1 is their full automatic result."
+reliability = "certo"
+
 [[card]]
 key = "checks.warning.convert-alpha-folded"
 kind = "warning"

@@ -89,7 +89,14 @@ def test_roles_are_the_letter_and_the_role_of_the_method() -> None:
 
 @pytest.mark.parametrize("name", list(PRESETS))
 def test_every_preset_has_words(name: str) -> None:
-    assert preset_words(name, "en") == PRESETS[name].description
+    assert preset_words(name, "en").startswith(PRESETS[name].description)
+
+
+def test_the_flat_preset_says_that_an_empty_upper_value_gives_b() -> None:
+    words = preset_words("flat", "en")
+
+    assert "Upper value" in words and "B unchanged" in words and "0.5" in words
+    assert "B unchanged" not in preset_words("ramp_up", "en")
 
 
 def test_no_preset_has_words_too_in_both_languages() -> None:

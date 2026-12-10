@@ -4351,6 +4351,43 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
     (`test_preview_explore.py`). Il fuoco sul campo delle Impostazioni dopo un rimando non è provato (offscreen il
     fuoco non è affidabile). Verificato che i test falliscono con un'attesa sbagliata. Revisione: nessun HIGH; il
     file scritto e il secondo controllo ora sono verificati, il secondo test era quasi banale ed è entrato nel primo.
+  - M4.10f dettaglio approvato il 2026-12-10: prove a schermo con modelli reali in quattro gruppi (f1 checkpoint,
+    f2 LoRA, f3 Anteprima sulla scheda grafica, f4 Libreria, Storico, Coda, Impostazioni, Runtime e italiano), app
+    avviata con `systemd-run --user --scope -p MemoryMax=10G -p MemorySwapMax=2G ./launcher.py` dopo
+    `setup --reinstall-app`, uscite in `~/.cache/anima-merger-dev/m410f/`. Nessun file a 52 blocchi sul disco: i
+    52 blocchi restano per M5. Un difetto si corregge subito in un commit a parte; le idee vanno nell'elenco sotto
+    e si valutano in M4.10g.
+  - M4.10f1 prova a schermo dell'utente il 2026-12-10 (RTX 3060, 15 GB di RAM, limite 10 GB): Merge di
+    anima_baseV10 e anima_aestheticV11 (67 s), Bake di `@manara` in anima_baseV10 bf16 (48 s), Converti precisione
+    di westernMixAnimaV30 da fp16 a bf16 (53 s), Analisi di un file e confronto tra due checkpoint con la mappa del
+    calore: tutto a posto. In più un'immagine di anteprima da ciascuno dei due file scritti (87 e 86 s) e una con
+    merge temporaneo (127 s). Rimappa su un checkpoint rifiutata con il motivo, come deve (nel dettaglio di f1
+    l'avevo proposta per sbaglio: è solo per le LoRA). Il pulsante Avvia di Converti era spento per l'uscita vuota,
+    e il motivo era scritto sotto i campi. Un difetto: il Merge aveva tutti i pesi a 1.0, proposti dalla pagina
+    (preset flat con il Valore più alto vuoto, che vale 1; lo stesso con l'editor dei pesi per blocco, che partiva
+    da global=1): con weighted_sum il file scritto era una copia di B, senza avviso. Il comando invece rifiuta
+    weighted_sum, add_difference e slerp senza pesi ("un default silenzioso sarebbe un'ipotesi").
+  - M4.10f1 correzione (2026-12-10): 1) avviso dei controlli del merge `merge_gives_a` / `merge_gives_b`
+    (`core/merge_unchanged.py`): tutti i pesi 0 danno A invariato con ogni metodo (anche cosine e Model Stock,
+    A + w * (risultato - A)), tutti 1 danno B invariato con weighted_sum o slerp; non con add_difference a 1 (un
+    merge vero), con i metodi automatici a 1 (il loro risultato pieno) né quando A ha blocchi nuovi tenuti da A;
+    schede `checks.warning.merge-gives-a/b` in inglese e italiano.
+    2) L'editor dei pesi per blocco del Merge parte vuoto (`WeightsEdit.empty`, `may_be_empty`): finché non si
+    scrivono i pesi la pagina dice "needs weights" e Avvia resta spento, come il comando; l'editor delle LoRA resta
+    neutro a 1; nell'editor vuoto una nota dice che le caselle mostrano 1 solo come punto di partenza, e Copia e
+    Salva rifiutano con una frase invece di copiare o scrivere un testo vuoto. 3) Sotto il preset flat una nota: conta solo il Valore più alto, vuoto vuol dire 1 e dà B invariato,
+    scrivi per esempio 0.5.
+    Revisione: nessun HIGH; applicati l'avviso A anche per i metodi automatici, niente avviso B con i blocchi
+    tenuti da A, la nota dell'editor vuoto, Copia e Salva senza pesi, i test di un componente e di un gruppo con
+    un altro peso.
+  - Idee da valutare in M4.10g (dalle prove a schermo):
+    1. Il motivo per cui Avvia è spento ("Prima di poter avviare") sta sotto i campi, lontano dal pulsante: un
+       utente può non collegarli (f1, Converti).
+    2. L'elenco "Non disponibile per questo file" di Converti è lungo e sempre visibile anche quando la scelta
+       fatta è valida: potrebbe restare nei suggerimenti delle voci spente o ridursi a una riga (f1).
+    3. La finestra Sfoglia dell'uscita si apre nell'ultima cartella usata, che nel Bake era quella della LoRA:
+       l'uscita è finita tra le LoRA (un checkpoint lì disturba la Libreria e i test di integrazione). Proporre
+       la cartella del checkpoint, o una cartella di uscita fissa delle Impostazioni (f1, Bake).
 
 ## M5. Rifinitura e release 0.1 (Fase 5, circa 1-2 giorni)
 

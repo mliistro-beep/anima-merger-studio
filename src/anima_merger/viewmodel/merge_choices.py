@@ -30,6 +30,12 @@ _ROLES: Final = {
     "anchor": N_("anchor"),
     "other": N_("other"),
 }
+_FLAT: Final = "flat"
+_FLAT_NOTE: Final = N_(
+    "Only the Upper value counts: it is the weight of every block. With weighted_sum and slerp "
+    "it is how much to take from B, and empty means 1, which gives B unchanged: write for "
+    "example 0.5."
+)
 # What each preset does, in the words of the core (`Preset.description`: a test keeps them equal).
 _PRESET_WORDS: Final = {
     "flat": N_("The same value everywhere: it does not depend on the position of the block."),
@@ -116,5 +122,9 @@ def preset_description(name: str) -> str:
 
 
 def preset_words(name: str, language: str) -> str:
-    """What a preset does (the empty name is no preset: the words of a guide card)."""
-    return preset_description(name) if name else card_words(language, _NO_PRESET_KEY)
+    """What a preset does (the empty name is no preset: the words of a guide card). The flat
+    preset adds what its one value means, since its default gives model B unchanged."""
+    if not name:
+        return card_words(language, _NO_PRESET_KEY)
+    words = preset_description(name)
+    return f"{words} {t(_FLAT_NOTE)}" if name == _FLAT else words

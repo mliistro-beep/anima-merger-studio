@@ -196,3 +196,43 @@ def test_leaving_an_invalid_text_says_it_was_replaced_by_the_last_valid_weights(
     assert "not a number" in edit.message and edit.message.endswith(REPLACED_NOTE)
     assert "last valid" in REPLACED_NOTE
     assert edit.text == "global=0.5" and edit.weights == start.weights
+
+
+# -- an editor that may stay empty (the Merge page: no weights until the user gives them) -----
+
+
+def test_an_empty_state_has_no_text_and_shows_neutral_sliders() -> None:
+    profile = profile_of(28)
+
+    edit = WeightsEdit.empty(profile)
+
+    assert edit.text == ""
+    assert edit.may_be_empty
+    assert set(edit.slider_values()) == {1.0}
+    assert edit.message is None
+
+
+def test_an_empty_text_is_accepted_only_where_it_may_be_empty() -> None:
+    profile = profile_of(28)
+    typed = WeightsEdit.empty(profile).with_text("global=0.5")
+
+    emptied = typed.with_text("   ")
+    refused = WeightsEdit.initial(profile).with_text("")
+
+    assert typed.text == "global=0.5" and typed.may_be_empty
+    assert emptied.text == "" and emptied.message is None
+    assert refused.text == NEUTRAL_TEXT and refused.message is not None
+
+
+def test_a_slider_moved_in_an_empty_state_gives_a_text_and_keeps_the_flag() -> None:
+    edit = WeightsEdit.empty(profile_of(28)).with_slider(0, 0.5)
+
+    assert edit.text != ""
+    assert edit.may_be_empty
+
+
+def test_an_empty_state_stays_empty_for_another_block_count() -> None:
+    edit = WeightsEdit.empty(profile_of(28)).for_profile(profile_of(40))
+
+    assert edit.text == "" and edit.may_be_empty and edit.message is None
+    assert edit.profile.block_count == 40

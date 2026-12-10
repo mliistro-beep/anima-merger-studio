@@ -43,10 +43,17 @@ class WeightsEdit:
     weights: BlockWeights
     text: str
     message: str | None = None
+    may_be_empty: bool = False  # an empty text means "no weights given yet" (the Merge page)
 
     @classmethod
     def initial(cls, profile: ArchProfile) -> "WeightsEdit":
         return cls(parse_weights(profile, NEUTRAL_TEXT), NEUTRAL_TEXT)
+
+    @classmethod
+    def empty(cls, profile: ArchProfile) -> "WeightsEdit":
+        """No weights given yet: the text is empty and the sliders show the neutral value.
+        For a merge, where a weight of 1 everywhere would silently give model B."""
+        return cls(parse_weights(profile, NEUTRAL_TEXT), "", may_be_empty=True)
 
     @property
     def profile(self) -> ArchProfile:
@@ -60,17 +67,20 @@ class WeightsEdit:
         """The state with one slider moved; refused values keep the state and say why."""
         name = self.profile.block_order[index]
         try:
-            return self._from_weights(self.weights.with_block(name, value))
+            return self._from_weights(self.weights.with_block(name, value), self.may_be_empty)
         except WeightsError as problem:
             return replace(self, message=str(problem))
 
     def with_text(self, text: str) -> "WeightsEdit":
-        """The state for a text typed or pasted; one that does not parse keeps the old state."""
+        """The state for a text typed or pasted; one that does not parse keeps the old state.
+        Where the editor may be empty, an empty text is the empty state."""
+        if self.may_be_empty and not text.strip():
+            return WeightsEdit.empty(self.profile)
         try:
             weights = parse_weights(self.profile, text)
         except WeightsError as problem:
             return replace(self, message=str(problem))
-        return WeightsEdit(weights, text)
+        return WeightsEdit(weights, text, may_be_empty=self.may_be_empty)
 
     def with_text_on_leave(self, text: str) -> "WeightsEdit":
         """Like `with_text`, for a field that was left: a text that does not parse is replaced
@@ -83,7 +93,9 @@ class WeightsEdit:
     def with_preset(self, name: str, *, low: float = 0.0, high: float = 1.0) -> "WeightsEdit":
         """Every slider set by a preset between `low` and `high`."""
         try:
-            return self._from_weights(preset_weights(self.profile, name, low=low, high=high))
+            return self._from_weights(
+                preset_weights(self.profile, name, low=low, high=high), self.may_be_empty
+            )
         except WeightsError as problem:
             return replace(self, message=str(problem))
 
@@ -92,10 +104,17 @@ class WeightsEdit:
         and a notice that says so."""
         if profile is self.profile:
             return self
+        if self.may_be_empty and not self.text:
+            return WeightsEdit.empty(profile)
         try:
-            return WeightsEdit(parse_weights(profile, self.text), self.text)
+            return WeightsEdit(
+                parse_weights(profile, self.text), self.text, may_be_empty=self.may_be_empty
+            )
         except WeightsError:
-            neutral = WeightsEdit.initial(profile)
+            if self.may_be_empty:
+                neutral = WeightsEdit.empty(profile)
+            else:
+                neutral = WeightsEdit.initial(profile)
             return replace(
                 neutral,
                 message=t(
@@ -107,5 +126,5 @@ class WeightsEdit:
             )
 
     @staticmethod
-    def _from_weights(weights: BlockWeights) -> "WeightsEdit":
-        return WeightsEdit(weights, format_weights(weights))
+    def _from_weights(weights: BlockWeights, may_be_empty: bool = False) -> "WeightsEdit":
+        return WeightsEdit(weights, format_weights(weights), may_be_empty=may_be_empty)

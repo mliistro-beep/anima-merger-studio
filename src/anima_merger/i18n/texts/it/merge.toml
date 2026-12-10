@@ -344,3 +344,19 @@ forms = ["Scegli il modello {role}: {label} richiede {count} modello.", "Scegli 
 source = "Clear model {role}: {label} takes {count} model, so it would not be used. Or choose a method that takes more models."
 plural = "Clear model {role}: {label} takes {count} models, so it would not be used. Or choose a method that takes more models."
 forms = ["Svuota il modello {role}: {label} accetta {count} modello, quindi non verrebbe usato. Oppure scegli un metodo che accetta più modelli.", "Svuota il modello {role}: {label} accetta {count} modelli, quindi non verrebbe usato. Oppure scegli un metodo che accetta più modelli."]
+
+[[text]]
+source = "No weights yet: write them (for example global=0.5 for half of B), move a block or choose a preset."
+text = "Ancora nessun peso: scrivili (per esempio global=0.5 per metà di B), muovi un blocco o scegli un preset."
+
+[[text]]
+source = "Only the Upper value counts: it is the weight of every block. With weighted_sum and slerp it is how much to take from B, and empty means 1, which gives B unchanged: write for example 0.5."
+text = "Conta solo il Valore più alto: è il peso di ogni blocco. Con weighted_sum e slerp è quanto prendere da B, e vuoto vuol dire 1, che dà B invariato: scrivi per esempio 0.5."
+
+[[text]]
+source = "No weights given yet. The boxes show 1, the neutral value, only as a starting point: in a merge, 1 everywhere would give model B unchanged. Write the weights or move a block."
+text = "Ancora nessun peso. Le caselle mostrano 1, il valore neutro, solo come punto di partenza: in un merge, 1 dappertutto darebbe il modello B invariato. Scrivi i pesi o muovi un blocco."
+
+[[text]]
+source = "There are no weights yet to copy or save: write them first."
+text = "Non ci sono ancora pesi da copiare o salvare: scrivili prima."

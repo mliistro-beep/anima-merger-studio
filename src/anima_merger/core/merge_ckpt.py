@@ -46,6 +46,7 @@ from anima_merger.core.merge_request import MergeRequest, MergeResult, MergeStat
 from anima_merger.core.merge_scan import first_pass, scan_bytes, scan_steps
 from anima_merger.core.merge_snapshot import take_stamps
 from anima_merger.core.merge_tensors import MergeCounts, merged_tensors
+from anima_merger.core.merge_unchanged import unchanged_findings
 from anima_merger.core.output_destination import (
     check_output_destination,
     destination_findings,
@@ -119,7 +120,7 @@ def _planned(
     report = SafetyReport.combine(
         structural,
         complete,
-        SafetyReport(name_findings(plan)),
+        SafetyReport(name_findings(plan) + unchanged_findings(plan, request.method)),
         _around(request, dest, destination=destination),
     )
     return _Prepared(plan, recipe, report)
