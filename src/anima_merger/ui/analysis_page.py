@@ -191,6 +191,8 @@ class AnalysisPage(QWidget):
         compare = self.fields.mode() is AnalysisMode.COMPARE
         for mode, button in self.map_help.items():
             button.setVisible(mode is self.fields.mode())
+        command = "compare" if compare else "analyze"
+        self.saves.set_help_keys({"json": f"{command}.json", "csv": f"{command}.csv"})
         self.run_button.setText(t("Compare") if compare else t("Analyze"))
         running = self.is_running()
         blocker = self._blocker()

@@ -7,10 +7,13 @@ from pytestqt.qtbot import QtBot
 
 from anima_merger.guide import load_guide
 from anima_merger.i18n import current_language
+from anima_merger.ui.analysis_page import AnalysisPage
 from anima_merger.ui.main_window import MainWindow
+from anima_merger.ui.preview_page import PreviewPage
 from anima_merger.ui.widgets.block_weights import BlockWeightsWidget
 from anima_merger.ui.widgets.help_card import HelpButton
 from anima_merger.ui.widgets.model_picker import ModelPicker
+from anima_merger.viewmodel.analysis_form import AnalysisMode
 
 from .conftest import MakeWindow
 from .helpers import label_texts
@@ -91,3 +94,68 @@ def test_the_block_weights_explain_the_blocks(qtbot: QtBot) -> None:
 )
 def test_load_recipe_has_its_card(window: MainWindow, page: str) -> None:
     assert_opens_its_card(button_of(page_of_key(window, page), "app.limit.recipe"))
+
+
+@pytest.mark.parametrize(
+    ("mode", "key"),
+    [("image", "generate.steps"), ("grid", "grid.steps"), ("blocks", "blocks.steps")],
+)
+def test_the_preview_form_opens_the_card_of_the_mode(
+    window: MainWindow, mode: str, key: str
+) -> None:
+    page = page_of_key(window, "preview")
+    assert isinstance(page, PreviewPage)
+
+    page.set_mode(mode)
+
+    keys = {button.key() for button in page.fields.findChildren(HelpButton)}
+    assert key in keys
+    assert_opens_its_card(button_of(page, key))
+
+
+def test_a_preview_option_the_mode_lacks_keeps_the_image_card(window: MainWindow) -> None:
+    page = page_of_key(window, "preview")
+    assert isinstance(page, PreviewPage)
+
+    page.set_mode("explore")
+
+    keys = {button.key() for button in page.fields.findChildren(HelpButton)}
+    assert "explore.model" not in keys  # Explore has no checkpoint field: it merges its own
+    assert "generate.model" in keys
+
+
+def test_the_analysis_saves_follow_the_mode(window: MainWindow) -> None:
+    page = page_of_key(window, "analysis")
+    assert isinstance(page, AnalysisPage)
+
+    page.fields.set_mode(AnalysisMode.COMPARE)
+    compare = {button.key() for button in page.saves.help_buttons.values()}
+    page.fields.set_mode(AnalysisMode.FILE)
+    analyze = {button.key() for button in page.saves.help_buttons.values()}
+
+    assert compare == {"compare.json", "compare.csv"}
+    assert analyze == {"analyze.json", "analyze.csv"}
+
+
+def test_a_lora_row_added_in_a_mode_follows_it(window: MainWindow) -> None:
+    page = page_of_key(window, "preview")
+    assert isinstance(page, PreviewPage)
+    page.set_mode("grid")
+
+    page.fields.lora_list.add_row()
+
+    keys = {button.key() for button in page.fields.findChildren(HelpButton)}
+    assert {"grid.lora", "grid.strength"} <= keys
+    assert "generate.lora" not in keys
+
+
+def test_back_in_the_image_mode_the_form_opens_the_image_cards(window: MainWindow) -> None:
+    page = page_of_key(window, "preview")
+    assert isinstance(page, PreviewPage)
+    page.set_mode("grid")
+
+    page.set_mode("image")
+
+    keys = {button.key() for button in page.fields.findChildren(HelpButton)}
+    assert "generate.steps" in keys
+    assert not any(key.startswith("grid.") for key in keys)

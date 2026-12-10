@@ -53,6 +53,7 @@ from anima_merger.ui.preview_sheet_run import SheetRun, SheetSubmitted
 from anima_merger.ui.widgets.command_view import CommandView
 from anima_merger.ui.widgets.finding_list import FindingList
 from anima_merger.ui.widgets.help_card import HelpButton
+from anima_merger.ui.widgets.help_follow import follow_command
 from anima_merger.ui.widgets.image_view import ImageView
 from anima_merger.ui.widgets.images_folder import ImagesFolderBar
 from anima_merger.ui.widgets.job_progress import JobProgress, snapshot_of
@@ -213,6 +214,7 @@ class PreviewPage(QWidget):
             self.blocks_fields.set_blocks(blocks_from_text(store.value(BLOCKS_KEY)))
             self.explore_fields.set_explore(explore_from_text(store.value(EXPLORE_KEY)))
         self._apply_mode(mode_from_text(None if store is None else store.value(MODE_KEY)))
+        self.fields.lora_list.changed.connect(self._follow_mode)  # a new row has its own "?"
 
     # -- building -----------------------------------------------------------------------------
 
@@ -355,10 +357,15 @@ class PreviewPage(QWidget):
         self._show_sheet_results()
         for key, help_button in self.check_helps.items():
             help_button.setVisible(key == mode)
+        self._follow_mode()
         self._run_buttons = (
             RunButton(self.check_button, t(_CHECK_TIPS[mode])),
             RunButton(self.start_button, t(_START_TIPS[mode])),
         )
+
+    def _follow_mode(self) -> None:
+        """The "?" of the shared form open the cards of the command of the mode."""
+        follow_command(self.fields, "generate" if self.mode == IMAGE_MODE else self.mode)
 
     def _show_sheet_results(self) -> None:
         """The box of the last run of the mode shown, until another run starts."""

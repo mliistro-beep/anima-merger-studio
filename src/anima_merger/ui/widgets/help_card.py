@@ -70,6 +70,7 @@ class HelpButton(QToolButton):
     ) -> None:
         super().__init__(parent)
         self._key = key
+        self._base_key = key
         self._language = language
         self.dialog: HelpCardDialog | None = None
         self._token = 0
@@ -85,6 +86,10 @@ class HelpButton(QToolButton):
 
     def key(self) -> str:
         return self._key
+
+    def base_key(self) -> str:
+        """The key the button was made with, whatever `set_key` changed since."""
+        return self._base_key
 
     def view(self) -> CardView:
         return card_view(self._language(), self._key)

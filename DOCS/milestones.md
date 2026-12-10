@@ -4308,6 +4308,35 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
       sta nella colonna del semaforo, non nella barra; `extract.rank` passa a probabile (bf16 misurato su una
       coppia); le opzioni per intero valgono per ogni comando; "andato in divergenza"; fp32 uguale al bit è certo
       per i file confrontati, che i programmi carichino in bf16 è probabile.
+  - M4.10e dettaglio approvato il 2026-12-10: e1 giro di tutte le pagine (14 pagine, due lingue, Semplice e
+    Avanzata, modi interni), e2 buchi trovati da e1 (anche nello stesso commit), e3 passaggi tra pagine mancanti
+    (Libreria Invia a, Storico carica la ricetta, rimandi alle Impostazioni, Compatibilità -> Correggi conflitto ->
+    ricontrolla -> Anteprima). Decisioni: opzioni solo da terminale in un elenco nel test con il motivo; testi non
+    tradotti confrontati con il catalogo; il giro resta nella suite normale.
+  - M4.10e1 (2026-12-10): `tests/e2e/test_every_page.py`. Per ogni pagina, in inglese e italiano, Semplice e
+    Avanzata: ogni "?" nomina una scheda della lingua; ogni scheda di opzione dei comandi della pagina ha un "?" con
+    la stessa chiave esatta, letta anche negli altri modi interni (Anteprima: Griglia, Blocchi, Esplora; Analisi:
+    due checkpoint; Converti: rimappa), tranne `NOT_ON_PAGE` (22 opzioni, ognuna con il motivo: `compat.all-pairs`,
+    i sette campi del merge temporaneo dati nella pagina Merge, per generate e per grid, le tre di explore che estrae i
+    pesi, `grid.queue`, `setup.check`, `setup.reinstall-app`, `models.action`); in italiano nessun testo di
+    etichette, pulsanti, gruppi, suggerimenti, testi grigi dei campi vuoti e voci delle caselle a tendina è ancora
+    la frase inglese di una voce tradotta del catalogo (una voce che mostra il proprio valore, come `all` dei
+    metadati, è un valore). Stesso controllo sulla finestra Runtime e modelli. A ogni elenco di LoRA si aggiunge una
+    riga, perché i suoi "?" esistono solo con una riga. Il giro vede solo i "?" presenti con la pagina vuota: quelli
+    che nascono con i dati (risultati, dettagli di Libreria e Storico, elenchi dei problemi) li controlla
+    `tests/unit/test_ui_card_keys.py`, che legge con `ast` ogni chiave scritta nel codice di `ui/` e vuole una scheda
+    per ognuna (le chiavi composte a runtime con f-string restano fuori). Verificato che il giro fallisce togliendo
+    un'eccezione o mettendo un testo inglese.
+    Buchi trovati e corretti (e2 nello stesso commit): con il controllo esatto delle chiavi, i "?" dei campi comuni
+    dell'Anteprima aprivano sempre la scheda di generate anche in Griglia, Blocchi ed Esplora; ora seguono il modo
+    (`ui/widgets/help_follow.py`: la scheda dello stesso campo del comando del modo, se esiste, altrimenti quella di
+    generate; `HelpButton.base_key`). Il "?" di Salva JSON/CSV dell'Analisi apriva la scheda di analyze anche nel
+    confronto; ora segue il modo (`SaveBar.set_help_keys`). Revisione: nessun HIGH; controllo per chiave esatta
+    invece che per nome, `ast` per i "?" con dati, suggerimenti e testi grigi nel controllo delle traduzioni.
+    Seconda revisione: nessun HIGH o MEDIUM; aggiunti i test della riga di LoRA aggiunta dopo il cambio di modo e del
+    ritorno all'Immagine, e le stringhe che finiscono con un'estensione di file escluse dal controllo delle chiavi.
+    Punto aperto: le schede di grid, blocks ed explore per passi, CFG, seed, misure, sampler e flow shift dicono
+    "come nel modo Immagine" senza ripetere intervallo e valore vuoto, che restano nella scheda di generate.
 
 ## M5. Rifinitura e release 0.1 (Fase 5, circa 1-2 giorni)
 

@@ -5,8 +5,8 @@ refusal says so), adds the ending of the filter to a name without one, and write
 call, so a slow disk never freezes the window. The line under the buttons says what was saved or
 why it was not, and only while the result saved is still the one shown: a save that ends after a
 new result came re-enables the buttons and says nothing. The page gives the functions that write
-its result (`writers`) and the keys of the two guide cards; `set_result` shows the buttons for a
-result and hides them without one.
+its result (`writers`) and the keys of the two guide cards (`set_help_keys` changes them with the
+mode of the page); `set_result` shows the buttons for a result and hides them without one.
 """
 
 from collections.abc import Callable, Mapping
@@ -48,10 +48,13 @@ class SaveBar(QWidget):
         self.csv_button.clicked.connect(lambda: self._choose("csv"))
         buttons = QHBoxLayout()
         buttons.setContentsMargins(0, 0, 0, 0)
+        self.help_buttons: dict[SaveKind, HelpButton] = {
+            kind: HelpButton(key, language) for kind, key in help_keys.items()
+        }
         buttons.addWidget(self.json_button)
-        buttons.addWidget(HelpButton(help_keys["json"], language))
+        buttons.addWidget(self.help_buttons["json"])
         buttons.addWidget(self.csv_button)
-        buttons.addWidget(HelpButton(help_keys["csv"], language))
+        buttons.addWidget(self.help_buttons["csv"])
         buttons.addStretch(1)
         self.saved_label = plain_label(wrap=True)
         column = QVBoxLayout(self)
@@ -66,6 +69,11 @@ class SaveBar(QWidget):
         self._generation += 1
         self.saved_label.clear()
         self.setVisible(result is not None)
+
+    def set_help_keys(self, help_keys: Mapping[SaveKind, str]) -> None:
+        """The cards of the two "?", for a page whose result changes with its mode."""
+        for kind, key in help_keys.items():
+            self.help_buttons[kind].set_key(key)
 
     def is_saving(self) -> bool:
         return self._call.is_running()
