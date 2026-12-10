@@ -1,0 +1,48 @@
+# Spiegazioni di quello che ogni pagina dà per scontato sui file di Anima: il tema `anima` (deciso
+# nella M4.10a). Solo schede di limite. Affidabilità: certo / probabile / da_verificare (da
+# verificare su Anima); l'etichetta di una scheda è quella della sua affermazione più debole. Le
+# stesse schede sono in en/anima.toml.
+
+[[card]]
+key = "anima.limit.metadata"
+kind = "limit"
+title = "I metadati sono parole dell'autore"
+what = "I metadati di un file .safetensors (titolo, parole chiave, impostazioni dell'addestramento, note) sono testo scritto da chi ha creato il file o l'ha salvato per ultimo. L'app li mostra così come sono."
+effect = "Nessuno li controlla: un modello di base sbagliato, una parola chiave mancante o un'impostazione inventata sembrano identici a quelli veri. L'app capisce che cos'è un file dai suoi tensori, mai dai metadati."
+details = "Prendi i metadati come un'indicazione dell'autore. Dove i metadati e l'app non sono d'accordo (per esempio sul numero di blocchi), sul file ha ragione l'app."
+reliability = "certo"
+
+[[card]]
+key = "anima.limit.generations"
+kind = "limit"
+title = "Le generazioni di Anima: 28, 40 e 52 blocchi"
+what = "Anima esiste con 28 blocchi (Anima 2B: base, aesthetic, turbo), 40 blocchi (Anima-2.9B) e 52 blocchi (Anima-3.8B). L'app legge il numero di blocchi dal file, mai dal nome. Un altro numero di blocchi non corrisponde a nessuna generazione nota."
+effect = "Checkpoint di generazioni diverse non si mescolano alla cieca. Una LoRA non dice per quale generazione è stata fatta, quindi l'app ne dà solo il minimo ('almeno 40 blocchi'): una LoRA fatta per 40 blocchi che tocca solo i primi 28 sembra una LoRA da 28. Una LoRA o un modello non si spostano mai verso meno blocchi: usa un modello della sua generazione o uno più grande."
+details = "I blocchi più vecchi di 2.9B e 3.8B sono uguali a quelli del modello base, ma llm_adapter di 2.9B è diverso; 3.8B v1.1 ha cambiato 35 dei suoi 52 blocchi, 18 dei quali tra i primi 28. Per questo una LoRA da 28 blocchi spostata su 2.9B o 3.8B probabilmente si adatta meglio a loro che a v1.1: lo dicono i pesi, l'effetto sulle immagini è ancora da verificare su Anima. Che 3.8B sia costruito su 2.9B è probabile, non dichiarato dai suoi autori."
+reliability = "probabile"
+
+[[card]]
+key = "anima.limit.blocks"
+kind = "limit"
+title = "I blocchi e le parti fisse"
+what = "Il modello è una pila di blocchi, numerati da 0, più alcune parti fisse: x_embedder (fa entrare l'immagine), t_embedder (il passo della generazione), llm_adapter (fa entrare il testo) e final_layer (fa uscire l'immagine). Ogni blocco ha self-attention, cross-attention (l'attenzione al testo), un MLP e le modulazioni adaLN. Le caselle dei pesi seguono quest'ordine: x_embedder, t_embedder, llm_adapter, blocchi da 0 a N-1, final_layer."
+effect = "Di un blocco si conosce solo la posizione. Che cosa fa ogni blocco all'immagine è ancora da verificare su Anima: la mappa dei blocchi e l'analisi dei blocchi della pagina Anteprima lo misurano, non lo dimostrano. Quasi tutte le LoRA toccano solo l'attenzione e l'MLP (10 moduli per blocco), alcune anche le modulazioni adaLN (16 per blocco): sulle prime un fattore adaLN (adaln=0.5, nel testo dei pesi) non cambia nulla, e il controllo lo dice."
+details = "Un peso per una parte (per esempio mlp=0.8) si può scrivere solo nel testo dei pesi."
+reliability = "da_verificare"
+
+[[card]]
+key = "anima.limit.kept-keys"
+kind = "limit"
+title = "Le parti tenute sempre"
+what = "Ogni checkpoint che l'app scrive tiene llm_adapter e, nei modelli da 40 e 52 blocchi, pos_embedder. L'app riconosce un checkpoint di Anima dalle chiavi di llm_adapter, e probabilmente ComfyUI fa lo stesso: un file senza quasi certamente non si aprirebbe."
+effect = "llm_adapter si unisce come il resto e ha la sua casella dei pesi, ma non viene mai tolto. pos_embedder contiene tabelle di posizioni, che non hanno senso fatte in media: un merge lo copia dal modello A così com'è."
+reliability = "probabile"
+
+[[card]]
+key = "anima.limit.semantic-connector"
+kind = "limit"
+title = "Il Semantic Connector di Anima-3.8B v1.1"
+what = "Una parte in più di 190 tensori in Anima-3.8B v1.1: collega il modello al text encoder Qwen3.5 4B e lavora a ogni passo della generazione."
+effect = "Non ha corrispondenti negli altri modelli, quindi non si unisce mai e non si sposta su un'altra generazione: resta nel file così com'è. Per usare il modello servono il text encoder Qwen3.5 4B e nodi dedicati in ComfyUI o Forge."
+details = "Quasi certamente non funziona in Krita (probabile, non provato). La struttura della parte è certa: si legge dal file."
+reliability = "probabile"

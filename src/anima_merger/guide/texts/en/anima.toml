@@ -1,0 +1,47 @@
+# Explanations of what every page assumes about Anima files: the topic `anima` (decided in
+# M4.10a). Only limit cards. Reliability: certo / probabile / da_verificare (to verify on Anima);
+# the label of a card is the one of its weakest claim. The same cards exist in it/anima.toml.
+
+[[card]]
+key = "anima.limit.metadata"
+kind = "limit"
+title = "Metadata are the author's own words"
+what = "The metadata of a .safetensors file (title, trigger words, training settings, notes) are text written by whoever made or last saved the file. The app shows them as they are."
+effect = "Nothing in them is checked: a wrong base model, a missing trigger word or an invented setting look exactly like true ones. The app works out what a file is from its tensors, never from its metadata."
+details = "Take metadata as a hint from the author. Where they and the app disagree (for example on the number of blocks), the app is right about the file."
+reliability = "certo"
+
+[[card]]
+key = "anima.limit.generations"
+kind = "limit"
+title = "Generations of Anima: 28, 40 and 52 blocks"
+what = "Anima exists with 28 blocks (Anima 2B: base, aesthetic, turbo), 40 blocks (Anima-2.9B) and 52 blocks (Anima-3.8B). The app reads the number of blocks from the file, never from its name. Another number of blocks matches no known generation."
+effect = "Checkpoints of different generations are not mixed blindly. A LoRA does not say which generation it was made for, so the app gives only the least it can be ('at least 40 blocks'): a LoRA made for 40 blocks that touches only the first 28 looks like a 28-block one. A LoRA or a model is never moved to fewer blocks: use a model of its generation or a larger one."
+details = "The older blocks of 2.9B and 3.8B are the same as the base model, but the llm_adapter of 2.9B is different; 3.8B v1.1 changed 35 of its 52 blocks, 18 of them among the first 28. So a 28-block LoRA moved to 2.9B or 3.8B probably fits them better than v1.1: the weights say so, the effect on the images is still to verify on Anima. That 3.8B was built on 2.9B is probable, not stated by its authors."
+reliability = "probabile"
+
+[[card]]
+key = "anima.limit.blocks"
+kind = "limit"
+title = "Blocks and the fixed parts"
+what = "The model is a stack of blocks, numbered from 0, plus fixed parts: x_embedder (takes the image in), t_embedder (the step of the generation), llm_adapter (takes the text in) and final_layer (gives the image out). Each block has self-attention, cross-attention (attention to the text), an MLP and the adaLN modulations. The weight boxes follow this order: x_embedder, t_embedder, llm_adapter, blocks 0 to N-1, final_layer."
+effect = "Only the place of a block is known. What each block does to the image is still to verify on Anima: the block map and the block analysis of the Preview page measure it, they do not prove it. Most LoRAs touch only the attention and the MLP (10 modules per block), some also the adaLN modulations (16 per block): on the first kind an adaLN factor (adaln=0.5, in the text of the weights) changes nothing, and the check says so."
+details = "A weight for a part (mlp=0.8, for example) can be written only in the text of the weights."
+reliability = "da_verificare"
+
+[[card]]
+key = "anima.limit.kept-keys"
+kind = "limit"
+title = "Parts that are always kept"
+what = "Every checkpoint the app writes keeps llm_adapter and, in the models with 40 and 52 blocks, pos_embedder. The app recognizes an Anima checkpoint by the llm_adapter keys, and ComfyUI probably does the same: a file without them would likely not open there."
+effect = "llm_adapter is merged like the rest and has its own weight box, but it is never left out. pos_embedder holds tables of positions, which make no sense averaged: a merge copies it from model A as it is."
+reliability = "probabile"
+
+[[card]]
+key = "anima.limit.semantic-connector"
+kind = "limit"
+title = "The Semantic Connector of Anima-3.8B v1.1"
+what = "An extra part of 190 tensors in Anima-3.8B v1.1: it links the model to the Qwen3.5 4B text encoder and works at every step of a generation."
+effect = "It has no counterpart in the other models, so it is never merged or moved to another generation: it stays in the file as it is. Using the model needs the Qwen3.5 4B text encoder and dedicated nodes in ComfyUI or Forge."
+details = "It almost certainly does not work in Krita (probable, not tried). The structure of the part is certain: it is read from the file."
+reliability = "probabile"

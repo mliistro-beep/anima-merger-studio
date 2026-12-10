@@ -43,6 +43,7 @@ from anima_merger.runtime.settings_edit import (
     settings_warnings,
 )
 from anima_merger.ui.widgets.civitai_sites import CivitaiSitesBox
+from anima_merger.ui.widgets.help_card import HelpButton
 from anima_merger.ui.widgets.images_folder import ImagesFolderBox
 from anima_merger.ui.widgets.labels import plain_label
 from anima_merger.ui.widgets.library_folders import LibraryFoldersBox
@@ -118,6 +119,7 @@ class SettingsPage(QWidget):
         self.civitai_box = CivitaiSitesBox(settings_path, language)
         self.civitai_box.sites_saved.connect(self._library_saved)
         self.settings = Settings()
+        self._language = language
         self._build()
         self.reload()
 
@@ -168,15 +170,24 @@ class SettingsPage(QWidget):
         self.language_combo.setToolTip(t(_TIPS["language"]))
         self.models_table = self._build_models_table()
         form = QFormLayout()
-        form.addRow(plain_label(t("Data folder")), self.data_dir_picker)
+        form.addRow(
+            plain_label(t("Data folder")), self._with_help(self.data_dir_picker, "setup.data-dir")
+        )
         form.addRow("", self.data_dir_note)
         form.addRow(plain_label(t("Images folder")), self.images_dir_picker)
         form.addRow("", self.images_box)
-        form.addRow(plain_label(t("Graphics card")), self.gpu_spin)
-        form.addRow(plain_label(t("Language")), self.language_combo)
+        form.addRow(
+            plain_label(t("Graphics card")),
+            self._with_help(self.gpu_spin, "app.limit.graphics-card", stretch=True),
+        )
+        form.addRow(
+            plain_label(t("Language")),
+            self._with_help(self.language_combo, "app.limit.language", stretch=True),
+        )
         buttons = QHBoxLayout()
         buttons.addWidget(self.save_button)
         buttons.addWidget(self.reload_button)
+        buttons.addWidget(HelpButton("app.limit.settings-file", self._language))
         buttons.addStretch(1)
         # In a scroll area: the page may be taller than a small window (decision of M4.8d2).
         content = QWidget()
@@ -213,6 +224,15 @@ class SettingsPage(QWidget):
         layout.addWidget(self.models_table, 1)
         layout.addWidget(self.library_box)
         layout.addWidget(self.civitai_box)
+
+    def _with_help(self, field: QWidget, key: str, *, stretch: bool = False) -> QHBoxLayout:
+        """The field with the ? of its card beside it (a short field keeps its own width)."""
+        row = QHBoxLayout()
+        row.addWidget(field, 0 if stretch else 1)
+        row.addWidget(HelpButton(key, self._language))
+        if stretch:
+            row.addStretch(1)
+        return row
 
     def _build_models_table(self) -> QTableWidget:
         table = QTableWidget(0, 4)

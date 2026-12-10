@@ -143,7 +143,7 @@ def _preview_page(context: PageContext) -> QWidget:
 
 
 def _queue_page(context: PageContext) -> QWidget:
-    return QueuePage(context.worker)
+    return QueuePage(context.worker, context.language)
 
 
 def _settings_page(context: PageContext) -> QWidget:

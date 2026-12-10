@@ -4204,6 +4204,23 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
       inglese; variante con Semantic Connector nei gruppi di inspect; limiti del file delle etichette (percorsi
       assoluti, cartella una volta sola, 10.000 righe, circa 1 MB, nota di 200 caratteri); italiano più chiaro.
       Tolta una frase non verificata («le pagine accettano solo i gruppi utilizzabili»).
+  - M4.10d3 (2026-12-10): i temi `anima` (5 schede: metadati, generazioni, blocchi e parti fisse, parti tenute
+    sempre, Semantic Connector) e `app` (7 schede: il "?", Semplice/Avanzata, Coda, scheda grafica, file delle
+    impostazioni, lingua, `--events`), in italiano e in inglese, con l'etichetta dell'affermazione più debole.
+    Nuovi "?": Impostazioni (cartella dati, scheda grafica, lingua, file delle impostazioni accanto a Salva e
+    Ricarica), Coda, accanto ad "Advanced mode" (`MainWindow.modes_help`), sotto ogni scelta del modello
+    (generazioni) e nei pesi per blocco (blocchi e parti). `ModelPicker`, `BlockWeightsWidget` e `QueuePage`
+    hanno un argomento `language` (di base `current_language`, come la finestra). Fatti controllati sul codice:
+    `llm_adapter` si unisce con la sua casella e non viene mai tolto, `pos_embedder` si copia dal modello A (non
+    «copiati entrambi», come diceva una prima stesura); la finestra delle schede non ha un pulsante Copia.
+    Test: `tests/e2e/test_topic_help_buttons.py`.
+    - Revisione del 2026-12-10 (python-reviewer: nessun problema critico, 1 grave, 3 medi, 2 minori; fatti
+      controllati sul codice), corretti: i pesi per blocco non hanno caselle adaLN, quindi la scheda dei blocchi
+      dice che un fattore adaLN su una LoRA senza moduli adaLN non cambia nulla e il controllo lo segnala
+      (`LORA_WITHOUT_ADALN`); «ogni checkpoint» (non «ogni file») tiene llm_adapter, e che ComfyUI riconosca Anima
+      da quelle chiavi diventa probabile (nessuna fonte nel codice), quindi la scheda è probabile; Copia comando
+      non c'è nemmeno su Windows; la lingua delle schede cambia dal prossimo avvio; il test non usa più un membro
+      privato.
 
 ## M5. Rifinitura e release 0.1 (Fase 5, circa 1-2 giorni)
 

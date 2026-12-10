@@ -377,6 +377,18 @@ EXPECTED_LABELS = {
     "recipe.file": "certo",
     "recipe.limit.reading": "certo",
     "gui.limit.start": "certo",
+    "anima.limit.metadata": "certo",
+    "anima.limit.generations": "probabile",
+    "anima.limit.blocks": "da_verificare",
+    "anima.limit.kept-keys": "probabile",
+    "anima.limit.semantic-connector": "probabile",
+    "app.limit.help-card": "certo",
+    "app.limit.modes": "certo",
+    "app.limit.queue": "certo",
+    "app.limit.graphics-card": "certo",
+    "app.limit.settings-file": "certo",
+    "app.limit.language": "certo",
+    "app.limit.events": "certo",
 }
 
 

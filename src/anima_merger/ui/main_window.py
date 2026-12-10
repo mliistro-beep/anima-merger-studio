@@ -40,6 +40,7 @@ from anima_merger.ui.preview_page import PreviewPage
 from anima_merger.ui.queue_page import QueuePage
 from anima_merger.ui.runtime_dialog import RuntimeDialog
 from anima_merger.ui.settings_page import SettingsPage
+from anima_merger.ui.widgets.help_card import HelpButton
 from anima_merger.ui.widgets.labels import plain_label
 from anima_merger.ui.widgets.mode_switch import ModeController
 from anima_merger.viewmodel.bake_form import BakeLoraRow
@@ -184,6 +185,8 @@ class MainWindow(QWidget):
         bottom = QHBoxLayout()
         bottom.addWidget(self.status_label, 1)
         bottom.addWidget(self.advanced_check)
+        self.modes_help = HelpButton("app.limit.modes", current_language)
+        bottom.addWidget(self.modes_help)
         layout.addLayout(body, 1)
         layout.addLayout(bottom)
         self._restore()

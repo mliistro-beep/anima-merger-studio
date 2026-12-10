@@ -9,13 +9,16 @@ count of a file that is no longer the one in the field. The words come from
 `viewmodel.model_summary`.
 """
 
+from collections.abc import Callable
+
 from PySide6.QtCore import Signal
-from PySide6.QtWidgets import QVBoxLayout, QWidget
+from PySide6.QtWidgets import QHBoxLayout, QVBoxLayout, QWidget
 
 from anima_merger.core.errors import AnimaMergerError
 from anima_merger.core.inspect import FileReport, inspect_file
-from anima_merger.i18n import N_, t
+from anima_merger.i18n import N_, current_language, t
 from anima_merger.ui.background_call import BackgroundCall
+from anima_merger.ui.widgets.help_card import HelpButton
 from anima_merger.ui.widgets.labels import plain_label
 from anima_merger.ui.widgets.path_picker import PathPicker
 from anima_merger.ui.widgets.styles import ERROR_STYLE, WARNING_STYLE
@@ -57,7 +60,14 @@ class ModelPicker(QWidget):
     summary_changed = Signal(object)  # the ModelSummary shown
     facts_changed = Signal()  # what `facts()` says is not what it said (a read ended, or a drop)
 
-    def __init__(self, label: str, expect: Expect = "any", parent: QWidget | None = None) -> None:
+    def __init__(
+        self,
+        label: str,
+        expect: Expect = "any",
+        parent: QWidget | None = None,
+        *,
+        language: Callable[[], str] = current_language,
+    ) -> None:
         super().__init__(parent)
         self._expect: Expect = expect
         self._block_count: int | None = None
@@ -75,7 +85,11 @@ class ModelPicker(QWidget):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.addWidget(self.picker)
-        layout.addWidget(self.summary_label)
+        summary_row = QHBoxLayout()
+        summary_row.addWidget(self.summary_label, 1)
+        # what the summary says (generation, blocks, "at least" for a LoRA) is in this card
+        summary_row.addWidget(HelpButton("anima.limit.generations", language))
+        layout.addLayout(summary_row)
         layout.addWidget(self.warning_label)
 
     def path(self) -> str:

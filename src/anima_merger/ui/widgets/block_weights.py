@@ -32,7 +32,8 @@ from anima_merger.core.errors import AnimaMergerError
 from anima_merger.core.io import short_text
 from anima_merger.core.weights import BlockWeights
 from anima_merger.core.weights_presets import PRESETS
-from anima_merger.i18n import N_, t
+from anima_merger.i18n import N_, current_language, t
+from anima_merger.ui.widgets.help_card import HelpButton
 from anima_merger.ui.widgets.labels import plain_label
 from anima_merger.ui.widgets.styles import ERROR_STYLE
 from anima_merger.viewmodel.merge_choices import preset_description
@@ -70,8 +71,15 @@ _NOT_SAVED = N_("Not saved: the file that was there is unchanged. Choose another
 class BlockWeightsWidget(QWidget):
     weights_changed = Signal(object)  # the new BlockWeights
 
-    def __init__(self, block_count: int = 28, parent: QWidget | None = None) -> None:
+    def __init__(
+        self,
+        block_count: int = 28,
+        parent: QWidget | None = None,
+        *,
+        language: Callable[[], str] = current_language,
+    ) -> None:
         super().__init__(parent)
+        self._language = language
         self._edit = WeightsEdit.initial(build_profile(GENERATIONS[block_count]))
         self._syncing = False
         self.spins: list[QDoubleSpinBox] = []
@@ -184,6 +192,7 @@ class BlockWeightsWidget(QWidget):
             plain_label(t("high")),
             self.high_spin,
             self.apply_button,
+            HelpButton("anima.limit.blocks", self._language),  # what a block and a part are
         ):
             presets.addWidget(widget)
         presets.addStretch(1)

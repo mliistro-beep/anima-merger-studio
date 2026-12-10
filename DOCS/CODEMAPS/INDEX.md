@@ -649,3 +649,7 @@ shows it on its own line (`command_line_heading`, `command_line`). The cards of 
 its fields: `test_guide_coverage.py` refuses our `--options` in them (not for `COMMANDS_WITHOUT_PAGE`).
 Tests: `test_guide_command_line.py`, `tests/e2e/test_help_card.py`.
 Since M4.10d2 every command has its cards (`inspect`, `blockmap`, `recipe`, `gui` too): `PENDING_COMMANDS` is empty.
+Since M4.10d3 the topics have their cards: `guide/texts/{en,it}/anima.toml` (5) and `app.toml` (7). Their "?" are
+on the Settings page, the Queue page, beside Advanced mode (`MainWindow.modes_help`), under each `ModelPicker`
+(`anima.limit.generations`) and in `BlockWeightsWidget` (`anima.limit.blocks`); those widgets take a
+`language` callable (default `current_language`). Test: `tests/e2e/test_topic_help_buttons.py`.

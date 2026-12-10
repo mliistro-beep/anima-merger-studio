@@ -7,7 +7,7 @@ tests.
 """
 
 from collections import deque
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from typing import cast
 
 from PySide6.QtCore import Qt
@@ -25,7 +25,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from anima_merger.i18n import N_, t
+from anima_merger.i18n import N_, current_language, t
 from anima_merger.jobs.display import (
     PERMILLE,
     detail_text,
@@ -37,6 +37,7 @@ from anima_merger.jobs.queue import JobSnapshot, JobStatus
 from anima_merger.jobs.selection import job_to_select
 from anima_merger.jobs.spec import copyable_command
 from anima_merger.ui.job_worker import JobWorker
+from anima_merger.ui.widgets.help_card import HelpButton
 from anima_merger.ui.widgets.labels import plain_label
 from anima_merger.ui.widgets.log_view import MAX_LOG_LINES, LogView
 
@@ -63,9 +64,15 @@ _EMPTY_TEXT = N_("No jobs yet. The jobs you start from the operation pages appea
 
 
 class QueuePage(QWidget):
-    def __init__(self, worker: JobWorker, parent: QWidget | None = None) -> None:
+    def __init__(
+        self,
+        worker: JobWorker,
+        language: Callable[[], str] = current_language,
+        parent: QWidget | None = None,
+    ) -> None:
         super().__init__(parent)
         self._worker = worker
+        self._language = language
         self._snapshots: tuple[JobSnapshot, ...] = ()
         self._logs: dict[int, deque[str]] = {}
         self._updating = False
@@ -115,6 +122,7 @@ class QueuePage(QWidget):
         buttons = QHBoxLayout()
         for button in (self.cancel_button, self.remove_button, self.copy_button):
             buttons.addWidget(button)
+        buttons.addWidget(HelpButton("app.limit.queue", self._language))
         buttons.addStretch(1)
         top = QWidget()
         top_layout = QVBoxLayout(top)
