@@ -4337,6 +4337,20 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
     ritorno all'Immagine, e le stringhe che finiscono con un'estensione di file escluse dal controllo delle chiavi.
     Punto aperto: le schede di grid, blocks ed explore per passi, CFG, seed, misure, sampler e flow shift dicono
     "come nel modo Immagine" senza ripetere intervallo e valore vuoto, che restano nella scheda di generate.
+  - M4.10e3 (2026-12-10): `tests/e2e/test_journeys.py`. Prima di scrivere ho cercato i passaggi tra pagine già
+    provati: Libreria -> Anteprima, Analisi e Compatibilità (`test_library_actions.py`; Invia a non va a Bake né a
+    Merge LoRA, come diceva il dettaglio), Storico -> Merge (`test_history_again.py`), i rimandi alle Impostazioni
+    (`test_images_folder.py`, `test_library_page.py`), ogni singolo passo tra Compatibilità, Correggi conflitto e
+    Anteprima (`test_compat_fix_page.py`, `test_preview_handoff.py`) hanno già il loro test. Mancavano: lo Storico
+    che carica il modello nella pagina di bake, lora-merge, lora-resize, extract e compat-fix (un test per pagina),
+    e il percorso intero Compatibilità -> Correggi conflitto -> Avvia -> Ricontrolla la coppia -> Compatibilità ->
+    Usa nell'anteprima, con i file giusti a ogni passo (il file scritto, il nuovo controllo fatto sulla coppia nuova,
+    l'ordine delle righe, il modo Immagine) e la pagina Correggi conflitto com'era alla fine. Nel test dello Storico
+    la lettura della ricetta della pagina è sostituita (ogni pagina ha i suoi test di Carica la ricetta): si prova
+    solo la strada dallo Storico alla pagina giusta. Anche Esplora -> Merge ha già i suoi test
+    (`test_preview_explore.py`). Il fuoco sul campo delle Impostazioni dopo un rimando non è provato (offscreen il
+    fuoco non è affidabile). Verificato che i test falliscono con un'attesa sbagliata. Revisione: nessun HIGH; il
+    file scritto e il secondo controllo ora sono verificati, il secondo test era quasi banale ed è entrato nel primo.
 
 ## M5. Rifinitura e release 0.1 (Fase 5, circa 1-2 giorni)
 
