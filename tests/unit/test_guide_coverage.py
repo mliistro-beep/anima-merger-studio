@@ -26,16 +26,13 @@ def all_texts(card: Card) -> list[str]:
     return [card.title, card.what, card.effect, card.when or "", card.details or "", *values]
 
 
-PENDING_COMMANDS = frozenset(
+PENDING_COMMANDS: frozenset[str] = frozenset()  # emptied in M4.10d2: every command has its cards
+WRITTEN_COMMANDS = frozenset(
     {
-        "gui",  # no options: its explanation is the one of the first start, written in M4.10
+        "gui",
         "inspect",
         "blockmap",
         "recipe",
-    }
-)
-WRITTEN_COMMANDS = frozenset(
-    {
         "merge",
         "bake",
         "lora-merge",

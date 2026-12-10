@@ -1,0 +1,11 @@
+# Explanations of `gui`, the command that opens the window. It has no options: its card is the
+# one of the first start. Reliability: certo / probabile / da_verificare (to verify on Anima);
+# the label of a card is the one of its weakest claim. The same card exists in it/gui.toml.
+
+[[card]]
+key = "gui.limit.start"
+kind = "limit"
+title = "Opening the app"
+what = "anima-merger gui always opens the window; anima-merger with no command opens it when the computer has a display, otherwise it prints the help."
+effect = "On Linux a display means DISPLAY or WAYLAND_DISPLAY is set (also over ssh -X); a QT_QPA_PLATFORM chosen by hand counts as a display too. anima-merger --help always prints the help. If the window cannot open, the message says why, the exit code is 1 and the same operations still work from the terminal. If DISPLAY is set but no longer valid (for example after a session ended), Qt itself prints 'could not connect to display' and closes the program before the app can step in: type unset DISPLAY (you get the help again) or open the graphical session again. Ctrl+C in the terminal the app was started from closes it cleanly and stops the jobs. The window remembers its size, position and last page in window.ini, beside the settings file."
+reliability = "certo"

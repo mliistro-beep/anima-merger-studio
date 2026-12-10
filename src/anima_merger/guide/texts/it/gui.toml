@@ -1,0 +1,12 @@
+# Spiegazioni di `gui`, il comando che apre la finestra. Non ha opzioni: la sua scheda è quella
+# del primo avvio. Affidabilità: certo / probabile / da_verificare (da verificare su Anima);
+# l'etichetta di una scheda è quella della sua affermazione più debole. La stessa scheda è in
+# en/gui.toml.
+
+[[card]]
+key = "gui.limit.start"
+kind = "limit"
+title = "Aprire l'app"
+what = "anima-merger gui apre sempre la finestra; anima-merger senza comando la apre quando il computer ha uno schermo, altrimenti stampa l'aiuto."
+effect = "Su Linux uno schermo vuol dire DISPLAY o WAYLAND_DISPLAY impostati (anche con ssh -X); anche una QT_QPA_PLATFORM scelta a mano conta come schermo. anima-merger --help stampa sempre l'aiuto. Se la finestra non si apre, il messaggio dice perché, il codice di uscita è 1 e le stesse operazioni funzionano comunque dal terminale. Se DISPLAY è impostato ma non è più valido (per esempio dopo la fine di una sessione), Qt stesso scrive «could not connect to display» e chiude il programma prima che l'app possa intervenire: scrivi unset DISPLAY (torni all'aiuto) o riapri la sessione grafica. Ctrl+C nel terminale da cui è partita l'app la chiude in modo pulito e ferma i lavori. La finestra ricorda dimensione, posizione e ultima pagina in window.ini, accanto al file delle impostazioni."
+reliability = "certo"

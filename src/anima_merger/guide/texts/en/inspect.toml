@@ -1,0 +1,99 @@
+# Explanations of `inspect` (command line only: the app has no page for it, so these cards speak
+# of the command line). Reliability: certo / probabile / da_verificare (to verify on Anima); the
+# label of a card is the one of its weakest claim. The same cards exist in it/inspect.toml.
+
+[[card]]
+key = "inspect.paths"
+kind = "option"
+title = "Files and folders to inspect"
+what = "One or more .safetensors files or folders; folders are searched for .safetensors files, also in their sub-folders."
+effect = "Each file is said to be an Anima checkpoint, a LoRA, the text encoder, a model of another family or a file the app cannot use, and why. Only the headers are read, so it is fast and uses almost no memory; nothing is changed or written, except the CSV you ask for."
+when = "Use it to sort a folder of downloads, or to check what a file is before you merge or bake it."
+reliability = "certo"
+
+[[card]]
+key = "inspect.csv"
+kind = "option"
+title = "CSV table"
+what = "Also saves one row per file in a CSV table you can open in a spreadsheet."
+effect = "The table is written only when the whole inspection is finished, so a cancelled run leaves no half table. The name must end in .csv and the folder must exist; an existing file is refused unless you also give --overwrite. Problems of single files are always in the table, also with --summary-only."
+when = "Use it for a large collection, to sort and filter the files in a spreadsheet."
+reliability = "certo"
+
+[[card]]
+key = "inspect.overwrite"
+kind = "option"
+title = "Replace the CSV"
+what = "Replaces the CSV file if it already exists."
+effect = "Without it an existing file is refused at once and left as it is. The new table is written beside it and takes its place only at the end, so a cancel keeps the old one. Valid only together with --csv."
+when = "Use it when you run the same inspection again and want the new table in the same file."
+reliability = "certo"
+
+[[card]]
+key = "inspect.no-recursive"
+kind = "option"
+title = "Only the folders given"
+what = "Looks only in the folders you give, not in the folders inside them."
+effect = "Sub-folders are not opened, so fewer files are listed and the run is quicker on a deep tree."
+when = "Use it when the sub-folders hold things you do not want listed, such as old epochs or backups."
+reliability = "certo"
+
+[[card]]
+key = "inspect.summary-only"
+kind = "option"
+title = "Only the summary"
+what = "Prints only the summary (counts by group and kind), not a line per file."
+effect = "The output is a few lines however many files there are. Problems of single files are then visible only in the CSV, so give --csv too if you need them."
+when = "Use it on a large collection when you only want to know how many files of each kind there are."
+reliability = "certo"
+
+[[card]]
+key = "inspect.limit.groups"
+kind = "limit"
+title = "Kinds and groups of files"
+what = "Each file gets a group that says what it is and whether the app can use it."
+effect = "Usable: checkpoints of 28, 40 and 52 blocks (checkpoint-28, -40, -52, and -52-semantic-connector for the Semantic Connector variant) and LoRAs. The text encoder (the Qwen3 0.6B of Anima) is recognized and never mixed with the rest. A LoRA that touches blocks beyond 27 is shown as kohya-40 or similar, meaning 'at least 40 blocks': the file does not say which generation it was made for, so the size is a lower bound from its highest block. A block beyond 51 means an unknown generation: it is probably not a LoRA for Anima. Models of other families (Flux, SDXL, Z-Image, other text encoders, LoRAs of other models) are results, not errors. A LoRA with a rank above 4096 is refused as damaged or not a normal LoRA. Refused and unreadable files say what to do."
+details = "The suffixes of a LoRA group: adaln (it also trains the modulations of the blocks), te (it has a text encoder part), extra (modules outside the blocks). The generation of a LoRA made for more blocks is probable, never certain: one made for 40 blocks that touches only the first 28 looks like a 28-block one. The Semantic Connector variant (Anima-3.8B v1.1) also needs the separate Qwen3.5 4B text encoder and dedicated ComfyUI or Forge nodes; the app keeps the connector as it is in the file."
+reliability = "probabile"
+
+[[card]]
+key = "inspect.limit.columns"
+kind = "limit"
+title = "Columns of the line and of the CSV"
+what = "Each file gets one line: group, size, a short detail and the path."
+effect = "The size uses powers of 1000 (1 GB = 1,000,000,000 bytes). The detail gives the blocks and the variant of a checkpoint; for a LoRA its format, rank and scale, that is alpha / rank, the factor the change is multiplied by. In the CSV an empty cell means 'does not apply to this kind of file'; the comma separates the cells and the point is the decimal separator. Use the scale to compare the real strength of LoRAs with different rank and alpha."
+reliability = "certo"
+
+[[card]]
+key = "inspect.limit.alpha"
+kind = "limit"
+title = "Alpha of the metadata and alpha applied"
+what = "A warning line under a LoRA whose metadata give an alpha different from the one its tensors apply."
+effect = "'The metadata say alpha X, but the file applies the scale Y': ComfyUI and Krita apply Y, so the LoRA has that strength; tools that trust the metadata would show another value. 'Alpha of the metadata not readable': it is ignored and the strength comes from the tensors. Trust the scale shown in the line, not the number in the metadata, when you set the strength."
+reliability = "certo"
+
+[[card]]
+key = "inspect.limit.not-read"
+kind = "limit"
+title = "What is not read"
+what = "Some files and folders are left out on purpose."
+effect = "Links to folders are not followed (they make loops and duplicates; the files are read from their real folder); links to missing files are skipped. .ckpt, .pt, .pth and .bin files are never opened, for safety: they can run code when loaded, so use the .safetensors version. Half downloads (.safetensors.part0) are not listed. Folders that cannot be read are listed in the summary: check their permissions. The same file reached by several links counts once; the extension is recognized also in capitals. If a file you expected is missing from the list, check this card first."
+reliability = "certo"
+
+[[card]]
+key = "inspect.limit.csv"
+kind = "limit"
+title = "What the CSV contains"
+what = "A few marks in the table are there on purpose."
+effect = "An apostrophe (') at the start of a cell keeps a spreadsheet from running as a formula a name or message that starts with =, +, - or @: it is not part of the name. Names with bytes that are not valid show them as \\xNN (on the terminal \\udcNN). The table is written to a visible file <name>.<random>.partial in the same folder and renamed at the end: one left by an interruption is harmless and can be deleted. Read it when a cell looks odd, or when a .partial file is left in the folder."
+details = "Errors, each with what to do: a name that does not end in .csv, a folder that does not exist, a destination that is a link, a folder, a special file or one of the files inspected, a file that already exists (give --overwrite or another name), a full disk or missing permissions."
+reliability = "certo"
+
+[[card]]
+key = "inspect.limit.exit-codes"
+kind = "limit"
+title = "Exit codes and cancel"
+what = "The number the command ends with, for scripts."
+effect = "0: the inspection completed, also with files that are not Anima or that are refused (they are results: read their lines). 1: a path you gave, or the CSV destination, is not valid, or the CSV could not be written. 2: wrong command line. 130: cancelled with Ctrl+C; the message says whether the CSV was already written, and no half table is left. 141: the program reading the output (for example head) closed it early; it is not an error of the inspection. Use it in scripts; when you run it by hand, read the messages instead."
+details = "Names with control characters are shown as \\x1b and similar, so that a name made on purpose cannot drive the terminal."
+reliability = "certo"

@@ -1,0 +1,21 @@
+# Spiegazioni di `recipe` (solo riga di comando: nelle pagine la stessa ricetta si legge con
+# Carica la ricetta..., quindi le schede parlano della riga di comando). Affidabilità: certo /
+# probabile / da_verificare (da verificare su Anima); l'etichetta di una scheda è quella della sua
+# affermazione più debole. Le stesse schede, con le stesse chiavi, sono in en/recipe.toml.
+
+[[card]]
+key = "recipe.file"
+kind = "option"
+title = "Modello con una ricetta"
+what = "Un file .safetensors fatto da questa app, di cui vuoi leggere la ricetta."
+effect = "Mostra come è stato fatto il file: il metodo con la sua etichetta di affidabilità, le sorgenti con il loro ruolo (A, B, C...), nomi di file e SHA-256 (o «not hashed»), la precisione, il prefisso delle chiavi, come sono stati riempiti i blocchi nuovi, il seme dei pesi casuali, la versione dell'app e i pesi, nella forma con nome che puoi riscrivere in un merge. Legge solo l'header, quindi è immediato; non cambia niente."
+when = "Usalo per ricordare come hai fatto un modello, o per rifarlo con un piccolo cambiamento. In una pagina, Carica la ricetta... fa lo stesso e riempie i campi."
+reliability = "certo"
+
+[[card]]
+key = "recipe.limit.reading"
+kind = "limit"
+title = "Che cosa dice una ricetta e che cosa no"
+what = "Una ricetta dice come è stato fatto un file, non se il risultato è buono."
+effect = "I nomi dei file sono quelli delle sorgenti di allora; le cartelle non si salvano, quindi i file possono essersi spostati. L'etichetta di affidabilità del metodo riguarda il calcolo, non l'aspetto delle immagini. Un file senza ricetta (fatto da un altro strumento, o con la ricetta tolta) non è un errore: un messaggio semplice lo dice e il codice di uscita è 0, il modello in sé va bene. Una ricetta rovinata, o scritta da una versione più nuova dell'app, è un errore con codice 1: aggiorna l'app, oppure il file è stato cambiato da un altro strumento. Se i pesi non si possono mostrare nella forma con nome, si stampano i valori grezzi."
+reliability = "certo"

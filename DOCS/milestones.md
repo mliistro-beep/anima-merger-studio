@@ -4193,6 +4193,17 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
       che non c'è ancora (arriva con d3); testi italiani più chiari (Riprendi spento, campi di ogni LoRA in Bake).
       Lasciati: un test che le etichette citate nelle schede esistano nella GUI (serve un elenco per scheda: da
       valutare in d4); "seme" nella pagina Merge e "Seed" nell'Anteprima seguono le etichette dei due campi.
+  - M4.10d2 (2026-12-10): schede dei comandi senza pagina, in italiano e in inglese: `inspect` (5 argomenti e 6
+    limiti: gruppi, colonne, alpha, che cosa non si legge, CSV, codici di uscita), `blockmap` (5 argomenti e 12
+    limiti: riepilogo, file delle etichette e sua riga, unità, statistiche, tabelle, info.json, file senza mappa,
+    generazione, rank e memoria, che cosa la mappa non dice, errori e codici), `recipe` (il file e che cosa dice una
+    ricetta), `gui` (aprire l'app). `PENDING_COMMANDS` è vuoto: ogni argomento di ogni comando ha la sua scheda.
+    - Revisione del 2026-12-10 (python-reviewer: nessun problema critico o grave, 5 medi, 6 minori; i fatti
+      controllati sul codice), corretti: rank delle LoRA normali «di solito da 4 a 256» (non il massimo della
+      nostra raccolta) e, in blockmap, file così tra i saltati con codice 0; apostrofo (') al posto di «quote» in
+      inglese; variante con Semantic Connector nei gruppi di inspect; limiti del file delle etichette (percorsi
+      assoluti, cartella una volta sola, 10.000 righe, circa 1 MB, nota di 200 caratteri); italiano più chiaro.
+      Tolta una frase non verificata («le pagine accettano solo i gruppi utilizzabili»).
 
 ## M5. Rifinitura e release 0.1 (Fase 5, circa 1-2 giorni)
 

@@ -648,3 +648,4 @@ the command line does (`--method`, `argument PATH`), read from `cli.build_parser
 shows it on its own line (`command_line_heading`, `command_line`). The cards of a command with a page speak of
 its fields: `test_guide_coverage.py` refuses our `--options` in them (not for `COMMANDS_WITHOUT_PAGE`).
 Tests: `test_guide_command_line.py`, `tests/e2e/test_help_card.py`.
+Since M4.10d2 every command has its cards (`inspect`, `blockmap`, `recipe`, `gui` too): `PENDING_COMMANDS` is empty.
