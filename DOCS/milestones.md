@@ -907,8 +907,8 @@ testo esiste in italiano e in inglese.
   metadati, un Turbo rinominato sfugge; una miscela può citarlo anche senza esserlo). I controlli non sono
   esaustivi: provare sempre un'immagine di prova.
 - [ ] **M1.4, precisione**: fp32 pesa il doppio di bf16 e fp16 senza migliorare un modello già in bf16;
-  bf16 e fp16 su `anima_baseV10` perdono meno dello 0,0001% (7945 valori su 2,09 miliardi diventano
-  zero in fp16). fp8 riduce il file alla metà di bf16 ma azzera circa il 10% dei valori con un errore
+  bf16 e fp16 su `anima_baseV10` cambiano pochissimo (in fp16 diventano zero 7945 valori su 2,09
+  miliardi, meno dello 0,0004%; corretto in M4.10d4d1, prima diceva 0,0001%). fp8 riduce il file alla metà di bf16 ma azzera circa il 10% dei valori con un errore
   del 2,7%: permesso solo per i checkpoint, con avviso; sulle LoRA è rifiutato (14% azzerati, errore
   6,5%): usare fp16 o bf16. Misure certe sui pesi, effetto sulle immagini da verificare su Anima. Errori:
   valore troppo grande per il formato scelto; file fp8 scaled di ComfyUI rifiutato (senza applicare
@@ -4269,6 +4269,26 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
       scheda; ora entrambi dicono 85-152 s con le impronte, il più lento con Anima-2.9B; "passi" e non "step"
       in italiano; il nome da modello diviso è rifiutato solo per il primo modello di un merge temporaneo;
       SHA-256 nel JSON salvo impronte saltate; i latenti, non le immagini, aspettano nella RAM; lora_up spiegato.
+  - M4.10d4d1 (2026-12-10), pagine, pesi, mappa del calore, merge, bake e precisione (voci M4.4a-c, M4.3a-b, M0.4
+    prefissi, M0.5 alpha, M2.2, M1.8a-b, M1.5 pesi, M1.4 precisione): nuova scheda `app.limit.recipe` (Carica la
+    ricetta: nomi dei file, ricerca per nome, SHA-256 confrontato in secondo piano anche nel Merge, pesi come
+    testo, generazione della LoRA solo se non stimata, errori) con il suo "?" accanto al pulsante in Merge, Bake,
+    Merge LoRA, Ridimensiona, Estrai e Correggi conflitto. Completate: `app.limit.modes` (nota dei valori
+    nascosti), `anima.limit.blocks` (testo non valido, Copia/Incolla/file, pesi neutri al cambio di modello),
+    `convert.limit.operation` (niente Controlla e ricetta, "già rimappata", Fatta per), `convert.prefix` (un
+    prefisso per file), `convert.precision` (cifre di fp32, bf16, fp16, fp8), `bake.lora` (non si toglie, quando
+    conviene, forza negativa: ora da verificare), `bake.strength` (tensore alpha, anche 0), `bake.precision`
+    (12% su blb, fp32), `bake.limit.lora-list` (file del text encoder), `merge.check` (spazio su disco, pulsanti
+    spenti), `merge.limit.no-preset` (Usa invece un preset), `merge.out` (metadati di A, 20 s di impronte),
+    `merge.low` (basso sopra alto), i due metodi coseno (blocco a 0), `merge.weights` (limite sul prodotto,
+    0,1,0,1, llm_adapter) e `analyze.heatmap` (colori, ··, caratteri, NO_COLOR, COLUMNS). La voce di M4.4a
+    diceva che il Merge non confronta gli hash della ricetta: ora li confronta, come le altre pagine.
+    - Revisione del 2026-12-10 (code-reviewer: nessun grave, 2 medi, 4 minori; fatti controllati sul codice),
+      corretti: il confronto delle epoche disegna una sua mappa nella pagina Compatibilità (solo il terminale
+      non la ha); 7945 valori su 2,09 miliardi sono lo 0,0004%, non meno dello 0,0001% (corretta anche la voce
+      M1.4); puntini di sospensione invece di "..."; "più chiaro è più grande" solo nelle mappe di una misura;
+      il seme casuale della ricetta c'è solo nel Merge; i 20 s di impronte dipendono dal disco; "incorporata"
+      come nel resto della scheda.
 
 ## M5. Rifinitura e release 0.1 (Fase 5, circa 1-2 giorni)
 

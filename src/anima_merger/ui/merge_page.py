@@ -143,6 +143,7 @@ class MergePage(QWidget):
         self.preview_label = plain_label(wrap=True)
         buttons = QHBoxLayout()
         buttons.addWidget(self.load_button)
+        buttons.addWidget(HelpButton("app.limit.recipe", self._language))
         buttons.addWidget(HelpButton("merge.check", self._language))
         buttons.addStretch(1)
         buttons.addWidget(self.preview_button)

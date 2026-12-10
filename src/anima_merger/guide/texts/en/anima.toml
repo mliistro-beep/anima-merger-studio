@@ -26,7 +26,7 @@ kind = "limit"
 title = "Blocks and the fixed parts"
 what = "The model is a stack of blocks, numbered from 0, plus fixed parts: x_embedder (takes the image in), t_embedder (the step of the generation), llm_adapter (takes the text in) and final_layer (gives the image out). Each block has self-attention, cross-attention (attention to the text), an MLP and the adaLN modulations. The weight boxes follow this order: x_embedder, t_embedder, llm_adapter, blocks 0 to N-1, final_layer."
 effect = "Only the place of a block is known. What each block does to the image is still to verify on Anima: the block map and the block analysis of the Preview page measure it, they do not prove it. Most LoRAs touch only the attention and the MLP (10 modules per block), some also the adaLN modulations (16 per block): on the first kind an adaLN factor (adaln=0.5, in the text of the weights) changes nothing, and the check says so."
-details = "A weight for a part (mlp=0.8, for example) can be written only in the text of the weights."
+details = "A weight for a part (mlp=0.8, for example) can be written only in the text of the weights. In the weight boxes, a text that is not valid shows the message and keeps the last valid weights. Copy, Paste, Load file... and Save file... move the text of the weights. When the model changes and the text does not fit its blocks, the weights go back to neutral and a notice says so: write them again for that model."
 reliability = "da_verificare"
 
 [[card]]

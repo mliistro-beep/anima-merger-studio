@@ -9,6 +9,7 @@ title = "File di uscita"
 what = "Il nuovo file in cui viene scritto il risultato del merge."
 effect = "Il file non deve esistere: non si sovrascrive mai niente e i file di partenza vengono solo letti. Il nome deve finire in .safetensors e la cartella deve esistere. Il programma scrive prima un file con estensione .partial accanto alla destinazione e lo rinomina solo a lavoro finito, quindi un file con il nome finale è sempre completo."
 when = "Scegli sempre un nome nuovo. Un file .partial rimasto sul disco è l'avanzo di un lavoro interrotto bruscamente (per esempio mancanza di corrente): occupa solo spazio ed è sicuro cancellarlo quando nessun altro lavoro scrive in quella cartella."
+details = "I metadati di A non vengono copiati: il risultato è un modello nuovo, con la sua ricetta. Lo SHA-256 delle sorgenti ha aggiunto circa 20 secondi per due modelli da 4 GB dove è stato misurato; un disco più lento ci mette di più."
 reliability = "certo"
 
 [[card]]
@@ -67,7 +68,7 @@ what = "I pesi del merge, scritti come testo: quanto ogni blocco prende dal seco
 effect = "Nella forma con nome si elenca solo ciò che si vuole cambiare, per esempio global=0.5, blocks.0-13=0.2, blocks.14-27=0.8 (per un modello a 28 blocchi). global è il peso di tutto; blocks.A-B è un intervallo di blocchi (estremi inclusi); blocks.12 è un blocco solo e vince sul suo intervallo. I gruppi (x_embedder, t_embedder, llm_adapter, final_layer) seguono global se non li imposti. I componenti (self_attn, cross_attn, adaln, mlp) moltiplicano il peso dei loro tensori: il blocco 5 a 0.6 con mlp=0.5 dà 0.3 per l'mlp del blocco 5. La chiave di un solo tensore, senza il prefisso del file, imposta quel tensore da solo. Si accettano anche numeri negativi."
 when = "Serve per weighted_sum, add_difference e slerp, perché un valore predefinito sarebbe un'ipotesi. Con weighted_sum 0 dà A senza cambiamenti e 1 dà B. Prima di lavorare il comando stampa i pesi nella forma con nome: leggi quella riga, perché fa vedere un valore letto male. Che cosa faccia ciascun blocco sulle immagini di Anima non è verificato."
 reliability = "da_verificare"
-details = "In alternativa all'espressione con nome si può dare un elenco semplice: un numero per ogni blocco o gruppo, nell'ordine dei cursori (per esempio 0.5,0.5,0.3,...). I numeri usano il punto come separatore decimale (0.5, non 0,5).\nScegli un modo in Come si danno i pesi: per blocco, un preset o casuali."
+details = "In alternativa all'espressione con nome si può dare un elenco semplice: un numero per ogni blocco o gruppo, nell'ordine dei cursori (per esempio 0.5,0.5,0.3,...). I numeri usano il punto come separatore decimale (0.5, non 0,5).\nScegli un modo in Come si danno i pesi: per blocco, un preset o casuali. Il limite da -10 a 10 vale anche per il prodotto di un blocco e di una componente. Una lista che sembra di decimali scritti con la virgola, come 0,1,0,1, è rifiutata: scrivi 0.0,1.0. I preset regolano llm_adapter a parte dalla cross-attention."
 
 [[card]]
 key = "merge.preset"
@@ -124,6 +125,7 @@ title = "Valore più basso"
 what = "Il valore più basso dei pesi con un preset o con i pesi casuali."
 effect = "Fissa il peso in fondo alla forma del preset o il minimo dei pesi casuali. Il predefinito è 0."
 when = "Conta solo con un preset o con i pesi casuali. Con il preset flat non si usa, perché il suo valore ovunque è il Valore più alto."
+details = "Un valore basso sopra quello alto è rifiutato."
 reliability = "certo"
 
 [[card]]
@@ -213,6 +215,7 @@ title = "Solo controlli"
 what = "Esegue tutti i controlli di sicurezza e si ferma, senza creare niente."
 effect = "Mostra che cosa ha capito e che cosa ha trovato. Il File di uscita serve comunque, così vengono segnalati anche i problemi della destinazione: file che esiste già, nome che non finisce in .safetensors, destinazione uguale a un file di partenza, cartella non scrivibile (un controllo anticipato: la scrittura vera ha l'ultima parola) o avanzi .partial accanto. Il controllo non scrive niente."
 when = "Usala prima di un merge lungo, per scoprire i problemi subito."
+details = "Nella pagina il risultato mostra la stima e lo spazio libero sul disco. Finché l'elenco sopra i pulsanti nomina un problema, Controlla e Avvia restano spenti."
 reliability = "certo"
 
 [[card]]
@@ -261,6 +264,7 @@ kind = "limit"
 title = "Coseno con A come riferimento (cosine_a), in parole semplici"
 what = "Confronta A e B tensore per tensore: ciò che è simile resta come in A, ciò che differisce di più viene preso da B. Sceglie da solo il rapporto, quindi non servono pesi."
 effect = "Il risultato mescola A e B tensore per tensore, con un rapporto calcolato dal metodo."
+details = "Mettere un blocco a 0 non cambia gli altri: l'intervallo del metodo conta anche i tensori a peso 0."
 reliability = "da_verificare"
 
 [[card]]
@@ -269,6 +273,7 @@ kind = "limit"
 title = "Coseno con B come riferimento (cosine_b), in parole semplici"
 what = "Come il coseno con A come riferimento, ma a ruoli invertiti: ciò che è simile viene preso da B, ciò che differisce di più resta come in A. Non servono pesi."
 effect = "Il risultato mescola A e B tensore per tensore, con un rapporto calcolato dal metodo."
+details = "Mettere un blocco a 0 non cambia gli altri: l'intervallo del metodo conta anche i tensori a peso 0."
 reliability = "da_verificare"
 
 [[card]]
@@ -277,6 +282,7 @@ kind = "limit"
 title = "Nessun preset, in parole semplici"
 what = "Nessun preset: i metodi automatici calcolano da soli il rapporto. Con una miscela devi scegliere un preset (o scrivere i pesi in modalità avanzata)."
 effect = "Senza preset e senza pesi, una miscela non può partire."
+details = "Se i pesi non sono un preset, perché scritti a mano o caricati da una ricetta, la modalità semplice lo dice e offre Usa invece un preset."
 reliability = "certo"
 
 [[card]]

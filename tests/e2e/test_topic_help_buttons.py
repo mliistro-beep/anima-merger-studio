@@ -84,3 +84,10 @@ def test_the_block_weights_explain_the_blocks(qtbot: QtBot) -> None:
     weights.show()
 
     assert_opens_its_card(button_of(weights, "anima.limit.blocks"))
+
+
+@pytest.mark.parametrize(
+    "page", ["merge", "bake", "lora-merge", "lora-resize", "extract", "compat-fix"]
+)
+def test_load_recipe_has_its_card(window: MainWindow, page: str) -> None:
+    assert_opens_its_card(button_of(page_of_key(window, page), "app.limit.recipe"))

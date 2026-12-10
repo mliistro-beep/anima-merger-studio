@@ -247,6 +247,7 @@ class OperationPage(QWidget, Generic[F, R]):  # noqa: UP046 - PySide's meta clas
         )
         buttons = QHBoxLayout()
         buttons.addWidget(self.load_button)
+        buttons.addWidget(HelpButton("app.limit.recipe", self._language))
         buttons.addWidget(HelpButton(self._check_help_key(), self._language))
         buttons.addStretch(1)
         buttons.addWidget(self.check_button)

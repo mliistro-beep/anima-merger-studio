@@ -27,8 +27,8 @@ title = "LoRA to bake in"
 what = "A LoRA to bake into the checkpoint, so its style or character becomes part of the model."
 effect = "For every weight the LoRA touches, the new file holds W + strength x block weight x (alpha / rank) x (up @ down): the same formula ComfyUI uses (certo). The math is done in float32 and rounded once to the output type. Up to 25 LoRAs can be baked in one run: they are applied in the order given and their updates add up. The same file may be given twice (for example with different block weights): a warning reminds you."
 when = "Use it when you do not want to load any LoRA when you generate. Each LoRA of the list has its own fields: Strength, Block weights of the LoRA and Generation of the LoRA."
-reliability = "probabile"
-details = "A baked model is close to, but not bit-identical with, the same LoRA applied when the model is loaded: the runtime adds the update in its own precision and order (probabile; the difference is below the rounding of bf16 or fp16, to verify on Anima)."
+reliability = "da_verificare"
+details = "A baked model is close to, but not bit-identical with, the same LoRA applied when the model is loaded: the runtime adds the update in its own precision and order (probabile; the difference is below the rounding of bf16 or fp16, to verify on Anima). A baked LoRA cannot be removed or adjusted afterwards: keep the original checkpoint and the LoRA. A bake is worth it for a model to share, or for LoRAs you always use together. A negative strength subtracts the effect of a LoRA, for example the style a character LoRA carries along: the arithmetic is certain, the effect on the images is da verificare su Anima."
 
 [[card]]
 key = "bake.strength"
@@ -37,6 +37,7 @@ title = "Strength of the LoRA"
 what = "How strongly the LoRA before the option is applied (default 1)."
 effect = "0 changes nothing, 0.5 is half of the LoRA, more than 1 exaggerates it and a negative number subtracts it. The alpha / rank of the file is multiplied into the strength (for example rank 32 and alpha 16 give 0.5), as ComfyUI does: the result is what you would see loading the LoRA there."
 when = "Raise it above 1 only if you want to exaggerate the LoRA; use a negative value to subtract it. It applies only to the LoRA of its row."
+details = "If the file holds an alpha tensor it is used, even 0, which means strength 0; without one the scale is 1. The alpha written in the metadata of the training changes nothing."
 reliability = "certo"
 
 [[card]]
@@ -64,6 +65,7 @@ title = "Output precision"
 what = "The type of numbers the checkpoint is stored in."
 effect = "Changes the type every tensor of the checkpoint is stored in. Rounding to bf16 or fp16 can swallow a small update: the summary prints the mean and the worst loss of the updates, an estimate of the numbers and not of the images. It is the same rounding ComfyUI and Krita do when they load a LoRA onto a bf16 model (probabile), so it is not a defect of the bake."
 when = "Leave keep unless you have a reason. The summary tells how much is lost: it is information, not an invitation to change the type."
+details = "Measured on the LoRA blb: in bf16 the part of an update smaller than the resolution of a weight is lost, 12% on average. fp32 helps only programs that run the model in fp32, such as ComfyUI with --fp32-unet; otherwise it doubles the file."
 reliability = "da_verificare"
 
 [[card.values]]
@@ -133,4 +135,5 @@ kind = "limit"
 title = "The list of LoRAs, in plain words"
 what = "Every row is one LoRA. Add LoRA puts a new row at the end; Up and Down move a row; Remove deletes it. The LoRAs are applied in the order of the list, and up to 25 can go into one bake."
 effect = "The updates of all the LoRAs add up in the checkpoint, and the result is rounded once at the end. The same file may be in the list twice (for example with different block weights): the check only reminds you. At the limit, bake in two steps: the result of the first bake is the checkpoint of the second. Use one row per LoRA. Simple mode shows only the file and the strength of each row; the block weights and the generation of the LoRA are in Advanced mode."
+details = "After the bake the page names the files of the text encoder only when they were written."
 reliability = "certo"

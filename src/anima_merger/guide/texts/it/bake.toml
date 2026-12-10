@@ -27,8 +27,8 @@ title = "LoRA da incorporare"
 what = "Una LoRA da incorporare nel checkpoint, così lo stile o il personaggio fa parte del modello."
 effect = "Per ogni peso che la LoRA tocca, il nuovo file contiene W + forza x peso del blocco x (alpha / rank) x (up @ down): la stessa formula di ComfyUI (certo). I calcoli sono in float32 e il risultato è arrotondato una sola volta al tipo di uscita. Si possono incorporare fino a 25 LoRA in un lavoro: si applicano nell'ordine dato e i loro aggiornamenti si sommano. Lo stesso file può comparire due volte (per esempio con pesi per blocco diversi): un avviso lo ricorda."
 when = "Usala quando vuoi non dover caricare nessuna LoRA al momento di generare. Ogni LoRA dell'elenco ha i propri campi: Forza, Pesi per blocco della LoRA e Generazione della LoRA."
-reliability = "probabile"
-details = "Un modello incorporato è vicino ma non identico, bit per bit, alla stessa LoRA applicata al caricamento del modello: chi esegue il modello somma l'aggiornamento con la sua precisione e il suo ordine (probabile; la differenza è sotto l'arrotondamento di bf16 o fp16, da verificare su Anima)."
+reliability = "da_verificare"
+details = "Un modello incorporato è vicino ma non identico, bit per bit, alla stessa LoRA applicata al caricamento del modello: chi esegue il modello somma l'aggiornamento con la sua precisione e il suo ordine (probabile; la differenza è sotto l'arrotondamento di bf16 o fp16, da verificare su Anima). Una LoRA incorporata non si può più togliere né regolare: tieni il checkpoint e la LoRA originali. Il bake conviene per un modello da condividere, o per LoRA che usi sempre insieme. Una forza negativa sottrae l'effetto di una LoRA, per esempio lo stile che una LoRA di personaggio si porta dietro: il calcolo è certo, l'effetto sulle immagini è da verificare su Anima."
 
 [[card]]
 key = "bake.strength"
@@ -37,6 +37,7 @@ title = "Forza della LoRA"
 what = "Quanto forte viene applicata la LoRA che precede l'opzione (predefinito 1)."
 effect = "0 non cambia niente, 0.5 è metà della LoRA, più di 1 la esagera e un numero negativo la sottrae. Alla forza si moltiplica alpha / rank del file (per esempio rank 32 e alpha 16 danno 0,5), come fa ComfyUI: il risultato è quello che si vedrebbe caricando la LoRA lì."
 when = "Alza sopra 1 solo se vuoi esagerare la LoRA; usa un valore negativo per sottrarla. Vale solo per la LoRA della sua riga."
+details = "Se il file ha un tensore alpha si usa quello, anche 0, che vuol dire forza 0; se non ce l'ha la scala è 1. L'alpha scritto nei metadati dell'addestramento non cambia nulla."
 reliability = "certo"
 
 [[card]]
@@ -64,6 +65,7 @@ title = "Precisione di uscita"
 what = "Il tipo di numeri con cui viene salvato il checkpoint."
 effect = "Cambia il tipo con cui è salvato ogni tensore del checkpoint. Arrotondare a bf16 o fp16 può cancellare un aggiornamento piccolo: il riepilogo stampa la perdita media e quella peggiore degli aggiornamenti, una stima dei numeri e non delle immagini. È lo stesso arrotondamento che fanno ComfyUI e Krita quando caricano una LoRA su un modello bf16 (probabile), quindi non è un difetto dell'incorporamento."
 when = "Lascia keep se non hai un motivo per cambiare. Il riepilogo dice quanto si perde: è un'informazione, non un invito a cambiare tipo."
+details = "Misurato sulla LoRA blb: in bf16 si perde la parte della modifica più piccola della risoluzione di un peso, il 12% in media. fp32 serve solo ai programmi che eseguono il modello in fp32, come ComfyUI con --fp32-unet; altrimenti raddoppia il file."
 reliability = "da_verificare"
 
 [[card.values]]
@@ -133,4 +135,5 @@ kind = "limit"
 title = "L'elenco delle LoRA, in parole semplici"
 what = "Ogni riga è una LoRA. Il pulsante «Aggiungi LoRA» mette una nuova riga in fondo; «Su» e «Giù» spostano una riga; «Rimuovi» la cancella. Le LoRA vengono applicate nell'ordine dell'elenco e in un solo incorporamento ne entrano al massimo 25."
 effect = "Gli aggiornamenti di tutte le LoRA si sommano nel checkpoint e il risultato viene arrotondato una sola volta alla fine. Lo stesso file può comparire due volte nell'elenco (per esempio con pesi per blocco diversi): il controllo si limita a ricordartelo. Al limite, incorpora in due passaggi: il risultato del primo incorporamento è il checkpoint del secondo. Usa una riga per ogni LoRA. La modalità semplice mostra solo il file e la forza di ogni riga; i pesi per blocco e la generazione della LoRA sono nella modalità avanzata."
+details = "Dopo il bake la pagina nomina i file del text encoder solo se sono stati scritti."
 reliability = "certo"

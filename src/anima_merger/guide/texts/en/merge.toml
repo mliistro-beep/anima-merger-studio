@@ -9,6 +9,7 @@ title = "Output file"
 what = "The new file the result of the merge is written to."
 effect = "The file must not exist: nothing is ever overwritten, and your source files are only read. The name must end in .safetensors and the folder must exist. The program first writes a file ending in .partial beside the destination and renames it only when everything is written, so a file with the final name is always complete."
 when = "Always choose a new name. A .partial file left on disk is the leftover of a run that was killed (for example a power cut): it only takes space, and it is safe to delete when no other run is writing to that folder."
+details = "The metadata of A are not copied: the result is a new model, with its own recipe. The SHA-256 of the sources added about 20 seconds for two models of 4 GB where it was measured; a slower disk takes longer."
 reliability = "certo"
 
 [[card]]
@@ -67,7 +68,7 @@ what = "The weights of the merge, written as text: how much each block takes fro
 effect = "The named form lists only what you want to change, for example global=0.5, blocks.0-13=0.2, blocks.14-27=0.8 (for a 28-block model). global is the weight of everything; blocks.A-B is a range of blocks (both ends included); blocks.12 is one block and wins over its range. The groups (x_embedder, t_embedder, llm_adapter, final_layer) follow global unless you set them. The components (self_attn, cross_attn, adaln, mlp) multiply the weight of their tensors: block 5 at 0.6 with mlp=0.5 gives 0.3 for the mlp of block 5. The key of one tensor, without the file prefix, sets that tensor alone. Negative numbers are accepted."
 when = "It is required for weighted_sum, add_difference and slerp, because a silent default would be a guess. With weighted_sum a weight of 0 gives A unchanged and 1 gives B. Before working, the command prints the weights back in the named form: read that line, it catches a misread value. What each block does in Anima images is not verified."
 reliability = "da_verificare"
-details = "Instead of the named form you can give a plain list: one number per block or group, in the order of the sliders (for example 0.5,0.5,0.3,...). Numbers use a point as the decimal separator (0.5, not 0,5).\nChoose one way in How the weights are given: by block, a preset or random."
+details = "Instead of the named form you can give a plain list: one number per block or group, in the order of the sliders (for example 0.5,0.5,0.3,...). Numbers use a point as the decimal separator (0.5, not 0,5).\nChoose one way in How the weights are given: by block, a preset or random. The limit of -10 to 10 holds also for the product of a block and a component. A list that looks like decimals written with a comma, such as 0,1,0,1, is refused: write 0.0,1.0. The presets set llm_adapter apart from the cross-attention."
 
 [[card]]
 key = "merge.preset"
@@ -124,6 +125,7 @@ title = "Lower value"
 what = "The lowest value of the weights with a preset or random weights."
 effect = "It sets the weight at the bottom of the preset shape or the minimum of the random weights. The default is 0."
 when = "It counts only with a preset or random weights. It is not used with the flat preset, whose value everywhere is the Upper value."
+details = "A lower value above the upper one is refused."
 reliability = "certo"
 
 [[card]]
@@ -213,6 +215,7 @@ title = "Checks only"
 what = "Runs all the safety checks and stops, without creating anything."
 effect = "It shows what was understood and what was found. The Output file is still required, so that destination problems are reported too: a file that already exists, a name that does not end in .safetensors, a destination that is one of the sources, a folder that cannot be written (an early check: the real write has the last word) or .partial leftovers beside it. The check writes nothing."
 when = "Use it before a long merge, to find the problems right away."
+details = "On the page the result shows the estimate and the free space on the disk. While the list above the buttons names a problem, Check and Start stay off."
 reliability = "certo"
 
 [[card]]
@@ -261,6 +264,7 @@ kind = "limit"
 title = "Cosine with A as reference (cosine_a), in plain words"
 what = "Compares A and B tensor by tensor: what is alike stays as in A, what differs most is taken from B. Chooses its own ratio, so no weights are needed."
 effect = "The result mixes A and B tensor by tensor, with a ratio the method works out."
+details = "Setting a block to 0 does not change the others: the range of the method also counts the tensors at weight 0."
 reliability = "da_verificare"
 
 [[card]]
@@ -269,6 +273,7 @@ kind = "limit"
 title = "Cosine with B as reference (cosine_b), in plain words"
 what = "Like cosine with A as reference, turned round: what is alike is taken from B, what differs most stays as in A. No weights are needed."
 effect = "The result mixes A and B tensor by tensor, with a ratio the method works out."
+details = "Setting a block to 0 does not change the others: the range of the method also counts the tensors at weight 0."
 reliability = "da_verificare"
 
 [[card]]
@@ -277,6 +282,7 @@ kind = "limit"
 title = "No preset, in plain words"
 what = "No preset: the automatic methods work out their own ratio. With a blend you must choose a preset (or write the weights in Advanced mode)."
 effect = "Without a preset and without weights, a blend cannot start."
+details = "When the weights are not a preset, because they were written by hand or loaded from a recipe, Simple mode says so and offers Use a preset instead."
 reliability = "certo"
 
 [[card]]

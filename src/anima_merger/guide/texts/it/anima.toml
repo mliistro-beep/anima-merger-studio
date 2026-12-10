@@ -27,7 +27,7 @@ kind = "limit"
 title = "I blocchi e le parti fisse"
 what = "Il modello è una pila di blocchi, numerati da 0, più alcune parti fisse: x_embedder (fa entrare l'immagine), t_embedder (il passo della generazione), llm_adapter (fa entrare il testo) e final_layer (fa uscire l'immagine). Ogni blocco ha self-attention, cross-attention (l'attenzione al testo), un MLP e le modulazioni adaLN. Le caselle dei pesi seguono quest'ordine: x_embedder, t_embedder, llm_adapter, blocchi da 0 a N-1, final_layer."
 effect = "Di un blocco si conosce solo la posizione. Che cosa fa ogni blocco all'immagine è ancora da verificare su Anima: la mappa dei blocchi e l'analisi dei blocchi della pagina Anteprima lo misurano, non lo dimostrano. Quasi tutte le LoRA toccano solo l'attenzione e l'MLP (10 moduli per blocco), alcune anche le modulazioni adaLN (16 per blocco): sulle prime un fattore adaLN (adaln=0.5, nel testo dei pesi) non cambia nulla, e il controllo lo dice."
-details = "Un peso per una parte (per esempio mlp=0.8) si può scrivere solo nel testo dei pesi."
+details = "Un peso per una parte (per esempio mlp=0.8) si può scrivere solo nel testo dei pesi. Nelle caselle dei pesi un testo non valido mostra il messaggio e tiene gli ultimi pesi validi. Copia, Incolla, Carica da file... e Salva su file... spostano il testo dei pesi. Se il modello cambia e il testo non vale per i suoi blocchi, i pesi tornano neutri e un avviso lo dice: riscrivili per quel modello."
 reliability = "da_verificare"
 
 [[card]]

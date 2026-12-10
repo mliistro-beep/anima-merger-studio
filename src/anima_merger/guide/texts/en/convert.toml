@@ -27,6 +27,7 @@ title = "Change the precision"
 what = "Rewrites every float tensor in another type of numbers (a checkpoint or a LoRA)."
 effect = "Rewrites all the floating-point tensors in another type (checkpoint or LoRA). ComfyUI 'fp8 scaled' files are refused. Tensors that are not floats are copied as they are. A warning tells how many values became zero."
 when = "Choose a smaller type to reduce the file. The page does one change at a time: choose it in Operation."
+details = "Measured on the weights (certo; the effect on the images is da verificare su Anima): fp32 doubles the file without improving a model already in bf16; bf16 and fp16 change anima_baseV10 very little (in fp16, 7945 of 2.09 billion values become zero, under 0.0004%); fp8 halves the file of bf16 but sets about 10% of the values to zero, with an error of 2.7%, and is allowed only for checkpoints, with a warning; on a LoRA it would set 14% to zero with an error of 6.5%, so it is refused: use fp16 or bf16. The text encoder and models that are not Anima are not converted. The detection of a ComfyUI fp8 scaled file is a check in good faith, not a guarantee."
 reliability = "da_verificare"
 
 [[card.values]]
@@ -60,6 +61,7 @@ title = "Change the prefix"
 what = "Renames the tensor names of a checkpoint with the chosen prefix (net. or model.diffusion_model.)."
 effect = "Only names change: the bytes of every tensor stay the same (certo). net. is the prefix of the base v1.0 files and model.diffusion_model. the one of the aesthetic v1.1 files; both loaded in the tools that were checked (probabile). Choosing the prefix the file already has is refused, as there is nothing to do."
 when = "Use it when the program you will use expects the other prefix. The page does one change at a time: choose it in Operation."
+details = "Both prefixes are fine, but a file holds one only: a checkpoint whose names mix the two is refused."
 reliability = "probabile"
 
 [[card]]
@@ -68,5 +70,5 @@ kind = "limit"
 title = "What to do with the file"
 what = "Chooses which change to make to the file: its precision, the format of a LoRA, the key prefix of a checkpoint, or the move of a LoRA to a larger generation of Anima."
 effect = "Every change writes a new file; the file you chose is only read. The page switches off what the file cannot do (for example the format of a checkpoint) and, when you hover over it, says why. The values the file already has are switched off too, because there would be nothing to change. When you choose another file, a choice that the new file cannot take stays selected, greyed: nothing is changed for you, and the list above the Start button says what is wrong and what to choose instead (Start stays off until you do). Only the settings of the chosen operation are used; the settings of the other operations are kept, in case you switch back."
-details = "Change the precision: writes the numbers of a checkpoint or of a LoRA in another type, usually a smaller one (certo for bf16 and fp16; fp8 is only for checkpoints and to verify on Anima). Change the LoRA format: turns a LoRA from kohya to PEFT or back, with the same effect (certo). Change the key prefix: renames the tensors of a checkpoint with the other of the two prefixes, only names change (probabile). Remap a LoRA to a larger generation: renames the blocks of a LoRA so it fits a model with more blocks; a checkpoint is not remapped on its own, and how well a remapped LoRA works is to verify on Anima."
+details = "Change the precision: writes the numbers of a checkpoint or of a LoRA in another type, usually a smaller one (certo for bf16 and fp16; fp8 is only for checkpoints and to verify on Anima). Change the LoRA format: turns a LoRA from kohya to PEFT or back, with the same effect (certo). Change the key prefix: renames the tensors of a checkpoint with the other of the two prefixes, only names change (probabile). Remap a LoRA to a larger generation: renames the blocks of a LoRA so it fits a model with more blocks; a checkpoint is not remapped on its own, and how well a remapped LoRA works is to verify on Anima. The page has no Check and no Load recipe...: Start runs the change, and the page shows the command, the file written and what the command printed. For a LoRA the line under the file says 'already remapped to N blocks by this app' when the file holds the stamp of a remap; Made for (Advanced mode) on Automatic uses that stamp, else the smallest generation that holds the blocks of the file, which is a guess."
 reliability = "da_verificare"
