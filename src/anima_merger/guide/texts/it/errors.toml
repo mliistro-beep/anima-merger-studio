@@ -10,7 +10,7 @@ kind = "error"
 title = "Il file non si può leggere come modello"
 what = "Il file non è un safetensors che l'app sa leggere, oppure non si può aprire: un percorso sbagliato, un file che non è un modello, un'intestazione danneggiata, o un file \"fp8 scaled\" di ComfyUI."
 effect = "Non viene letto nulla e nessun file di uscita viene pubblicato. Un file fp8 scaled è rifiutato apposta: i suoi valori sono giusti solo dopo delle scale che l'app non applica, quindi ogni risultato sarebbe sbagliato senza che nessuno se ne accorga."
-details = "Controlla che il percorso porti al file .safetensors del modello e che tu possa leggerlo. Per un file fp8 scaled usa la versione senza scale del modello (fp16, bf16 o fp8 semplice). I file .ckpt, .pt o .bin non vengono mai aperti, perché possono eseguire codice."
+details = "Controlla che il percorso porti al file .safetensors del modello e che tu possa leggerlo. Per un file fp8 scaled usa la versione senza scale del modello (fp16, bf16 o fp8 semplice). I file .ckpt, .pt o .bin non vengono mai aperti, perché possono eseguire codice. Un file con l'intestazione troncata o più grande del limite, che non è un file normale (una cartella, un dispositivo, una pipe) o con nomi di tensori che contengono caratteri invisibili o di controllo è danneggiato o non è quello che sembra: scaricalo di nuovo, controlla da dove viene, e avvisa il suo autore se anche una copia nuova non va. Il lettore rifiuta un'intestazione oltre 16 MiB, più di 200.000 tensori o un tensore con più di 8 dimensioni: limiti che impediscono a un file costruito apposta di occupare tutta la memoria. I modelli veri ne sono molto lontani (un checkpoint di Anima a 28 blocchi ha meno di 700 tensori)."
 reliability = "certo"
 
 [[card]]
@@ -19,7 +19,7 @@ kind = "error"
 title = "Il file è cambiato o un valore non si legge"
 what = "Il file è cambiato mentre veniva letto (era ancora in copia o in download, o un altro programma lo ha scritto), oppure uno dei suoi tensori non si può leggere: valori che non sono numeri, un valore troppo grande per float32, un tipo o una dimensione inattesi."
 effect = "Il lavoro si ferma e nessun file di uscita viene pubblicato. Se un file era in scrittura, esisteva solo il suo file temporaneo .partial, che viene tolto."
-details = "Se il file era in copia o in download, aspetta che finisca e riprova. Se dice che i valori non sono numeri (NaN o infiniti), il file è danneggiato: scaricalo di nuovo o usa un'altra copia. Un valore troppo grande per float32 si risolve salvando di nuovo il modello in fp32, bf16 o fp16 con il programma che l'ha fatto."
+details = "Se il file era in copia o in download, aspetta che finisca e riprova. Se dice che i valori non sono numeri (NaN o infiniti), il file è danneggiato: scaricalo di nuovo o usa un'altra copia. Un valore troppo grande per float32 si risolve salvando di nuovo il modello in fp32, bf16 o fp16 con il programma che l'ha fatto. Un tensore di un tipo che non è un peso (per esempio numeri interi) vuol dire che il file non è un modello o è una variante quantizzata che l'app non legge. Un tensore più grande dei 256 MiB che l'app accetta per un solo tensore vuol dire che il file non è quello che sembra. Memoria insufficiente per leggere un tensore: chiudi gli altri programmi e riprova."
 reliability = "probabile"
 
 [[card]]
@@ -28,7 +28,7 @@ kind = "error"
 title = "Il file non è un modello Anima che questa versione sa usare"
 what = "Il file è un altro modello (Flux, SDXL, Cosmos senza le parti di Anima...), una LoRA dove serve un checkpoint o il contrario, un checkpoint con tensori mancanti o di forma sbagliata, oppure un file Anima di una generazione che questa versione non conosce."
 effect = "Nessun file di uscita viene pubblicato: l'app lavora solo sugli schemi di Anima che conosce, per non mescolare tensori che non vanno insieme."
-details = "Scegli un checkpoint Anima o una LoRA Anima, come chiede il campo. Il messaggio dice quale parte manca o di che generazione (numero di blocchi) è il file. La pagina Analisi mostra cos'è un file prima di usarlo."
+details = "Scegli un checkpoint Anima o una LoRA Anima, come chiede il campo. Il messaggio dice quale parte manca o di che generazione (numero di blocchi) è il file. La pagina Analisi mostra cos'è un file prima di usarlo. Quando il messaggio dice che le chiavi mescolano due prefissi, scarica di nuovo il file o salvalo di nuovo con il programma che l'ha fatto. Quando dice che il file sembra incompleto o alterato (chiavi o blocchi mancanti, una dimensione 0, un numero di blocchi sconosciuto), scaricalo di nuovo, oppure usa l'originale se questa copia è stata convertita. Quando molti tensori non corrispondono, il messaggio nomina il tensore da cui sono state lette le dimensioni (per esempio x_embedder): controlla prima quello."
 reliability = "certo"
 
 [[card]]
@@ -37,7 +37,7 @@ kind = "error"
 title = "La LoRA non si può leggere"
 what = "Il file non è una LoRA Anima semplice che questa versione sa leggere: chiavi che non corrispondono a nessun modulo di Anima, chiavi kohya e PEFT mescolate nello stesso file, un modulo con una sola metà della coppia down/up, un alpha danneggiato, o un tipo di LoRA come LoHa, LoKr, DoRA o OFT."
 effect = "Nessun file di uscita viene pubblicato. Sono supportate solo le LoRA semplici a basso rango; gli altri tipi cambiano i pesi in un modo che l'app non calcola."
-details = "Usa una LoRA semplice fatta per Anima. Il messaggio nomina alcune delle chiavi o dei moduli sbagliati. Una LoRA fatta da un trainer per un altro modello non si sistema rinominandola."
+details = "Usa una LoRA semplice fatta per Anima. Il messaggio nomina alcune delle chiavi o dei moduli sbagliati. Una LoRA fatta da un trainer per un altro modello non si sistema rinominandola. Per formati mescolati o un modulo con metà della coppia, scarica di nuovo la LoRA o usala come l'ha salvata il trainer (una copia convertita può essere rovinata). Per un alpha danneggiato, scaricala di nuovo o salvala di nuovo con il programma di addestramento."
 reliability = "certo"
 
 [[card]]
@@ -154,7 +154,7 @@ kind = "error"
 title = "Il file non si può scrivere"
 what = "L'uscita non si può scrivere: spazio libero finito, una cartella in cui non puoi scrivere, un file che è un collegamento, un nome che non si può usare, o la cartella delle immagini o della griglia non si può creare."
 effect = "Di solito nessun file di uscita viene pubblicato: il lavoro viene scritto in un file temporaneo .partial, che viene tolto. I file di partenza non vengono mai sovrascritti. Un'eccezione: quando il messaggio dice che il file è stato scritto ma la sua cartella non si è potuta sincronizzare sul disco, il file c'è ma potrebbe non resistere a un'improvvisa mancanza di corrente."
-details = "Scegli una cartella in cui puoi scrivere e controlla lo spazio libero. Il messaggio nomina il percorso e la causa. Dopo una cartella non sincronizzata, controlla il file (Analisi) prima di fidarti, o rifai il lavoro."
+details = "Scegli una cartella in cui puoi scrivere e controlla lo spazio libero. Il messaggio nomina il percorso e la causa. Dopo una cartella non sincronizzata, controlla il file (Analisi) prima di fidarti, o rifai il lavoro. Un nome più lungo di quanto permette il file system (di solito 255 byte), o così lungo che il nome temporaneo (25 byte in più) non ci starebbe, viene rifiutato: accorcialo. Se qualcun altro sostituisce il file temporaneo mentre il lavoro lo scrive, non viene pubblicato nulla: controlla chi altro può scrivere in quella cartella."
 reliability = "probabile"
 
 [[card]]

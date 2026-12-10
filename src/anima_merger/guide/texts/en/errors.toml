@@ -10,7 +10,7 @@ kind = "error"
 title = "The file cannot be read as a model"
 what = "The file is not a safetensors file this app can read, or it cannot be opened at all: a wrong path, a file that is not a model, a damaged header, or a ComfyUI \"fp8 scaled\" file."
 effect = "Nothing is read and no output file is published. An fp8 scaled file is refused on purpose: its values are only right after scales the app does not apply, so every result would be silently wrong."
-details = "Check that the path points to the .safetensors file of the model and that you can read it. For an fp8 scaled file, use the unscaled version of the model (fp16, bf16 or plain fp8). Files in .ckpt, .pt or .bin are never opened, because they can run code."
+details = "Check that the path points to the .safetensors file of the model and that you can read it. For an fp8 scaled file, use the unscaled version of the model (fp16, bf16 or plain fp8). Files in .ckpt, .pt or .bin are never opened, because they can run code. A file whose header is cut short or larger than the limit, that is not a regular file (a folder, a device, a pipe) or has tensor names with invisible or control characters is damaged or not what it seems: download it again, check where it comes from, and tell its author if a fresh copy fails too. The reader refuses a header over 16 MiB, more than 200,000 tensors or a tensor with more than 8 dimensions: limits that keep a crafted file from taking all the memory. Real models are far below them (an Anima checkpoint of 28 blocks has under 700 tensors)."
 reliability = "certo"
 
 [[card]]
@@ -19,7 +19,7 @@ kind = "error"
 title = "The file changed or a value could not be read"
 what = "The file changed while it was being read (it was still being copied or downloaded, or another program wrote it), or one of its tensors cannot be read: values that are not numbers, a value too large for float32, an unexpected type or size."
 effect = "The work stops and no output file is published. If a file was being written, only its temporary .partial file existed, and it is removed."
-details = "If the file was being copied or downloaded, wait until that ends and try again. If it says the values are not numbers (NaN or infinite), the file is damaged: download it again or use another copy. A value too large for float32 is fixed by saving the model again in fp32, bf16 or fp16 with the tool that made it."
+details = "If the file was being copied or downloaded, wait until that ends and try again. If it says the values are not numbers (NaN or infinite), the file is damaged: download it again or use another copy. A value too large for float32 is fixed by saving the model again in fp32, bf16 or fp16 with the tool that made it. A tensor of a type that is not a weight (integers, for example) means the file is not a model or is a quantized variant this app does not read. A tensor larger than the 256 MiB the app accepts for one tensor means the file is not what it seems. Not enough memory to read a tensor: close other programs and try again."
 reliability = "probabile"
 
 [[card]]
@@ -28,7 +28,7 @@ kind = "error"
 title = "The file is not an Anima model this version can use"
 what = "The file is another model (Flux, SDXL, Cosmos without the Anima parts...), a LoRA where a checkpoint is needed or the other way round, a checkpoint with tensors missing or of the wrong shape, or an Anima file of a generation this version does not know."
 effect = "No output file is published: the app only works on the layouts of Anima it knows, so as not to mix tensors that do not belong together."
-details = "Choose an Anima checkpoint or an Anima LoRA, as the field asks. The message says which part is missing or which generation (number of blocks) the file has. The Analysis page shows what a file is before you use it."
+details = "Choose an Anima checkpoint or an Anima LoRA, as the field asks. The message says which part is missing or which generation (number of blocks) the file has. The Analysis page shows what a file is before you use it. When the message says the keys mix two prefixes, download the file again or save it again with the tool that made it. When it says the file looks incomplete or altered (keys or blocks missing, a size of 0, an unknown number of blocks), download it again, or use the original if this copy was converted. When many tensors do not match, the message names the tensor the sizes were read from (for example x_embedder): check that one first."
 reliability = "certo"
 
 [[card]]
@@ -37,7 +37,7 @@ kind = "error"
 title = "The LoRA cannot be read"
 what = "The file is not a plain Anima LoRA this version can read: keys that match no module of Anima, kohya and PEFT keys mixed in one file, a module with only half of its down/up pair, a damaged alpha, or a LoRA type such as LoHa, LoKr, DoRA or OFT."
 effect = "No output file is published. Only plain low-rank LoRAs are supported; the other types change the weights in a way this app does not compute."
-details = "Use a plain LoRA made for Anima. The message names some of the keys or modules that are wrong. A LoRA made by a trainer for another model cannot be fixed by renaming it."
+details = "Use a plain LoRA made for Anima. The message names some of the keys or modules that are wrong. A LoRA made by a trainer for another model cannot be fixed by renaming it. For mixed formats or a module with half of its pair, download the LoRA again or use it as the trainer saved it (a converted copy may be broken). For a damaged alpha, download it again or save it again with the training tool."
 reliability = "certo"
 
 [[card]]
@@ -154,7 +154,7 @@ kind = "error"
 title = "The file cannot be written"
 what = "The output cannot be written: no free space, a folder you cannot write in, a file that is a link, a name that cannot be used, or the folder of the images or of the grid cannot be made."
 effect = "Normally no output file is published: the work is written to a temporary .partial file, which is removed. The source files are never overwritten. One exception: when the message says the file was written but its folder could not be synced to disk, the file is in place but might not survive a sudden power cut."
-details = "Choose a folder you can write in and check the free space. The message names the path and the cause. After a folder that could not be synced, check the file (Analysis) before relying on it, or run the job again."
+details = "Choose a folder you can write in and check the free space. The message names the path and the cause. After a folder that could not be synced, check the file (Analysis) before relying on it, or run the job again. A name longer than the file system allows (usually 255 bytes), or so long that the temporary name (25 bytes more) would not fit, is refused: shorten it. If the temporary file is replaced by someone else while the job writes it, nothing is published: check who else can write in that folder."
 reliability = "probabile"
 
 [[card]]

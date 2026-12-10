@@ -4221,6 +4221,23 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
       da quelle chiavi diventa probabile (nessuna fonte nel codice), quindi la scheda è probabile; Copia comando
       non c'è nemmeno su Windows; la lingua delle schede cambia dal prossimo avvio; il test non usa più un membro
       privato.
+  - Controllo delle 91 voci (2026-12-10, un agente in sola lettura): 36 coperte, 55 con fatti mancanti, 2 schede
+    sbagliate. M4.10d4 diviso in d4a (correzioni ed errori di lettura e scrittura), d4b (installazione, cartella
+    dati, setup, modelli), d4c (anteprime), d4d (il resto, codici di uscita, spunta delle 91 voci). Il test che le
+    etichette della GUI citate nelle schede esistano non si fa: le schede nominano i campi nel testo, senza un
+    segno che un test possa riconoscere.
+  - M4.10d4a (2026-12-10): corrette `extract.tuned` (i moduli grandi usano una SVD veloce e casuale che può tenere
+    un po' meno della migliore: circa il 90% sul puro rumore)
+    e `grid.limit.modes` (Blocchi ed Esplora esistono). Aggiunti alle schede degli errori: cause e rimedi dei file
+    illeggibili e i limiti del lettore (16 MiB di intestazione, 200.000 tensori, 8 dimensioni; un checkpoint a 28
+    blocchi ha 685 tensori), i rimedi del riconoscimento (prefissi mescolati, file incompleto, x_embedder), delle
+    LoRA (formati mescolati, alpha), dei tensori (tipo non di peso, dimensione oltre il limite, memoria), e della
+    scrittura (nome oltre 255 byte o entro 25, file temporaneo sostituito).
+    - Revisione del 2026-12-10 (code-reviewer: 1 grave, 2 medi, 4 minori; fatti controllati sul codice), corretti:
+      Blocchi riduce una LoRA un gruppo di blocchi alla volta, non «una LoRA o un modello»; per un alpha
+      danneggiato (il tensore, non i metadati) il rimedio è riscaricare o salvare di nuovo; tolto il 94% (misurato
+      su un solo modulo); il limite di un tensore è 256 MiB; «troncato» vale per l'intestazione (un file troncato
+      nei dati va nella scheda dei file cambiati); tolte due frasi più forti del codice.
 
 ## M5. Rifinitura e release 0.1 (Fase 5, circa 1-2 giorni)
 

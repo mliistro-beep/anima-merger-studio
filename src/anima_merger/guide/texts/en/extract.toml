@@ -16,7 +16,7 @@ key = "extract.tuned"
 kind = "option"
 title = "Tuned checkpoint"
 what = "The model trained or merged from the base: the LoRA brings the base towards it."
-effect = "The file is only read, never changed. It must be a .safetensors checkpoint of the same generation as the base, with the same shapes. For every module the extraction takes the difference tuned minus base and keeps the best approximation of it that the rank can hold (certo: no other matrix of that rank is closer). A module that is exactly the same in both files has nothing to extract: it is left out of the LoRA and counted."
+effect = "The file is only read, never changed. It must be a .safetensors checkpoint of the same generation as the base, with the same shapes. For every module the extraction takes the difference tuned minus base and keeps an approximation of it that the rank can hold. A small module gets the best one possible (no other matrix of that rank is closer); a large one gets a fast randomized one, which can keep a little less: on pure noise, the hardest case, about 90% of what the best would keep. The numbers reported are those of the file written. A module that is exactly the same in both files has nothing to extract: it is left out of the LoRA and counted."
 when = "Choose the model whose change you want as a LoRA, for example a fine-tune or a checkpoint you baked a LoRA into."
 reliability = "certo"
 

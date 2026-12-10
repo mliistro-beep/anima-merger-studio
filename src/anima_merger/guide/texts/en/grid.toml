@@ -267,7 +267,7 @@ reliability = "certo"
 key = "grid.limit.modes"
 kind = "limit"
 title = "The modes of the Preview page"
-what = "Image makes one image; Grid makes a grid of images while one to three things change. Blocks and Explore are shown but off: they come with a later version of the app."
+what = "Image makes one image; Grid makes a grid of images while one to three things change. Blocks scales one LoRA a group of blocks at a time (the checkpoint stays whole) and ranks the groups by how much the image changes; Explore makes images of merges with random block weights, to find one worth keeping."
 effect = "The checkpoint, the prompts, the LoRAs and the values stay the same when you change mode. The Image file is used only by the Image mode: a grid gets a folder of its own. Make one image first, then switch to Grid to compare a change."
 reliability = "certo"
 

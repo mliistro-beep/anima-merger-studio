@@ -16,7 +16,7 @@ key = "extract.tuned"
 kind = "option"
 title = "Checkpoint addestrato"
 what = "Il modello addestrato o ottenuto con un merge a partire dalla base: la LoRA porta la base verso di lui."
-effect = "Il file viene solo letto, mai cambiato. Deve essere un checkpoint .safetensors della stessa generazione della base, con le stesse forme. Per ogni modulo l'estrazione prende la differenza addestrato meno base e ne tiene la migliore approssimazione che il rank riesce a contenere (certo: nessun'altra matrice di quel rank è più vicina). Un modulo identico nei due file non ha niente da estrarre: resta fuori dalla LoRA e viene contato."
+effect = "Il file viene solo letto, mai cambiato. Deve essere un checkpoint .safetensors della stessa generazione della base, con le stesse forme. Per ogni modulo l'estrazione prende la differenza addestrato meno base e ne tiene un'approssimazione che il rank riesce a contenere. Un modulo piccolo ha la migliore possibile (nessun'altra matrice di quel rank è più vicina); uno grande ne ha una veloce e casuale, che può tenere un po' meno: sul puro rumore, il caso più difficile, circa il 90% di quello che terrebbe la migliore. I numeri riportati sono quelli del file scritto. Un modulo identico nei due file non ha niente da estrarre: resta fuori dalla LoRA e viene contato."
 when = "Scegli il modello di cui vuoi il cambiamento come LoRA, per esempio un fine-tune o un checkpoint in cui hai applicato una LoRA."
 reliability = "certo"
 

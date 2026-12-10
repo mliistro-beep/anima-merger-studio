@@ -267,7 +267,7 @@ reliability = "certo"
 key = "grid.limit.modes"
 kind = "limit"
 title = "Le modalità della pagina Anteprima"
-what = "Immagine fa un'immagine; Griglia fa una griglia di immagini mentre cambiano da una a tre cose. Blocchi ed Esplora si vedono ma sono spente: arrivano con una versione successiva dell'app."
+what = "Immagine fa un'immagine; Griglia fa una griglia di immagini mentre cambiano da una a tre cose. Blocchi riduce una LoRA un gruppo di blocchi alla volta (il checkpoint resta intero) e mette in ordine i gruppi per quanto cambiano l'immagine; Esplora fa immagini di merge con pesi per blocco casuali, per trovarne uno da tenere."
 effect = "Il checkpoint, i prompt, le LoRA e i valori restano gli stessi quando cambi modalità. Il File dell'immagine lo usa solo la modalità Immagine: una griglia ha una cartella sua. Fai prima un'immagine, poi passa a Griglia per confrontare un cambiamento."
 reliability = "certo"
 
