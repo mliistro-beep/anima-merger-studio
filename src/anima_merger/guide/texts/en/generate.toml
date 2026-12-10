@@ -9,6 +9,7 @@ title = "Checkpoint"
 what = "The Anima checkpoint that makes the image (.safetensors, only read)."
 effect = "Its block count (28, 40 or 52) is read from the file, and each LoRA must be made for the same generation. The text encoder and the VAE are not in the checkpoint: they are the two models of Runtime and models."
 when = "Choose the checkpoint you want to see, for example the one you just merged or baked."
+details = "Only names that end in .safetensors in lowercase are taken: rename a file that ends in .SAFETENSORS, since sd-scripts would open other names with the pickle loader. A name such as x-00001-of-00002.safetensors is refused, also as the first model of a temporary merge, since sd-scripts would take it for a part of a split model and load the other files too: rename the file."
 reliability = "certo"
 
 [[card]]
@@ -18,6 +19,7 @@ title = "Temporary merge"
 what = "Instead of a checkpoint, two or more checkpoints merged in memory while the model loads; the merged model is not saved."
 effect = "It lets you see a merge without writing a file of 4 GB or more first. It takes about 16 seconds more and about 6 GB of RAM instead of 5 GB with two checkpoints of 28 blocks, measured once (probabile). On the Preview page it comes from the Merge page (Try in the Preview) and is shown in the place of the Checkpoint field, with Use a checkpoint to go back; in the terminal two checkpoints take the place of the model."
 when = "Use it to try a merge, then save the one you like with the Merge page."
+details = "When the free RAM is enough for the image but not for the merge, nothing starts and the message says so: save the merge with the Merge page, then choose the saved file as the checkpoint. In the one real test the image of the temporary merge was the same, pixel for pixel, as the one made from the saved file (probabile: one test, two checkpoints of 28 blocks); if the merge could not be applied, the run stops with an error instead of making an image of the first model alone (certo). When the memory of the graphics card runs out and a lighter profile is tried, the merge is made again from the start. In the PNG the model is 'temporary merge of A + B', and the JSON of the app holds the file names of the sources with their SHA-256 (unless the hashes are skipped), the method and the weights: enough to make the merge again."
 reliability = "probabile"
 
 [[card]]
@@ -199,6 +201,7 @@ title = "Image file"
 what = "The PNG to write (Advanced mode). Empty: the app names it MODEL_sSEED_DATE-TIME.png in the folder of the images of the settings, else in the default one (Anima Merger Studio among your pictures)."
 effect = "The file must be new: nothing is ever written over a file that exists. The image is written to a .partial file first and renamed when it is complete; a run that is cancelled removes its unfinished image."
 when = "Leave it empty unless you want a name of your own. With a name of your own, Again with another seed stays off after the image: the file exists by then, and each new image needs a new name."
+details = "When the name the app chooses is taken, -2, -3 and so on are added before .png. If a file with the name of the image appears while the image is being made, the finished image is neither deleted nor written over that file: it stays as NAME.png.partial and the message says where; rename it to a .png name to keep it."
 reliability = "certo"
 
 [[card]]
@@ -283,3 +286,36 @@ what = "Use in the Preview (History and the Pictures tab of the Library) fills t
 effect = "A picture made by this app holds its own settings (certain). One made by A1111 or Forge holds a 'parameters' text that is read as those programs write it (probable: another program may write it differently). A value the picture does not hold, or that a generation cannot take, keeps the one of the page, and the note says which. A model not found leaves its field empty; a temporary merge is made again only when all its models are found. The templates are emptied and the LoRAs get no trigger words, since the prompt of the picture already holds them. Block scales of LoRAs are not carried."
 details = "The models are looked for by SHA-256 (certain) or by name (probable) in the LoRA Library, beside the picture and in the folders of the models the page uses now. When the page holds a prompt, negative prompt or template you wrote, or LoRAs that would leave the list, it asks first. While a preview runs, its form is not changed: use the picture again when it ends. The same settings do not always give the same image with another program or another version: the sampler and the noise may differ."
 reliability = "probabile"
+
+[[card]]
+key = "generate.limit.memory"
+kind = "limit"
+title = "How the models are loaded: memory profiles"
+what = "Just before the image, the app reads the free memory of the graphics card and the RAM and chooses how to load the models: standard is the fastest; block_swap keeps blocks of the model in RAM and decodes the image in tiles; low_vram also puts the text encoder on the processor."
+effect = "If the memory of the graphics card runs out during the image, the app tries again with the lighter profile, at the same size. The lighter profiles use more RAM: when the RAM is not enough they are not tried, since running out of RAM freezes the computer instead of giving an error, and the message says whether to free the graphics card or the RAM. Close the programs that use the card, such as Krita or ComfyUI."
+details = "The estimates of memory are measured with 28 blocks (certo), in proportion for 40 blocks with one measure behind them (probabile), and never measured for 52 blocks (da verificare su Anima). Check shows the profile that would be chosen now; the estimate is not a promise, since another program can take memory before the run. The same seed and values give the same image on the same computer with the same profile; another profile can change the details."
+reliability = "da_verificare"
+
+[[card]]
+key = "generate.limit.speed"
+kind = "limit"
+title = "Graphics card and time of an image"
+what = "The image is made on the graphics card chosen in the Settings, else on the first one. Without a usable card (the NVIDIA driver is missing or does not list that card) the app warns: the image would be made on the processor, in hours (certo that the card is missing; the hours are probabile)."
+effect = "With an RTX 3060 of 12 GB, at 1024 x 1024 and 30 steps, an image took from 85 to 152 seconds in the tests, the SHA-256 of the files included; the slowest was Anima-2.9B (40 blocks). Another card, a lighter profile or a slower disk change the times. If the card is missing, check the driver and the graphics card of the Settings."
+reliability = "probabile"
+
+[[card]]
+key = "generate.limit.metadata"
+kind = "limit"
+title = "What the PNG holds"
+what = "The values used, in the form Civitai and image viewers read, and a JSON of the app to make the image again, with the SHA-256 of the checkpoint and of each LoRA unless the hashes are skipped."
+effect = "Only the names of the files are saved, never their folders: a picture you share does not show where you keep your files. The SHA-256 is computed just before the image, reading the files once more; if a file changes between the hash and the loading, the hash is the one of before."
+reliability = "certo"
+
+[[card]]
+key = "generate.limit.exit-codes"
+kind = "limit"
+title = "In the terminal: how the command ends"
+what = "0 the image was written (with the check: it could be made); 1 a file, a model or the destination is not valid, the runtime is missing, the memory is not enough or the generation failed; 2 a wrong command line or a value outside its limits; 130 cancelled; 141 the program reading the output, for example head, closed it early."
+effect = "Ctrl+C, a closed terminal or a kill stop the script and what it started, remove the unfinished image and free the graphics card; an image already complete stays and the message says so. A prompt that begins with a dash is written with an equals sign right after the name of its option, so that it is not read as an option."
+reliability = "certo"

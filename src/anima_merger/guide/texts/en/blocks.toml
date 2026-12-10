@@ -170,6 +170,7 @@ kind = "limit"
 title = "LoRA analysed"
 what = "The LoRA of the list whose blocks are studied. The page puts it first in the command, since the command studies the first LoRA; the others stay applied in every image."
 effect = "The analysis makes a reference image (the LoRA as it is), one image for each group of blocks changed to the value, and one with the LoRA off. Comparing them shows where the LoRA does its work. Add the LoRA to the list first: the Blocks mode needs one."
+details = "If the change of a group cannot be applied (a chosen block in which the LoRA has no weights, no lora_up, or the LoRA not read exactly once), the analysis stops with an error: it never gives the unchanged image in the place of the changed one. The same LoRA given twice, also by another path or a link, is refused before the start."
 reliability = "certo"
 
 [[card]]
@@ -186,6 +187,7 @@ kind = "limit"
 title = "Which blocks matter"
 what = "The groups ranked by the share of the effect: how much changing those blocks changes the image, against how much removing the whole LoRA does (100% is as much). Pixels changed is the part of the image where a colour differs by more than 8 of 255."
 effect = "The arithmetic is certain, but it is one seed and one prompt, and a difference of pixels is not how good an image looks: it is a guide (probabile). Which blocks carry style and which content on Anima is da verificare su Anima. When the LoRA off is the same as the reference, the share is not known. Repeat with another seed or prompt before you decide."
+details = "The shares need not add up to 100%, since the blocks work together, and with a value other than 0 a share can be above 100%. The score compares pixels, so it also weighs movements: another pose or moved hair give a high share even when the style is the same. When the image with the LoRA off is almost the reference (a mean difference under 0.05 of 255), the LoRA changed almost nothing with this prompt and seed, and the groups are not ranked: try a higher strength, another prompt or another seed."
 reliability = "da_verificare"
 
 [[card]]
@@ -194,6 +196,7 @@ kind = "limit"
 title = "The sheet"
 what = "When every image is made, the sheet sheet.jpg shows them in a row, each with its difference from the reference under it (black is no difference, white a large one) and its scores; a row of more than 4 images is wrapped."
 effect = "The letters are small and plain, the built-in font of Pillow: open the folder for the full images (probabile that you want them to judge details). Look for the groups whose images change most."
+details = "The difference images diff_NN.png are grey: black is no difference, white a difference of 64 or more, amplified 4 times so that small changes show too. blocks.csv holds the scores of each image, to open in a spreadsheet."
 reliability = "probabile"
 
 [[card]]
@@ -202,4 +205,5 @@ kind = "limit"
 title = "Resume the analysis"
 what = "After an analysis that was cancelled or stopped, or whose sheet is missing, Resume queues the same analysis with the same folder: the images already there stay and only the missing ones are made."
 effect = "It works while the page is open: after a restart of the app, the History offers it while images are missing. When it was begun with an older version of the app, which drew another noise, and images are missing, it is not resumed and the message says so: make it all again in a new folder. When every image is there, it only makes the scores and the sheet again, without loading a model."
+details = "Only files made by the app are replaced. A file of yours with one of these names, or an unfinished .partial file that is not ours, stays where it is and the message says so: move or rename it, then start again."
 reliability = "certo"

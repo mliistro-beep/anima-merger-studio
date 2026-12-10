@@ -98,8 +98,9 @@ usable GPU is found (nvidia-smi is missing, or it does not list the card of gpu_
 command warns you: the image would be made on the CPU, which is very slow, hours (probabile);
 that no GPU was found is certo. Check the GPU driver and the gpu_index in the settings.
 
-Time. About 75 to 110 seconds per image of 1024x1024 with 30 steps, measured on an RTX 3060
-(probabile); a lighter profile, a larger image and more steps take longer. The first line of
+Time. About 85 to 152 seconds per image of 1024x1024 with 30 steps, the hashes of the files
+included, measured on an RTX 3060 (probabile; the slowest was Anima-2.9B, 40 blocks); a lighter
+profile, a larger image and more steps take longer. The first line of
 progress is the step count. Ctrl+C (also a closed terminal or a 'kill') stops the script, removes
 the unfinished image it was writing and exits with 130. An image that was already complete stays,
 and the message says so. If the image was finished but a file with its name appeared meanwhile,

@@ -135,7 +135,7 @@ def test_the_help_says_the_things_a_user_needs(capsys: pytest.CaptureFixture[str
     out = " ".join(capsys.readouterr().out.split())
 
     for phrase in (
-        "75 to 110 seconds",
+        "85 to 152 seconds",
         "RTX 3060",
         "probabile",
         "da verificare su Anima",

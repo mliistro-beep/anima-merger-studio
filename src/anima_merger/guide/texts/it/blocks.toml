@@ -170,6 +170,7 @@ kind = "limit"
 title = "LoRA analizzata"
 what = "La LoRA della lista di cui si studiano i blocchi. La pagina la mette per prima nel comando, perché il comando studia la prima LoRA; le altre restano applicate in ogni immagine."
 effect = "L'analisi fa un'immagine di riferimento (la LoRA così com'è), un'immagine per ogni gruppo di blocchi portato al valore, e una con la LoRA spenta. Confrontandole si vede dove la LoRA fa il suo lavoro. Aggiungi prima la LoRA alla lista: la modalità Blocchi ne ha bisogno."
+details = "Se la modifica di un gruppo non si può applicare (un blocco scelto in cui la LoRA non ha pesi, nessun lora_up, o la LoRA non letta esattamente una volta), l'analisi si ferma con un errore: non dà mai l'immagine senza modifica al posto di quella modificata. La stessa LoRA data due volte, anche con un altro percorso o un collegamento, è rifiutata prima di partire."
 reliability = "certo"
 
 [[card]]
@@ -186,6 +187,7 @@ kind = "limit"
 title = "Quali blocchi contano"
 what = "I gruppi in ordine di quota dell'effetto: quanto cambia l'immagine cambiando quei blocchi, rispetto a quanto la cambia togliere tutta la LoRA (100% è altrettanto). Pixel cambiati è la parte dell'immagine in cui un colore differisce di più di 8 su 255."
 effect = "Il calcolo è certo, ma è un solo seed e un solo prompt, e una differenza di pixel non è quanto un'immagine sia bella: è una guida (probabile). Quali blocchi portano lo stile e quali il contenuto su Anima è da verificare su Anima. Quando la LoRA spenta è uguale al riferimento, la quota non è nota. Ripeti con un altro seed o prompt prima di decidere."
+details = "Le quote non devono sommare a 100%, perché i blocchi lavorano insieme, e con un valore diverso da 0 una quota può superare 100%. Il punteggio confronta i pixel, quindi pesa anche gli spostamenti: una posa diversa o capelli spostati danno una quota alta anche se lo stile è lo stesso. Se l'immagine con la LoRA spenta è quasi uguale al riferimento (differenza media sotto 0,05 su 255), la LoRA ha cambiato quasi nulla con questo prompt e questo seed, e i gruppi non si ordinano: prova una forza più alta, un altro prompt o un altro seed."
 reliability = "da_verificare"
 
 [[card]]
@@ -194,6 +196,7 @@ kind = "limit"
 title = "Il foglio"
 what = "Quando tutte le immagini sono fatte, il foglio sheet.jpg le mostra in fila, ognuna con sotto la sua differenza dal riferimento (nero è nessuna differenza, bianco una grande) e i suoi punteggi; una fila di più di 4 immagini va a capo."
 effect = "Le scritte sono piccole e semplici, il carattere interno di Pillow: apri la cartella per le immagini intere (probabile che ti servano per giudicare i dettagli). Cerca i gruppi le cui immagini cambiano di più."
+details = "Le immagini di differenza diff_NN.png sono in grigio: nero è nessuna differenza, bianco una differenza di 64 o più, amplificata 4 volte perché si vedano anche i cambiamenti piccoli. blocks.csv contiene i punteggi di ogni immagine, da aprire in un foglio di calcolo."
 reliability = "probabile"
 
 [[card]]
@@ -202,4 +205,5 @@ kind = "limit"
 title = "Riprendi l'analisi"
 what = "Dopo un'analisi annullata o fermata, o il cui foglio manca, Riprendi mette in coda la stessa analisi con la stessa cartella: le immagini già fatte restano e si fanno solo quelle che mancano."
 effect = "Funziona finché la pagina è aperta: dopo un riavvio dell'app la offre lo Storico, finché mancano immagini. Se è stata iniziata con una versione precedente dell'app, che usava un rumore diverso, e mancano immagini, non si riprende e il messaggio lo dice: rifai tutto in una cartella nuova. Quando ci sono già tutte le immagini, rifà solo i punteggi e il foglio, senza caricare un modello."
+details = "Si sostituiscono solo i file fatti dall'app. Un tuo file con uno di questi nomi, o un file incompleto .partial che non risulta nostro, resta dov'è e il messaggio lo dice: spostalo o rinominalo, poi riparti."
 reliability = "certo"

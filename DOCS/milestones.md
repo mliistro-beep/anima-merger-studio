@@ -4253,6 +4253,22 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
       partono, cancellare venv), quindi la scheda è probabile; riga e colonna del JSON solo nell'app, non nel
       launcher; cancellato solo il file scaricato con SHA-256 sbagliato; un marcatore rifà il passo e ciò che ne
       dipende; strumenti segnalati solo quando servono; nessun lock su Windows.
+  - M4.10d4c (2026-12-10), anteprime (voci M3.5a-M3.8c e la parte LLLite di M2.10): nuove schede
+    `generate.limit.memory` (profili standard, block_swap, low_vram, nuovo tentativo più leggero, RAM non
+    provata, stime 28/40/52), `generate.limit.speed` (scheda mancante, 85-152 s su RTX 3060),
+    `generate.limit.metadata` (solo nomi dei file, SHA-256), `generate.limit.exit-codes` (codici, Ctrl+C,
+    prompt con il trattino), `grid.limit.memory` (profilo per l'immagine più pesante, rifatte solo le
+    mancanti) e `grid.limit.exit-codes` (grid, blocks ed explore, coda). Completate: `generate.model`
+    (.safetensors minuscolo, nomi divisi), `generate.merge` (RAM, uguale al file salvato, PNG), `generate.out`
+    (-2, -3, NOME.png.partial), `grid.x` (valori ripetuti), `grid.out` (exFAT), `grid.queue` (formato del file),
+    `grid.limit.sheet` (sheet.jpg non nostro), `grid.scale-blocks` (limiti e rifiuti), `blocks.limit.*`
+    (nessuna immagine invariata, stessa LoRA, quote, spostamenti, soglia 0,05, differenze x4, file non nostri) e
+    `anima.limit.generations` (ControlNet LLLite). I codici d'uscita di generate e grid passano qui da d4d.
+    - Revisione del 2026-12-10 (code-reviewer: nessun grave, 2 medi, 4 minori; fatti controllati sul codice),
+      corretti: i tempi erano diversi nell'aiuto di `generate` (75-110 s, misura vecchia senza impronte) e nella
+      scheda; ora entrambi dicono 85-152 s con le impronte, il più lento con Anima-2.9B; "passi" e non "step"
+      in italiano; il nome da modello diviso è rifiutato solo per il primo modello di un merge temporaneo;
+      SHA-256 nel JSON salvo impronte saltate; i latenti, non le immagini, aspettano nella RAM; lora_up spiegato.
 
 ## M5. Rifinitura e release 0.1 (Fase 5, circa 1-2 giorni)
 
