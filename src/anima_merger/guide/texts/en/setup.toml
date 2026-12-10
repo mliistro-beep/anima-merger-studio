@@ -44,3 +44,39 @@ title = "Where the images go"
 what = "The folder where every image, grid, analysis and exploration is saved. It is the Images folder of the Settings page; when that is empty, the folder Anima Merger Studio among your pictures, or the generated folder of the data folder when the system has no folder of pictures or the variable ANIMA_MERGER_DATA_DIR is set."
 effect = "The Preview page shows the folder before you press Start; with an Image file of your own it shows the folder of that file. Open the folder opens it in the file manager, Change... goes to the Settings, and Open the old folder (in the Settings) opens the one with the images made before. In the Settings a folder chosen with Browse, or written and confirmed with Enter, is saved at once; otherwise it counts only after Save, and until then both pages say so. A folder that is not there and cannot be made is not saved. The Settings page also counts the files and the space they take, links not followed; past 50000 files and folders it says at least. The app never deletes or moves your images: those made in an earlier folder stay there. A folder in a cache (like .cache) or among the temporary files is accepted, with a warning: images there are hidden, or may be deleted by the system. On Windows and macOS the app only looks at the Pictures folder of your user: if you moved it (for example with OneDrive) the images may go to another folder, so choose the right one in the Settings (to be verified: not tried on those systems). Choose a folder when the disk of your pictures has little room, or to keep the previews apart. Look at the space now and then: an image of 1024x1024 takes 1 to 2 MB, and a grid has many."
 reliability = "certo"
+
+[[card]]
+key = "setup.limit.data-folder"
+kind = "limit"
+title = "What is in the data folder"
+what = "The app keeps all it installs and makes in one data folder: ~/.local/share/anima-merger-studio on Linux (or under XDG_DATA_HOME), AppData/Local/anima-merger-studio on Windows, Library/Application Support/anima-merger-studio on macOS. Inside: venv and sd-scripts (the runtime of the previews, several GB: deleting them means installing again), models (only the models the app downloaded; linked ones stay where you keep them and are never touched), markers (how far the installation got: deleting them redoes the steps), generated (preview images when no pictures folder is used: they are yours, the app does not delete them), work (temporary files: they can be deleted when no job runs) and logs (they can be deleted)."
+effect = "To move it to a larger disk: close the app, move the folder, then give its new full path in the Data folder field of the Settings, in data_dir in the settings file, or in the variable ANIMA_MERGER_DATA_DIR, which wins over the file (handy to try the app without touching your own installation). That the moved environment still works is probable, not tried: if the previews do not start after a move, delete venv and start the app again to make it anew. Paths must be full, not relative, and the root of a disk cannot be the data folder."
+details = "The settings file is plain JSON and can be corrected by hand; an error in it is shown inside the app with its line and column (the launcher, on a first start, only says it is not valid JSON). If it is a link (for example kept by a dotfiles tool) the app reads it but never writes through it: replace it with a real file. On macOS the settings file is in the same folder as the default data folder: deleting that folder to install again deletes the settings too."
+reliability = "probabile"
+
+[[card]]
+key = "setup.limit.install"
+kind = "limit"
+title = "What the app installs, and when it does it again"
+what = "For the previews the app prepares, in the data folder, a Python environment of its own (venv), the generation code sd-scripts at a fixed version, torch with the libraries it needs (several GB, the longest step) and a copy of itself; at the end it checks that torch sees the graphics card. The system needs Python 3.12 or newer with venv support (on Debian and Ubuntu: sudo apt install python3-venv) and git (sudo apt install git): when the installation needs one that is missing, the app says so before it starts, with the command to type."
+effect = "An installation that stops (closed, network down, disk full) goes on from the step it left when started again; finished steps are not redone. The app redoes only what is needed: after an update of the app it installs its own copy again; when the fixed version of sd-scripts changes it downloads it again and reinstalls the libraries, keeping the Python environment; a deleted Python environment is made again with everything in it. Deleting a file in markers redoes that step and what depends on it (a new venv also redoes the libraries and the app); redoing the libraries downloads torch again."
+details = "Without a usable NVIDIA card the GPU check fails with the reason (a driver missing or too old, or torch without CUDA): the installation counts as complete and merging, analysis and every other page work; only the previews do not."
+reliability = "certo"
+
+[[card]]
+key = "setup.limit.safety"
+kind = "limit"
+title = "How the installation protects the data folder"
+what = "A data folder made by the app can be opened only by you. A folder of another user is refused, because that user could change the programs the app runs. On a file system that keeps permissions (ext4, btrfs...) a folder other users may write in is refused (usually chmod go-w fixes it). On NTFS, exFAT or a disk whose type cannot be told, every folder looks writable by all, so the app only warns and goes on: on a computer used by one person it can be ignored. venv, sd-scripts, markers and logs cannot be links; models and generated can, to keep the large files on another disk."
+effect = "At every start the app checks the data folder again before it runs what is inside: if it now belongs to another user, other users may write in it, or one of those parts became a link, it does not start and says what to correct (usually chmod go-w on the folder). On a network share a folder others may write in is refused, because there others really can write. Two installations on the same data folder do not run at once: the second says to wait (on Linux and macOS; Windows has no such lock)."
+details = "The installation ignores your pip.conf and the variables PIP_*, PYTHON* and GIT_* of the terminal, so the result is the same from any terminal: a package index of your own is not used. Proxies set with the usual variables still work. Each installation writes every line of the programs it runs in logs/setup-<date>.log, to attach when you ask for help. Ctrl+C stops the running step and all it started; starting again goes on from that step."
+reliability = "certo"
+
+[[card]]
+key = "setup.limit.computer"
+kind = "limit"
+title = "What the computer needs"
+what = "python3 launcher.py starts the app from any folder: the first time it installs what is missing, then the app starts at once. It needs Python 3.12 or newer, and says what to install with an older one."
+effect = "Before installing it looks at the computer. With less than 12 GB free on the disk of the data folder it stops and says how much is needed and how much there is (the installation takes about 6 GB, the rest is needed while downloading). Without an NVIDIA card it warns that it is about to download several GB useful only for the previews, and goes on. With less than 6 GB of memory on the card it warns that the previews may not fit. It took about 7 minutes with a good connection, almost all for torch."
+details = "The check of the setup (setup --check, or the Runtime part of the Runtime and models window) shows the card, its memory and the free space. The automatic installation was tried on Linux with an NVIDIA card; on Windows and macOS it is not tried, and the app says so."
+reliability = "certo"

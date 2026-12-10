@@ -219,6 +219,7 @@ class SettingsPage(QWidget):
             ),
             1,
         )
+        models_title.addWidget(HelpButton("models.limit.states", self._language))
         models_title.addWidget(self.runtime_button)
         layout.addLayout(models_title)
         layout.addWidget(self.models_table, 1)

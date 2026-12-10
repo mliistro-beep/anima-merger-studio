@@ -389,6 +389,11 @@ EXPECTED_LABELS = {
     "app.limit.settings-file": "certo",
     "app.limit.language": "certo",
     "app.limit.events": "certo",
+    "setup.limit.data-folder": "probabile",
+    "setup.limit.install": "certo",
+    "setup.limit.safety": "certo",
+    "setup.limit.computer": "certo",
+    "models.limit.states": "certo",
 }
 
 

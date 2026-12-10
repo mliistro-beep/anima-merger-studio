@@ -4238,6 +4238,21 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
       danneggiato (il tensore, non i metadati) il rimedio è riscaricare o salvare di nuovo; tolto il 94% (misurato
       su un solo modulo); il limite di un tensore è 256 MiB; «troncato» vale per l'intestazione (un file troncato
       nei dati va nella scheda dei file cambiati); tolte due frasi più forti del codice.
+  - M4.10d4b (2026-12-10): nuove schede `setup.limit.data-folder` (posizione per sistema, sottocartelle e quali si
+    cancellano, come spostarla, percorsi completi e radice rifiutata, file delle impostazioni collegato, macOS,
+    errori JSON con riga e colonna), `setup.limit.install` (che cosa si installa, requisiti, ripresa, marcatori,
+    che cosa si rifà, perché il controllo della scheda fallisce), `setup.limit.safety` (proprietario, scrittura da
+    altri e NTFS/exFAT, collegamenti, controllo a ogni avvio, condivisione di rete, lock, variabili ignorate, log,
+    Ctrl+C), `setup.limit.computer` (Python 3.12, 12 GB liberi, NVIDIA e 6 GB, circa 7 minuti, Windows e macOS
+    non provati) e `models.limit.states` (i quattro stati e che cosa fare, con i nomi dei pulsanti; un "?" accanto
+    ai modelli collegati nelle Impostazioni). `models.limit.download` dice anche: file sbagliato cancellato, file
+    con quel nome mai sostituito, identità del sito, impostazioni non salvate, Windows.
+    - Revisione del 2026-12-10 (code-reviewer: nessun grave, 2 medi, 5 minori; fatti controllati sul codice),
+      corretti: una cartella scrivibile da altri è rifiutata sui file system con i permessi e solo avvisata su
+      NTFS/exFAT o tipo sconosciuto; spostare la cartella dati è probabile, non provato (se le anteprime non
+      partono, cancellare venv), quindi la scheda è probabile; riga e colonna del JSON solo nell'app, non nel
+      launcher; cancellato solo il file scaricato con SHA-256 sbagliato; un marcatore rifà il passo e ciò che ne
+      dipende; strumenti segnalati solo quando servono; nessun lock su Windows.
 
 ## M5. Rifinitura e release 0.1 (Fase 5, circa 1-2 giorni)
 

@@ -52,6 +52,7 @@ def assert_opens_its_card(button: HelpButton) -> None:
         "app.limit.graphics-card",
         "app.limit.language",
         "app.limit.settings-file",
+        "models.limit.states",
     ],
 )
 def test_the_settings_page_explains_its_fields(window: MainWindow, key: str) -> None:
