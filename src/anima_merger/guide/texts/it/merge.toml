@@ -292,3 +292,11 @@ title = "Prova nell'Anteprima"
 what = "Apre la pagina Anteprima con il merge di questo modulo come merge temporaneo: i modelli, il metodo, i pesi e i blocchi che ha solo il modello più grande. La precisione e il file d'uscita non si usano: il merge si fa in memoria e non si salva nulla."
 effect = "Immagini e griglie si fanno poi dal merge, mostrato al posto del campo Checkpoint; Usa un checkpoint torna indietro. Il merge si rifà ogni volta che il modello si carica (per ogni immagine e, in una griglia, per ogni cambio di peso, metodo, preset o forza), circa 16-40 s in più (probabile). La modalità Blocchi ha bisogno di un checkpoint, ed Esplora ha la sua lista. Il merge temporaneo non si tiene quando l'app si chiude. Il modulo non deve avere problemi, a parte il file d'uscita e la precisione."
 reliability = "probabile"
+
+[[card]]
+key = "merge.limit.exit-codes"
+kind = "limit"
+title = "Nel terminale: come finisce il comando"
+what = "0 il merge è scritto (con il controllo: nessun errore trovato; gli avvisi non cambiano il codice); 1 un file, un valore o la destinazione non vanno, o un controllo ha trovato un errore, e non viene scritto niente; 2 riga di comando sbagliata; 130 annullato con Ctrl+C; 141 il programma che legge l'uscita, per esempio head, l'ha chiusa prima."
+effect = "Una corsa che fallisce o viene annullata a metà non lascia il file di uscita. Con 141 il file può essere già scritto: guarda prima di rilanciare. In ogni comando le opzioni vanno scritte per intero: un nome accorciato è rifiutato."
+reliability = "certo"

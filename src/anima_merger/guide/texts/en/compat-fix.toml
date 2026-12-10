@@ -18,6 +18,7 @@ title = "LoRA to fix"
 what = "The LoRA that is written again as a new file, without the part of its update that lies along the update of the reference."
 effect = "The file is only read: the result is the output file. Rank, alpha, shapes and names of every module stay those of this LoRA; in a corrected module only one of its two matrices changes. It must be a different file from the reference, with a different content: the same file twice leaves nothing to remove and is refused by the form; a copy of it is found by the hashes, so Start refuses it, but not with Do not compute the hash of the sources. Two epochs of one training are mostly the same thing, so almost nothing of the fixed one would remain: the check warns when less than 40% of it remains."
 when = "Choose the LoRA you are ready to change. Keep the original: the fixed LoRA is a new file and nothing is overwritten."
+details = "Refused, with what to do: a module of rank above 1024 that must be measured (lower it with the Resize LoRA page); a result with values that do not fit fp16 (write it in fp32 or bf16). Nothing is written in either case."
 reliability = "certo"
 
 [[card]]
@@ -36,6 +37,7 @@ title = "Amount"
 what = "How much of the common part is removed, from 0 (nothing) to 1 (all of it, the default)."
 effect = "With 1, the side output and every direction, the cosine of the pair and its overlap in the corrected modules go to about 0 (certo: it follows from the math, up to the rounding of the output type). A smaller number removes only that share of the common part, so the LoRA to fix changes less and the conflict is only reduced. 0.33 is the soft projection of the paper (NP-LoRA, arXiv 2511.11051), which tuned it on SDXL with subject and style LoRAs of rank 8: whether 0.33 or 1 is better for Anima is to verify. On one real pair (a character and a second LoRA of the same subject, cosine 0.083 before the fix) the amount 1 gave cleaner and sharper images than the pair as it was, at strengths 1 and 0.5 (da verificare su Anima: one pair only)."
 when = "Start with 1, run Check to see how much of the LoRA to fix remains, then generate a test image with both LoRAs. Try 0.33 if the fixed LoRA lost too much of its own look."
+details = "In a real test the fix took away the artifacts of the conflict (blur, dirt, deformations) but not the overload of two LoRAs of the same subject at full strength: for that, lower the strengths (da verificare su Anima, one pair)."
 reliability = "da_verificare"
 
 [[card]]
@@ -181,3 +183,11 @@ title = "Try in the Preview"
 what = "After a fix that finished, opens the Preview page, in Image mode, with the reference and the new LoRA at strength 1."
 effect = "The two LoRAs replace the list of that page (it asks first when other LoRAs or repeated rows would go; the strength of a LoRA already there is replaced without asking); the checkpoint, the prompt and its other choices stay, and nothing starts by itself. The new LoRA takes the trigger words the LoRA before the fix had in that list; the words of any other LoRA that was not there are proposed from its file when they are found there: look at them before you start. A generation chosen by hand is not carried (certo). To judge the fix, make an image with the new LoRA, then put the LoRA before the fix in its place and make it again with the same seed and prompt; whether the fix makes the images better is to verify on Anima."
 reliability = "da_verificare"
+
+[[card]]
+key = "compat-fix.limit.exit-codes"
+kind = "limit"
+title = "In the terminal: how the command ends"
+what = "0 the LoRA was written, also with warnings (with the check: no error was found); 1 a LoRA, a value, the destination or the JSON is not valid, there is nothing to correct, or a check found an error, and nothing is written; 2 a wrong command line; 130 cancelled with Ctrl+C; 141 the program reading the output, for example head, closed it early."
+effect = "A fix that fails or is cancelled midway leaves no output file. If only the JSON cannot be written after the LoRA, the LoRA stays and the message says so. A Ctrl+C after the LoRA was written leaves it complete, and the message says where it is and whether the JSON was written. With 141 the file may already be written: look before you run it again."
+reliability = "certo"

@@ -28,7 +28,7 @@ what = "Una LoRA da incorporare nel checkpoint, così lo stile o il personaggio 
 effect = "Per ogni peso che la LoRA tocca, il nuovo file contiene W + forza x peso del blocco x (alpha / rank) x (up @ down): la stessa formula di ComfyUI (certo). I calcoli sono in float32 e il risultato è arrotondato una sola volta al tipo di uscita. Si possono incorporare fino a 25 LoRA in un lavoro: si applicano nell'ordine dato e i loro aggiornamenti si sommano. Lo stesso file può comparire due volte (per esempio con pesi per blocco diversi): un avviso lo ricorda."
 when = "Usala quando vuoi non dover caricare nessuna LoRA al momento di generare. Ogni LoRA dell'elenco ha i propri campi: Forza, Pesi per blocco della LoRA e Generazione della LoRA."
 reliability = "da_verificare"
-details = "Un modello incorporato è vicino ma non identico, bit per bit, alla stessa LoRA applicata al caricamento del modello: chi esegue il modello somma l'aggiornamento con la sua precisione e il suo ordine (probabile; la differenza è sotto l'arrotondamento di bf16 o fp16, da verificare su Anima). Una LoRA incorporata non si può più togliere né regolare: tieni il checkpoint e la LoRA originali. Il bake conviene per un modello da condividere, o per LoRA che usi sempre insieme. Una forza negativa sottrae l'effetto di una LoRA, per esempio lo stile che una LoRA di personaggio si porta dietro: il calcolo è certo, l'effetto sulle immagini è da verificare su Anima."
+details = "Un modello incorporato è vicino ma non identico, bit per bit, alla stessa LoRA applicata al caricamento del modello: chi esegue il modello somma l'aggiornamento con la sua precisione e il suo ordine (probabile; la differenza è sotto l'arrotondamento di bf16 o fp16, da verificare su Anima). Una LoRA incorporata non si può più togliere né regolare: tieni il checkpoint e la LoRA originali. Il bake conviene per un modello da condividere, o per LoRA che usi sempre insieme. Una forza negativa sottrae l'effetto di una LoRA, per esempio lo stile che una LoRA di personaggio si porta dietro: il calcolo è certo, l'effetto sulle immagini è da verificare su Anima. Nelle prove reali il modello con la LoRA incorporata ha dato immagini uguali o migliori della stessa LoRA caricata (probabile: tre LoRA, un modello), e le trigger word della LoRA servono ancora con il modello incorporato (probabile)."
 
 [[card]]
 key = "bake.strength"
@@ -65,7 +65,7 @@ title = "Precisione di uscita"
 what = "Il tipo di numeri con cui viene salvato il checkpoint."
 effect = "Cambia il tipo con cui è salvato ogni tensore del checkpoint. Arrotondare a bf16 o fp16 può cancellare un aggiornamento piccolo: il riepilogo stampa la perdita media e quella peggiore degli aggiornamenti, una stima dei numeri e non delle immagini. È lo stesso arrotondamento che fanno ComfyUI e Krita quando caricano una LoRA su un modello bf16 (probabile), quindi non è un difetto dell'incorporamento."
 when = "Lascia keep se non hai un motivo per cambiare. Il riepilogo dice quanto si perde: è un'informazione, non un invito a cambiare tipo."
-details = "Misurato sulla LoRA blb: in bf16 si perde la parte della modifica più piccola della risoluzione di un peso, il 12% in media. fp32 serve solo ai programmi che eseguono il modello in fp32, come ComfyUI con --fp32-unet; altrimenti raddoppia il file."
+details = "Misurato sulla LoRA blb: in bf16 si perde la parte della modifica più piccola della risoluzione di un peso, il 12% in media. fp32 serve solo ai programmi che eseguono il modello in fp32, come ComfyUI con --fp32-unet; altrimenti raddoppia il file. Salvare il bake in fp32 non cambia le immagini in ComfyUI e Krita, che caricano Anima in bf16: i due file confrontati coincidevano al bit dopo l'arrotondamento (certo per quei file; che i due programmi carichino in bf16 è probabile); raddoppia solo il file."
 reliability = "da_verificare"
 
 [[card.values]]
@@ -136,4 +136,12 @@ title = "L'elenco delle LoRA, in parole semplici"
 what = "Ogni riga è una LoRA. Il pulsante «Aggiungi LoRA» mette una nuova riga in fondo; «Su» e «Giù» spostano una riga; «Rimuovi» la cancella. Le LoRA vengono applicate nell'ordine dell'elenco e in un solo incorporamento ne entrano al massimo 25."
 effect = "Gli aggiornamenti di tutte le LoRA si sommano nel checkpoint e il risultato viene arrotondato una sola volta alla fine. Lo stesso file può comparire due volte nell'elenco (per esempio con pesi per blocco diversi): il controllo si limita a ricordartelo. Al limite, incorpora in due passaggi: il risultato del primo incorporamento è il checkpoint del secondo. Usa una riga per ogni LoRA. La modalità semplice mostra solo il file e la forza di ogni riga; i pesi per blocco e la generazione della LoRA sono nella modalità avanzata."
 details = "Dopo il bake la pagina nomina i file del text encoder solo se sono stati scritti."
+reliability = "certo"
+
+[[card]]
+key = "bake.limit.exit-codes"
+kind = "limit"
+title = "Nel terminale: come finisce il comando"
+what = "0 il checkpoint è scritto (con il controllo: nessun errore trovato; gli avvisi non cambiano il codice); 1 un file, un valore o la destinazione non vanno, o un controllo ha trovato un errore, e non viene scritto niente; 2 riga di comando sbagliata; 130 annullato con Ctrl+C; 141 il programma che legge l'uscita, per esempio head, l'ha chiusa prima."
+effect = "Un bake che fallisce o viene annullato a metà non lascia il file di uscita. Se si ferma dopo che il checkpoint è stato scritto, il checkpoint e i file del text encoder restano, e il messaggio lo dice. Con 141 i file possono essere già scritti: guarda prima di rilanciare."
 reliability = "certo"

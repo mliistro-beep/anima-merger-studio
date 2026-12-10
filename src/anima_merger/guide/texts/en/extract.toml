@@ -44,7 +44,8 @@ title = "Rank"
 what = "The rank of the extracted LoRA: the same for every module with the fixed method, the most a module may get with the other methods."
 effect = "A whole number from 1 to 4096; if you leave it empty, 32. A module never goes above its own size. A higher rank keeps more of the difference and gives a larger file. With sv_ratio or sv_fro the rank is only the most a module may get: left at 32, the rule cannot go above 32, so raise it (for example 128). Check reads the headers only, so it tells you the size at most but not how much of the difference is kept: the energy kept is in the result of Start."
 when = "Start with the default and look at the energy kept in the result. For a model made by baking a LoRA into the base, the rank of that LoRA is enough. For a full fine-tune see the limit card on the line under the rank."
-reliability = "certo"
+details = "At full rank, an extraction followed by a bake gives back the tuned model. A LoRA baked into a bf16 checkpoint comes back within the bf16 rounding of the bake, which weighs more in the modules where the LoRA changes the weight little (probabile, measured on one pair). With the fixed method the recipe does not record the energy kept: it is in the result."
+reliability = "probabile"
 
 [[card]]
 key = "extract.limit.not-a-lora"
@@ -150,6 +151,7 @@ title = "Table file (CSV)"
 what = "A table with one row per module of the LoRA: its group, its block, its rank, the energy kept and how much it changed (Advanced mode, optional)."
 effect = "The columns are module, group (attn_mlp, adaln, llm_adapter), block (empty for a module outside the blocks), rank, energy_kept (from 0 to 1) and relative_change (the size of the difference over the size of the base weight). It must be a new file ending in .csv, in a folder that exists, and not the output file: the form checks it, and the command checks it again before any work, and never overwrites a file. Start writes the table after the LoRA; Check never writes it, because the table needs the weights. If the table cannot be written then, the LoRA stays, complete and usable, and the message says so."
 when = "Use it to see, in a spreadsheet, which blocks changed most and which modules lose the most."
+details = "To get the table after it could not be written, extract again with a new name."
 reliability = "certo"
 
 [[card]]
@@ -160,3 +162,19 @@ what = "Reads the headers of the two checkpoints, prints what the extraction wou
 effect = "It is quick, because no weight is read. It shows what was understood, the errors and warnings found, with the reliability label of each warning, the modules that would be extracted, the ranks, the size of the file at most and the disk space needed against the free one. It cannot tell the energy kept, the identical modules or the change of each block: those need the weights, and the result of Start shows them. A real run needs no check first. It writes nothing, not even the table file. The space estimate does not count the overhead of the file system: leave some margin."
 when = "Use it to see that the two checkpoints fit together and that the disk has room before you start the extraction, which reads both files whole and takes a few minutes."
 reliability = "certo"
+
+[[card]]
+key = "extract.limit.exit-codes"
+kind = "limit"
+title = "In the terminal: how the command ends"
+what = "0 the LoRA was written (with the check: no error was found; warnings do not change the code); 1 a checkpoint, a value, the destination or the table is not valid, the two files are the same or do not fit each other, or the disk is full, and nothing is written; 2 a wrong command line; 130 cancelled with Ctrl+C; 141 the program reading the output, for example head, closed it early."
+effect = "A run that fails or is cancelled midway leaves no output file. With 141 the file may already be written: look before you run it again. If only the table cannot be written after the LoRA, the LoRA stays: to get the table, extract again with a new name."
+reliability = "certo"
+
+[[card]]
+key = "extract.limit.result"
+kind = "limit"
+title = "What the result says, and the time"
+what = "The result gives the energy kept, in total and per module, and the 5 blocks that changed most and least from the base."
+effect = "Two checkpoints of 4 GB at rank 32 take about 2 minutes on the processor, the hashes included, with less than 1 GB of memory (probabile). Skipping the hashes saves one more reading of the files."
+reliability = "probabile"

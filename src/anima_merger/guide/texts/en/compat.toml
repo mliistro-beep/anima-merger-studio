@@ -90,6 +90,7 @@ title = "Heat maps of the pair"
 what = "Two maps of the pair chosen in the list (the worst pair first): the energy of each LoRA per block, and the overlap above chance per block."
 effect = "The first map compares where the two LoRAs put their energy: each block is the share of the first LoRA minus the share of the second, in percentage points of each one's own energy, so a positive block is where the first is stronger. The second map is the overlap above chance, from 0 to 1, only in the blocks where both LoRAs have a real share of their energy: the others are not judged by the report either and show no data. Hover a cell to read its value. The numbers are certo; whether a high overlap spoils the images, and what each block does on Anima, is to verify on Anima."
 when = "Look at the blocks where the overlap is high: that is where the two LoRAs most likely compete, and where the block weights of a suggestion keep one of them out."
+details = "In the terminal the table of the worst pair has a bar per block: + where the two LoRAs push the same way, - where they push opposite ways. In its light column G, Y and R are green, yellow and red, and . marks a block where a LoRA has a small share of its energy, which is not judged."
 reliability = "da_verificare"
 
 [[card]]
@@ -106,6 +107,7 @@ kind = "limit"
 title = "The suggestions"
 what = "What to try when a light is not green, each with its reliability label."
 effect = "A lower strength (probabile: the sum is measured, that the images improve is likely) and block weights that keep a LoRA out of the blocks where the two collide (to verify on Anima) have the button Use in Merge LoRA: it opens the Merge LoRA page with these LoRAs and that value applied, and leaves its other choices as you left them. The same value works as the strength of the LoRA in Krita or ComfyUI. Distinct trigger words have no value to use. When two LoRAs collide the report also gives a ready line for the conflict fix, which writes a new LoRA. Always generate a test image with the combination before trusting it."
+details = "The thresholds of the light are da verificare su Anima: cosine 0.2 and 0.5, overlap 0.3 and 0.6, strength 1.5 and 2.5; with 3 or more LoRAs the thresholds of the sum grow with their number, because even independent LoRAs add up stronger. A lower strength fixes the total strength, not the direction: two epochs of one LoRA stay red for the cosine even at a lower strength, so use only one of them. Keeping a LoRA out of some blocks is suggested only when it keeps at least 40% of its energy. The fix always fixes the second LoRA of the pair (to keep the other, swap the two on the Fix conflict page); it carries the generation but not strengths or block weights, which still apply when you use the result; with 3 or more LoRAs each fix corrects one pair, and the fixed LoRAs can still collide. It is not offered for LoRAs of different generations, in the epochs mode, or when the cosine is above 0.5 in absolute value (almost the same LoRA, such as two epochs)."
 reliability = "da_verificare"
 
 [[card]]
@@ -130,7 +132,8 @@ kind = "limit"
 title = "Where the epochs are"
 what = "One folder: the .safetensors files of the folder itself are the epochs of one training (up to 200 files; sub-folders are not entered). Some files: 2 to 30 epoch files you choose with Add files...; Remove takes the selected ones out."
 effect = "The order is decided from the files, with the first of these that every file has: the epoch number, the step count, the number at the end of the file name (the file without a number is the final one); else the order of the list, with a warning. So the order of the list does not matter when the files say it. A line under the field says how many epochs were found and the generation they are measured on. A folder with files of several trainings, or with no .safetensors file, two files with the same epoch, or files of another model size, are refused, and the message says what to give instead."
-reliability = "certo"
+details = "A path that is a folder, a device or a pipe is not a regular file and is refused. Modules that cannot be measured in a file (NaN or infinite values) are left out of every epoch; when they are most of them, the training probably diverged at that epoch: do it again without that file. Files with no module of the image model that can be measured, or with modules of the text encoder only, are refused."
+reliability = "probabile"
 
 [[card]]
 key = "compat.limit.epochs-options"
@@ -146,6 +149,7 @@ kind = "limit"
 title = "The epochs worth a preview, and the signs"
 what = "At most 3 epochs worth a preview, and the signs that the last epochs may be overcooked, each with its reliability label; the table and the blocks are in the report below."
 effect = "The candidates are: the first epoch whose direction is already the final one and after which the LoRA moves little; the last epoch before the first sign of overcooking; the final epoch at a lower strength, when it only got stronger, with the strength to use for it in Krita or ComfyUI. The signs are a growth of the norm without a new direction, and a block whose share of the energy grows a lot. The numbers are certo, the strength is probabile, and the signs, the candidates and their limits are to verify on Anima: the weights do not tell the quality of the images, so generate previews of the candidates and of the final epoch before choosing."
+details = "In the table, >0.9999 means just below 1, not equal. The signs: the LoRA grows more than 15% without changing direction (cosine with the epoch before at least 0.99), counted only once the direction is the final one, since fast growth is normal in the first epochs; the share of a block rises 1.5 times from the first to the last epoch, or a block almost still at the start takes a real share: lower the weight of those blocks. The candidates: the first epoch after which the LoRA changes little (final direction, and a movement of the next epoch under 10%); the last before the first sign; the final at a lower strength, only when that strength is below 0.95. The equivalent strength is given only when the cosine with the final is at least 0.95, and with block weights it holds only together with them."
 reliability = "da_verificare"
 
 [[card]]
@@ -163,3 +167,11 @@ title = "Try in the Preview"
 what = "Opens the Preview page, in Image mode, with the two LoRAs of the pair chosen here and the strengths of the check, to see what the pair does in a real image."
 effect = "The two LoRAs replace the list of that page (it asks first when other LoRAs or repeated rows would go; the strength of a LoRA already there is replaced without asking); the checkpoint, the prompt and its other choices stay, and nothing starts by itself. The trigger words of a LoRA that was not in that list are proposed from its file when they are found there: look at them, because without its words a character may not appear. The block weights of the check and a generation chosen by hand are not carried: the Preview uses the whole LoRA, so with block weights the image does not match the check exactly (certo). That the light says how the images look is to verify on Anima: make the image with both LoRAs, then with each alone and the same seed, and compare."
 reliability = "da_verificare"
+
+[[card]]
+key = "compat.limit.exit-codes"
+kind = "limit"
+title = "In the terminal: how the command ends"
+what = "0 the check was done: any light, green, yellow or red, is a result, and so are the signs and candidates of the epochs; 1 a LoRA or the base cannot be used, or a destination is not valid, and nothing is written; 2 a wrong command line; 130 cancelled with Ctrl+C, nothing written; 141 the program reading the output, for example head, closed it early."
+effect = "With 141 a JSON or CSV file may already be written: look before you run it again."
+reliability = "certo"

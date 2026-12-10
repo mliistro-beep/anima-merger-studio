@@ -292,3 +292,11 @@ title = "Try in the Preview"
 what = "Opens the Preview page with the merge of this form as a temporary merge: the models, the method, the weights and the blocks only the larger model has. The precision and the output file are not used: the merge is made in memory and nothing is saved."
 effect = "Images and grids are then made from the merge, shown in the place of the Checkpoint field; Use a checkpoint goes back. The merge is made again each time the model loads (for every image, and in a grid for every change of weight, method, preset or strength), about 16 to 40 s more (probabile). The Blocks mode needs one checkpoint, and Explore has its own list. The temporary merge is not kept when the app is closed. The form must have no problems, apart from the output file and the precision."
 reliability = "probabile"
+
+[[card]]
+key = "merge.limit.exit-codes"
+kind = "limit"
+title = "In the terminal: how the command ends"
+what = "0 the merge was written (with the check: no error was found; warnings do not change the code); 1 a file, a value or the destination is not valid, or a check found an error, and nothing is written; 2 a wrong command line; 130 cancelled with Ctrl+C; 141 the program reading the output, for example head, closed it early."
+effect = "A run that fails or is cancelled midway leaves no output file. With 141 the file may already be written: look before you run it again. In every command the options must be written in full: a shortened name is refused."
+reliability = "certo"

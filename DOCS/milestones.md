@@ -299,7 +299,7 @@ l'utente può incontrare va spiegato in modo pratico. Qui si annota quello che o
 da spiegare, finché i testi non vengono scritti in `guide/` (M4). Una voce si spunta quando il
 testo esiste in italiano e in inglese.
 
-- [ ] **M4.4c, la pagina Converti**: (1) un file e un'operazione: precisione, formato della LoRA, prefisso delle
+- [x] **M4.4c, la pagina Converti**: (1) un file e un'operazione: precisione, formato della LoRA, prefisso delle
   chiavi, rimappatura a una generazione più grande; le operazioni e i valori che il file non può prendere sono spenti
   con il motivo (fp8 solo per i checkpoint, PEFT non per una LoRA con il text encoder, il valore che il file ha già,
   la rimappatura solo per una LoRA e solo verso più blocchi). (2) Un valore che il file scelto non può prendere resta
@@ -308,7 +308,7 @@ testo esiste in italiano e in inglese.
   piccola che contiene i blocchi (una stima, da verificare su Anima); il selettore dice "already remapped to N
   blocks". (4) Niente Check e niente ricetta: Start, comando, file scritto e quello che il comando ha stampato.
   (5) Da riscrivere per la GUI in M4.10: le schede `convert.*` e `remap.*` usano le parole della riga di comando.
-- [ ] **M4.4b, la pagina Bake LoRA**: (1) **Semplice / Avanzata**: in Semplice si scelgono il checkpoint, le LoRA
+- [x] **M4.4b, la pagina Bake LoRA**: (1) **Semplice / Avanzata**: in Semplice si scelgono il checkpoint, le LoRA
   con la loro forza (vuota = 1) e il file di uscita; i pesi per blocco e la generazione ("Made for") di ogni LoRA,
   la precisione, il prefisso, niente hash e la cartella del text encoder sono in Avanzata; una nota dice quali
   opzioni nascoste non sono al valore predefinito. (2) **L'elenco delle LoRA**: una riga per LoRA, applicate
@@ -320,7 +320,7 @@ testo esiste in italiano e in inglese.
   file del text encoder (nominati solo se esistono), "Show recipe". (5) **Load recipe** come in Merge: sorgenti
   cercate per nome, hash confrontati in secondo piano, la generazione torna solo se non era una stima. (6) Ogni
   campo ha il suo "?" con la scheda `bake.*` (nuova `bake.limit.lora-list`).
-- [ ] **M4.4a, la pagina Merge**: (1) **Semplice / Avanzata**: in Semplice si scelgono i modelli (A il più grande, spiegato),
+- [x] **M4.4a, la pagina Merge**: (1) **Semplice / Avanzata**: in Semplice si scelgono i modelli (A il più grande, spiegato),
   uno di tre metodi descritti a parole ("Blend", "Automatic: Model Stock", "Automatic: cosine"), un preset a parole con la
   sua forza (valore alto) e il file di uscita; tutto il resto (modo di dare i pesi, pesi per blocco, seme casuale,
   valore basso, precisione, prefisso, nuovi blocchi, niente hash, gli altri tre metodi) è in Avanzata; cambiare modo non
@@ -335,7 +335,7 @@ testo esiste in italiano e in inglese.
   modelli già scelti, e restano solo trovati per nome (gli hash non sono confrontati); i pesi tornano come testo
   esatto; il seme è mostrato ma non rifà i pesi (si usa il testo); un file senza ricetta, con una ricetta di un'altra
   operazione o rovinata dice che cosa fare. (6) Ogni campo ha il suo "?" con la scheda `merge.*`.
-- [ ] **M4.3b, i widget comuni**: (1) il pulsante **"?"** accanto a un campo apre la scheda di spiegazione: che cosa
+- [x] **M4.3b, i widget comuni**: (1) il pulsante **"?"** accanto a un campo apre la scheda di spiegazione: che cosa
   fa, effetto tipico, quando usarlo, i valori con la loro etichetta e l'affidabilità (certo / probabile / da
   verificare su Anima), nella lingua scelta in Impostazioni; se la scheda manca la finestra lo dice in parole
   semplici. (2) La **scelta del modello** accetta solo file `.safetensors` (gli altri formati si rifiutano perché
@@ -352,7 +352,7 @@ testo esiste in italiano e in inglese.
   rosso e verde), con il valore esatto, il blocco e la parte al passaggio del mouse. (5) **Semplice / Avanzata**:
   la casella "Advanced mode" nasconde le opzioni da esperti; cambiare modo non cancella quello che hai scritto, e
   il modo si ricorda alla riapertura. (6) Nella Coda un lavoro nuovo si seleziona da solo per mostrare il suo log.
-- [ ] **M4.3a, la mappa del calore (`--heatmap`)**: su `analyze`, `compare` e `compat` la mappa si aggiunge in
+- [x] **M4.3a, la mappa del calore (`--heatmap`)**: su `analyze`, `compare` e `compat` la mappa si aggiunge in
   fondo al rapporto normale. Mostra una misura per blocco del transformer (numerati da 0): per un checkpoint la
   norma dei pesi, per una LoRA la quota di energia dell'aggiornamento (totale e per parte: self_attn,
   cross_attn, mlp, adaln, solo quelle che la LoRA ha), per `compare` la distanza relativa tra A e B, per
@@ -377,7 +377,7 @@ testo esiste in italiano e in inglese.
   letti (`--header-only`), per una variante di LoRA o per un checkpoint rifiutato la mappa non si disegna e una
   riga dice perché. `--heatmap` non vale con `compat --epochs`. Le schede di `guide/` per questa opzione si
   scrivono insieme a quelle di `analyze`, `compare` e `compat` (ancora in PENDING_COMMANDS).
-- [ ] **M4.2b, aprire l'app**: `anima-merger` senza argomenti apre la finestra quando il computer ha uno
+- [x] **M4.2b, aprire l'app**: `anima-merger` senza argomenti apre la finestra quando il computer ha uno
   schermo (anche con `ssh -X`: basta che DISPLAY sia impostato), altrimenti stampa l'aiuto; `anima-merger --help`
   stampa sempre l'aiuto; `anima-merger gui` apre sempre la finestra. Una QT_QPA_PLATFORM scelta a mano conta come
   schermo. Se DISPLAY è impostato ma non più valido (per esempio dopo la fine di una sessione), Qt stesso
@@ -387,7 +387,7 @@ testo esiste in italiano e in inglese.
   da cui è partita l'app la chiude in modo pulito e ferma i lavori. La finestra ricorda dimensione, posizione e
   ultima pagina in `window.ini`, accanto al file delle impostazioni. Le pagine non ancora fatte lo dicono.
   Etichetta: certo.
-- [ ] **M4.2b, pagina Coda**: i lavori lunghi (merge, conversioni, anteprime) vanno in coda e girano uno alla
+- [x] **M4.2b, pagina Coda**: i lavori lunghi (merge, conversioni, anteprime) vanno in coda e girano uno alla
   volta; stati (in attesa, in corso, finito, fallito, annullato); la barra mostra gli elementi o i byte;
   Annulla ferma il lavoro e non lascia file a metà (certo, è il comportamento della riga di comando);
   chiudere la finestra con lavori in corso li annulla, dopo una domanda; se un lavoro non si ferma in tempo la
@@ -395,34 +395,34 @@ testo esiste in italiano e in inglese.
   dal task manager); Copia comando dà la riga da incollare
   nel terminale (non offerta se contiene caratteri che il terminale potrebbe leggere male); se un lavoro
   scrive troppo in fretta, il log mostra le righe più recenti e dice quante ne ha saltate.
-- [ ] **M4.2b, pagina Impostazioni**: cartella dati (dove l'app tiene ambiente Python, modelli e file generati:
+- [x] **M4.2b, pagina Impostazioni**: cartella dati (dove l'app tiene ambiente Python, modelli e file generati:
   oltre 10 GB, un disco con spazio; il cambio vale al prossimo avvio, quando l'app installa lì quello che
   serve; la variabile ANIMA_MERGER_DATA_DIR, se c'è, vince), cartella delle immagini, scheda grafica (solo per
   le anteprime), modelli collegati (stati: pronto, da ricontrollare, file non trovato, non collegato, e cosa
   fare per ciascuno), file di impostazioni illeggibile o scritto da un'app più nuova (non viene mai
   sostituito: correggerlo a mano o rinominarlo, poi Ricarica).
-- [ ] **M4.2b, lingua delle spiegazioni**: italiano o inglese; "Automatica" segue la lingua del sistema
+- [x] **M4.2b, lingua delle spiegazioni**: italiano o inglese; "Automatica" segue la lingua del sistema
   (italiano se è italiana, inglese negli altri casi); vale per le schede di spiegazione accanto alle opzioni.
-- [ ] **M0.2, file non leggibili**: cosa significa quando un file viene rifiutato (non è un
+- [x] **M0.2, file non leggibili**: cosa significa quando un file viene rifiutato (non è un
   safetensors valido, è troncato o corrotto, ha un header troppo grande, non è un file normale,
   contiene nomi di tensori non sicuri) e cosa fare (riscaricarlo, controllare la fonte, segnalarlo
   all'autore). I messaggi tecnici di `SafetensorsHeaderError` vanno tradotti in testo comprensibile.
-- [ ] **M0.2, limiti**: perché esistono i limiti di sicurezza (header 16 MiB, 200.000 tensori,
+- [x] **M0.2, limiti**: perché esistono i limiti di sicurezza (header 16 MiB, 200.000 tensori,
   rank 8) e che i modelli normali ne restano molto lontani.
-- [ ] **M0.2, metadati**: che i metadati sono testo scritto da chi ha creato il file, mostrato così
+- [x] **M0.2, metadati**: che i metadati sono testo scritto da chi ha creato il file, mostrato così
   com'è, e non vanno presi come informazioni verificate.
-- [ ] **M0.4, generazioni di Anima**: Anima esiste con 28 blocchi (Anima 2B: base, aesthetic,
+- [x] **M0.4, generazioni di Anima**: Anima esiste con 28 blocchi (Anima 2B: base, aesthetic,
   turbo), 40 (Anima-2.9B) e 52 (Anima-3.8B); il numero di blocchi si legge dal file, non dal nome;
   generazioni diverse non si mescolano alla cieca. Etichetta: certo per 28/40/52; "probabile" il
   legame tra le versioni (il 52 costruito sul 40).
-- [ ] **M0.4, blocchi e componenti**: il modello è una pila di blocchi più parti fisse
+- [x] **M0.4, blocchi e componenti**: il modello è una pila di blocchi più parti fisse
   (x_embedder, t_embedder, llm_adapter, final_layer); ogni blocco ha self_attn, cross_attn
   (attenzione al testo), MLP e modulazioni adaLN; ordine dei cursori: x_embedder, t_embedder,
   llm_adapter, blocchi 0..N-1, final_layer. Effetto di ciascuno sull'immagine: "da verificare su
   Anima" finché la mappa dei blocchi (M0.8) e F7 non lo confermano.
-- [ ] **M0.4, generazioni supportate**: dalla M0.7 i checkpoint a 28, 40 e 52 blocchi sono
+- [x] **M0.4, generazioni supportate**: dalla M0.7 i checkpoint a 28, 40 e 52 blocchi sono
   utilizzabili; un numero di blocchi diverso non corrisponde a nessuna generazione nota.
-- [ ] **M0.4, cosa fare per ogni errore di riconoscimento**: "non è un checkpoint Anima" (Flux,
+- [x] **M0.4, cosa fare per ogni errore di riconoscimento**: "non è un checkpoint Anima" (Flux,
   Z-Image, SDXL, Cosmos senza llm_adapter) → scegliere un checkpoint Anima; "è una LoRA" → aprirla
   nelle pagine LoRA; "prefissi diversi" → file danneggiato o assemblato a mano, riscaricarlo o
   risalvarlo; "incompleto o alterato" (tensori mancanti o in più, blocchi con buchi) → riscaricarlo
@@ -432,24 +432,24 @@ testo esiste in italiano e in inglese.
   "molti tensori non tornano" → il messaggio indica il tensore da cui sono state lette le
   dimensioni (per esempio x_embedder): se è quello sbagliato controllare prima quello, altrimenti
   riscaricare; "prefissi diversi" anche quando solo una parte dei blocchi usa l'altro prefisso.
-- [ ] **M0.4, prefissi `net.` e `model.diffusion_model.`**: due modi di scrivere gli stessi nomi;
+- [x] **M0.4, prefissi `net.` e `model.diffusion_model.`**: due modi di scrivere gli stessi nomi;
   vanno bene entrambi, ma uno solo per file; il prefisso di uscita è una scelta di formato
   (default `net.`).
-- [ ] **M0.4, chiavi sempre conservate**: `llm_adapter` (ComfyUI riconosce Anima da quelle chiavi,
+- [x] **M0.4, chiavi sempre conservate**: `llm_adapter` (ComfyUI riconosce Anima da quelle chiavi,
   senza il file non si apre) e `pos_embedder` (solo 40 e 52 blocchi: tabelle di posizione, si
   copiano e non si mescolano). Etichetta: certo.
-- [ ] **M0.4, Semantic Connector (Anima-3.8B v1.1)**: cos'è (un modulo in più, 190 tensori,
+- [x] **M0.4, Semantic Connector (Anima-3.8B v1.1)**: cos'è (un modulo in più, 190 tensori,
   che collega il modello al text encoder Qwen3.5 4B e lavora a ogni passo di generazione), perché
   non si mescola né si rimappa (non ha corrispondenti negli altri modelli), cosa serve per usarlo
   (Qwen3.5 4B e nodi dedicati; quasi certamente non funziona in Krita). Etichetta: certo per la
   struttura, "probabile" per la compatibilità con Krita.
-- [ ] **M0.4, dtype**: il programma non lo impone (i file reali sono BF16, alcuni file di comunità
+- [x] **M0.4, dtype**: il programma non lo impone (i file reali sono BF16, alcuni file di comunità
   mescolano F32 nelle normalizzazioni); viene solo riportato; la precisione di uscita è una scelta
   dell'utente.
-- [ ] **M0.5, formati di LoRA**: kohya (sd-scripts, nomi `lora_unet_...`) e PEFT (ai-toolkit, nomi
+- [x] **M0.5, formati di LoRA**: kohya (sd-scripts, nomi `lora_unet_...`) e PEFT (ai-toolkit, nomi
   `diffusion_model....`) contengono la stessa cosa scritta in due modi; il programma li legge
   entrambi e li tratta allo stesso modo. Etichetta: certo.
-- [ ] **M0.5, alpha e forza effettiva**: la forza di una LoRA è alpha / rank (per esempio rank 32
+- [x] **M0.5, alpha e forza effettiva**: la forza di una LoRA è alpha / rank (per esempio rank 32
   e alpha 16 danno 0,5) moltiplicata per il peso scelto dall'utente. Il programma fa come ComfyUI
   (e quindi Krita), così il risultato di un merge o di un bake è quello che si vede lì: se il file
   ha il tensore alpha si usa quello (anche 0, che vuol dire forza 0); se non ce l'ha la forza è 1.
@@ -458,15 +458,15 @@ testo esiste in italiano e in inglese.
   potrebbe sembrare più forte di come era in addestramento; abbassare il peso se serve). Mostrare
   da dove viene l'alpha. Etichetta: certo (codice di ComfyUI letto); "probabile" che la forza
   dell'addestramento sia quella dei metadati.
-- [ ] **M0.5, set di moduli**: quasi tutte le LoRA toccano solo attenzione e MLP (10 moduli per
+- [x] **M0.5, set di moduli**: quasi tutte le LoRA toccano solo attenzione e MLP (10 moduli per
   blocco); alcune anche le modulazioni adaLN (16 per blocco). Sulle prime i cursori adaLN non hanno
   effetto e la UI li disattiva. Etichetta: certo.
-- [ ] **M0.5, parte text encoder**: alcune LoRA modificano anche il Qwen3 (moduli `lora_te_...`);
+- [x] **M0.5, parte text encoder**: alcune LoRA modificano anche il Qwen3 (moduli `lora_te_...`);
   quella parte non può entrare nel checkpoint del DiT: si può cuocere in una copia del Qwen3,
   scartare con un avviso o salvare a parte. Non è verificato che ComfyUI e Krita la applichino per
   Anima (lo script di inferenza di sd-scripts la ignora). Etichetta: certo per la struttura,
   "da verificare su Anima" per i loader.
-- [ ] **M0.5, cosa fare per ogni errore di lettura di una LoRA**: "chiavi che non corrispondono"
+- [x] **M0.5, cosa fare per ogni errore di lettura di una LoRA**: "chiavi che non corrispondono"
   → la LoRA non è per Anima (Flux, SDXL...) o per un altro text encoder: usarne una fatta per
   Anima; "non entra in questa generazione" (blocchi oltre quelli del profilo) → usare una LoRA
   fatta per questa generazione; "tipo non supportato" (LoHa, LoKr, DoRA, OFT,
@@ -474,14 +474,14 @@ testo esiste in italiano e in inglese.
   danneggiato o modificato a mano, riscaricarlo o usarlo come l'ha salvato lo strumento di
   addestramento; "forme incoerenti" → file danneggiato o per un altro modello; "alpha non valido"
   (negativo, non numerico, illeggibile) → riscaricare il file o correggere l'alpha nei metadati.
-- [ ] **M0.6, il comando `anima-merger inspect`**: dice cos'è ogni file di modello di una o più
+- [x] **M0.6, il comando `anima-merger inspect`**: dice cos'è ogni file di modello di una o più
   cartelle; legge solo gli header (veloce, quasi niente memoria) e non modifica nulla, tranne il
   CSV richiesto. Opzioni: `--csv FILE` (tabella per il foglio di calcolo, scritta solo a
   censimento finito), `--overwrite` (sostituisce un CSV esistente; senza, il file esistente è
   rifiutato subito e lasciato com'è; vale solo con `--csv`), `--no-recursive` (solo le cartelle
   indicate, non le sottocartelle), `--summary-only` (solo il riepilogo: i problemi dei singoli
   file restano nel CSV). Etichetta: certo.
-- [ ] **M0.6, tipi e gruppi**: checkpoint e LoRA utilizzabili; text encoder (il Qwen3 0.6B di
+- [x] **M0.6, tipi e gruppi**: checkpoint e LoRA utilizzabili; text encoder (il Qwen3 0.6B di
   Anima, non si mescola); checkpoint `checkpoint-28`, `-40`, `-52` e `-52-semantic-connector`;
   LoRA con blocchi oltre il 27 `kohya-40` e simili, cioè "almeno N blocchi"; blocco oltre il 51:
   generazione sconosciuta, probabilmente non è una LoRA per Anima; non Anima (Flux, SDXL, Z-Image, altri text
@@ -489,22 +489,22 @@ testo esiste in italiano e in inglese.
   illeggibili (il messaggio dice cosa fare). Suffissi dei gruppi LoRA: `adaln` (allena anche le
   modulazioni dei blocchi), `te` (ha una parte text encoder), `extra` (moduli fuori dai blocchi).
   Etichetta: certo; "probabile" la generazione attribuita a una LoRA per più blocchi.
-- [ ] **M0.6, colonne della riga e del CSV**: gruppo, dimensione (potenze di 1000: 1 GB =
+- [x] **M0.6, colonne della riga e del CSV**: gruppo, dimensione (potenze di 1000: 1 GB =
   1.000.000.000 byte), dettaglio (blocchi, variante; per le LoRA formato, rank, scala = alpha /
   rank, cioè il fattore per cui viene moltiplicata la modifica), percorso. Nel CSV una cella vuota
   vuol dire "non si applica a questo tipo di file"; virgola come separatore e punto per i decimali.
   Etichetta: certo.
-- [ ] **M0.6, avvisi sull'alpha**: "i metadati dicono alpha X, ma il file applica la scala Y":
+- [x] **M0.6, avvisi sull'alpha**: "i metadati dicono alpha X, ma il file applica la scala Y":
   ComfyUI e Krita applicano Y, quindi la LoRA ha quella forza; strumenti che si fidano dei
   metadati mostrerebbero un altro valore. "Alpha dei metadati illeggibile": ignorato, la forza
   viene dai tensori. Etichetta: certo.
-- [ ] **M0.6, cosa non viene letto**: link a cartelle non seguiti (creano cicli e doppioni; i file
+- [x] **M0.6, cosa non viene letto**: link a cartelle non seguiti (creano cicli e doppioni; i file
   si leggono dalla cartella originale), link a file mancanti; file `.ckpt`, `.pt`, `.pth`, `.bin`
   mai aperti per sicurezza (possono eseguire codice: usare la versione `.safetensors`); download a
   metà (`.safetensors.part0`) non elencati; cartelle illeggibili elencate nel riepilogo
   (controllare i permessi); lo stesso file raggiunto da più link contato una volta; estensioni
   riconosciute anche in maiuscolo. Etichetta: certo.
-- [ ] **M0.6, CSV**: l'apostrofo all'inizio di una cella è messo apposta perché il foglio di
+- [x] **M0.6, CSV**: l'apostrofo all'inizio di una cella è messo apposta perché il foglio di
   calcolo non esegua come formula un nome o un messaggio che inizia con `=`, `+`, `-` o `@`; non fa
   parte del nome. Nomi con byte non validi appaiono come `\xNN` (nel terminale `\udcNN`). Il file
   viene scritto in un file visibile `<nome>.<casuale>.partial` nella stessa cartella e rinominato
@@ -512,91 +512,91 @@ testo esiste in italiano e in inglese.
   `.csv`, cartella inesistente, destinazione che è un link, una cartella, un file speciale o uno
   dei file analizzati, file già esistente, disco pieno o permessi (cosa fare per ciascuno).
   Etichetta: certo.
-- [ ] **M0.6, codici d'uscita e annullamento**: 0 censimento completato (anche con file non Anima
+- [x] **M0.6, codici d'uscita e annullamento**: 0 censimento completato (anche con file non Anima
   o rifiutati), 1 percorso o CSV non validi o CSV non scrivibile, 2 riga di comando sbagliata, 130
   annullato con Ctrl+C (il messaggio dice se il CSV era già stato scritto), 141 il programma che
   leggeva l'output l'ha chiuso prima (per esempio `| head`: non è un errore del censimento). Nomi
   con caratteri di controllo mostrati come `\x1b` e simili, perché un nome costruito apposta non
   possa manovrare il terminale. Etichetta: certo.
-- [ ] **M0.8a, errori nella lettura dei pesi**: "valori NaN o infiniti" → il file è danneggiato
+- [x] **M0.8a, errori nella lettura dei pesi**: "valori NaN o infiniti" → il file è danneggiato
   (download interrotto o salvataggio sbagliato), riscaricarlo o risalvarlo; "dtype non letto"
   (interi...) → il file non contiene pesi in un formato che l'app usa, probabilmente non è
   un modello o è una variante quantizzata; "oltre il limite di dimensione" → un tensore molto
   più grande di qualsiasi tensore di Anima, il file non è quello che sembra; "memoria
   insufficiente" → chiudere altri programmi e riprovare; "il file è cambiato" → era ancora in
   copia o download, aspettare e riprovare. Etichetta: certo.
-- [ ] **M0.8c, file delle etichette**: CSV UTF-8 con intestazione `path,type,note`, una riga per
+- [x] **M0.8c, file delle etichette**: CSV UTF-8 con intestazione `path,type,note`, una riga per
   cartella di addestramento con il percorso completo (virgolette se contiene una virgola); tipo
   tra character, style, concept, detail, other; nota facoltativa (per esempio `artist`) che
   compare solo nella tabella per file e non forma gruppi. Ogni LoRA prende l'etichetta della
   cartella elencata più vicina sopra di lui; senza cartella elencata è "unlabeled". Gli errori
   dicono la riga da correggere. Etichetta: certo.
-- [ ] **M0.8c, unità e gruppi**: ogni addestramento (cartella) conta una volta, qualunque sia il
+- [x] **M0.8c, unità e gruppi**: ogni addestramento (cartella) conta una volta, qualunque sia il
   numero di epoche salvate: le epoche si mediano casella per casella. Gruppi per tipo, per
   formato (formato del file più le parti presenti: adaLN, moduli extra, text encoder, per esempio
   `kohya+adaln+te`) e per rank massimo. Una LoRA che non cambia nulla nel DiT resta fuori dai
   gruppi ed è contata a parte. Etichetta: certo.
-- [ ] **M0.8c, statistiche**: per ogni casella, blocco, componente e per i moduli extra: numero di
+- [x] **M0.8c, statistiche**: per ogni casella, blocco, componente e per i moduli extra: numero di
   addestramenti (n), media, mediana, 25° e 75° percentile (interpolazione lineare, come numpy).
   Con pochi addestramenti (n = 1, 2 o 3) i numeri sono indicativi, non conclusivi. Un posto senza
   moduli conta 0. Etichetta: certo per il metodo, "da verificare su Anima" per il significato.
-- [ ] **M0.8c, file info e hash**: JSON con data e ora (UTC), versioni di app, Python, torch, numpy
+- [x] **M0.8c, file info e hash**: JSON con data e ora (UTC), versioni di app, Python, torch, numpy
   e pydantic, SHA-256 del file etichette, cartelle analizzate, conteggi (mappate, saltate per
   motivo, nulle, addestramenti per gruppo) e se sono stati calcolati gli hash: tenerlo accanto
   alle tabelle per poter ripetere il giro. Hash SHA-256 di ogni LoRA facoltativi: lenti su una
   collezione grande (circa 1 minuto per 300 file), ma provano quali file esatti sono stati
   analizzati. Le tabelle si scrivono in un file `.partial` visibile e si rinominano solo a fine
   lavoro; un file esistente si sostituisce solo con il permesso. Etichetta: certo.
-- [ ] **M0.8d, comando `blockmap`**: cosa fa (quanto ogni LoRA modifica il modello, per blocco e per
+- [x] **M0.8d, comando `blockmap`**: cosa fa (quanto ogni LoRA modifica il modello, per blocco e per
   parte) e come leggere il riassunto: mediane per gruppo, `n` = cartelle di addestramento, le
   mediane non sommano a 100%, i gruppi piccoli sono solo indicativi. Etichetta: probabile; i numeri
   dicono dove la LoRA cambia il modello, non cosa si vedrà nell'immagine.
-- [ ] **M0.8d, opzioni**: `--labels` (senza, tutto è `unlabeled` e contano solo i gruppi per formato
+- [x] **M0.8d, opzioni**: `--labels` (senza, tutto è `unlabeled` e contano solo i gruppi per formato
   e rank); `--out` (la cartella deve esistere, niente viene sovrascritto, `info.json` scritto per
   ultimo indica un set completo); `--hash` (più lento, serve `--out`, prova quali file esatti sono
   stati usati); `--no-recursive` (solo le cartelle indicate). Etichetta: certo.
-- [ ] **M0.8d, risultati senza mappa**: i file saltati sono risultati, non errori (uscita 0), ciascuno
+- [x] **M0.8d, risultati senza mappa**: i file saltati sono risultati, non errori (uscita 0), ciascuno
   con motivo e cosa fare; LoRA nulle (non cambiano nulla nel DiT, fuori dai gruppi); nessuna LoRA
   mappata (uscita 0, tabelle vuote scritte); link a cartelle non seguiti, file pickle ignorati,
   cartelle illeggibili elencate. Etichetta: certo.
-- [ ] **M0.8d, errori e uscite**: cartella `--out` assente o file già presente (scegliere un'altra
+- [x] **M0.8d, errori e uscite**: cartella `--out` assente o file già presente (scegliere un'altra
   cartella o spostare i vecchi); file etichette non valido (il messaggio dice la riga); hash fallito
   (controllare il file o togliere `--hash`, nessuna tabella scritta); scrittura fallita a metà o
   Ctrl+C (il messaggio elenca i file già scritti, il set è incompleto senza `info.json`). Codici
   0, 1, 2, 130, 141 e avanzamento `map 12/301`, `hash 5/301` su terminale. Etichetta: certo.
-- [ ] **M0.8e, limite di rank e memoria**: una LoRA con rank oltre 4096 viene rifiutata, in `inspect` e
+- [x] **M0.8e, limite di rank e memoria**: una LoRA con rank oltre 4096 viene rifiutata, in `inspect` e
   in `blockmap`, perché il calcolo richiederebbe troppa memoria; le LoRA normali restano molto sotto
   (qui al massimo 64). Cosa fare: il file è danneggiato o non è una LoRA normale, riscaricarlo o
   usarne un altro. Se la memoria finisce durante il calcolo, il file viene saltato e il giro continua:
   chiudere altri programmi e riprovare. Etichetta: certo.
-- [ ] **M0.8e, riga delle etichette**: `Labels: N LoRA labeled, M not labeled` e l'elenco delle righe
+- [x] **M0.8e, riga delle etichette**: `Labels: N LoRA labeled, M not labeled` e l'elenco delle righe
   che non hanno trovato LoRA. Non è un errore: il file può citare cartelle non analizzate. Se nessuna
   LoRA riceve un'etichetta, controllare i percorsi. Una riga è inutilizzata anche quando una riga più
   vicina ai file ha preso tutte le LoRA della cartella. Etichetta: certo.
-- [ ] **M0.8e, come leggere le tabelle**: il gruppo `rank` usa il rank massimo del DiT (`dit_rank_max`),
+- [x] **M0.8e, come leggere le tabelle**: il gruppo `rank` usa il rank massimo del DiT (`dit_rank_max`),
   mentre `rank_min` e `rank_max` valgono per tutto il file; "top blocks" salta i blocchi a zero e può
   mostrarne meno di 3; i nomi con caratteri particolari appaiono con sequenze come `\xff`; una nota che
   inizia con `=`, `+`, `-` o `@` riceve un apostrofo per non diventare una formula nel foglio di calcolo.
   Etichetta: certo.
-- [ ] **M0.8e, limiti della mappa**: i numeri misurano la grandezza della modifica, non l'effetto
+- [x] **M0.8e, limiti della mappa**: i numeri misurano la grandezza della modifica, non l'effetto
   visibile; con un solo trainer parte delle differenze può venire dal trainer; `--hash` rilegge i file
   dopo la mappa, quindi un file sostituito nel frattempo avrebbe un hash diverso; le tabelle contengono
   i percorsi completi, quindi rivelano nome utente e cartelle se condivise. Etichetta: probabile per il
   significato dei numeri, certo per il resto.
-- [ ] **M0.7, generazione di una LoRA**: il file non la dichiara, quindi si indica solo il minimo
+- [x] **M0.7, generazione di una LoRA**: il file non la dichiara, quindi si indica solo il minimo
   ("at least 40 blocks"): una LoRA fatta per 40 blocchi che tocca solo i primi 28 sembra a 28, e una
   con il blocco 30 potrebbe essere per 52. `blockmap` mappa solo le LoRA a 28 blocchi e salta le altre
   col motivo; una LoRA per più blocchi non distinguibile finirebbe sui numeri di blocco sbagliati: se
   si sa che è stata addestrata su 2.9B o 3.8B, va lasciata fuori. Etichetta: probabile.
-- [ ] **M0.7, Semantic Connector**: Anima-3.8B v1.1 richiede anche il text encoder Qwen3.5 4B e nodi
+- [x] **M0.7, Semantic Connector**: Anima-3.8B v1.1 richiede anche il text encoder Qwen3.5 4B e nodi
   dedicati per ComfyUI o Forge; il connector resta com'è nel file, non si unisce né si rimappa.
   Etichetta: certo.
-- [ ] **M0.7, compatibilità tra generazioni**: i vecchi blocchi di 2.9B e 3.8B sono identici al modello
+- [x] **M0.7, compatibilità tra generazioni**: i vecchi blocchi di 2.9B e 3.8B sono identici al modello
   base, ma `llm_adapter` di 2.9B è diverso; v1.1 ha cambiato 35 blocchi su 52, 18 dei 28 originali.
   Una LoRA a 28 blocchi rimappata si adatta probabilmente meglio a 2.9B e 3.8B che a v1.1: certo il
   confronto dei pesi, da verificare su Anima l'effetto sulle immagini. Una LoRA o un modello non si
   rimappano mai verso meno blocchi: usare un modello di quella generazione o più grande.
-- [ ] **M2.2, bake (LoRA dentro il checkpoint)**: cosa fa (la LoRA diventa parte del modello: non serve più caricarla,
+- [x] **M2.2, bake (LoRA dentro il checkpoint)**: cosa fa (la LoRA diventa parte del modello: non serve più caricarla,
   ma non si può più togliere né regolare: tenere l'originale); quando conviene (un modello da condividere, o una
   combinazione di LoRA fissata). Forza negativa: toglie l'effetto di quella LoRA invece di aggiungerlo, per esempio lo
   stile che una LoRA di personaggio si porta dietro (certo il calcolo, da verificare sulle immagini). Pesi per LoRA:
@@ -614,7 +614,7 @@ testo esiste in italiano e in inglese.
   la LoRA caricata (ComfyUI somma in fp16 su GPU, il bake in fp32). La ricetta registra checkpoint, LoRA, forze, pesi
   e generazione, si legge con `anima-merger recipe`. Codici di uscita come `merge`; con Ctrl+C non resta niente; se si
   interrompe dopo che il checkpoint è stato scritto, il checkpoint e i file text encoder restano e il messaggio lo dice.
-- [ ] **M2.3a, merge di LoRA**: cosa fa (più LoRA diventano una sola, ciascuna con forza anche negativa e pesi per
+- [x] **M2.3a, merge di LoRA**: cosa fa (più LoRA diventano una sola, ciascuna con forza anche negativa e pesi per
   blocco; con una sola LoRA serve a cambiarle forza, invertirla o azzerare dei blocchi). `concat` (default): affianca i
   rank, non perde niente, il file pesa circa quanto la somma delle LoRA e si comporta come caricarle insieme alle stesse
   forze (certo sui pesi; in Krita, prova di M2.10, il soggetto resta stabile). `svd` a un rank scelto: riduce la somma a quel rank e perde
@@ -634,7 +634,7 @@ testo esiste in italiano e in inglese.
   risultati. Errori: rank oltre 4096 in `concat` (usare `svd` o fondere meno LoRA), moduli di dimensioni diverse (LoRA
   fatte per modelli diversi), niente da fondere (forze o blocchi tutti a 0), formato PEFT con parte text encoder,
   metadati troppo grandi (usare `merged` o `minimal`).
-- [ ] **M2.3b, comando `lora-merge`**: le opzioni di ogni LoRA vanno dopo il suo `--lora` come in `bake` (forza
+- [x] **M2.3b, comando `lora-merge`**: le opzioni di ogni LoRA vanno dopo il suo `--lora` come in `bake` (forza
   default 1; i pesi si scrivono per la generazione in cui finisce il merge, la più grande tra le LoRA, e l'errore lo
   dice quando i pesi erano scritti per la generazione più piccola); `--mode concat|svd`, `--rank N` solo con svd (un
   `--rank` senza `--mode svd`, o svd senza rank, è un errore d'uso, codice 2); `--no-te` toglie la parte text encoder
@@ -645,7 +645,7 @@ testo esiste in italiano e in inglese.
   tengono meno (certa la misura, l'effetto sulle immagini da verificare). Un valore oltre il float32 di solito viene
   da una forza o da pesi enormi, solo altrimenti da un file danneggiato. Codici di uscita come `bake`; con Ctrl+C non
   resta niente.
-- [ ] **M2.4a, resize di una LoRA**: cosa fa (porta una LoRA a un rank più piccolo, per avere un file più leggero; il
+- [x] **M2.4a, resize di una LoRA**: cosa fa (porta una LoRA a un rank più piccolo, per avere un file più leggero; il
   rank chiesto fa da massimo e un modulo non sale mai sopra il suo rank). Per ogni modulo tiene la migliore
   approssimazione possibile a quel rank (certo). Regole: `fixed` (lo stesso rank per tutti; un modulo vuoto resta a
   quel rank), `sv_ratio X` (tiene i valori singolari più grandi del massimo diviso X), `sv_cumulative X` (la quota X
@@ -657,7 +657,7 @@ testo esiste in italiano e in inglese.
   `acl` `fixed` 16 tiene l'88% e `sv_fro` 0,95 il 91% con un file un po' più piccolo, perché mette il rank dove
   serve. Al rank pieno il resize restituisce la LoRA (certo). Metadati di default quelli della LoRA di partenza,
   senza hash, rank e alpha.
-- [ ] **M2.4b, comando `lora-resize` e regole in `lora-merge`**: `--rank N` (da 1 a 4096) con `fixed`, il default;
+- [x] **M2.4b, comando `lora-resize` e regole in `lora-merge`**: `--rank N` (da 1 a 4096) con `fixed`, il default;
   con `--rank-method` dinamico serve `--rank-param` e `--rank` diventa il massimo (senza, il rank più alto del file).
   Gli errori d'uso dicono cosa aggiungere (codice 2). `--check` legge tutti i fattori (il tempo cresce con il file:
   circa 2 s per una LoRA di 92 MB, probabile) e non crea la LoRA; con `--csv FILE` scrive una riga per modulo (rank
@@ -669,7 +669,7 @@ testo esiste in italiano e in inglese.
   si può scrivere dopo la LoRA, la LoRA resta e il messaggio dice come rifare la tabella. In `lora-merge`
   `--rank-method` e `--rank-param` valgono solo con `--mode svd`, `--rank` resta obbligatorio e fa da massimo, e
   `--check` non legge i fattori, quindi rank e dimensione sono i più grandi possibili.
-- [ ] **M2.5a, estrazione di una LoRA**: cosa fa (da una base A e da un modello addestrato B ricava una LoRA che,
+- [x] **M2.5a, estrazione di una LoRA**: cosa fa (da una base A e da un modello addestrato B ricava una LoRA che,
   applicata ad A, avvicina B: per ogni modulo la differenza B − A ridotta a un rank). Di default i 10 moduli di
   attenzione e MLP di ogni blocco; adaLN e `llm_adapter` su richiesta. Rank fisso 32 di default, oppure `sv_ratio` o
   `sv_fro` (l'energia si misura sulla differenza intera); `sv_cumulative` e `sv_knee` non si possono usare qui:
@@ -683,7 +683,7 @@ testo esiste in italiano e in inglese.
   cambiato rispetto al peso di A. Con il rank fisso la ricetta non registra l'energia (è nel riepilogo). Al rank
   pieno l'estrazione seguita dal bake restituisce B (certo). Una LoRA cotta in un checkpoint bf16 si ritrova a meno
   dell'arrotondamento bf16 del bake, che pesa di più nei moduli dove la LoRA cambia poco il peso.
-- [ ] **M2.5b, comando `extract`**: `--base` e `--tuned` hanno un nome apposta, perché scambiati danno la LoRA
+- [x] **M2.5b, comando `extract`**: `--base` e `--tuned` hanno un nome apposta, perché scambiati danno la LoRA
   opposta (il riepilogo dice la direzione). `--rank` vale 32 e con `sv_ratio` o `sv_fro` fa da massimo: se non lo si
   alza, la regola non può superare 32 (il riepilogo lo ricorda). `sv_cumulative` e `sv_knee` sono rifiutati subito,
   con il consiglio di estrarre a un rank alto e usare `lora-resize`. `--include adaln,llm_adapter` aggiunge quei moduli;
@@ -692,7 +692,7 @@ testo esiste in italiano e in inglese.
   `--no-hash` evita una lettura in più; memoria sotto 1 GB (probabile). Il risultato dice anche i 5 blocchi più e
   meno cambiati rispetto alla base; il CSV ha una riga per modulo con blocco, rank, energia e cambiamento. Se il
   CSV non si può scrivere la LoRA resta, e per avere la tabella bisogna rifare l'estrazione con un nuovo nome.
-- [ ] **M2.6a, analisi di una LoRA**: cosa dice (formato, generazione e come è stata decisa, gruppi di moduli, rank e
+- [x] **M2.6a, analisi di una LoRA**: cosa dice (formato, generazione e come è stata decisa, gruppi di moduli, rank e
   alpha di ogni modulo, dim e alpha dichiarati confrontati con quelli veri, segno Turbo da nome e metadati,
   probabile). Dai pesi: quanto pesa ogni modulo, blocco e componente (la heatmap; certa la misura, cosa faccia ogni
   blocco su Anima è da verificare) e il rank effettivo, cioè quanti rank servono per tenere il 90% e il 95% della
@@ -702,14 +702,14 @@ testo esiste in italiano e in inglese.
   immagini, "probabile trigger" se compaiono anche nel nome di output, del file o della cartella (probabile: un tag
   sempre presente può essere solo una descrizione comune, come `photo`). LoHa e LoKr: solo i dati degli header.
   La parte text encoder è contata a parte.
-- [ ] **M2.6b, `analyze` su una LoRA**: lo stesso comando dei checkpoint, che riconosce da solo il tipo di file. Per
+- [x] **M2.6b, `analyze` su una LoRA**: lo stesso comando dei checkpoint, che riconosce da solo il tipo di file. Per
   una LoRA stampa file, moduli, avvisi, pesi (una riga per blocco con una barra: la mappa dei blocchi nel terminale,
   dove la barra più lunga è il blocco più forte), rank effettivo, moduli nulli, impostazioni di addestramento, tag e
   trigger candidate; `--json` e `--csv` salvano tutto (il JSON non contiene il percorso completo del file, così si
   può condividere). `--source-blocks N` vale solo per le LoRA. Un tag presente in ogni immagine può essere solo una
   descrizione comune come `photo` (probabile). Il rank effettivo va letto per gruppo: nella LoRA Turbo i blocchi
   hanno mediana 19, gli adaLN 1-2.
-- [ ] **M2.10, cosa hanno detto le prove reali** (da riportare nelle spiegazioni dei comandi interessati):
+- [x] **M2.10, cosa hanno detto le prove reali** (da riportare nelle spiegazioni dei comandi interessati):
   un checkpoint con la LoRA fusa (`bake`) e lo stesso checkpoint con la LoRA caricata danno immagini vicine ma non
   identiche; nelle prove il fuso ha dato risultati uguali o migliori (probabile: tre LoRA, un solo modello).
   Salvare il fuso in fp32 non cambia le immagini in ComfyUI e Krita, che caricano Anima in bf16: raddoppia solo il
@@ -724,7 +724,7 @@ testo esiste in italiano e in inglese.
   verificare su Anima, una sola coppia). Le LoRA a 28 blocchi si usano sul modello a 40 blocchi dopo `remap`; i
   ControlNet LLLite fatti per 28 blocchi no (tranne inpaint): l'errore `depth_embed slices missing` viene da quei
   file e l'app non li converte (certo per i file provati).
-- [ ] **M2.9a, rimedio ai conflitti tra due LoRA** (core; il comando `compat-fix` arriva con M2.9b): cosa fa (una
+- [x] **M2.9a, rimedio ai conflitti tra due LoRA** (core; il comando `compat-fix` arriva con M2.9b): cosa fa (una
   LoRA, il riferimento, resta com'è; all'altra viene tolta la parte che ha in comune con il riferimento, e il
   risultato è una LoRA nuova: i file di partenza non vengono mai toccati). Un solo rimedio, la proiezione
   (NP-LoRA, arXiv 2511.11051). Opzioni: `side`, il lato da correggere: `output` (default) cambia solo le matrici
@@ -752,7 +752,7 @@ testo esiste in italiano e in inglese.
   viene scritto); memoria esaurita; algebra fallita; stesso file o stesso contenuto; errori di lettura del file
   (fermano il lavoro, niente viene scritto). La ricetta (schema 5) registra le due LoRA con gli hash, lato,
   quantità, direzioni e blocchi; `recipe` la legge.
-- [ ] **M2.9b, comando `compat-fix`**: `anima-merger compat-fix --keep A --fix B --out FILE`. `--keep` è la LoRA
+- [x] **M2.9b, comando `compat-fix`**: `anima-merger compat-fix --keep A --fix B --out FILE`. `--keep` è la LoRA
   che resta com'è (il riferimento), `--fix` quella che viene riscritta come file nuovo; i file di partenza non
   vengono mai toccati. Opzioni del rimedio (spiegate nella voce M2.9a): `--side output|input`, `--amount` da 0 a
   1, `--directions all|N`, `--blocks` (elenco con virgole e intervalli inclusi, per esempio `0-13,20`; gli altri
@@ -780,7 +780,7 @@ testo esiste in italiano e in inglese.
   LoRA diverse 0,08). Etichetta: da verificare su Anima (i numeri scendono per costruzione, le immagini vanno
   provate). Se un nome di file ha caratteri insoliti la riga pronta non viene mostrata e una nota dice di
   scrivere i nomi a mano; un nome che comincia con `-` è scritto `./nome`.
-- [ ] **M2.8b, comando `compat --epochs`**: una cartella con le epoche di un addestramento, oppure da 2 a 30 file;
+- [x] **M2.8b, comando `compat --epochs`**: una cartella con le epoche di un addestramento, oppure da 2 a 30 file;
   è alternativo a `--lora` (insieme sono rifiutati: `--lora` confronta LoRA diverse, `--epochs` le epoche di una
   sola). `--strength`, `--weights` e `--source-blocks` si danno una volta e valgono per tutte le epoche; `--base`
   aggiunge la colonna "vs base" (numero senza giudizio, circa 14 s). Il testo: intestazione (addestramento, come
@@ -801,7 +801,7 @@ testo esiste in italiano e in inglese.
   diversi l'intestazione non parla di "epoche di una LoRA" ma di file che forse non lo sono. Per tutti i comandi:
   un percorso che è una cartella, un dispositivo o una pipe ora dice "non è un file regolare" invece di parlare
   di `.ckpt`.
-- [ ] **M2.8a, confronto tra le epoche di una LoRA** (core; il comando arriva con M2.8b): cosa dice (come cambia
+- [x] **M2.8a, confronto tra le epoche di una LoRA** (core; il comando arriva con M2.8b): cosa dice (come cambia
   una LoRA da un'epoca all'altra e quali epoche vale la pena provare, dai soli pesi e in pochi secondi, senza
   generare immagini). Servono da 2 a 30 file dello stesso addestramento, da una cartella o da un elenco, tutti con
   la stessa forza e gli stessi pesi per blocco (una forza diversa sembrerebbe crescita). L'ordine viene da
@@ -829,7 +829,7 @@ testo esiste in italiano e in inglese.
   due file con stessa epoca e stessi step, file di generazioni o con moduli diversi, cartella con più
   addestramenti o con più di 200 file (passare i file a mano), nessun modulo del DiT misurabile, solo moduli del
   text encoder.
-- [ ] **M2.7a, compatibilità tra LoRA**: cosa dice (prima di caricare insieme da 2 a 8 LoRA, in generazione o in un
+- [x] **M2.7a, compatibilità tra LoRA**: cosa dice (prima di caricare insieme da 2 a 8 LoRA, in generazione o in un
   merge, dove e come rischiano di scontrarsi, dai soli pesi e in pochi secondi). Il coseno dice se due LoRA spingono
   nella stessa direzione (vicino a 1: l'effetto si somma, i tratti si bruciano) o opposta (vicino a −1: si
   annullano); la sovrapposizione dice se usano le stesse direzioni del modello (vicino a 1: una tende a dominare),
@@ -843,7 +843,7 @@ testo esiste in italiano e in inglese.
   verificare). Suggerimenti: abbassare la LoRA che richiede il cambio più piccolo, limitare una LoRA ai blocchi dove
   non si sovrappone (solo se le resta almeno il 40% della sua energia), usare trigger distinte; sono probabili, da
   provare con un'immagine. LoRA fatte per modelli di dimensioni diverse non si possono confrontare (errore).
-- [ ] **M2.7b, comando `compat`**: da 2 a 8 `--lora`, con forza e pesi come in `lora-merge`. Il testo mostra il
+- [x] **M2.7b, comando `compat`**: da 2 a 8 `--lora`, con forza e pesi come in `lora-merge`. Il testo mostra il
   semaforo con i motivi, una riga per LoRA, la tabella delle coppie e la mappa per blocco della coppia peggiore (una
   barra di `+` se spingono nella stessa direzione, di `-` se opposta; `.` dove una LoRA pesa poco e il blocco non è
   giudicato). I suggerimenti hanno una riga pronta da incollare (`--strength 0.51`, `--weights "..."`), da usare dopo
@@ -852,19 +852,19 @@ testo esiste in italiano e in inglese.
   una sola. `--base` richiede circa 20 s su un disco veloce con il file in cache, di più su un disco lento
   (probabile). `--json` e `--csv` non contengono percorsi completi. Qualunque colore del semaforo è un risultato
   (codice 0).
-- [ ] **M1.9, analisi e confronto**: `analyze` (metadati, generazione, parametri, chiavi, integrità: i problemi trovati
+- [x] **M1.9, analisi e confronto**: `analyze` (metadati, generazione, parametri, chiavi, integrità: i problemi trovati
   non sono errori del comando, codice 0; `--header-only` salta i pesi e non controlla nulla) e `compare` (distanza per
   blocco e componente; i numeri sono certi, ma una distanza piccola non prova che le immagini si somiglino: da
   verificare; blocchi e resto tenuti separati perché un tensore enorme di `llm_adapter` domina un totale unico).
   Distanze calcolate in float32. Metadati di altri programmi mostrati come dichiarati, non verificati. Una LoRA va a
   `inspect` e `blockmap`: l'analisi delle LoRA arriva con M2. Avviso Turbo sulle LoRA: nome e pochi metadati, probabile.
-- [ ] **M1.8b, comandi**: `merge`, `convert`, `remap`, `recipe`, con `--help` che spiega ogni opzione. `merge --check`
+- [x] **M1.8b, comandi**: `merge`, `convert`, `remap`, `recipe`, con `--help` che spiega ogni opzione. `merge --check`
   controlla senza scrivere, compresa la cartella di destinazione (la scrittura vera resta l'unica prova).
   `weighted_sum`, `add_difference` e `slerp` vogliono pesi espliciti; i metodi automatici partono da 1. Prima di
   lavorare il comando stampa i pesi come li ha capiti: controllarli. L'affidabilità stampata riguarda il calcolo,
   non l'aspetto delle immagini. Codice di uscita 141: il file può essere già scritto, guardare prima di
   rilanciare. Le opzioni vanno scritte per intero. Preset: `flat` usa solo `--high`; `--low` sopra `--high` rifiutato.
-- [ ] **M1.8a, merge e ricette**: cosa fa un merge per blocco; il modello più grande è A; i blocchi nuovi tengono
+- [x] **M1.8a, merge e ricette**: cosa fa un merge per blocco; il modello più grande è A; i blocchi nuovi tengono
   i valori di A, o con `from_source` prendono dal blocco d'origine (da verificare su Anima); `pos_embedder` e
   Semantic Connector si copiano da A, anche con una precisione scelta, con avviso. La ricetta nei metadati: metodo,
   pesi, nomi dei file (mai i percorsi) e hash; i metadati di A non vengono copiati: è un modello nuovo. Un nome con
@@ -873,7 +873,7 @@ testo esiste in italiano e in inglese.
   non viene pubblicato nulla (controllo di identità e data, non un nuovo hash). Avviso Turbo su un file derivato:
   guarda solo le sorgenti dirette. Nel cosine l'intervallo comprende anche i tensori a peso 0: azzerare un blocco
   non cambia gli altri. Caricamento in ComfyUI: certo per i file provati, effetto sulle immagini da verificare.
-- [ ] **M1.7, rimappatura**: una LoRA si porta a una generazione più grande: cambiano solo i numeri dei
+- [x] **M1.7, rimappatura**: una LoRA si porta a una generazione più grande: cambiano solo i numeri dei
   blocchi, i pesi restano identici. Certo: i blocchi vecchi di 2.9B e 3.8B sono uguali al modello base, tranne
   una parte di `llm_adapter`; da verificare su Anima: l'effetto sulle immagini, e su v1.1 si adatta peggio. La
   generazione di partenza non si legge dal file: si assume la minima che contiene i blocchi, con avviso, e si
@@ -883,7 +883,7 @@ testo esiste in italiano e in inglese.
   Non si rimappa all'indietro. Un checkpoint da solo non si porta a più blocchi: i blocchi nuovi sarebbero
   copie, e mancano i `pos_embedder`; usare un merge con il modello più grande come A. Prefisso `net.` e
   `model.diffusion_model.`: stesso modello, cambiano i nomi. Gli altri metadati non vengono aggiornati.
-- [ ] **M1.6, metodi di merge**: weighted sum (miscela: certo come calcolo), add difference (trasferisce ciò
+- [x] **M1.6, metodi di merge**: weighted sum (miscela: certo come calcolo), add difference (trasferisce ciò
   che B ha aggiunto a C; d'uso comune su altri modelli, da verificare su Anima), SLERP (interpolazione
   sferica: su modelli vicini è quasi uguale al weighted sum), Model Stock (automatico, 3 modelli o più
   derivati da A; serve che siano davvero imparentati), cosine A e B (automatici: i tensori più simili
@@ -891,7 +891,7 @@ testo esiste in italiano e in inglese.
   Con i metodi automatici il peso dice quanto del risultato automatico applicare: 0 è sempre A. Errori:
   valori non finiti (sorgente danneggiata o peso troppo grande), SLERP tra tensori di grandezza troppo
   diversa: usare il weighted sum. Tutti: effetto sulle immagini da verificare su Anima.
-- [ ] **M1.5, pesi per blocco**: i livelli (globale, gruppi, blocchi ed extra, componenti, singoli tensori);
+- [x] **M1.5, pesi per blocco**: i livelli (globale, gruppi, blocchi ed extra, componenti, singoli tensori);
   blocco e componente si moltiplicano (0,6 x 0,5 = 0,3), un peso su un tensore vince su tutto; `pos_embedder`
   e Semantic Connector si copiano da A e non hanno un peso; limite di +-10, anche sul prodotto; in un merge
   fuori da 0-1 c'è solo un avviso. La stringa: lista nell'ordine dei cursori o per nome; numeri col punto,
@@ -899,14 +899,14 @@ testo esiste in italiano e in inglese.
   pesi per 28 blocchi non valgono su 40 o 52 (conversione con M1.7). Preset dai nomi neutri: dicono dove
   agiscono, non cosa cambiano; regolano `llm_adapter` a parte dalla cross-attention (da verificare su Anima).
   Pesi casuali: stesso seed, stessi pesi; seed negativo rifiutato. Etichetta: certo sul calcolo.
-- [ ] **M1.5, controlli di sicurezza**: errori e avvisi prima di ogni operazione. Errori: forme diverse, LoRA
+- [x] **M1.5, controlli di sicurezza**: errori e avvisi prima di ogni operazione. Errori: forme diverse, LoRA
   per una generazione più grande, modello A più piccolo di B, uscita a cui manca un tensore. Avvisi: generazioni
   diverse (la corrispondenza è nota, l'effetto è da verificare), LoRA che verrà rimappata, fattore adaLN su una
   LoRA che non ne ha, text encoder che non entra nel DiT, stesso file due volte, alpha nei metadati in
   disaccordo, Semantic Connector presente in uno solo dei modelli, Turbo (probabile: si riconosce da nome o
   metadati, un Turbo rinominato sfugge; una miscela può citarlo anche senza esserlo). I controlli non sono
   esaustivi: provare sempre un'immagine di prova.
-- [ ] **M1.4, precisione**: fp32 pesa il doppio di bf16 e fp16 senza migliorare un modello già in bf16;
+- [x] **M1.4, precisione**: fp32 pesa il doppio di bf16 e fp16 senza migliorare un modello già in bf16;
   bf16 e fp16 su `anima_baseV10` cambiano pochissimo (in fp16 diventano zero 7945 valori su 2,09
   miliardi, meno dello 0,0004%; corretto in M4.10d4d1, prima diceva 0,0001%). fp8 riduce il file alla metà di bf16 ma azzera circa il 10% dei valori con un errore
   del 2,7%: permesso solo per i checkpoint, con avviso; sulle LoRA è rifiutato (14% azzerati, errore
@@ -914,19 +914,19 @@ testo esiste in italiano e in inglese.
   valore troppo grande per il formato scelto; file fp8 scaled di ComfyUI rifiutato (senza applicare
   le scale i pesi sarebbero sbagliati; il rilevamento è un controllo di buona fede, non una garanzia);
   NaN o infiniti: file danneggiato; il text encoder e i modelli non Anima non si convertono.
-- [ ] **M1.4, kohya e PEFT**: cosa cambia: solo i nomi, tranne verso PEFT, dove la scala viene incorporata
+- [x] **M1.4, kohya e PEFT**: cosa cambia: solo i nomi, tranne verso PEFT, dove la scala viene incorporata
   nei pesi, così l'effetto resta lo stesso con ogni programma (differenza misurata fino allo 0,02% per
   gli arrotondamenti). Tornando indietro l'effetto è uguale, i byte no. Una LoRA con text encoder non
   si converte in PEFT. Dopo la conversione spariscono gli hash nei metadati che non sarebbero più
   veri. Etichetta: certo sui pesi; il caricamento in ComfyUI è da verificare (M1.8).
-- [ ] **M1.3, salvataggio dei modelli**: il file viene scritto un tensore alla volta, quindi non serve
+- [x] **M1.3, salvataggio dei modelli**: il file viene scritto un tensore alla volta, quindi non serve
   memoria pari al modello. Un file esistente non viene mai sostituito: scegliere un altro nome; i
   modelli di partenza non possono essere la destinazione. Se lo spazio libero non basta, il lavoro
   viene rifiutato subito con spazio richiesto e disponibile; un disco che si riempie comunque a metà
   dà un errore e non lascia il file. Se qualcuno sostituisce il file temporaneo durante il lavoro,
   il risultato non viene pubblicato: controllare chi può scrivere nella cartella. I metadati vengono
   copiati così come sono. Etichetta: certo.
-- [ ] **M1.1, scrittura sicura**: durante il lavoro accanto alla destinazione compare
+- [x] **M1.1, scrittura sicura**: durante il lavoro accanto alla destinazione compare
   `<nome>.<casuale>.partial`, visibile di proposito e grande quanto il file finale: alla fine
   diventa il risultato, e dopo un'interruzione o un blocco del sistema può restare e occupare spazio.
   Si può cancellare solo se nessun lavoro sulla stessa destinazione è in corso; il programma non lo
@@ -935,7 +935,7 @@ testo esiste in italiano e in inglese.
   disco pieno o errore di scrittura; file scritto ma cartella non sincronizzata: il file c'è, ma
   dopo un blocco del sistema potrebbe non essere integro, quindi va controllato. Etichetta: certo.
 
-- [ ] **M3.1, dove stanno i dati e le impostazioni**: l'app tiene tutto ciò che installa e produce in
+- [x] **M3.1, dove stanno i dati e le impostazioni**: l'app tiene tutto ciò che installa e produce in
   una sola cartella dati: `~/.local/share/anima-merger-studio` su Linux (o sotto `XDG_DATA_HOME`),
   `AppData/Local/anima-merger-studio` su Windows, `Library/Application Support/anima-merger-studio` su
   macOS. Dentro: `venv/` e `sd-scripts/` (il runtime per le anteprime, diversi GB; cancellarli costringe a
@@ -956,7 +956,7 @@ testo esiste in italiano e in inglese.
   legge ma non ci scrive: sostituirlo con un file vero. Su macOS le impostazioni stanno nella cartella dati
   predefinita: cancellarla per reinstallare cancella anche le impostazioni. Etichetta: certo.
 
-- [ ] **M3.2, cosa installa l'app e quando lo rifà**: per le anteprime l'app prepara da sola, nella cartella
+- [x] **M3.2, cosa installa l'app e quando lo rifà**: per le anteprime l'app prepara da sola, nella cartella
   dati, un ambiente Python separato (`venv/`), il codice di generazione sd-scripts a una versione fissata,
   torch con le librerie che servono (diversi GB, il passo più lungo) e una copia di sé stessa; alla fine
   controlla che torch veda la scheda video. Servono già sul sistema Python 3.12 o più recente con il
@@ -972,7 +972,7 @@ testo esiste in italiano e in inglese.
   anteprime no, e l'installazione risulta completa. Etichetta: certo per i passi e la ripresa (provati sul
   planner); da verificare su Anima per i tempi e lo spazio reali, che si misurano in M3.3.
 
-- [ ] **M3.3a, il comando `setup`**: `anima-merger setup` installa ciò che manca del runtime delle
+- [x] **M3.3a, il comando `setup`**: `anima-merger setup` installa ciò che manca del runtime delle
   anteprime e mostra ogni riga dei programmi che esegue; le stesse righe finiscono in un file di log nella
   cartella dati (`logs/setup-<data>.log`), da allegare se si chiede aiuto. `setup --check` non installa
   niente: dice dove sono il file delle impostazioni e la cartella dati, quali passi mancano, quali strumenti
@@ -995,7 +995,7 @@ testo esiste in italiano e in inglese.
   funzionano; solo le anteprime no). Etichetta: certo per il comportamento del comando; da verificare su
   Anima per l'installazione completa, che si prova in M3.3b.
 
-- [ ] **M3.3b, avvio dell'app, controllo del computer e sicurezza della cartella dati**: `python3
+- [x] **M3.3b, avvio dell'app, controllo del computer e sicurezza della cartella dati**: `python3
   launcher.py` avvia l'app da qualsiasi cartella: al primo avvio installa ciò che manca (come `setup`), poi
   la fa partire; agli avvii successivi parte subito. Serve Python 3.12 o più recente: con uno più vecchio
   il launcher lo dice e spiega cosa installare. Prima di installare l'app guarda il computer: se sul disco
@@ -1011,7 +1011,7 @@ testo esiste in italiano e in inglese.
   di rete la cartella aperta è rifiutata, perché lì altri possono scrivere davvero. Su Windows e macOS
   l'installazione automatica non è provata e l'app lo dice. Etichetta: certo su Linux con NVIDIA (provato
   con un'installazione reale); da verificare su Anima per gli altri sistemi.
-- [ ] **M3.4a, i modelli per le anteprime**: oltre al checkpoint su cui si lavora, un'anteprima ha bisogno
+- [x] **M3.4a, i modelli per le anteprime**: oltre al checkpoint su cui si lavora, un'anteprima ha bisogno
   di due file sempre uguali, il text encoder Qwen3 0.6B (1,2 GB) e il VAE (254 MB). Chi usa già ComfyUI,
   Krita AI Diffusion o Anima LoRA Studio li ha: `anima-merger models` mostra lo stato dei due modelli e i
   file trovati nelle cartelle solite, con il comando pronto da copiare per collegarli. `models link NOME
@@ -1029,7 +1029,7 @@ testo esiste in italiano e in inglese.
   `verify` successivo. I modelli a 40 e 52 blocchi che vogliono un altro text encoder (Qwen3.5 4B) non sono
   ancora previsti: si decide in M3.5. Lo scaricamento dei due file per chi non li ha è in M3.4b.
   Etichetta: certo.
-- [ ] **M3.4b, scaricare i modelli per le anteprime**: l'app non scarica mai niente da sola, né durante
+- [x] **M3.4b, scaricare i modelli per le anteprime**: l'app non scarica mai niente da sola, né durante
   l'installazione né per un'anteprima. Chi non ha il text encoder o il VAE può chiederli con
   `anima-merger models download NOME` (`text_encoder`, 1,2 GB, o `vae`, 254 MB): il file arriva da
   huggingface.co (repository `circlestone-labs/Anima`, connessione https verificata) nella cartella
@@ -1048,7 +1048,7 @@ testo esiste in italiano e in inglese.
   non è provato. Etichetta: certo per la verifica del file; lo scaricamento reale da Hugging Face non è
   ancora stato provato (provato solo con un server locale; indirizzo, dimensione e impronta confermati
   dalle intestazioni del sito).
-- [ ] **M3.5a, come viene generata un'immagine** (le parti senza GPU; il comando arriva con M3.5b):
+- [x] **M3.5a, come viene generata un'immagine** (le parti senza GPU; il comando arriva con M3.5b):
   - Valori predefiniti: 1024x1024, 30 step, CFG 6,5, sampler ER-SDE, seed 42, flow shift 3. I lati devono
     essere multipli di 32, tra 256 e 4096. Lo stesso seed con gli stessi valori e gli stessi file dà la
     stessa immagine. Etichetta: certo.
@@ -1075,7 +1075,7 @@ testo esiste in italiano e in inglese.
     visualizzatori di immagini, più un JSON dell'app per rifare l'immagine. Sono salvati solo i nomi dei
     file, mai le cartelle: un'immagine condivisa non mostra dove tieni i tuoi file. Etichetta: certo.
   - Un'immagine già presente con lo stesso nome non viene mai sostituita. Etichetta: certo.
-- [ ] **M3.5b, il comando `generate`**: `anima-merger generate --model CKPT --prompt TESTO` fa
+- [x] **M3.5b, il comando `generate`**: `anima-merger generate --model CKPT --prompt TESTO` fa
   un'immagine con un checkpoint e, se si vuole, con delle LoRA, e la salva come PNG.
   - Cosa serve prima: il runtime installato (`anima-merger setup`) e i due modelli fissi pronti
     (`anima-merger models`). Se manca qualcosa il comando si ferma subito e dice quale comando lanciare.
@@ -1131,7 +1131,7 @@ testo esiste in italiano e in inglese.
     destinazione non vanno, runtime mancante, memoria insufficiente o generazione fallita; 2 riga di
     comando sbagliata o valore fuori dai limiti; 130 annullato; 141 il programma che legge l'uscita
     (per esempio `head`) l'ha chiusa prima. Etichetta: certo.
-- [ ] **M3.6, merge temporaneo e genera subito**: `anima-merger generate --merge A B [C] --prompt ...`
+- [x] **M3.6, merge temporaneo e genera subito**: `anima-merger generate --merge A B [C] --prompt ...`
   al posto di `--model` unisce i checkpoint in memoria, un tensore alla volta mentre il modello si
   carica, e fa l'immagine con il risultato.
   - Quando usarlo: per provare un merge, un metodo o i pesi di un blocco senza scrivere prima un file
@@ -1171,7 +1171,7 @@ testo esiste in italiano e in inglese.
     `merge_A_sSEED_DATA-ORA.png`. Etichetta: certo.
   - Interruzione: Ctrl+C anche durante il merge funziona come in M3.5b (uscita 130, niente lasciato).
     Etichetta: certo.
-- [ ] **M3.7a, griglie di immagini**: `anima-merger grid` fa la stessa immagine più volte cambiando
+- [x] **M3.7a, griglie di immagini**: `anima-merger grid` fa la stessa immagine più volte cambiando
   una, due o tre cose (gli assi `--x`, `--y`, `--z`, scritti `NOME=valore1,valore2,...`), per
   confrontare i risultati fianco a fianco. Ogni cella è un PNG con i propri metadati completi, che
   bastano per rifarla con `generate`. Etichetta: certo.
@@ -1209,7 +1209,7 @@ testo esiste in italiano e in inglese.
   - Interruzione: Ctrl+C lascia le celle già scritte (uscita 130) e toglie i file incompleti di questa
     corsa. Uscita 1 se qualche cella non è stata fatta: il messaggio dice quante e come riprendere.
     Etichetta: certo.
-- [ ] **M3.7b, foglio riassuntivo e coda di griglie**.
+- [x] **M3.7b, foglio riassuntivo e coda di griglie**.
   - Foglio: alla fine di una griglia si crea `sheet.jpg` nella sua cartella, con le celle ridotte a
     512 px, x sulle colonne e y sulle righe, le etichette `nome = valore` e in testa i valori comuni
     (modello, passi, sampler, dimensione). Con `--z` c'è un foglio per ogni valore di z
@@ -1235,7 +1235,7 @@ testo esiste in italiano e in inglese.
     lasciato da un processo che non esiste più viene sostituito da solo. Etichetta: certo.
   - Uscita più compatta: una riga per cella (`Cell 3/9 written: cell_03-01.png`), poi la cartella e
     i fogli scritti.
-- [ ] **M3.8a, `blocks`: quali blocchi di una LoRA contano davvero**.
+- [x] **M3.8a, `blocks`: quali blocchi di una LoRA contano davvero**.
   - Cosa fa: con lo stesso seme e lo stesso prompt genera un'immagine di riferimento (la LoRA alla sua
     forza su tutti i blocchi), una per ogni gruppo di blocchi in cui la LoRA è ridotta a un valore, e
     una con la LoRA spenta. Se togliendo un gruppo l'immagine cambia quasi come togliendo tutta la
@@ -1273,7 +1273,7 @@ testo esiste in italiano e in inglese.
   - Etichette e metadati: le celle si chiamano `ref`, `blocks 0-6 @0`, ..., `off`; il valore è scritto
     nel modo più corto che si rilegge uguale. Ogni PNG ha la scala per blocco nelle impostazioni
     (`block_scale`) e nella riga `parameters` (certo).
-- [ ] **M3.8b, punteggi, immagini di differenza e classifica di `blocks`**.
+- [x] **M3.8b, punteggi, immagini di differenza e classifica di `blocks`**.
   - Punteggi per cella (certo per il calcolo, probabile come guida): ogni cella è confrontata con
     `ref`, pixel per pixel sui tre canali, da 0 a 255. La differenza media dice quanto cambia
     l'immagine (0 = identica). La percentuale di pixel cambiati conta i pixel dove un canale cambia di
@@ -1313,7 +1313,7 @@ testo esiste in italiano e in inglese.
     rifarla); celle di dimensioni diverse (usa la stessa larghezza e altezza per tutta l'analisi);
     memoria insufficiente per leggere una cella (chiudi altri programmi o usa celle più piccole);
     Pillow manca (`anima-merger setup`).
-- [ ] **M3.8c, asse `scale` di `grid`: regolare un gruppo di blocchi di una LoRA**.
+- [x] **M3.8c, asse `scale` di `grid`: regolare un gruppo di blocchi di una LoRA**.
   - Cosa fa: nella griglia cambia la forza di alcuni blocchi di una LoRA, un valore per colonna (o
     riga). 0 li toglie, 0,5 li dimezza, 1 li lascia come sono, un valore negativo li sottrae; da -10
     a 10. Serve a regolare un gruppo già trovato con `blocks`, per esempio
@@ -1340,7 +1340,7 @@ testo esiste in italiano e in inglese.
     sulla LoRA scalata; numeri scritti con spazi, `_` o cifre non ASCII (certo).
   - Equivalenza (probabile): scalare i blocchi equivale a una forza propria per quei blocchi nel modo
     in cui sd-scripts applica la LoRA; il confronto con altri programmi è da verificare su Anima.
-- [ ] **M3.9, `explore`: lancia i dadi sui pesi di un merge**.
+- [x] **M3.9, `explore`: lancia i dadi sui pesi di un merge**.
   - Cosa fa (certo): dai i checkpoint (`--merge A B`), un prompt e quanti tentativi (`--count`, 8 di
     default, da 1 a 100). Il comando fa altrettanti merge temporanei, ognuno con un peso casuale per
     ogni blocco tra `--low` e `--high`, e un'immagine ciascuno, con lo stesso prompt e lo stesso seed
@@ -1375,7 +1375,7 @@ testo esiste in italiano e in inglese.
   - Errori (certo): `--weights`, `--preset` e `--random-seed` fissano i pesi, e qui li estrae il
     comando: per pesi tuoi usa `generate --merge` o `grid`. Servono almeno due modelli; il metodo può
     chiederne di più (`add_difference` ne vuole 3).
-- [ ] **M4.2a, `--events` (opzione globale)**: serve soprattutto all'app, che lancia i comandi come
+- [x] **M4.2a, `--events` (opzione globale)**: serve soprattutto all'app, che lancia i comandi come
   processo figlio e ne legge gli eventi (righe di testo, avanzamento, codice di uscita) in JSON, uno per riga.
   Chi la usa da terminale (`anima-merger --events convert ...`) vede JSON invece del testo: va prima del
   comando, non cambia cosa fa il comando e serve a programmi, non a chi legge (certo). Nella guida basta
@@ -4289,6 +4289,25 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
       M1.4); puntini di sospensione invece di "..."; "più chiaro è più grande" solo nelle mappe di una misura;
       il seme casuale della ricetta c'è solo nel Merge; i 20 s di impronte dipendono dal disco; "incorporata"
       come nel resto della scheda.
+  - M4.10d4d2 (2026-12-10), LoRA, analisi, compatibilità, epoche e codici d'uscita (voci M2.2-M2.10): nuove schede
+    `<comando>.limit.exit-codes` per merge, bake, lora-merge, lora-resize, extract, compat e compat-fix (codici,
+    Ctrl+C, 141, tabella o JSON non scritti; per merge le opzioni per intero) ed `extract.limit.result` (5 blocchi più
+    e meno cambiati, circa 2 minuti e meno di 1 GB). Completate: `lora-merge.mode` (concat come caricarle insieme, 5
+    moduli con meno energia, due LoRA dello stesso soggetto), `lora-merge.strength` (oltre il float32),
+    `lora-resize.rank-method` (sv_fro 0,95 può cambiare l'aspetto), `extract.rank` (rank pieno e bake, ricetta del
+    metodo fisso), `extract.csv`, `analyze.file` (rank effettivo per gruppo, moduli nulli, trigger, LoHa/LoKr, text
+    encoder), `compat.limit.suggestions` (soglie, forza contro direzione, 40%, il rimedio sulla seconda LoRA e
+    quando non è proposto), `compat.heatmap` (+ - . nel terminale), `compat.limit.epochs-result` (>0.9999, soglie
+    dei segnali e delle candidate, forza equivalente), `compat.limit.epochs-files` (file non regolare, moduli non
+    misurabili, ora probabile), `compat-fix.fix` (rank oltre 1024, fp16), `compat-fix.amount` (sovraccarico dello
+    stesso soggetto), `bake.lora` (incorporato contro caricato, trigger) e `bake.precision` (fp32 uguale al bit).
+    Con questa parte tutte le 91 voci di "Spiegazioni per l'utente" hanno il loro testo e sono spuntate; CODEMAPS
+    aggiornati.
+    - Revisione del 2026-12-10 (code-reviewer: nessun grave, 2 medi, 3 minori; fatti controllati sul codice e
+      sull'aiuto; a campione 15 voci spuntate, tutte coperte), corretti: nel terminale il . della coppia peggiore
+      sta nella colonna del semaforo, non nella barra; `extract.rank` passa a probabile (bf16 misurato su una
+      coppia); le opzioni per intero valgono per ogni comando; "andato in divergenza"; fp32 uguale al bit è certo
+      per i file confrontati, che i programmi carichino in bf16 è probabile.
 
 ## M5. Rifinitura e release 0.1 (Fase 5, circa 1-2 giorni)
 

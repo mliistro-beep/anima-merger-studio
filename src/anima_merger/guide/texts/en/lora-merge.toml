@@ -27,6 +27,7 @@ title = "Strength"
 what = "How strongly the LoRA of the row is used (default 1)."
 effect = "0 gives nothing of it, 0.5 is half of it, more than 1 exaggerates it and a negative number subtracts it. A number is written with a point (0.8). The alpha / rank of the file is multiplied into the strength (for example rank 32 and alpha 16 give 0.5), as ComfyUI does, so the result is what you would see loading the LoRA there. If every strength is 0, or every block weight is 0, nothing is left to merge and Check refuses it; the form tells you when every strength is 0. The text encoder part of the LoRA, if it has one, takes the strength alone: the block weights belong to the transformer."
 when = "Lower it to give less room to one LoRA when you join several; use a negative value to subtract a LoRA. It applies to the row it is in."
+details = "A value beyond the range of float32 in the result usually comes from a huge strength or huge block weights; only otherwise from a damaged file."
 reliability = "certo"
 
 [[card]]
@@ -55,7 +56,7 @@ what = "How the LoRAs are combined: Concat keeps everything, SVD makes the merge
 effect = "Concat puts the ranks of the LoRAs side by side: nothing is lost, and the rank of a module is the sum of the ranks (the merge is refused if that is above 4096; use SVD or merge fewer LoRAs). SVD reduces the sum to the rank you give and loses what the smaller parts hold. When the job ends, the result says how much of the update remains, in total and per module, and warns below 90% in a module. Check does not measure it."
 when = "Leave Concat if you want nothing lost, and choose SVD when you want a smaller file or a lower rank."
 reliability = "da_verificare"
-details = "How the result of either mode looks in Krita or another program is to verify on Anima; the measure of what SVD keeps (given when the job ends) is certain, what the loss does to the images is not."
+details = "How the result of either mode looks in Krita or another program is to verify on Anima; the measure of what SVD keeps (given when the job ends) is certain, what the loss does to the images is not. In Concat the file weighs about the sum of the LoRAs and works as loading them together at the same strengths (certo on the weights; in a real test in Krita the subject stayed stable). With SVD the result also names the 5 modules that keep the least energy. Two LoRAs of the same subject change the model in almost different directions (cosine 0.08), so the average 0.5 + 0.5 halves almost all that each has of its own, while 1 + 1 is the same as loading both at full strength; in one test 0.4 + 0.4 gave good results (probabile)."
 
 [[card.values]]
 name = "Concat"
@@ -199,4 +200,12 @@ kind = "limit"
 title = "The list of LoRAs, in plain words"
 what = "Every row is one LoRA. Add LoRA puts a new row at the end; Up and Down move a row; Remove deletes it. Up to 26 LoRAs fit in one merge, and one is enough."
 effect = "The updates of all the LoRAs add up, so the order does not change the sum. The same file may be in the list twice (for example with different block weights): the check only reminds you. If you need more than 26, merge in two steps: the result of the first merge is a LoRA of the second. Simple mode shows only the file and the strength of each row; the block weights and the generation of the LoRA are in Advanced mode. The merge ends in the largest generation among the LoRAs, and a note under the list says so when they differ."
+reliability = "certo"
+
+[[card]]
+key = "lora-merge.limit.exit-codes"
+kind = "limit"
+title = "In the terminal: how the command ends"
+what = "0 the LoRA was written (with the check: no error was found; warnings do not change the code); 1 a file, a value or the destination is not valid, or a check found an error, and nothing is written; 2 a wrong command line; 130 cancelled with Ctrl+C; 141 the program reading the output, for example head, closed it early."
+effect = "A run that fails or is cancelled midway leaves no output file. With 141 the file may already be written: look before you run it again."
 reliability = "certo"

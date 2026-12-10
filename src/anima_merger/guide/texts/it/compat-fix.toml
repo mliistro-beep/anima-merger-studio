@@ -18,6 +18,7 @@ title = "LoRA da correggere"
 what = "La LoRA che viene riscritta come un file nuovo, senza la parte della sua modifica che sta lungo la modifica del riferimento."
 effect = "Il file viene solo letto: il risultato è il file di uscita. Rank, alpha, forme e nomi di ogni modulo restano quelli di questa LoRA; in un modulo corretto cambia solo una delle sue due matrici. Deve essere un file diverso dal riferimento, con un contenuto diverso: lo stesso file due volte non lascia niente da togliere e il modulo lo rifiuta; una sua copia si riconosce dalle impronte, quindi Avvia la rifiuta, ma non con Non calcolare l'impronta dei file di partenza. Due epoche dello stesso addestramento sono quasi la stessa cosa, quindi della corretta non resterebbe quasi niente: il controllo avvisa quando ne resta meno del 40%."
 when = "Scegli la LoRA che sei disposto a cambiare. Tieni l'originale: la LoRA corretta è un file nuovo e niente viene sovrascritto."
+details = "Rifiutati, con cosa fare: un modulo di rank oltre 1024 che va misurato (abbassalo con la pagina Resize LoRA); un risultato con valori che non entrano in fp16 (scrivilo in fp32 o bf16). In nessuno dei due casi viene scritto qualcosa."
 reliability = "certo"
 
 [[card]]
@@ -36,6 +37,7 @@ title = "Quantità"
 what = "Quanta parte comune viene tolta, da 0 (niente) a 1 (tutta, il valore predefinito)."
 effect = "Con 1, il lato output e tutte le direzioni, il coseno della coppia e la sua sovrapposizione nei moduli corretti vanno circa a 0 (certo: segue dalla matematica, a meno dell'arrotondamento del tipo di uscita). Un numero più piccolo toglie solo quella quota della parte comune, quindi la LoRA da correggere cambia meno e il conflitto viene solo ridotto. 0.33 è la proiezione morbida dell'articolo (NP-LoRA, arXiv 2511.11051), che l'ha tarata su SDXL con LoRA di soggetto e di stile di rank 8: se per Anima sia meglio 0.33 o 1 è da verificare. Su una coppia vera (un personaggio e una seconda LoRA dello stesso soggetto, coseno 0.083 prima della correzione) la quantità 1 ha dato immagini più pulite e nitide della coppia originale, alle forze 1 e 0.5 (da verificare su Anima: una sola coppia)."
 when = "Comincia con 1, usa Controlla per vedere quanto resta della LoRA da correggere, poi genera un'immagine di prova con tutte e due le LoRA. Prova 0.33 se la LoRA corretta ha perso troppo del suo aspetto."
+details = "In una prova reale il rimedio ha tolto gli artefatti del conflitto (sfocatura, sporcizia, deformazioni) ma non il sovraccarico di due LoRA dello stesso soggetto a piena forza: per quello abbassa le forze (da verificare su Anima, una coppia)."
 reliability = "da_verificare"
 
 [[card]]
@@ -181,3 +183,11 @@ title = "Prova nell'Anteprima"
 what = "Dopo una correzione finita, apre la pagina Anteprima, in modalità Immagine, con il riferimento e la nuova LoRA a forza 1."
 effect = "Le due LoRA prendono il posto della lista di quella pagina (chiede prima se altre LoRA o righe ripetute uscirebbero; la forza di una LoRA già presente è sostituita senza chiedere); il checkpoint, il prompt e le altre scelte restano, e non parte niente da solo. La nuova LoRA prende le parole chiave che la LoRA di prima della correzione aveva in quella lista; quelle di ogni altra LoRA che non c'era sono proposte dal suo file, quando ci sono: guardale prima di avviare. Una generazione scelta a mano non passa (certo). Per giudicare la correzione fai un'immagine con la nuova LoRA, poi metti al suo posto la LoRA di prima della correzione e rifalla con lo stesso seed e lo stesso prompt; se la correzione migliora le immagini è da verificare su Anima."
 reliability = "da_verificare"
+
+[[card]]
+key = "compat-fix.limit.exit-codes"
+kind = "limit"
+title = "Nel terminale: come finisce il comando"
+what = "0 la LoRA è scritta, anche con avvisi (con il controllo: nessun errore trovato); 1 una LoRA, un valore, la destinazione o il JSON non vanno, non c'è niente da correggere, o un controllo ha trovato un errore, e non viene scritto niente; 2 riga di comando sbagliata; 130 annullato con Ctrl+C; 141 il programma che legge l'uscita, per esempio head, l'ha chiusa prima."
+effect = "Un rimedio che fallisce o viene annullato a metà non lascia il file di uscita. Se dopo la LoRA non si può scrivere solo il JSON, la LoRA resta e il messaggio lo dice. Un Ctrl+C dopo che la LoRA è stata scritta la lascia completa, e il messaggio dice dov'è e se il JSON è stato scritto. Con 141 il file può essere già scritto: guarda prima di rilanciare."
+reliability = "certo"

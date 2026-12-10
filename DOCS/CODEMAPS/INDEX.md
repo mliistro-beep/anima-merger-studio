@@ -653,3 +653,10 @@ Since M4.10d3 the topics have their cards: `guide/texts/{en,it}/anima.toml` (5) 
 on the Settings page, the Queue page, beside Advanced mode (`MainWindow.modes_help`), under each `ModelPicker`
 (`anima.limit.generations`) and in `BlockWeightsWidget` (`anima.limit.blocks`); those widgets take a
 `language` callable (default `current_language`). Test: `tests/e2e/test_topic_help_buttons.py`.
+Since M4.10d4 every item of "Spiegazioni per l'utente" in `DOCS/milestones.md` has its text in `guide/` (all 91
+ticked). New cards: `setup.limit.{data-folder,install,safety,computer}`, `models.limit.states` ("?" beside the
+linked models in Settings), `app.limit.recipe` ("?" beside Load recipe... in `OperationPage._build_buttons` and
+`MergePage`), `generate.limit.{memory,speed,metadata,exit-codes}`, `grid.limit.{memory,exit-codes}`,
+`extract.limit.result` and `<command>.limit.exit-codes` for merge, bake, lora-merge, lora-resize, extract, compat
+and compat-fix; many other cards gained a `details` text. Every card key and its label is listed in
+`EXPECTED_LABELS` of `tests/unit/test_guide_drift.py`.

@@ -44,7 +44,8 @@ title = "Rank"
 what = "Il rank della LoRA estratta: lo stesso per ogni modulo con il metodo fixed, il massimo che un modulo può avere con gli altri metodi."
 effect = "Un numero intero da 1 a 4096; se lo lasci vuoto, 32. Un modulo non supera mai la propria dimensione. Un rank più alto tiene di più della differenza e dà un file più grande. Con sv_ratio o sv_fro il rank è solo il massimo che un modulo può avere: lasciato a 32, la regola non può superare 32, quindi alzalo (per esempio 128). Controlla legge solo le intestazioni, quindi ti dice la dimensione massima ma non quanto della differenza viene tenuto: l'energia tenuta è nel risultato di Avvia."
 when = "Parti dal valore predefinito e guarda l'energia tenuta nel risultato. Per un modello ottenuto applicando una LoRA alla base basta il rank di quella LoRA. Per un fine-tune completo vedi la scheda del limite sulla riga sotto il rank."
-reliability = "certo"
+details = "Al rank pieno, un'estrazione seguita da un bake restituisce il modello addestrato. Una LoRA incorporata in un checkpoint bf16 si ritrova a meno dell'arrotondamento bf16 del bake, che pesa di più nei moduli dove la LoRA cambia poco il peso (probabile, misurato su una coppia). Con il metodo fisso la ricetta non registra l'energia tenuta: è nel risultato."
+reliability = "probabile"
 
 [[card]]
 key = "extract.limit.not-a-lora"
@@ -150,6 +151,7 @@ title = "File della tabella (CSV)"
 what = "Una tabella con una riga per ogni modulo della LoRA: il gruppo, il blocco, il rank, l'energia tenuta e quanto è cambiato (modalità Avanzata, facoltativo)."
 effect = "Le colonne sono module, group (attn_mlp, adaln, llm_adapter), block (vuota per un modulo fuori dai blocchi), rank, energy_kept (da 0 a 1) e relative_change (la grandezza della differenza divisa per quella del peso della base). Deve essere un file nuovo che finisce in .csv, in una cartella che esiste, e non il file di uscita: la pagina lo controlla, e il comando lo ricontrolla prima di qualsiasi lavoro, e non sovrascrive mai un file. La tabella la scrive Avvia, dopo la LoRA; Controlla non la scrive mai, perché la tabella ha bisogno dei pesi. Se allora la tabella non si può scrivere, la LoRA resta, completa e usabile, e il messaggio lo dice."
 when = "Usala per vedere, in un foglio di calcolo, quali blocchi sono cambiati di più e quali moduli perdono di più."
+details = "Per avere la tabella dopo che non si è potuta scrivere, rifai l'estrazione con un nuovo nome."
 reliability = "certo"
 
 [[card]]
@@ -160,3 +162,19 @@ what = "Legge le intestazioni dei due checkpoint, scrive cosa farebbe l'estrazio
 effect = "È veloce, perché non legge nessun peso. Mostra cosa ha capito, gli errori e gli avvisi trovati, con l'etichetta di affidabilità di ogni avviso, i moduli che verrebbero estratti, i rank, la dimensione massima del file e lo spazio su disco necessario confrontato con quello libero. Non può dire l'energia tenuta, i moduli identici o il cambiamento di ogni blocco: servono i pesi, e li mostra il risultato di Avvia. Un lavoro vero non ha bisogno di un controllo prima. Non scrive niente, nemmeno il file della tabella. La stima dello spazio non conta il consumo extra del file system: lascia un po' di margine."
 when = "Usalo per vedere che i due checkpoint vanno d'accordo e che sul disco c'è posto prima di avviare l'estrazione, che legge per intero entrambi i file e richiede qualche minuto."
 reliability = "certo"
+
+[[card]]
+key = "extract.limit.exit-codes"
+kind = "limit"
+title = "Nel terminale: come finisce il comando"
+what = "0 la LoRA è scritta (con il controllo: nessun errore trovato; gli avvisi non cambiano il codice); 1 un checkpoint, un valore, la destinazione o la tabella non vanno, i due file sono lo stesso o non vanno insieme, o il disco è pieno, e non viene scritto niente; 2 riga di comando sbagliata; 130 annullato con Ctrl+C; 141 il programma che legge l'uscita, per esempio head, l'ha chiusa prima."
+effect = "Una corsa che fallisce o viene annullata a metà non lascia il file di uscita. Con 141 il file può essere già scritto: guarda prima di rilanciare. Se dopo la LoRA non si può scrivere solo la tabella, la LoRA resta: per avere la tabella rifai l'estrazione con un nuovo nome."
+reliability = "certo"
+
+[[card]]
+key = "extract.limit.result"
+kind = "limit"
+title = "Cosa dice il risultato, e il tempo"
+what = "Il risultato dà l'energia tenuta, in totale e per modulo, e i 5 blocchi più e meno cambiati rispetto alla base."
+effect = "Due checkpoint da 4 GB a rank 32 prendono circa 2 minuti sul processore, impronte comprese, con meno di 1 GB di memoria (probabile). Saltare le impronte evita una lettura in più dei file."
+reliability = "probabile"

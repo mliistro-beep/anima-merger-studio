@@ -36,6 +36,7 @@ title = "Rank method"
 what = "How the rank of each module is chosen (Advanced mode)."
 effect = "fixed (the default) gives every module the Rank. The other methods look at the singular values of each module, how much of its update each direction holds, and give each module the rank it needs, with the Rank as the most it may get: a module that needs little gets little. The check of this page reads the factors (unlike the Merge LoRA page), so it shows the exact ranks, the size of the file and the energy kept. A module with no update to keep gets rank 1 with these methods; with fixed it stays at that rank. How well each method works on Anima is to verify; the ranks they give follow from the weights."
 when = "Leave fixed unless you want a smaller file without a rank that is too high for the simple modules. On one real LoRA of rank 32, fixed 16 kept 88% of the energy and sv_fro 0.95 kept 91%, with a slightly smaller file (probabile, one LoRA): try your own LoRAs with Check before you decide. The methods need a number (see Number of the method)."
+details = "On a real LoRA, sv_fro 0.95 changed the look visibly, a more 3D and plastic rendering, though it kept almost all the energy: compare with the original before you throw it away (probabile, one LoRA)."
 reliability = "da_verificare"
 
 [[card.values]]
@@ -170,4 +171,12 @@ kind = "limit"
 title = "A rank above the one of the file, in plain words"
 what = "A resize never raises a rank: a module whose own rank is below the rank you ask for keeps its own rank."
 effect = "That is not an error, and the module loses nothing. The check says how many modules were in that case, only when the rank asked for is above their own. With a rank method other than fixed the rank is only the most a module may get, and without it the largest rank in the file is the most, since no module can go above its own. At the rank the LoRA already has, or above it, you get the LoRA back, up to float rounding."
+reliability = "certo"
+
+[[card]]
+key = "lora-resize.limit.exit-codes"
+kind = "limit"
+title = "In the terminal: how the command ends"
+what = "0 the LoRA was written (with the check: no error was found; warnings do not change the code); 1 a file, a value or the destination is not valid, or a check found an error, and nothing is written; 2 a wrong command line; 130 cancelled with Ctrl+C; 141 the program reading the output, for example head, closed it early."
+effect = "A run that fails or is cancelled midway leaves no output file. With 141 the file may already be written: look before you run it again. If only the table cannot be written after the LoRA, the LoRA stays and the message says how to make the table again."
 reliability = "certo"

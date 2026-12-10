@@ -36,6 +36,7 @@ title = "Metodo del rank"
 what = "Come si sceglie il rank di ogni modulo (modalità Avanzata)."
 effect = "fixed (il predefinito) dà a ogni modulo il Rank. Gli altri metodi guardano i valori singolari di ogni modulo, cioè quanto del suo aggiornamento tiene ogni direzione, e danno a ogni modulo il rank che gli serve, con il Rank come massimo: un modulo che ha bisogno di poco ne riceve poco. Il controllo di questa pagina legge i fattori (a differenza della pagina Merge LoRA), quindi mostra i rank esatti, la dimensione del file e l'energia tenuta. Un modulo senza aggiornamento da tenere prende rank 1 con questi metodi; con fixed resta a quel rank. Quanto bene funzioni ogni metodo su Anima è da verificare; i rank che danno derivano dai pesi."
 when = "Lascia fixed a meno che tu voglia un file più piccolo senza un rank troppo alto per i moduli semplici. Su una LoRA vera di rank 32, fixed 16 ha tenuto l'88% dell'energia e sv_fro 0.95 il 91%, con un file un po' più piccolo (probabile, una sola LoRA): prova le tue LoRA con Controlla prima di decidere. I metodi hanno bisogno di un numero (vedi Numero del metodo)."
+details = "Su una LoRA reale sv_fro 0,95 ha cambiato l'aspetto in modo visibile, una resa più 3D e plasticosa, pur tenendo quasi tutta l'energia: confronta con l'originale prima di buttarlo (probabile, una LoRA)."
 reliability = "da_verificare"
 
 [[card.values]]
@@ -170,4 +171,12 @@ kind = "limit"
 title = "Un rank sopra quello del file, in parole semplici"
 what = "Un ridimensionamento non alza mai un rank: un modulo il cui rank è sotto quello che chiedi tiene il suo."
 effect = "Non è un errore, e il modulo non perde niente. Il controllo dice quanti moduli erano in questo caso, solo quando il rank chiesto è sopra il loro. Con un metodo del rank diverso da fixed il rank è solo il massimo che un modulo può avere, e senza il massimo è il rank più grande presente nel file, perché nessun modulo può superare il proprio. Al rank che la LoRA ha già, o sopra, riottieni la LoRA, a meno degli arrotondamenti in virgola mobile."
+reliability = "certo"
+
+[[card]]
+key = "lora-resize.limit.exit-codes"
+kind = "limit"
+title = "Nel terminale: come finisce il comando"
+what = "0 la LoRA è scritta (con il controllo: nessun errore trovato; gli avvisi non cambiano il codice); 1 un file, un valore o la destinazione non vanno, o un controllo ha trovato un errore, e non viene scritto niente; 2 riga di comando sbagliata; 130 annullato con Ctrl+C; 141 il programma che legge l'uscita, per esempio head, l'ha chiusa prima."
+effect = "Una corsa che fallisce o viene annullata a metà non lascia il file di uscita. Con 141 il file può essere già scritto: guarda prima di rilanciare. Se dopo la LoRA non si può scrivere solo la tabella, la LoRA resta e il messaggio dice come rifare la tabella."
 reliability = "certo"

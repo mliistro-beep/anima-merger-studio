@@ -27,6 +27,7 @@ title = "Forza"
 what = "Quanto forte viene usata la LoRA della riga (predefinito 1)."
 effect = "0 non ne usa niente, 0.5 ne usa metà, più di 1 la esagera e un numero negativo la sottrae. Il numero si scrive con il punto (0.8). Alla forza si moltiplica alpha / rank del file (per esempio rank 32 e alpha 16 danno 0,5), come fa ComfyUI, quindi il risultato è quello che si vedrebbe caricando la LoRA lì. Se tutte le forze sono 0, o tutti i pesi per blocco sono 0, non resta niente da unire e Controlla lo rifiuta; il modulo ti avvisa quando tutte le forze sono 0. La parte text encoder della LoRA, se ce l'ha, prende solo la forza: i pesi per blocco riguardano il transformer."
 when = "Abbassala per dare meno spazio a una LoRA quando ne unisci più di una; usa un valore negativo per sottrarne una. Vale per la riga in cui si trova."
+details = "Un valore oltre il float32 nel risultato di solito viene da una forza o da pesi per blocco enormi; solo altrimenti da un file danneggiato."
 reliability = "certo"
 
 [[card]]
@@ -55,7 +56,7 @@ what = "Come si combinano le LoRA: Concat tiene tutto, SVD rende più piccola la
 effect = "Concat mette i rank delle LoRA uno accanto all'altro: non si perde niente e il rank di un modulo è la somma dei rank (il merge viene rifiutato se supera 4096; usa SVD o unisci meno LoRA). SVD riduce la somma al rank che dai e perde ciò che tengono le parti più piccole. A lavoro finito il risultato dice quanto dell'aggiornamento resta, in totale e per modulo, e avvisa sotto il 90% in un modulo. Controlla non lo misura."
 when = "Lascia Concat se non vuoi perdere niente, e scegli SVD quando vuoi un file più piccolo o un rank più basso."
 reliability = "da_verificare"
-details = "Come appare in Krita o in un altro programma il risultato dell'una o dell'altra modalità è da verificare su Anima; la misura di quanto tiene SVD (data a lavoro finito) è certa, quello che la perdita fa alle immagini no."
+details = "Come appare in Krita o in un altro programma il risultato dell'una o dell'altra modalità è da verificare su Anima; la misura di quanto tiene SVD (data a lavoro finito) è certa, quello che la perdita fa alle immagini no. In Concat il file pesa circa quanto la somma delle LoRA e si comporta come caricarle insieme alle stesse forze (certo sui pesi; in una prova reale in Krita il soggetto è rimasto stabile). Con SVD il risultato nomina anche i 5 moduli che tengono meno energia. Due LoRA dello stesso soggetto cambiano il modello in direzioni quasi diverse (coseno 0,08), quindi la media 0,5 + 0,5 dimezza quasi tutto ciò che ognuna ha di suo, mentre 1 + 1 equivale a caricarle insieme a piena forza; in una prova 0,4 + 0,4 ha dato buoni risultati (probabile)."
 
 [[card.values]]
 name = "Concat"
@@ -199,4 +200,12 @@ kind = "limit"
 title = "L'elenco delle LoRA, in parole semplici"
 what = "Ogni riga è una LoRA. Aggiungi LoRA mette una riga nuova in fondo; Su e Giù spostano una riga; Rimuovi la cancella. In un merge entrano fino a 26 LoRA, e una basta."
 effect = "Gli aggiornamenti di tutte le LoRA si sommano, quindi l'ordine non cambia la somma. Lo stesso file può comparire due volte nell'elenco (per esempio con pesi per blocco diversi): il controllo lo ricorda soltanto. Se te ne servono più di 26, fai il merge in due passaggi: il risultato del primo merge è una LoRA del secondo. La modalità Semplice mostra solo il file e la forza di ogni riga; i pesi per blocco e la generazione della LoRA sono nella modalità Avanzata. Il merge finisce nella generazione più grande tra le LoRA, e una nota sotto l'elenco lo dice quando differiscono."
+reliability = "certo"
+
+[[card]]
+key = "lora-merge.limit.exit-codes"
+kind = "limit"
+title = "Nel terminale: come finisce il comando"
+what = "0 la LoRA è scritta (con il controllo: nessun errore trovato; gli avvisi non cambiano il codice); 1 un file, un valore o la destinazione non vanno, o un controllo ha trovato un errore, e non viene scritto niente; 2 riga di comando sbagliata; 130 annullato con Ctrl+C; 141 il programma che legge l'uscita, per esempio head, l'ha chiusa prima."
+effect = "Una corsa che fallisce o viene annullata a metà non lascia il file di uscita. Con 141 il file può essere già scritto: guarda prima di rilanciare."
 reliability = "certo"
