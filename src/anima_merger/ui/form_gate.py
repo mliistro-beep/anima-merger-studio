@@ -59,6 +59,12 @@ class FormGate(QObject):
             return checking_tip()
         return fix_tip() if self._problems else None
 
+    def problems_behind(self, blocker: str | None) -> int:
+        """The problems that keep the buttons off, or 0 when `blocker` is another reason."""
+        if blocker is None or blocker != self.blocker():
+            return 0
+        return len(self.problems() or ())
+
     def _on_answered(self, problems: object) -> None:
         self._problems = cast(tuple[FormProblem, ...], problems)
         self._todo.set_problems(problem.text for problem in self._problems)

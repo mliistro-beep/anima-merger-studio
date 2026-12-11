@@ -506,3 +506,12 @@ text = "Apre la spiegazione di questo avviso o errore: perché compare e cosa fa
 [[text]]
 source = "Error: {message}"
 text = "Errore: {message}"
+
+[[text]]
+source = "A job of this page is running."
+text = "Un lavoro di questa pagina è in corso."
+
+[[plural]]
+source = "First fix {count} thing, listed above."
+plural = "First fix {count} things, listed above."
+forms = ["Prima sistema {count} cosa, elencata qui sopra.", "Prima sistema {count} cose, elencate qui sopra."]

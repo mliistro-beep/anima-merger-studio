@@ -215,7 +215,7 @@ title = "Checks only"
 what = "Runs all the safety checks and stops, without creating anything."
 effect = "It shows what was understood and what was found. The Output file is still required, so that destination problems are reported too: a file that already exists, a name that does not end in .safetensors, a destination that is one of the sources, a folder that cannot be written (an early check: the real write has the last word) or .partial leftovers beside it. The check writes nothing."
 when = "Use it before a long merge, to find the problems right away."
-details = "On the page the result shows the estimate and the free space on the disk. While the list above the buttons names a problem, Check and Start stay off."
+details = "On the page the result shows the estimate and the free space on the disk. While the list above the buttons names a problem, Check and Start stay off, and the line next to them says how many things there are to fix (or the other reason: a file or a recipe being read, the form being checked)."
 reliability = "certo"
 
 [[card]]

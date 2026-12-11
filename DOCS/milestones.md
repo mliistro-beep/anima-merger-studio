@@ -4416,6 +4416,28 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
     40 blocchi (0,4 s) e quattro immagini su `Anima-2.9B-preview-v1` con la LoRA rimappata, da sola e con
     `Karen2-000006_remap40` (108-122 s ciascuna): risultato ottimo secondo l'utente; conferma sulle immagini
     l'ipotesi "probabile" che una LoRA di 28 blocchi rimappata funzioni sul 2.9B, già vista in Krita in M1.
+  - M4.10g dettaglio approvato il 2026-12-11: g1 la voce di un test nello Storico vero; g2 le idee 1-4 ora (la
+    cartella di uscita fissa delle Impostazioni, "Invia a: Rimappa" della Libreria e i 52 blocchi vanno in M5);
+    g3 criterio di uscita, milestones, CODEMAPS e `CLAUDE.md`; g4 revisione finale del ramo e controlli; g5 push
+    e merge in `main` con una pull request su GitHub.
+  - M4.10g1 (2026-12-11): la voce più vecchia dello Storico era un `blockmap` di
+    `test_the_progress_line_is_cleared_on_error_and_on_ctrl_c`, scritto il 2026-12-04 alle 19:20 mentre si
+    sviluppava M4.9a; lo stesso commit (d4eaec0, 22:28) ha aggiunto `scratch_data_dir` in `tests/conftest.py`, che
+    manda la cartella dati di ogni test in una cartella temporanea senza monkeypatch (il `monkeypatch.undo()` di quel
+    test non la toglie). I 12 test che tolgono la variabile mettono HOME e XDG in cartelle temporanee o usano
+    percorsi espliciti; gli E2E hanno `isolated_environment`. Nessuna correzione al codice: voce tolta dallo
+    Storico (copia di prima in `~/.cache/anima-merger-dev/history-before-g1.jsonl`).
+  - M4.10g2 idea 1 (2026-12-11): accanto ai pulsanti di ogni pagina che ne ha (Merge, Bake, Merge LoRA,
+    Ridimensiona, Estrai, Correggi conflitto, Converti, Anteprima, Compatibilità, Analisi) una riga dice perché sono
+    spenti: "Prima sistema N cose, elencate qui sopra" quando sono i problemi del modulo, altrimenti il motivo
+    della pagina com'è (un file o una ricetta in lettura, il modulo in controllo), "Un lavoro di questa pagina è
+    in corso" con un lavoro della pagina; nascosta quando i pulsanti si possono usare. Testo da
+    `viewmodel/run_status.py` (senza Qt), etichetta `ui/widgets/run_status.py` (va a capo: un motivo lungo non
+    allarga la finestra), `FormGate.problems_behind` conta i problemi solo quando sono loro il motivo. In
+    Compatibilità e Analisi la riga si nasconde mentre un controllo gira (lo dice la barra di avanzamento). In
+    Correggi conflitto la riga dice il motivo di Avvia: Controlla può restare acceso quando manca solo il file
+    JSON. Scheda `merge.check` aggiornata. Revisione: nessun HIGH rimasto (applicati a capo, riga nascosta durante
+    un controllo, test di `problems_behind`, dello stato occupato e di un altro motivo).
   - Idee da valutare in M4.10g (dalle prove a schermo):
     1. Il motivo per cui Avvia è spento ("Prima di poter avviare") sta sotto i campi, lontano dal pulsante: un
        utente può non collegarli (f1, Converti).

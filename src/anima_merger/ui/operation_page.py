@@ -51,6 +51,7 @@ from anima_merger.ui.widgets.help_card import HelpButton
 from anima_merger.ui.widgets.labels import plain_label
 from anima_merger.ui.widgets.model_picker import ModelPicker
 from anima_merger.ui.widgets.problem_list import ProblemList
+from anima_merger.ui.widgets.run_status import RunStatus
 from anima_merger.ui.widgets.styles import ERROR_STYLE
 from anima_merger.viewmodel.finding_rows import rows_of_error, rows_of_job
 from anima_merger.viewmodel.form_checks import FormProblem
@@ -234,6 +235,7 @@ class OperationPage(QWidget, Generic[F, R]):  # noqa: UP046 - PySide's meta clas
 
     def _build_buttons(self) -> QHBoxLayout:
         self.todo_label = ProblemList()
+        self.run_status = RunStatus()
         self.load_button = QPushButton(t("Load recipe..."))
         self.load_button.setToolTip(self._load_tip())
         self.load_button.clicked.connect(self._choose_recipe)
@@ -250,6 +252,7 @@ class OperationPage(QWidget, Generic[F, R]):  # noqa: UP046 - PySide's meta clas
         buttons.addWidget(HelpButton("app.limit.recipe", self._language))
         buttons.addWidget(HelpButton(self._check_help_key(), self._language))
         buttons.addStretch(1)
+        buttons.addWidget(self.run_status)
         buttons.addWidget(self.check_button)
         buttons.addWidget(self.start_button)
         return buttons
@@ -317,6 +320,9 @@ class OperationPage(QWidget, Generic[F, R]):  # noqa: UP046 - PySide's meta clas
         check, start = self._run_buttons
         set_run_state((check,), busy=busy, blocker=self._check_blocker(blocker))
         set_run_state((start,), busy=busy, blocker=blocker)
+        self.run_status.show_state(
+            busy=busy, blocker=blocker, problem_count=self.gate.problems_behind(blocker)
+        )
         self.load_button.setEnabled(not self.recipe.is_loading())
 
     def _fail(self, text: str) -> None:

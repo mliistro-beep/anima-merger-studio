@@ -35,6 +35,7 @@ from anima_merger.ui.widgets.heatmap_view import HeatmapView
 from anima_merger.ui.widgets.help_card import HelpButton
 from anima_merger.ui.widgets.labels import plain_label
 from anima_merger.ui.widgets.problem_list import ProblemList
+from anima_merger.ui.widgets.run_status import RunStatus
 from anima_merger.ui.widgets.save_bar import SaveBar, SaveKind
 from anima_merger.ui.widgets.styles import ERROR_STYLE
 from anima_merger.viewmodel.analysis_failure import FailureContext, failure_text
@@ -94,8 +95,10 @@ class AnalysisPage(QWidget):
         self.cancel_button.clicked.connect(self.cancel)
         self.progress_bar = QProgressBar()
         self.progress_bar.setAccessibleName(t("Progress of the analysis"))
+        self.run_status = RunStatus()
         actions = QHBoxLayout()
         actions.addWidget(self.progress_bar, 1)
+        actions.addWidget(self.run_status, 1)
         actions.addWidget(self.cancel_button)
         actions.addWidget(self.run_button)
         self.headline_label = plain_label(wrap=True, bold=True)
@@ -197,6 +200,11 @@ class AnalysisPage(QWidget):
         running = self.is_running()
         blocker = self._blocker()
         self.run_button.setEnabled(not running and blocker is None)
+        self.run_status.show_state(
+            busy=False,  # the progress bar says it while a run goes on: the line is hidden
+            blocker=None if running else blocker,
+            problem_count=self.gate.problems_behind(blocker),
+        )
         self.run_button.setToolTip(
             blocker
             or (

@@ -42,6 +42,7 @@ from anima_merger.ui.widgets.finding_list import FindingList
 from anima_merger.ui.widgets.help_card import HelpButton
 from anima_merger.ui.widgets.labels import plain_label
 from anima_merger.ui.widgets.problem_list import ProblemList
+from anima_merger.ui.widgets.run_status import RunStatus
 from anima_merger.ui.widgets.styles import ERROR_STYLE
 from anima_merger.viewmodel.finding_rows import rows_of_error, rows_of_job
 from anima_merger.viewmodel.form_checks import FormProblem
@@ -141,6 +142,7 @@ class MergePage(QWidget):
         )
         self.preview_button.clicked.connect(self.try_in_preview)
         self.preview_label = plain_label(wrap=True)
+        self.run_status = RunStatus()
         buttons = QHBoxLayout()
         buttons.addWidget(self.load_button)
         buttons.addWidget(HelpButton("app.limit.recipe", self._language))
@@ -148,6 +150,7 @@ class MergePage(QWidget):
         buttons.addStretch(1)
         buttons.addWidget(self.preview_button)
         buttons.addWidget(HelpButton("merge.limit.preview", self._language))
+        buttons.addWidget(self.run_status)
         buttons.addWidget(self.check_button)
         buttons.addWidget(self.start_button)
         self.recipe_label = plain_label(wrap=True)
@@ -220,7 +223,11 @@ class MergePage(QWidget):
         return recipe_tip() if self.recipe.is_loading() else self.gate.blocker()
 
     def _refresh(self) -> None:
-        set_run_state(self._run_buttons, busy=self.tracker.is_busy(), blocker=self._blocker())
+        busy, blocker = self.tracker.is_busy(), self._blocker()
+        set_run_state(self._run_buttons, busy=busy, blocker=blocker)
+        self.run_status.show_state(
+            busy=busy, blocker=blocker, problem_count=self.gate.problems_behind(blocker)
+        )
         self.load_button.setEnabled(not self.recipe.is_loading())
 
     def _fail(self, text: str) -> None:

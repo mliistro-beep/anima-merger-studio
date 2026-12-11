@@ -60,6 +60,7 @@ from anima_merger.ui.widgets.job_progress import JobProgress, snapshot_of
 from anima_merger.ui.widgets.labels import plain_label
 from anima_merger.ui.widgets.preview_mode_bar import PreviewModeBar
 from anima_merger.ui.widgets.problem_list import ProblemList
+from anima_merger.ui.widgets.run_status import RunStatus
 from anima_merger.ui.widgets.styles import ERROR_STYLE
 from anima_merger.viewmodel.finding_rows import rows_of_job
 from anima_merger.viewmodel.form_checks import FormProblem
@@ -234,6 +235,7 @@ class PreviewPage(QWidget):
             self._context.language, self._open, self._context.change_images_folder
         )
         self.todo_label = ProblemList(t("Before you can start:"))
+        self.run_status = RunStatus()
         self.check_button = QPushButton(t("Check"))
         self.check_button.clicked.connect(lambda: self._submit(self._kinds()[0]))
         self.start_button = QPushButton(t("Start"))
@@ -302,6 +304,7 @@ class PreviewPage(QWidget):
         for help_button in self.check_helps.values():
             buttons.addWidget(help_button)
         buttons.addStretch(1)
+        buttons.addWidget(self.run_status)
         buttons.addWidget(self.check_button)
         buttons.addWidget(self.start_button)
         self.image_box = QWidget()
@@ -525,8 +528,11 @@ class PreviewPage(QWidget):
     def _refresh(self) -> None:
         chosen = self.fields.current_form().out if self.mode == IMAGE_MODE else ""
         self.images_bar.set_out(chosen)
-        busy = self.tracker.is_busy()
-        set_run_state(self._run_buttons, busy=busy, blocker=self._blocker())
+        busy, blocker = self.tracker.is_busy(), self._blocker()
+        set_run_state(self._run_buttons, busy=busy, blocker=blocker)
+        self.run_status.show_state(
+            busy=busy, blocker=blocker, problem_count=self.gate.problems_behind(blocker)
+        )
         again_blocker = self._again_blocker()
         self.again_button.setEnabled(not busy and again_blocker is None)
         self.again_button.setToolTip(again_blocker or t(_AGAIN_TIP))

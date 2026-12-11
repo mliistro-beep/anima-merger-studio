@@ -31,6 +31,7 @@ from anima_merger.ui.widgets.command_view import CommandView
 from anima_merger.ui.widgets.finding_list import FindingList
 from anima_merger.ui.widgets.labels import plain_label
 from anima_merger.ui.widgets.problem_list import ProblemList
+from anima_merger.ui.widgets.run_status import RunStatus
 from anima_merger.ui.widgets.styles import ERROR_STYLE
 from anima_merger.viewmodel.convert_form import (
     ConvertForm,
@@ -89,8 +90,10 @@ class ConvertPage(QWidget):
         self.start_button = QPushButton(t("Start"))
         self.start_button.clicked.connect(self._submit)
         self._run_buttons = (RunButton(self.start_button, t(_START_TIP)),)
+        self.run_status = RunStatus()
         buttons = QHBoxLayout()
         buttons.addStretch(1)
+        buttons.addWidget(self.run_status)
         buttons.addWidget(self.start_button)
         self.result_label = plain_label(wrap=True, bold=True)
         self.finding_list = FindingList(self._language)
@@ -144,7 +147,11 @@ class ConvertPage(QWidget):
         return t(_READING_TIP) if self.fields.file.is_reading() else self.gate.blocker()
 
     def _refresh(self) -> None:
-        set_run_state(self._run_buttons, busy=self.tracker.is_busy(), blocker=self._blocker())
+        busy, blocker = self.tracker.is_busy(), self._blocker()
+        set_run_state(self._run_buttons, busy=busy, blocker=blocker)
+        self.run_status.show_state(
+            busy=busy, blocker=blocker, problem_count=self.gate.problems_behind(blocker)
+        )
 
     def _fail(self, text: str) -> None:
         self.result_label.setText(text)

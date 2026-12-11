@@ -215,7 +215,7 @@ title = "Solo controlli"
 what = "Esegue tutti i controlli di sicurezza e si ferma, senza creare niente."
 effect = "Mostra che cosa ha capito e che cosa ha trovato. Il File di uscita serve comunque, così vengono segnalati anche i problemi della destinazione: file che esiste già, nome che non finisce in .safetensors, destinazione uguale a un file di partenza, cartella non scrivibile (un controllo anticipato: la scrittura vera ha l'ultima parola) o avanzi .partial accanto. Il controllo non scrive niente."
 when = "Usala prima di un merge lungo, per scoprire i problemi subito."
-details = "Nella pagina il risultato mostra la stima e lo spazio libero sul disco. Finché l'elenco sopra i pulsanti nomina un problema, Controlla e Avvia restano spenti."
+details = "Nella pagina il risultato mostra la stima e lo spazio libero sul disco. Finché l'elenco sopra i pulsanti nomina un problema, Controlla e Avvia restano spenti, e la riga accanto ai pulsanti dice quante cose ci sono da sistemare (o l'altro motivo: un file o una ricetta in lettura, il modulo in controllo)."
 reliability = "certo"
 
 [[card]]
