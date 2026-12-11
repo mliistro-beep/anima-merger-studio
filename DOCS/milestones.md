@@ -4390,6 +4390,22 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
     larghezza, altezza, passi, CFG, seed, sampler e flow shift ripetono intervalli e valori vuoti della scheda
     del modo Immagine (stesso modello `ImageSettings` in `preview/request.py` per i quattro comandi), più
     "uguale in ogni immagine" del modo; prima dicevano solo "come nel modo Immagine".
+  - M4.10f3 prova a schermo dell'utente il 2026-12-11, dopo `setup --reinstall-app` su 47bce7c: esito
+    positivo, nessun difetto dell'app; tutti i lavori finiti, uscite nella cartella delle immagini. Immagine con
+    `anima_baseV10` e `@manara` a forza 1 (104 s); merge temporaneo `anima_baseV10` + `westernMixAnimaV30`
+    (weighted_sum, flat, Valore alto 0.5) dal pulsante "Prova nell'Anteprima" del Merge (119 s), con l'avviso
+    "B invariato" visto lasciando vuoto il Valore alto; griglia 2x2 sul merge (CFG 5/7 x seed 1/2, 293 s);
+    Blocchi con `@manara` (4 gruppi, valore 0, 382 s); Esplora con 3 tentativi su un merge
+    `anima_malestyle_base` + `anima_baseV10` (311 s); tre immagini su `Anima-2.9B-preview-v1` (40 blocchi,
+    110-117 s ciascuna). Profilo di memoria standard senza ripieghi nella riproduzione da terminale (lo Storico
+    non lo registra).
+    Le immagini del 2.9B con il prompt "oil paint ... dark fantasy oil painting ..." hanno il soggetto in un
+    piccolo quadro al centro e il resto nero. Riprodotto da terminale con lo stesso seed e con euler a CFG 4;
+    invariato anche calcolando il RoPE in float32 come ComfyUI (prova temporanea, codice non cambiato); il file
+    ha le chiavi del 2B a 40 blocchi più i buffer `pos_embedder.*` con gli stessi valori di quelli calcolati. Con
+    un prompt luminoso (campo di fiori, cielo) il 2.9B dà un'immagine piena. L'utente ha visto lo stesso
+    risultato in Krita sul 2.9B con quel prompt, anche con seed casuali e senza pre-prompt né tag di stile o
+    qualità: è un comportamento del modello 2.9B preview con quel prompt, non dell'app (probabile).
   - Idee da valutare in M4.10g (dalle prove a schermo):
     1. Il motivo per cui Avvia è spento ("Prima di poter avviare") sta sotto i campi, lontano dal pulsante: un
        utente può non collegarli (f1, Converti).
