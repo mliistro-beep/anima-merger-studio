@@ -4406,6 +4406,16 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
     un prompt luminoso (campo di fiori, cielo) il 2.9B dà un'immagine piena. L'utente ha visto lo stesso
     risultato in Krita sul 2.9B con quel prompt, anche con seed casuali e senza pre-prompt né tag di stile o
     qualità: è un comportamento del modello 2.9B preview con quel prompt, non dell'app (probabile).
+  - M4.10f4 prova a schermo dell'utente il 2026-12-11 (stessa installazione di f3, cambiati solo documenti):
+    esito positivo, nessun difetto. Libreria (scansione, dettaglio, Prova nell'Anteprima, Invia a), Storico
+    (carica nella pagina, riprendi, immagine nell'Anteprima), Impostazioni, finestra Runtime e modelli e un giro
+    in italiano con i "?" a campione: tutto a posto. Coda non riprovata: i lavori brevi finiscono prima di poterne
+    annullare uno, ed era già stata provata dall'utente in prove precedenti. Le cartelle dati e immagini cambiate per errore nelle
+    Impostazioni sono state rimesse ai valori predefiniti (campi `null` in `settings.json`; nessun file era stato
+    scritto nella cartella scelta per errore). In più: rimappatura in Converti di `frank_feazetta_test2` da 28 a
+    40 blocchi (0,4 s) e quattro immagini su `Anima-2.9B-preview-v1` con la LoRA rimappata, da sola e con
+    `Karen2-000006_remap40` (108-122 s ciascuna): risultato ottimo secondo l'utente; conferma sulle immagini
+    l'ipotesi "probabile" che una LoRA di 28 blocchi rimappata funzioni sul 2.9B, già vista in Krita in M1.
   - Idee da valutare in M4.10g (dalle prove a schermo):
     1. Il motivo per cui Avvia è spento ("Prima di poter avviare") sta sotto i campi, lontano dal pulsante: un
        utente può non collegarli (f1, Converti).
@@ -4414,6 +4424,9 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
     3. La finestra Sfoglia dell'uscita si apre nell'ultima cartella usata, che nel Bake era quella della LoRA:
        l'uscita è finita tra le LoRA (un checkpoint lì disturba la Libreria e i test di integrazione). Proporre
        la cartella del checkpoint, o una cartella di uscita fissa delle Impostazioni (f1, Bake).
+    4. La rimappatura di una LoRA verso il 2.9B non si trova: sta in Converti, alla voce Operazione, e l'utente
+       la cercava come pagina a sé. Nominarla meglio nella descrizione della pagina nel menu, o aggiungere
+       "Invia a: Rimappa" nella Libreria per le LoRA di 28 blocchi (f4).
 
 ## M5. Rifinitura e release 0.1 (Fase 5, circa 1-2 giorni)
 
