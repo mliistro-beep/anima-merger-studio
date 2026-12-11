@@ -17,7 +17,7 @@ kind = "option"
 title = "File to convert"
 what = "The checkpoint or LoRA to convert (it is only read)."
 effect = "The source file is never changed: the result goes to a new file (Output file). What changes depends on the Operation you choose: New precision, New LoRA format (a LoRA) or New key prefix (a checkpoint)."
-when = "The page does one change at a time: choose it in Operation."
+when = "The page does one change at a time: choose it in Operation. Under the fields a line says how many choices the file cannot take; Show why opens the reason of each, which is also the tooltip of the item that is off."
 reliability = "certo"
 
 [[card]]

@@ -4438,6 +4438,14 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
     Correggi conflitto la riga dice il motivo di Avvia: Controlla può restare acceso quando manca solo il file
     JSON. Scheda `merge.check` aggiornata. Revisione: nessun HIGH rimasto (applicati a capo, riga nascosta durante
     un controllo, test di `problems_behind`, dello stato occupato e di un altro motivo).
+  - M4.10g2 idea 2 (2026-12-11): in Converti l'elenco "Non disponibile per questo file" non è più sempre aperto:
+    una riga dice "N scelte non sono disponibili per questo file" e il pulsante "Mostra perché" / "Nascondi" apre
+    l'elenco di prima con i motivi (chiuso all'inizio; resta aperto per il file seguente; i motivi restano anche
+    nei suggerimenti delle voci spente). Quello che blocca Avvia resta nell'elenco sopra i pulsanti e nella riga
+    dell'idea 1. Elenco e conteggio da `viewmodel/convert_unavailable.py` (senza Qt: il numero è la lunghezza
+    dell'elenco, non è ricontato dal testo); nome accessibile fisso del pulsante. Scheda `convert.file`
+    aggiornata. Revisione: nessun HIGH; applicati elenco in viewmodel, nome accessibile, test del cambio di modo,
+    del pulsante senza scelte spente e del file tolto.
   - Idee da valutare in M4.10g (dalle prove a schermo):
     1. Il motivo per cui Avvia è spento ("Prima di poter avviare") sta sotto i campi, lontano dal pulsante: un
        utente può non collegarli (f1, Converti).

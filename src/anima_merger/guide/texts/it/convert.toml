@@ -17,7 +17,7 @@ kind = "option"
 title = "File da convertire"
 what = "Il checkpoint o la LoRA da convertire (viene solo letto)."
 effect = "Il file di partenza non viene mai modificato: il risultato va in un file nuovo (File di uscita). Che cosa cambia dipende dall'Operazione scelta: Nuova precisione, Nuovo formato della LoRA (una LoRA) o Nuovo prefisso delle chiavi (un checkpoint)."
-when = "La pagina fa un cambiamento alla volta: lo scegli in Operazione."
+when = "La pagina fa un cambiamento alla volta: lo scegli in Operazione. Sotto i campi una riga dice quante scelte non sono disponibili per il file; Mostra perché apre il motivo di ciascuna, che compare anche passando il mouse sulla voce spenta."
 reliability = "certo"
 
 [[card]]

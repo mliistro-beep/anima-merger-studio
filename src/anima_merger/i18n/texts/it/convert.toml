@@ -292,3 +292,24 @@ text = "Il file non si può ancora usare. Se il suo file è ancora in lettura, a
 [[text]]
 source = "File: {problem}"
 text = "File: {problem}"
+
+[[text]]
+source = "Show why"
+text = "Mostra perché"
+
+[[text]]
+source = "Hide"
+text = "Nascondi"
+
+[[text]]
+source = "Show or hide the reason why each choice that is off is not available for this file."
+text = "Mostra o nasconde il motivo per cui ogni scelta spenta non è disponibile per questo file."
+
+[[text]]
+source = "Reasons for the choices that are off"
+text = "Motivi delle scelte spente"
+
+[[plural]]
+source = "{count} choice is not available for this file."
+plural = "{count} choices are not available for this file."
+forms = ["{count} scelta non è disponibile per questo file.", "{count} scelte non sono disponibili per questo file."]

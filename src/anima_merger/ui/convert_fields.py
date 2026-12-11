@@ -13,7 +13,7 @@ file changes stays selected, and the form check says what is wrong and what to c
 from typing import TYPE_CHECKING
 
 from PySide6.QtCore import Signal
-from PySide6.QtWidgets import QGridLayout, QLabel, QWidget
+from PySide6.QtWidgets import QGridLayout, QHBoxLayout, QLabel, QPushButton, QWidget
 
 from anima_merger.i18n import N_, t
 from anima_merger.ui.widgets.choice_combo import ChoiceCombo
@@ -41,19 +41,28 @@ from anima_merger.viewmodel.convert_form import (
     operation_label,
 )
 from anima_merger.viewmodel.convert_hidden import hidden_note
+from anima_merger.viewmodel.convert_unavailable import (
+    reasons_text,
+    unavailable_lines,
+    unavailable_text,
+)
 from anima_merger.viewmodel.model_summary import FileFacts
 from anima_merger.viewmodel.modes import UiMode
 
 if TYPE_CHECKING:
     from anima_merger.ui.pages import PageContext
 
-_NOT_AVAILABLE = N_("Not available for this file:")
 _VALUE_ROWS = {
     ConvertOperation.PRECISION: "precision",
     ConvertOperation.LORA_FORMAT: "format",
     ConvertOperation.PREFIX: "prefix",
     ConvertOperation.REMAP: "blocks",
 }
+
+
+_SHOW_WHY = N_("Show why")
+_HIDE = N_("Hide")
+_REASONS_NAME = N_("Reasons for the choices that are off")
 
 
 def _items(values: tuple[str, ...]) -> list[tuple[str, str]]:
@@ -159,7 +168,42 @@ class ConvertFields(QWidget):
             "remap.source-blocks",
             advanced=True,
         )
+        self._build_reasons()
+
+    def _build_reasons(self) -> None:
+        """The number of choices that are off, and a button that opens their reasons."""
+        self._reason_lines: tuple[str, ...] = ()
+        self.unavailable_label = plain_label(wrap=True)
+        self.reasons_button = QPushButton(t(_SHOW_WHY))
+        self.reasons_button.setCheckable(True)
+        self.reasons_button.setAccessibleName(t(_REASONS_NAME))
+        tip = t(
+            "Show or hide the reason why each choice that is off is not available for this file."
+        )
+        self.reasons_button.setToolTip(tip)
+        self.reasons_button.setAccessibleDescription(tip)
+        self.reasons_button.toggled.connect(self._on_reasons_toggled)
+        line = QWidget()
+        row = QHBoxLayout(line)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.addWidget(self.unavailable_label, 1)
+        row.addWidget(self.reasons_button)
+        self._grid.addWidget(line, self._grid.rowCount(), 1)
+        self._rows["unavailable"] = [line]
+        self._context.modes.register("convert.unavailable", [line], advanced=False)
         self.reasons_label = self._note("reasons")
+
+    def _on_reasons_toggled(self, shown: bool) -> None:
+        self.reasons_button.setText(t(_HIDE) if shown else t(_SHOW_WHY))
+        self._show_reasons()
+
+    def _show_reasons(self) -> None:
+        """The line when some choice is off; the full list only when it was asked for."""
+        count = len(self._reason_lines)
+        self.reasons_label.setText(reasons_text(self._reason_lines))
+        self.unavailable_label.setText(unavailable_text(count) if count else "")
+        self._want("unavailable", bool(count))
+        self._want("reasons", bool(count) and self.reasons_button.isChecked())
 
     def _value_combos(self) -> tuple[ChoiceCombo, ...]:
         return (
@@ -207,20 +251,14 @@ class ConvertFields(QWidget):
         self.operation_combo.apply(operations)
         return operations
 
-    def _reasons(self, operations: tuple[Choice, ...], form: ConvertForm) -> str:
-        lines = [
-            f"- {operation_label(ConvertOperation(choice.value))}: {choice.reason}"
-            for choice in operations
-            if not choice.allowed
-        ]
+    def _reasons(self, operations: tuple[Choice, ...], form: ConvertForm) -> tuple[str, ...]:
         combo = {
             ConvertOperation.PRECISION: self.precision_combo,
             ConvertOperation.LORA_FORMAT: self.format_combo,
             ConvertOperation.PREFIX: self.prefix_combo,
             ConvertOperation.REMAP: self.blocks_combo,
         }[form.operation]
-        lines.extend(f"- {label}: {reason}" for label, reason in combo.switched_off())
-        return "\n".join([t(_NOT_AVAILABLE), *lines]) if lines else ""
+        return unavailable_lines(operations, combo.switched_off())
 
     def _refresh(self) -> None:
         operations = self._apply_facts(self.facts())
@@ -232,9 +270,8 @@ class ConvertFields(QWidget):
         self._want("source-blocks", remap)
         self._help_buttons["file"].set_key("remap.file" if remap else "convert.file")
         self._help_buttons["out"].set_key("remap.out" if remap else "convert.out")
-        reasons = self._reasons(operations, form)
-        self.reasons_label.setText(reasons)
-        self._context.modes.set_wanted(self.reasons_label, bool(reasons))
+        self._reason_lines = self._reasons(operations, form)
+        self._show_reasons()
         note = hidden_note(form) if simple else ""
         self.hidden_note.setText(note)
         self._context.modes.set_wanted(self.hidden_note, bool(note))
