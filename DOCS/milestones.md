@@ -4576,7 +4576,26 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
     `viewmodel/preview_connector.py`, dal modulo della pagina. Le altre operazioni non cambiano. Scheda nuova
     `generate.limit.connector`. Provato con `--check` sui file veri: v1.1 rifiutato, 3.8B + v1.1 come B accettato.
     Revisione: solo note minori; lasciata la seconda lettura dell'intestazione nel controllo del modulo (14 ms).
-- Stato: iniziata il 2026-12-12; M5a1 e M5a2 fatte, prossima M5a3.
+  - a3 fatta il 2026-12-12: RAM misurata come calo della memoria disponibile (`MemAvailable`), la stessa grandezza
+    della stima. Profilo standard, 832x1216, 10 passi, limite 10 GB, una prova per caso:
+
+    | Prova | Tempo | Calo massimo (MiB) | Calo durante il merge (MiB) | Stima prima / dopo (MiB) |
+    |---|---|---|---|---|
+    | 3.8B | 80 s | 3861 | - | 7621 / 4150 |
+    | base | 62 s | 3839 | - | 4150 / 4150 |
+    | 3.8B + 2.9B, merge temporaneo | 133 s | 3897 | 2413 | 9720 / 4150 |
+    | base + aesthetic, merge temporaneo | 89 s | 3846 | 2356 | 5280 / 4150 |
+    | 3.8B + 2.9B + base, `model_stock` | 144 s | 3757 | 2339 | 9720 / 4150 |
+
+    Tutti checkpoint bf16 (fp16 e fp32 non provati). Il picco arriva nei primi 20 secondi, prima del modello (probabilmente il text encoder, dedotto dai tempi). Con il
+    profilo standard la stima è quindi fissa; con `block_swap` e `low_vram`, e senza GPU, il modello resta in RAM: la
+    stima cresce come prima con i blocchi e con il merge (mai misurata a 52 blocchi né con un merge). Etichetta dei 52
+    blocchi "probabile" solo con il profilo standard. Il dubbio di a1 era un confronto tra grandezze diverse (memoria
+    del processo contro calo della memoria disponibile). Schede `generate.model` (nota su Qwen3.5 4B, ora "probabile"),
+    `generate.merge`, `generate.limit.memory` e aiuto del terminale aggiornati. Dalla revisione: in una griglia il
+    merge non viene più indicato come causa quando la RAM manca per i latenti; lo script riceve anche la RAM senza GPU
+    (`cpu_ram_mib`), usata se `nvidia-smi` vede la scheda ma torch no.
+- Stato: iniziata il 2026-12-12; M5a1, M5a2 e M5a3 fatte, prossima M5a4 (prova a schermo dell'utente).
 
 ## Dopo la 0.1
 

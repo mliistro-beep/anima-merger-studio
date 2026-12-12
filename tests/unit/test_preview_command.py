@@ -105,7 +105,8 @@ def test_the_profiles_are_given_with_their_estimates_for_this_image_and_this_mod
         "width": 1024,
         "height": 1024,
         "estimate_mib": 6366,
-        "ram_mib": 5886,
+        "ram_mib": 4150,
+        "cpu_ram_mib": 5886,
     }
     assert profiles[1]["blocks_to_swap"] == 38
 

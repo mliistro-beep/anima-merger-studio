@@ -4,6 +4,7 @@ starts the script for the heaviest cell."""
 import json
 from pathlib import Path
 
+from anima_merger.cli_generate_merge import memory_with_merge_advice
 from anima_merger.preview.grid_command import (
     GRID_SCRIPT_MODULE,
     SHEET_SCRIPT_MODULE,
@@ -12,7 +13,7 @@ from anima_merger.preview.grid_command import (
 )
 from anima_merger.preview.grid_estimate import latents_mib
 from anima_merger.preview.memory_plan import memory_plan
-from anima_merger.preview.request import GenerationRequest, generation_request
+from anima_merger.preview.request import GenerationRequest, MergeUse, generation_request
 from anima_merger.runtime.paths import RuntimePaths
 
 
@@ -42,6 +43,18 @@ def test_extra_ram_can_make_a_profile_not_fit() -> None:
     assert plain.problem is None and more.problem is not None
 
 
+def test_a_merge_is_not_blamed_for_the_ram_the_latents_need() -> None:
+    sources = (Path("/m/a.safetensors"), Path("/m/b.safetensors"))
+    use = MergeUse(sources=sources, method="weighted_sum", weights="global=1")
+    merged = request(merge=use)
+    for gpu, ram in ((11000, 4150 + 1024 + 100), (4000, 6400 + 1024 + 100)):
+        memory = memory_plan(merged, gpu, ram, extra_ram_mib=500)
+
+        advised = memory_with_merge_advice(merged, memory, gpu, ram, extra_ram_mib=500)
+
+        assert memory.problem is not None and advised == memory
+
+
 def test_the_grid_command_gives_the_job_the_models_and_the_profiles_of_the_heaviest_cell(
     tmp_path: Path,
 ) -> None:
@@ -64,7 +77,8 @@ def test_the_grid_command_gives_the_job_the_models_and_the_profiles_of_the_heavi
     assert args[args.index("--sd_scripts") + 1] == str(paths.sd_scripts_dir)
     profiles = json.loads(args[args.index("--profiles") + 1])
     standard = next(p for p in profiles if p["name"] == "standard")
-    assert standard["ram_mib"] == 4150 + round(4050 * 40 / 28) - 4050 + 7
+    assert standard["ram_mib"] == 4150 + 7
+    assert standard["cpu_ram_mib"] == 4150 + round(4050 * 40 / 28) - 4050 + 7
     assert launch.env["CUDA_VISIBLE_DEVICES"] == "1"
     assert launch.program == paths.venv_python
     assert "--prompt" not in " ".join(args)

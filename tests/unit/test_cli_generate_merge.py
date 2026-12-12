@@ -30,6 +30,8 @@ from tests.unit.generate_helpers import (
 from tests.unit.test_cli_generate import argument_after, png_settings
 from tests.unit.test_preview_run_process import SCRIPT
 
+SWAP_GPU_MIB = 4000  # too little for the standard profile
+
 
 @pytest.fixture
 def home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
@@ -68,9 +70,9 @@ def job_files(home: Path) -> list[Path]:
     return sorted(work.glob("merge-*.json")) if work.exists() else []
 
 
-def set_ram(monkeypatch: pytest.MonkeyPatch, ram: int | None) -> None:
+def set_ram(monkeypatch: pytest.MonkeyPatch, ram: int | None, gpu: int = 11000) -> None:
     monkeypatch.setattr(
-        "anima_merger.cli_generate._HOOKS", Hooks(lambda: NOW, lambda index: 11000, lambda: ram)
+        "anima_merger.cli_generate._HOOKS", Hooks(lambda: NOW, lambda index: gpu, lambda: ram)
     )
 
 
@@ -178,10 +180,23 @@ def test_check_shows_the_merge_and_its_memory_and_creates_nothing(
     assert spawner.launches == [] and job_files(home) == []
     assert not (data_dir(home) / "work").exists()
     assert "Merge (temporary, the merged model is not saved): weighted_sum" in out
-    # 40 blocks: the profile, its own RAM and the merge in proportion (one measure: probabile)
-    assert f"{5886 + round(MERGE_RAM_MIB * 40 / 28)} MiB of RAM (probabile)" in out
-    assert f"of which about {round(MERGE_RAM_MIB * 40 / 28)} MiB for the merge" in out
+    # the standard profile: the merge adds nothing to the peak (the text encoder)
+    assert "4150 MiB of RAM (probabile)" in out and "for the merge" not in out
     assert "An image could be made" in out
+
+
+def test_check_says_what_the_merge_adds_to_a_profile_that_keeps_blocks_in_ram(
+    home: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    first, second = sources(home, 40)
+    set_ram(monkeypatch, 16000, gpu=SWAP_GPU_MIB)
+
+    code, out, _ = run(capsys, *merge_args(first, second, "--check"))
+
+    cost = round(MERGE_RAM_MIB * 40 / 28)
+    ram = 7250 + round(4050 * 40 / 28) - 4050 + cost
+    assert code == 0
+    assert f"{ram} MiB of RAM (probabile), of which about {cost} MiB for the merge" in out
 
 
 def test_an_automatic_method_with_three_sources_and_a_preset_is_understood(
@@ -299,7 +314,8 @@ def test_without_enough_ram_for_the_merge_the_ready_merge_line_is_given(
 ) -> None:
     first, second = sources(home)
     spawner = use_spawner(monkeypatch)
-    set_ram(monkeypatch, 4150 + 1024 + 200)  # an image without the merge would start
+    # a profile that keeps blocks in RAM: an image without the merge would start
+    set_ram(monkeypatch, 6400 + 1024 + 200, gpu=SWAP_GPU_MIB)
 
     code, _, err = run(capsys, *merge_args(first, second, "--method", "slerp"))
 
@@ -331,7 +347,7 @@ def test_weights_with_unusual_characters_get_no_ready_line(
 ) -> None:
     first, second = sources(home)
     use_spawner(monkeypatch)
-    set_ram(monkeypatch, 4150 + 1024 + 200)
+    set_ram(monkeypatch, 6400 + 1024 + 200, gpu=SWAP_GPU_MIB)
 
     code, _, err = run(
         capsys, "--merge", str(first), str(second), "--prompt", "p", "--weights", "global=0.5\n"

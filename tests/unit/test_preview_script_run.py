@@ -29,9 +29,9 @@ from anima_merger.preview.script_run import (
 from anima_merger.runtime.paths import RuntimePaths
 
 PROFILES = (
-    Profile("standard", False, 0, False, 1024, 1024, 5300, 4150),
-    Profile("block_swap", True, 26, False, 1024, 1024, 1440, 7250),
-    Profile("low_vram", True, 26, True, 1024, 1024, 1300, 6400),
+    Profile("standard", False, 0, False, 1024, 1024, 5300, 4150, 7621),
+    Profile("block_swap", True, 26, False, 1024, 1024, 1440, 7250, 7250),
+    Profile("low_vram", True, 26, True, 1024, 1024, 1300, 6400, 6400),
 )
 
 
@@ -114,6 +114,7 @@ GOOD = {
     "height": 1024,
     "estimate_mib": 5300,
     "ram_mib": 4150,
+    "cpu_ram_mib": 7621,
 }
 
 
@@ -354,6 +355,20 @@ def test_a_planted_link_in_place_of_the_partial_file_is_not_followed(tmp_path: P
     assert not (tmp_path / "not-yet").exists()
 
 
+def test_without_a_cuda_gpu_the_ram_of_a_model_kept_in_ram_is_what_counts() -> None:
+    # standard fits on a GPU with this RAM, but on the CPU the model would stay in RAM
+    ram = 4150 + 1024
+    on_gpu, on_cpu = Said(), Said()
+
+    assert try_profiles(PROFILES, budget(ram=ram), lambda _p: True, on_gpu, "linux") == EXIT_OK
+    code = try_profiles(
+        PROFILES, budget(free_vram=None, ram=ram), lambda _p: pytest.fail("tried"), on_cpu, "linux"
+    )
+
+    assert code == EXIT_OUT_OF_MEMORY
+    assert on_cpu.kinds() == ["ERROR"] and "Not enough free system RAM" in on_cpu.lines[0][1]
+
+
 def test_the_profiles_the_app_passes_can_be_read_back() -> None:
     entry = {
         "name": "standard",
@@ -364,6 +379,7 @@ def test_the_profiles_the_app_passes_can_be_read_back() -> None:
         "height": 1024,
         "estimate_mib": 5300,
         "ram_mib": 4150,
+        "cpu_ram_mib": 7621,
     }
 
     assert parse_profiles(json.dumps([entry])) == (PROFILES[0],)

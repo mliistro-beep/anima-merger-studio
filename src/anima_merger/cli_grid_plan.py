@@ -212,7 +212,8 @@ def make_grid_plan(
     extra = latents_mib(heaviest, len(to_make))
     gpu = hooks.free_gpu_mib(plan.context.settings.gpu_index)
     ram = hooks.available_ram_mib()
-    memory = memory_with_merge_advice(heaviest, memory_plan(heaviest, gpu, ram, extra), gpu, ram)
+    needed = memory_plan(heaviest, gpu, ram, extra)
+    memory = memory_with_merge_advice(heaviest, needed, gpu, ram, extra)
     base_problems = [p for p in plan.problems if p != plan.memory.problem]
     found = [*base_problems, *problems, *merge_problems, folder_problem, memory.problem]
     loads = len(group_cells(to_make, lambda cell: cell.request))

@@ -125,8 +125,8 @@ def test_the_help_explains_the_merge() -> None:
         "--merge",
         "is not saved",
         "anima-merger merge",
-        "about 16 seconds",
-        "about 6 GB",
+        "16 to 27 seconds",
+        "no more RAM than one model",
         "probabile",
         "instead of --model",
     ):

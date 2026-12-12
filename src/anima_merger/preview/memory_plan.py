@@ -60,11 +60,13 @@ def memory_plan(
     chooses it; `extra_ram_mib` is RAM the run needs besides the models (the latents of a
     grid)."""
     size = (request.width, request.height)
+    gpu = free_vram_mib is not None
+    merging = request.merge is not None
     chain = fallback_chain(PROFILES, *size, request.blocks)
     needs = [
         ProfileNeed(
             estimate_mib(profile, *size, request.blocks),
-            ram_mib(profile, request.blocks, merging=request.merge is not None) + extra_ram_mib,
+            ram_mib(profile, request.blocks, merging=merging, gpu=gpu) + extra_ram_mib,
         )
         for profile in chain
     ]

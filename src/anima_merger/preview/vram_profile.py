@@ -12,8 +12,16 @@ the whole image, while tiles keep them to 256 px squares at little cost in time.
 never made smaller to fit.
 
 For the generations with more blocks the weights of the DiT are taken in proportion to the
-block count (almost all its weights are in the blocks). One measure supports it: 6.6 GB of GPU
-memory with 40 blocks against 5.7 GB with 28 (M3.0, 2026-11-14). 52 blocks were never measured.
+block count (almost all its weights are in the blocks). Measured with the standard profile: 6.6 GB
+of GPU memory with 40 blocks against 5.7 GB with 28 (M3.0, 2026-11-14), and 7.4 GB with 52 blocks
+at 832x1216, where the estimate says 7.9 GB (M5a, 2026-12-12).
+
+The system RAM is how much the available RAM of the computer drops during the run. With the
+standard profile it does not depend on the model: the peak comes while the text encoder loads,
+before the DiT, which then goes to the GPU a tensor at a time. The drop was 3.7 to 3.8 GB for 28
+and 52 blocks, alone and with a temporary merge of two or three checkpoints, all bf16 (M5a,
+2026-12-12). The profiles that swap blocks keep the DiT in RAM, so theirs grows with the block
+count and with a merge; they were measured with 28 blocks only.
 
 Ported from Anima LoRA Studio (preview/vram_profile.py).
 """
@@ -37,10 +45,10 @@ VAE_TILED_DECODE_MIB_PER_MP = 150
 
 KEPT_BLOCKS = 2  # sd-scripts allows swapping at most num_blocks - 2
 
-# System RAM the merge of the checkpoints adds while the DiT loads, with BASE_BLOCKS blocks: the
-# peak of the process was 6.1 GB with the merge against 5.0 GB without, two checkpoints of 28
-# blocks (M3.0, 2026-11-14), so about 1.1 GB. One measure, 28 blocks only: in proportion to the
-# block count like the DiT itself (40 blocks: a guess from that, 52 blocks: never measured).
+# System RAM the merge of the checkpoints adds to a profile that keeps the DiT in RAM, with
+# BASE_BLOCKS blocks: about 1.1 GB in the one measure of M3.0 (2026-11-14, the first version of the
+# merge), in proportion to the block count for the others. Kept as it is to be careful: those
+# profiles were never measured with a merge. The standard profile needs nothing more (see above).
 MERGE_RAM_MIB = 1130
 
 MARGIN_MIB = 512  # free GPU memory left aside
@@ -102,18 +110,28 @@ def estimate_mib(
     return round(CUDA_CONTEXT_MIB + max(text_encoder, denoise, decode))
 
 
-def merge_ram_mib(blocks: int) -> int:
-    """The system RAM that merging checkpoints of `blocks` blocks while loading adds."""
+def _dit_in_ram(profile: GenerationProfile, gpu: bool) -> bool:
+    """True when the DiT stays in system RAM: its blocks are swapped, or there is no GPU and the
+    image is made on the CPU (never measured: the estimate only grows with the blocks)."""
+    return profile.swaps_blocks or not gpu
+
+
+def merge_ram_mib(profile: GenerationProfile, blocks: int, *, gpu: bool = True) -> int:
+    """The system RAM that merging checkpoints of `blocks` blocks while loading adds to the peak
+    of `profile`: none when the DiT is not kept in RAM."""
     if blocks < MIN_BLOCKS:
         raise ValueError(f"a model has at least {MIN_BLOCKS} blocks, not {blocks}")
-    return round(MERGE_RAM_MIB * blocks / BASE_BLOCKS)
+    return round(MERGE_RAM_MIB * blocks / BASE_BLOCKS) if _dit_in_ram(profile, gpu) else 0
 
 
-def ram_mib(profile: GenerationProfile, blocks: int, *, merging: bool = False) -> int:
+def ram_mib(
+    profile: GenerationProfile, blocks: int, *, merging: bool = False, gpu: bool = True
+) -> int:
     """The system RAM the profile needs with a model of `blocks` blocks, `merging` when the
-    model is merged from checkpoints while it loads."""
-    merge = merge_ram_mib(blocks) if merging else 0
-    return profile.ram_mib + _dit_mib(blocks) - DIT_BF16_MIB + merge
+    model is merged from checkpoints while it loads, `gpu` False when no GPU can be used."""
+    merge = merge_ram_mib(profile, blocks, gpu=gpu) if merging else 0
+    more_blocks = _dit_mib(blocks) - DIT_BF16_MIB if _dit_in_ram(profile, gpu) else 0
+    return profile.ram_mib + more_blocks + merge
 
 
 def fallback_chain(

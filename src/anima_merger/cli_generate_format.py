@@ -15,7 +15,7 @@ from anima_merger.preview.memory_plan import GPU_ADVICE, MemoryPlan
 from anima_merger.preview.profile_choice import FREE_RAM_ADVICE
 from anima_merger.preview.run_process import RunResult
 from anima_merger.preview.script_run import EXIT_OUT_OF_MEMORY
-from anima_merger.preview.vram_profile import merge_ram_mib
+from anima_merger.preview.vram_profile import GenerationProfile, merge_ram_mib
 
 CANCELLED = "Generation cancelled; nothing was written."
 KEPT_IMAGE = (
@@ -38,8 +38,10 @@ CHECK_FAILED = (
     "The image cannot be made yet: {count} {noun} above. Nothing was hashed, written or started "
     "(--check)."
 )
-# How sure the memory figures are, by block count (the measures are in preview/vram_profile.py).
+# How sure the memory figures are, by block count (the measures are in preview/vram_profile.py):
+# 52 blocks were measured with the standard profile only.
 _ESTIMATE_LABELS = {28: "certo", 40: "probabile"}
+_STANDARD_LABELS = {**_ESTIMATE_LABELS, 52: "probabile"}
 _ESTIMATE_UNVERIFIED = "da verificare su Anima"
 _MAX_TAIL_CHARS = 600
 _WARNING = "WARN"
@@ -52,8 +54,9 @@ NO_GPU = (
 _SIGNAL_EXIT = "The generation script was stopped by signal {number} before saving the image{why}"
 
 
-def _estimate_label(blocks: int) -> str:
-    return _ESTIMATE_LABELS.get(blocks, _ESTIMATE_UNVERIFIED)
+def _estimate_label(profile: GenerationProfile, blocks: int, *, gpu: bool) -> str:
+    labels = _ESTIMATE_LABELS if profile.swaps_blocks or not gpu else _STANDARD_LABELS
+    return labels.get(blocks, _ESTIMATE_UNVERIFIED)
 
 
 def _mib(value: int | None) -> str:
@@ -62,14 +65,17 @@ def _mib(value: int | None) -> str:
 
 def memory_line(memory: MemoryPlan, blocks: int, *, merging: bool = False) -> str:
     """The memory profile that would be chosen and what it needs against what is free now;
-    with a merge the RAM includes what the merge adds, and the line says how much."""
+    when a merge adds RAM to the profile, the line says how much of it."""
     if memory.profile is None or memory.need is None:
         return "Memory profile: none fits the memory that is free now"
-    merge = f", of which about {merge_ram_mib(blocks)} MiB for the merge" if merging else ""
+    gpu = memory.budget.free_vram_mib is not None
+    added = merge_ram_mib(memory.profile, blocks, gpu=gpu) if merging else 0
+    merge = f", of which about {added} MiB for the merge" if added else ""
+    label = _estimate_label(memory.profile, blocks, gpu=gpu)
     return (
         f"Memory profile: {memory.profile.name} ({memory.profile.label}); it needs about "
         f"{memory.need.vram_mib} MiB of GPU memory and {memory.need.ram_mib} MiB of RAM "
-        f"({_estimate_label(blocks)}){merge}; free now: GPU {_mib(memory.budget.free_vram_mib)}, "
+        f"({label}){merge}; free now: GPU {_mib(memory.budget.free_vram_mib)}, "
         f"RAM {_mib(memory.budget.available_ram_mib)}"
     )
 

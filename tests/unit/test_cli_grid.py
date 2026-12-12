@@ -7,10 +7,11 @@ from pathlib import Path
 import pytest
 
 from anima_merger.cli import main
+from anima_merger.cli_generate_plan import Hooks
 from anima_merger.preview.grid_folder import GRID_FILE
 from anima_merger.preview.grid_lock import GRID_LOCK
 from anima_merger.preview.run_process import KILL_GRACE_S
-from tests.unit.generate_helpers import checkpoint, data_dir, link_models, lora, make_home
+from tests.unit.generate_helpers import NOW, checkpoint, data_dir, link_models, lora, make_home
 from tests.unit.grid_helpers import GridChild, job_path, use_grid
 
 
@@ -361,7 +362,7 @@ def test_the_profile_is_chosen_for_the_model_with_the_most_blocks(
 
     arguments = spawner.launches[0].arguments
     profiles = json.loads(arguments[arguments.index("--profiles") + 1])
-    assert profiles[0]["ram_mib"] == 4150 + round(4050 * 40 / 28) - 4050 + 1  # latents: 2 cells
+    assert profiles[0]["ram_mib"] == 4150 + 1  # latents: 2 cells
 
 
 def test_a_model_of_the_axis_that_is_not_a_checkpoint_is_a_problem(
@@ -417,6 +418,21 @@ def test_the_weight_axis_makes_a_merge_and_a_load_for_each_value(
     assert weights == ["global=0.2", "global=0.8", "global=0.2", "global=0.8"]
     assert len(job["stamps"]) == 2  # the two sources, once each
     assert "temporary merge of a + b" in job["cells"][0]["png_parameters"]
+
+
+def test_the_merge_is_not_blamed_when_the_latents_make_the_ram_short(
+    home: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # 1 MiB of latents for the two cells is what does not fit, with the merge or without it
+    use_grid(monkeypatch)
+    monkeypatch.setattr(
+        "anima_merger.cli_grid._HOOKS", Hooks(lambda: NOW, lambda _i: 4000, lambda: 6400 + 1024)
+    )
+
+    code, _, err = run(capsys, *merge_base(home, "--x", "weight=0.2,0.8"), "--check")
+
+    assert code == 1
+    assert "Not enough free system RAM" in err and "MERGED.safetensors" not in err
 
 
 def test_a_merge_of_the_grid_that_fails_its_checks_is_a_problem_and_a_warning_is_said(

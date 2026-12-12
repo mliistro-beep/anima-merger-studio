@@ -37,13 +37,14 @@ the first, must be the one with the most blocks, and the LoRAs are checked again
 count of A. Your checkpoints are only read, and the command stops with a message if one of them
 changes while it loads. The image of a merge made this way was the same, pixel for pixel, as the
 image made from the saved file, in the one test made on two checkpoints of 28 blocks (probabile).
-  Cost. It takes about 16 seconds more with two checkpoints of 28 blocks, and about 6 GB of
-  peak RAM instead of 5 GB, measured once at 28 blocks (probabile); for 40 blocks the figures
-  are taken in proportion (probabile) and for 52 blocks they were never measured (da verificare
-  su Anima). The cosine methods read the sources once more, which takes longer. --check shows
-  the RAM with the merge. If the free RAM is enough for the image but not for the merge, the
-  command stops before starting and prints the ready 'anima-merger merge' line: save the model,
-  then run generate with --model on the new file.
+  Cost. It takes 16 to 27 seconds more with two checkpoints of 28 blocks, and about 50 with one of
+  52 and one of 40 (few measures: probabile). With the standard memory profile it needs no more
+  RAM than one model; the lighter profiles keep the model in RAM and need about 1 GB more at 28
+  blocks, in proportion for more blocks (da verificare su Anima). The cosine methods read
+  the sources once more, which takes longer. --check shows the RAM with the merge. If the free
+  RAM is enough for the image but not for the merge, the command stops before starting and prints
+  the ready 'anima-merger merge' line: save the model, then run generate with --model on the new
+  file.
   Methods, as in 'merge' (the label says how far each is known):
 {methods}
   The metadata of the image says 'temporary merge of A + B' as its model (file names only, never
@@ -95,8 +96,10 @@ much less GPU memory) and low_vram (also the text encoder runs on the CPU). If t
 out during the image the next, lighter profile is tried, without making the image smaller. The
 lighter profiles use more RAM: if the RAM is not enough they are not tried, because a computer
 that runs out of RAM freezes instead of giving an error. The figures are measured with 28 blocks
-(certo), in proportion for 40 blocks with one measure (probabile), never measured for 52 blocks
-(da verificare su Anima). The graphics card is the one in the settings (gpu_index), else the first.
+(certo). With the standard profile those for 40 and 52 blocks have measures behind them, and the
+RAM is about 4 GB for every model (probabile); for the lighter profiles they are only in
+proportion, never measured for 52 blocks (da verificare su Anima).
+The graphics card is the one in the settings (gpu_index), else the first.
 The GPU must be free: close Krita, ComfyUI and other programs that hold GPU memory. If no
 usable GPU is found (nvidia-smi is missing, or it does not list the card of gpu_index) the
 command warns you: the image would be made on the CPU, which is very slow, hours (probabile);
