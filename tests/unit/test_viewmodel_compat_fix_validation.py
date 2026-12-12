@@ -82,7 +82,7 @@ def test_two_generations_are_refused_with_what_to_do(good: CompatFixForm) -> Non
 
     assert fields(problems) == ["fix"]
     assert "28 blocks" in problems[0].text and "40 blocks" in problems[0].text
-    assert "Convert page" in problems[0].text
+    assert "Convert and remap page" in problems[0].text
 
 
 def test_the_stamp_or_the_chosen_generation_decides_as_in_the_core(good: CompatFixForm) -> None:

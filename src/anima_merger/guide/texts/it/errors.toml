@@ -46,7 +46,7 @@ kind = "error"
 title = "I file non vanno insieme"
 what = "I file scelti sono fatti per modelli diversi: altre generazioni di Anima (un altro numero di blocchi), tensori di altre dimensioni, o una LoRA i cui moduli non si adattano al checkpoint."
 effect = "Nessun file di uscita viene pubblicato: valori di dimensioni diverse o di modelli diversi non si possono mescolare."
-details = "Scegli file della stessa generazione di Anima. Una LoRA si può portare a una generazione più grande con Converti (rimappatura), mai a una più piccola. Il messaggio nomina i file e le generazioni."
+details = "Scegli file della stessa generazione di Anima. Una LoRA si può portare a una generazione più grande con Converti e rimappa, mai a una più piccola. Il messaggio nomina i file e le generazioni."
 reliability = "certo"
 
 [[card]]
@@ -55,7 +55,7 @@ kind = "error"
 title = "Il file non si può rimappare o rinominare"
 what = "Non si può fare una rimappatura tra generazioni di Anima o un cambio di prefisso: il file ha già la generazione o il prefisso chiesti, la generazione di partenza indicata è sconosciuta o troppo piccola, due tensori avrebbero lo stesso nome, o si è chiesto di far crescere un checkpoint da solo."
 effect = "Nessun file di uscita viene pubblicato."
-details = "Controlla in Converti la generazione di arrivo e quella di partenza. Un checkpoint ha più blocchi solo con un merge con un checkpoint della generazione più grande (Merge, blocchi nuovi). Il messaggio dice cosa cambiare."
+details = "Controlla in Converti e rimappa la generazione di arrivo e quella di partenza. Un checkpoint ha più blocchi solo con un merge con un checkpoint della generazione più grande (Merge, blocchi nuovi). Il messaggio dice cosa cambiare."
 reliability = "certo"
 
 [[card]]

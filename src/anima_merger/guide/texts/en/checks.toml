@@ -560,7 +560,7 @@ kind = "warning"
 title = "The merge gives model A unchanged"
 what = "Every weight is 0. With every method a weight of 0 keeps model A as it is, so the file written would be a copy of A."
 effect = "Nothing is mixed: the images are those of A. The merge only spends time and disk space."
-details = "Give the weights how much to take from the other model: in the block weights, a preset with an Upper value above 0, or a value typed such as global=0.5. If you wanted a copy of A with another precision or key prefix, the Convert page does it without the second model."
+details = "Give the weights how much to take from the other model: in the block weights, a preset with an Upper value above 0, or a value typed such as global=0.5. If you wanted a copy of A with another precision or key prefix, the Convert and remap page does it without the second model."
 reliability = "certo"
 
 [[card]]

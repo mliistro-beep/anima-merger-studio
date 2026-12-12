@@ -66,8 +66,8 @@ source = "Compatibility"
 text = "Compatibilità"
 
 [[text]]
-source = "Check whether LoRA fight each other, and fix the conflicts."
-text = "Controlla se le LoRA si ostacolano a vicenda e risolvi i conflitti."
+source = "Check whether LoRA fight each other, and send a pair to Fix conflict."
+text = "Controlla se le LoRA si ostacolano a vicenda e manda una coppia a Correggi conflitto."
 
 [[text]]
 source = "Preview"
@@ -78,12 +78,12 @@ source = "Generate sample images and grids to see what a change does."
 text = "Genera immagini di prova e griglie per vedere che effetto ha una modifica."
 
 [[text]]
-source = "Convert"
-text = "Converti"
+source = "Convert and remap"
+text = "Converti e rimappa"
 
 [[text]]
-source = "Change the precision, format or prefix of a file, or remap a LoRA to another generation."
-text = "Cambia la precisione, il formato o il prefisso di un file, oppure rimappa una LoRA su un'altra generazione."
+source = "Change the precision, format or prefix of a file, or remap a LoRA to a larger generation (for example from 28 to 40 blocks, the 2.9B)."
+text = "Cambia la precisione, il formato o il prefisso di un file, oppure rimappa una LoRA su una generazione più grande (per esempio da 28 a 40 blocchi, il 2.9B)."
 
 [[text]]
 source = "LoRA Library"

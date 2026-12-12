@@ -91,7 +91,7 @@ key = "compat-fix.fix-source-blocks"
 kind = "option"
 title = "LoRA to fix made for"
 what = "The generation the LoRA to fix was made for, if you know it (Advanced mode): Automatic, 28, 40 or 52 blocks."
-effect = "As for the reference: with Automatic, the stamp of an earlier remap, else the smallest generation that holds the blocks of the file (a guess, said in the check). The two LoRAs must be of the same generation. If they truly are of two generations, remap one of them first with the Convert page."
+effect = "As for the reference: with Automatic, the stamp of an earlier remap, else the smallest generation that holds the blocks of the file (a guess, said in the check). The two LoRAs must be of the same generation. If they truly are of two generations, remap one of them first with the Convert and remap page."
 when = "Leave Automatic unless the guess is wrong."
 reliability = "probabile"
 

@@ -166,8 +166,8 @@ source = "The LoRA to fix has modules in blocks that only a generation of {floor
 text = "La LoRA da correggere ha moduli in blocchi che ha solo una generazione di {floor} blocchi o più, quindi non può essere fatta per {blocks}. Scegli {floor} o più, o Automatica, nel campo LoRA da correggere fatta per (in modalità Avanzata)."
 
 [[text]]
-source = "The reference is made for {first} blocks and the LoRA to fix for {second} blocks, and the fix does not remap. Remap one of them to the generation of the other with the Convert page first, or, if a guess is wrong, choose the right generation in Reference made for or LoRA to fix made for (in Advanced mode)."
-text = "Il riferimento è fatto per {first} blocchi e la LoRA da correggere per {second} blocchi, e la correzione non rimappa. Prima rimappa una delle due alla generazione dell'altra con la pagina Converti, oppure, se una stima è sbagliata, scegli la generazione giusta in Riferimento fatto per o LoRA da correggere fatta per (in modalità Avanzata)."
+source = "The reference is made for {first} blocks and the LoRA to fix for {second} blocks, and the fix does not remap. Remap one of them to the generation of the other with the Convert and remap page first, or, if a guess is wrong, choose the right generation in Reference made for or LoRA to fix made for (in Advanced mode)."
+text = "Il riferimento è fatto per {first} blocchi e la LoRA da correggere per {second} blocchi, e la correzione non rimappa. Prima rimappa una delle due alla generazione dell'altra con la pagina Converti e rimappa, oppure, se una stima è sbagliata, scegli la generazione giusta in Riferimento fatto per o LoRA da correggere fatta per (in modalità Avanzata)."
 
 [[text]]
 source = "The LoRAs are made for {blocks} blocks, numbered 0 to {last}, so there is no block {outside}. Correct the blocks to correct (in Advanced mode), or leave the field empty to correct every block."

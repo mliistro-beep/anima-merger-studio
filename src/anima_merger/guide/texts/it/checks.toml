@@ -560,7 +560,7 @@ kind = "warning"
 title = "Il merge dà il modello A invariato"
 what = "Tutti i pesi sono 0. Con ogni metodo un peso 0 lascia il modello A com'è, quindi il file scritto sarebbe una copia di A."
 effect = "Non si mescola niente: le immagini sono quelle di A. Il merge consuma solo tempo e spazio su disco."
-details = "Dai ai pesi quanto prendere dall'altro modello: nei pesi per blocco, con un preset con il Valore più alto sopra 0, oppure con un valore scritto come global=0.5. Se volevi una copia di A con un'altra precisione o un altro prefisso delle chiavi, la pagina Converti lo fa senza il secondo modello."
+details = "Dai ai pesi quanto prendere dall'altro modello: nei pesi per blocco, con un preset con il Valore più alto sopra 0, oppure con un valore scritto come global=0.5. Se volevi una copia di A con un'altra precisione o un altro prefisso delle chiavi, la pagina Converti e rimappa lo fa senza il secondo modello."
 reliability = "certo"
 
 [[card]]

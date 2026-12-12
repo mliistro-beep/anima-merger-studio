@@ -34,7 +34,7 @@ key = "compat.source-blocks"
 kind = "option"
 title = "Generazione della LoRA"
 what = "Per quale generazione di Anima (28, 40 o 52 blocchi) è stata fatta la LoRA della riga (modalità avanzata, campo Fatta per)."
-effect = "Se lasci Automatica si usa il timbro lasciato dalla rimappatura di questa app; se non c'è, la generazione più piccola che contiene i blocchi del file, che è un'ipotesi e il rapporto lo dice (probabile). Le LoRA sono misurate sulla generazione più grande tra loro; una LoRA fatta per meno blocchi viene spostata lì in memoria con la mappatura della pagina Converti: la mappatura è certa, ma quanto bene una LoRA così funzioni sul modello più grande è da verificare su Anima."
+effect = "Se lasci Automatica si usa il timbro lasciato dalla rimappatura di questa app; se non c'è, la generazione più piccola che contiene i blocchi del file, che è un'ipotesi e il rapporto lo dice (probabile). Le LoRA sono misurate sulla generazione più grande tra loro; una LoRA fatta per meno blocchi viene spostata lì in memoria con la mappatura della pagina Converti e rimappa: la mappatura è certa, ma quanto bene una LoRA così funzioni sul modello più grande è da verificare su Anima."
 when = "Sceglila se sai per quale generazione è stata fatta una LoRA, soprattutto se tocca solo i primi blocchi."
 reliability = "da_verificare"
 

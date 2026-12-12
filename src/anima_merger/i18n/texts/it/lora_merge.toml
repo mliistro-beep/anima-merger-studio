@@ -110,8 +110,8 @@ source = "The LoRA merge was cancelled; no LoRA was kept."
 text = "Il merge di LoRA è stato annullato; nessuna LoRA è stata conservata."
 
 [[text]]
-source = "The LoRAs are made for different generations, so the merge ends in {target} blocks (the largest, decided by LoRA {number}). The LoRAs made for fewer blocks are moved to {target} blocks in memory with the mapping of the Convert page; the mapping is certain, but how well such a LoRA works on the larger model is to verify on Anima. The block weights of every LoRA are written for {target} blocks."
-text = "Le LoRA sono fatte per generazioni diverse, quindi il merge finisce in {target} blocchi (la più grande, decisa dalla LoRA {number}). Le LoRA fatte per meno blocchi vengono spostate in memoria su {target} blocchi con la mappatura della pagina Converti; la mappatura è certa, ma quanto bene una LoRA così funzioni sul modello più grande è da verificare su Anima. I pesi per blocco di ogni LoRA si scrivono per {target} blocchi."
+source = "The LoRAs are made for different generations, so the merge ends in {target} blocks (the largest, decided by LoRA {number}). The LoRAs made for fewer blocks are moved to {target} blocks in memory with the mapping of the Convert and remap page; the mapping is certain, but how well such a LoRA works on the larger model is to verify on Anima. The block weights of every LoRA are written for {target} blocks."
+text = "Le LoRA sono fatte per generazioni diverse, quindi il merge finisce in {target} blocchi (la più grande, decisa dalla LoRA {number}). Le LoRA fatte per meno blocchi vengono spostate in memoria su {target} blocchi con la mappatura della pagina Converti e rimappa; la mappatura è certa, ma quanto bene una LoRA così funzioni sul modello più grande è da verificare su Anima. I pesi per blocco di ogni LoRA si scrivono per {target} blocchi."
 
 [[text]]
 source = "The PEFT format cannot hold a text encoder part, and these LoRAs have one: {names}. Choose the kohya format, or tick \"Leave the text encoder part out\" (both fields are in Advanced mode)."

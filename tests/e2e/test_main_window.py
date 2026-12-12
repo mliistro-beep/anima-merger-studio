@@ -21,7 +21,7 @@ TITLES = [
     "Compatibility",
     "Fix conflict",
     "Preview",
-    "Convert",
+    "Convert and remap",
     "LoRA Library",
     "History",
     "Queue",
@@ -37,7 +37,7 @@ BUILT = {
     "Compatibility",
     "Fix conflict",
     "Preview",
-    "Convert",
+    "Convert and remap",
     "LoRA Library",
     "History",
     "Queue",
@@ -102,18 +102,18 @@ def test_show_page_selects_it_by_key(make_window: MakeWindow) -> None:
 
     window.show_page("convert")
 
-    assert window.current_page_title() == "Convert"
+    assert window.current_page_title() == "Convert and remap"
     assert window.sidebar.currentRow() == 9
 
 
 def test_the_last_page_is_remembered(make_window: MakeWindow, store: QSettings) -> None:
     first = make_window()
-    select(first, "Convert")
+    select(first, "Convert and remap")
     first.close()
 
     second = make_window()
 
-    assert second.current_page_title() == "Convert"
+    assert second.current_page_title() == "Convert and remap"
     assert second.sidebar.currentRow() == 9
 
 

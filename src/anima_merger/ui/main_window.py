@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
     QCheckBox,
     QHBoxLayout,
     QListWidget,
+    QListWidgetItem,
     QMessageBox,
     QStackedWidget,
     QVBoxLayout,
@@ -160,7 +161,9 @@ class MainWindow(QWidget):
         self._pages: dict[str, QWidget] = {}
         for spec in specs:
             self._pages[spec.key] = spec.build(context)
-            self.sidebar.addItem(t(spec.title))
+            entry = QListWidgetItem(t(spec.title))
+            entry.setToolTip(t(spec.summary))  # what the page does, also before it is opened
+            self.sidebar.addItem(entry)
             self.stack.addWidget(self._pages[spec.key])
         settings, preview = self._pages.get("settings"), self._pages.get("preview")
         if isinstance(settings, SettingsPage) and isinstance(preview, PreviewPage):

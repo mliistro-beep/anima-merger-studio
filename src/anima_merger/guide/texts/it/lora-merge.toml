@@ -44,7 +44,7 @@ key = "lora-merge.source-blocks"
 kind = "option"
 title = "Generazione della LoRA"
 what = "Per quale generazione di Anima (28, 40 o 52 blocchi) è stata fatta la LoRA della riga (modalità Avanzata, campo Fatta per)."
-effect = "Se lasci Automatica si usa il segno lasciato dalla rimappatura di questa app; se non c'è, la più piccola generazione che contiene i blocchi del file, che è una stima e il controllo lo dice (probabile). Il merge finisce nella generazione più grande tra le LoRA; una LoRA fatta per meno blocchi viene spostata lì in memoria con la mappatura della pagina Converti: la mappatura è certa, ma quanto bene una LoRA così funzioni sul modello più grande è da verificare su Anima. Una generazione sotto quella che il file contiene viene rifiutata, e il messaggio dice che cosa scegliere."
+effect = "Se lasci Automatica si usa il segno lasciato dalla rimappatura di questa app; se non c'è, la più piccola generazione che contiene i blocchi del file, che è una stima e il controllo lo dice (probabile). Il merge finisce nella generazione più grande tra le LoRA; una LoRA fatta per meno blocchi viene spostata lì in memoria con la mappatura della pagina Converti e rimappa: la mappatura è certa, ma quanto bene una LoRA così funzioni sul modello più grande è da verificare su Anima. Una generazione sotto quella che il file contiene viene rifiutata, e il messaggio dice che cosa scegliere."
 when = "Sceglila se sai per quale generazione è stata fatta una LoRA, soprattutto se tocca solo i primi blocchi: così il risultato, e la generazione per cui si scrivono i pesi, non dipendono dalla stima."
 reliability = "da_verificare"
 

@@ -146,8 +146,8 @@ def _generation_problems(
     text = t(
         "The reference is made for {first} blocks and the LoRA to fix for {second} blocks, and "
         "the fix does not remap. Remap one of them to the generation of the other with the "
-        "Convert page first, or, if a guess is wrong, choose the right generation in Reference "
-        "made for or LoRA to fix made for (in Advanced mode).",
+        "Convert and remap page first, or, if a guess is wrong, choose the right generation in "
+        "Reference made for or LoRA to fix made for (in Advanced mode).",
         first=first,
         second=second,
     )

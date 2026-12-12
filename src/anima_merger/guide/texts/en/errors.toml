@@ -46,7 +46,7 @@ kind = "error"
 title = "The files do not fit together"
 what = "The files chosen were made for different models: other generations of Anima (another number of blocks), tensors of other sizes, or a LoRA whose modules do not fit the checkpoint."
 effect = "No output file is published: values of different sizes or of different models cannot be mixed."
-details = "Choose files of the same generation of Anima. A LoRA can be brought to a larger generation with Convert (remap), never to a smaller one. The message names the files and the generations."
+details = "Choose files of the same generation of Anima. A LoRA can be brought to a larger generation with Convert and remap, never to a smaller one. The message names the files and the generations."
 reliability = "certo"
 
 [[card]]
@@ -55,7 +55,7 @@ kind = "error"
 title = "The file cannot be remapped or renamed"
 what = "A remap between generations of Anima or a change of prefix cannot be done: the file already has the generation or prefix asked for, the source generation given is unknown or too small, two tensors would get the same name, or a checkpoint alone was asked to grow."
 effect = "No output file is published."
-details = "Check the target generation and the source generation in Convert. A checkpoint gets more blocks only by a merge with a checkpoint of the larger generation (Merge, new blocks). The message says what to change."
+details = "Check the target generation and the source generation in Convert and remap. A checkpoint gets more blocks only by a merge with a checkpoint of the larger generation (Merge, new blocks). The message says what to change."
 reliability = "certo"
 
 [[card]]

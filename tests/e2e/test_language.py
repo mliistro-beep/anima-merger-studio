@@ -33,7 +33,7 @@ ITALIAN_TITLES = [
     "Compatibilità",
     "Correggi conflitto",
     "Anteprima",
-    "Converti",
+    "Converti e rimappa",
     "Libreria LoRA",
     "Storico",
     "Coda",

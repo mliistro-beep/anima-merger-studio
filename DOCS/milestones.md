@@ -4456,6 +4456,16 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
     `PathPicker.set_start_reference`; frase nelle sette schede `*.out`. Revisione: nessun HIGH, nessun rischio di
     scrittura (la cartella è solo proposta, i controlli dell'uscita restano); applicati `~` espanso una volta, la
     cartella come ingresso, i test dei casi limite e della prima riga vuota di Merge LoRA.
+  - M4.10g2 idea 4 (2026-12-12): la rimappatura si leggeva solo nella tendina Operazione di Converti; la
+    descrizione della pagina esisteva ma compariva solo nelle pagine segnaposto, cioè mai. Ora la voce della
+    barra laterale si chiama "Converti e rimappa" (la chiave `convert` resta: impostazioni e Storico invariati),
+    ogni voce della barra laterale ha come suggerimento la descrizione della sua pagina, e Converti la mostra
+    sotto l'intestazione ("...rimappa una LoRA su una generazione più grande (per esempio da 28 a 40 blocchi, il
+    2.9B)": solo verso l'alto, il core rifiuta il contrario). I testi che citavano "la pagina Converti" (tre
+    messaggi del viewmodel, schede di guida en/it) seguono il nome nuovo; la scheda `convert.limit.operation`
+    dice che la rimappatura si sceglie lì. Rilette le altre 13 descrizioni, mai mostrate finora: corretta quella
+    di Compatibilità (la correzione si fa in Correggi conflitto). Revisione: nessun HIGH; applicati "per esempio"
+    (il core arriva anche a 52 blocchi), la voce costruita prima di aggiungerla, il test in italiano.
   - Idee da valutare in M4.10g (dalle prove a schermo):
     1. Il motivo per cui Avvia è spento ("Prima di poter avviare") sta sotto i campi, lontano dal pulsante: un
        utente può non collegarli (f1, Converti).

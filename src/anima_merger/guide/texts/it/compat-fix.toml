@@ -91,7 +91,7 @@ key = "compat-fix.fix-source-blocks"
 kind = "option"
 title = "LoRA da correggere fatta per"
 what = "La generazione per cui è stata fatta la LoRA da correggere, se la conosci (modalità Avanzata): Automatica, 28, 40 o 52 blocchi."
-effect = "Come per il riferimento: con Automatica il segno di una rimappatura precedente, altrimenti la generazione più piccola che contiene i blocchi del file (una stima, detta nel controllo). Le due LoRA devono essere della stessa generazione. Se sono davvero di due generazioni, rimappane prima una con la pagina Converti."
+effect = "Come per il riferimento: con Automatica il segno di una rimappatura precedente, altrimenti la generazione più piccola che contiene i blocchi del file (una stima, detta nel controllo). Le due LoRA devono essere della stessa generazione. Se sono davvero di due generazioni, rimappane prima una con la pagina Converti e rimappa."
 when = "Lascia Automatica a meno che la stima sia sbagliata."
 reliability = "probabile"
 

@@ -154,9 +154,9 @@ def generation_notes(
         t(
             "The LoRAs are made for different generations, so they are measured on {target} "
             "blocks (the largest, decided by LoRA {number}). The LoRAs made for fewer blocks are "
-            "moved to {target} blocks in memory with the mapping of the Convert page; the "
-            "mapping is certain, but how well such a LoRA works on the larger model is to verify "
-            "on Anima. The block weights of every LoRA are written for {target} blocks.",
+            "moved to {target} blocks in memory with the mapping of the Convert and remap page; "
+            "the mapping is certain, but how well such a LoRA works on the larger model is to "
+            "verify on Anima. The block weights of every LoRA are written for {target} blocks.",
             target=target,
             number=deciding_number(made_for, target),
         ),

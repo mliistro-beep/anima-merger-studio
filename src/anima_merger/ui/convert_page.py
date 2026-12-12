@@ -51,6 +51,14 @@ from anima_merger.viewmodel.finding_rows import rows_of_job
 from anima_merger.viewmodel.form_checks import FormProblem
 from anima_merger.viewmodel.model_summary import FileFacts
 
+# The sidebar entry and the top of the page name remap, so it is found without opening the
+# Operation list (M4.10g2, idea 4).
+CONVERT_TITLE = N_("Convert and remap")
+CONVERT_SUMMARY = N_(
+    "Change the precision, format or prefix of a file, or remap a LoRA to a larger "
+    "generation (for example from 28 to 40 blocks, the 2.9B)."
+)
+
 if TYPE_CHECKING:
     from anima_merger.ui.pages import PageContext
 
@@ -105,7 +113,8 @@ class ConvertPage(QWidget):
         self.command_view = CommandView()
         body = QWidget()
         column = QVBoxLayout(body)
-        column.addWidget(plain_label(t("Convert"), bold=True))
+        column.addWidget(plain_label(t(CONVERT_TITLE), bold=True))
+        column.addWidget(plain_label(t(CONVERT_SUMMARY), wrap=True))
         column.addWidget(self.fields)
         column.addWidget(self.todo_label)
         column.addLayout(buttons)

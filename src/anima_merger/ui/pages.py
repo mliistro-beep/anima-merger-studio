@@ -17,7 +17,7 @@ from anima_merger.ui.analysis_page import AnalysisPage
 from anima_merger.ui.bake_page import BakePage
 from anima_merger.ui.compat_fix_page import CompatFixPage
 from anima_merger.ui.compat_page import CompatPage
-from anima_merger.ui.convert_page import ConvertPage
+from anima_merger.ui.convert_page import CONVERT_SUMMARY, CONVERT_TITLE, ConvertPage
 from anima_merger.ui.history_page import HistoryPage
 from anima_merger.ui.job_worker import JobWorker
 from anima_merger.ui.library_page import LibraryPage
@@ -203,7 +203,7 @@ PAGES: tuple[PageSpec, ...] = (
     PageSpec(
         "compatibility",
         N_("Compatibility"),
-        N_("Check whether LoRA fight each other, and fix the conflicts."),
+        N_("Check whether LoRA fight each other, and send a pair to Fix conflict."),
         _compat_page,
     ),
     PageSpec(
@@ -220,11 +220,8 @@ PAGES: tuple[PageSpec, ...] = (
     ),
     PageSpec(
         "convert",
-        N_("Convert"),
-        N_(
-            "Change the precision, format or prefix of a file, or remap a LoRA to another "
-            "generation."
-        ),
+        CONVERT_TITLE,
+        CONVERT_SUMMARY,
         _convert_page,
     ),
     PageSpec(

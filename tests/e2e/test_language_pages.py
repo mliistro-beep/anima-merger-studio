@@ -352,7 +352,7 @@ def test_the_convert_page_in_italian_has_italian_labels_and_buttons(
     fields = page.fields
     shown = texts_of(page)
 
-    for expected in ("Converti", "File", "Operazione", "Precisione", "File di uscita"):
+    for expected in ("Converti e rimappa", "File", "Operazione", "Precisione", "File di uscita"):
         assert expected in shown
     assert page.start_button.text() == "Avvia"
     labels = [fields.operation_combo.itemText(i) for i in range(fields.operation_combo.count())]
@@ -553,3 +553,16 @@ def test_the_resize_page_in_italian_tells_where_the_hidden_fields_are(
     assert "una tabella dei moduli viene scritta in 'table.txt'" in note
     assert "la generazione per cui la LoRA è stata fatta: 52 blocchi" in note
     assert not page.start_button.isEnabled()
+
+
+def test_the_sidebar_in_italian_names_remap_and_tells_what_convert_does(
+    make_window: MakeWindow,
+) -> None:
+    window, _fake = italian_window(make_window)
+    titles = [window.sidebar.item(row).text() for row in range(window.sidebar.count())]
+    entry = window.sidebar.item(titles.index("Converti e rimappa"))
+
+    assert entry.toolTip() == (
+        "Cambia la precisione, il formato o il prefisso di un file, oppure rimappa una LoRA su "
+        "una generazione più grande (per esempio da 28 a 40 blocchi, il 2.9B)."
+    )
