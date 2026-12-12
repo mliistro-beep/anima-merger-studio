@@ -136,6 +136,7 @@ def test_buffers_keep_their_type_when_a_precision_is_chosen(tmp_path: Path) -> N
     kept = [k for k, (dtype, _, _) in stored(out).items() if dtype == "BF16"]
     assert kept and all("pos_embedder" in k for k in kept)
     assert any("keep their stored type (BF16)" in text for text in result.warnings)
+    assert Code.PRECISION_KEPT_TYPE in {finding.code for finding in result.findings}
 
 
 def test_a_turbo_checkpoint_is_reported_once_for_several_loras(tmp_path: Path) -> None:

@@ -1,0 +1,362 @@
+# Testi italiani della pagina Merge: campi, controlli del modulo, ricetta ed esito del lavoro.
+# La chiave `source` è il testo inglese nel codice: non cambiarla qui.
+
+[[text]]
+source = "No preset"
+text = "Nessun preset"
+
+[[text]]
+source = "Put the largest model (the one with the most blocks) first, as A."
+text = "Metti per primo, come A, il modello più grande (quello con più blocchi)."
+
+[[text]]
+source = "Use a preset instead"
+text = "Usa invece un preset"
+
+[[text]]
+source = "A preset: a shape over the blocks"
+text = "Un preset: una forma sui blocchi"
+
+[[text]]
+source = "By block: boxes and text"
+text = "Per blocco: caselle e testo"
+
+[[text]]
+source = "Random: repeatable, from a seed"
+text = "Casuali: ripetibili, da un seme"
+
+[[text]]
+source = "Method"
+text = "Metodo"
+
+[[text]]
+source = "How the weights are given"
+text = "Come si danno i pesi"
+
+[[text]]
+source = "Weights"
+text = "Pesi"
+
+[[text]]
+source = "Weights preset"
+text = "Preset dei pesi"
+
+[[text]]
+source = "Seed of random weights"
+text = "Seme dei pesi casuali"
+
+[[text]]
+source = "Lower value"
+text = "Valore più basso"
+
+[[text]]
+source = "Upper value"
+text = "Valore più alto"
+
+[[text]]
+source = "New blocks"
+text = "Blocchi nuovi"
+
+[[text]]
+source = "Keep the key prefix of A"
+text = "Tieni il prefisso delle chiavi di A"
+
+[[text]]
+source = "Where to save the merged model (.safetensors)"
+text = "Dove salvare il modello unito (.safetensors)"
+
+[[text]]
+source = "{words} Reliability: {reliability}."
+text = "{words} Affidabilità: {reliability}."
+
+[[text]]
+source = "Model {letter}"
+text = "Modello {letter}"
+
+[[text]]
+source = "Model {role}"
+text = "Modello {role}"
+
+[[text]]
+source = "Queue the merge. It runs in the background: follow it in the Queue page."
+text = "Mette il merge in coda. Gira in secondo piano: seguilo nella pagina Coda."
+
+[[text]]
+source = "Choose a model made by this app: its method, weights and options are put in the form."
+text = "Scegli un modello creato da questa app: il suo metodo, i pesi e le opzioni vengono messi nel modulo."
+
+[[text]]
+source = "Load the recipe of a model"
+text = "Carica la ricetta di un modello"
+
+[[text]]
+source = "The merge is queued. Follow it in the Queue page."
+text = "Il merge è in coda. Seguilo nella pagina Coda."
+
+[[text]]
+source = "Choose a preset first: the lower and upper values only shape a preset (or random weights)."
+text = "Scegli prima un preset: il valore più basso e quello più alto danno forma solo a un preset (o ai pesi casuali)."
+
+[[text]]
+source = "The preset {name} gives the same value to every block, so only the upper value counts and the lower value is not used."
+text = "Il preset {name} dà lo stesso valore a ogni blocco, quindi conta solo il valore più alto e il valore più basso non viene usato."
+
+[[text]]
+source = "Blend"
+text = "Miscela"
+
+[[text]]
+source = "Add what B learned over C"
+text = "Aggiungi ciò che B ha imparato sopra C"
+
+[[text]]
+source = "Blend along an arc"
+text = "Miscela lungo un arco"
+
+[[text]]
+source = "Automatic: Model Stock"
+text = "Automatico: Model Stock"
+
+[[text]]
+source = "Automatic: cosine, A as reference"
+text = "Automatico: coseno, A come riferimento"
+
+[[text]]
+source = "Automatic: cosine, B as reference"
+text = "Automatico: coseno, B come riferimento"
+
+[[text]]
+source = "anchor"
+text = "àncora"
+
+[[text]]
+source = "other"
+text = "altro"
+
+[[text]]
+source = "The same value everywhere: it does not depend on the position of the block."
+text = "Lo stesso valore ovunque: non dipende dalla posizione del blocco."
+
+[[text]]
+source = "High on the first third of the blocks by position, low on the rest. Only the position of the block is used: what the blocks do on Anima is not verified. The llm_adapter group is set by position like the others, independently of the cross-attention (to verify on Anima: see the open hypothesis in DOCS/anima-format.md)."
+text = "Alto sul primo terzo dei blocchi per posizione, basso sul resto. Si usa solo la posizione del blocco: che cosa facciano i blocchi su Anima non è verificato. Il gruppo llm_adapter è impostato per posizione come gli altri, indipendentemente dalla cross-attention (da verificare su Anima: vedi l'ipotesi aperta in DOCS/anima-format.md)."
+
+[[text]]
+source = "High on the middle third of the blocks by position, low on the rest. Only the position of the block is used: what the blocks do on Anima is not verified. The llm_adapter group is set by position like the others, independently of the cross-attention (to verify on Anima: see the open hypothesis in DOCS/anima-format.md)."
+text = "Alto sul terzo centrale dei blocchi per posizione, basso sul resto. Si usa solo la posizione del blocco: che cosa facciano i blocchi su Anima non è verificato. Il gruppo llm_adapter è impostato per posizione come gli altri, indipendentemente dalla cross-attention (da verificare su Anima: vedi l'ipotesi aperta in DOCS/anima-format.md)."
+
+[[text]]
+source = "High on the last third of the blocks by position, low on the rest. Only the position of the block is used: what the blocks do on Anima is not verified. The llm_adapter group is set by position like the others, independently of the cross-attention (to verify on Anima: see the open hypothesis in DOCS/anima-format.md)."
+text = "Alto sull'ultimo terzo dei blocchi per posizione, basso sul resto. Si usa solo la posizione del blocco: che cosa facciano i blocchi su Anima non è verificato. Il gruppo llm_adapter è impostato per posizione come gli altri, indipendentemente dalla cross-attention (da verificare su Anima: vedi l'ipotesi aperta in DOCS/anima-format.md)."
+
+[[text]]
+source = "Rises in a straight line from low at the first block to high at the last. Only the position of the block is used: what the blocks do on Anima is not verified. The llm_adapter group is set by position like the others, independently of the cross-attention (to verify on Anima: see the open hypothesis in DOCS/anima-format.md)."
+text = "Sale in linea retta dal basso del primo blocco all'alto dell'ultimo. Si usa solo la posizione del blocco: che cosa facciano i blocchi su Anima non è verificato. Il gruppo llm_adapter è impostato per posizione come gli altri, indipendentemente dalla cross-attention (da verificare su Anima: vedi l'ipotesi aperta in DOCS/anima-format.md)."
+
+[[text]]
+source = "Falls in a straight line from high at the first block to low at the last. Only the position of the block is used: what the blocks do on Anima is not verified. The llm_adapter group is set by position like the others, independently of the cross-attention (to verify on Anima: see the open hypothesis in DOCS/anima-format.md)."
+text = "Scende in linea retta dall'alto del primo blocco al basso dell'ultimo. Si usa solo la posizione del blocco: che cosa facciano i blocchi su Anima non è verificato. Il gruppo llm_adapter è impostato per posizione come gli altri, indipendentemente dalla cross-attention (da verificare su Anima: vedi l'ipotesi aperta in DOCS/anima-format.md)."
+
+[[text]]
+source = "It takes {low} to {high} models."
+text = "Richiede da {low} a {high} modelli."
+
+[[text]]
+source = "The lower value must be a number written with a point, such as 0.5. Type a number like that, or clear the field to use the default"
+text = "Il valore più basso deve essere un numero scritto con il punto, come 0.5. Scrivi un numero così, oppure svuota il campo per usare quello predefinito"
+
+[[text]]
+source = "The upper value must be a number written with a point, such as 0.5. Type a number like that, or clear the field to use the default"
+text = "Il valore più alto deve essere un numero scritto con il punto, come 0.5. Scrivi un numero così, oppure svuota il campo per usare quello predefinito"
+
+[[text]]
+source = "Check the merge into {name}"
+text = "Controllo del merge in {name}"
+
+[[text]]
+source = "Merge into {name}"
+text = "Merge in {name}"
+
+[[text]]
+source = "The seed must be a whole number from 0 to {maximum}, such as 42: no point, no letters, no minus sign. Type a number like that, or choose another way to give the weights"
+text = "Il seme deve essere un numero intero da 0 a {maximum}, come 42: niente punto, niente lettere, niente segno meno. Scrivi un numero così, oppure scegli un altro modo di dare i pesi"
+
+[[text]]
+source = "There are no models to merge. Choose model A and model B first"
+text = "Non ci sono modelli da unire. Scegli prima il modello A e il modello B"
+
+[[text]]
+source = "There is no output file. Choose where to save the merged model"
+text = "Manca il file di uscita. Scegli dove salvare il modello unito"
+
+[[text]]
+source = "weights that are not a preset ({weights})"
+text = "pesi che non sono un preset ({weights})"
+
+[[text]]
+source = "random weights (no seed yet, from {low} to {high})"
+text = "pesi casuali (ancora nessun seme, da {low} a {high})"
+
+[[text]]
+source = "none typed yet"
+text = "ancora niente scritto"
+
+[[text]]
+source = "default"
+text = "predefinito"
+
+[[text]]
+source = "random weights (seed {seed}, from {low} to {high})"
+text = "pesi casuali (seme {seed}, da {low} a {high})"
+
+[[text]]
+source = "lower value {value}"
+text = "valore più basso {value}"
+
+[[text]]
+source = "keep the key prefix of A"
+text = "tieni il prefisso delle chiavi di A"
+
+[[text]]
+source = "new blocks: {mode}"
+text = "blocchi nuovi: {mode}"
+
+[[text]]
+source = "{name} has the same name as the source of the recipe but a different hash: same name, different file. The merge would not be the same. Look for the right file, or go on if you know that this one is fine."
+text = "{name} ha lo stesso nome di un file di partenza della ricetta ma un'impronta diversa: stesso nome, file diverso. Il merge non sarebbe lo stesso. Cerca il file giusto, oppure vai avanti se sai che questo va bene."
+
+[[text]]
+source = "The hash of {name} could not be computed, so it is not proved to be the same file as the one of the recipe. Check that the file is readable."
+text = "Non è stato possibile calcolare l'impronta di {name}, quindi non è provato che sia lo stesso file di quello della ricetta. Controlla che il file sia leggibile."
+
+[[text]]
+source = "{name} has {actual} blocks but the recipe read {recorded} in it: it is not the same file. The weights are shown for the file you have, so they may not mean the same as in the recipe. Check them before you go on."
+text = "{name} ha {actual} blocchi ma la ricetta ne ha letti {recorded}: non è lo stesso file. I pesi sono mostrati per il file che hai, quindi potrebbero non voler dire la stessa cosa che nella ricetta. Controllali prima di andare avanti."
+
+[[text]]
+source = "The hash of {name} could not be computed ({detail}), so it is not proved to be the same file as the one of the recipe. Check that the file is readable."
+text = "Non è stato possibile calcolare l'impronta di {name} ({detail}), quindi non è provato che sia lo stesso file di quello della ricetta. Controlla che il file sia leggibile."
+
+[[text]]
+source = "The recipe of {name} is not a checkpoint merge (it is a bake, a LoRA merge, a LoRA resize, a LoRA extraction or a conflict fix), so the Merge page cannot load it. Open the page that made the file."
+text = "La ricetta di {name} non è quella di un merge di checkpoint (è un bake, un merge di LoRA, un ridimensionamento di LoRA, un'estrazione di LoRA o una correzione di conflitti), quindi la pagina Merge non può caricarla. Apri la pagina che ha creato il file."
+
+[[text]]
+source = "The models were found by name only: their hashes are being compared with the recipe in the background, and a file that differs is told here and next to its field."
+text = "I modelli sono stati trovati solo per nome: le loro impronte vengono confrontate con la ricetta in secondo piano, e un file che differisce viene segnalato qui e accanto al suo campo."
+
+[[text]]
+source = "The recipe has {count} models but this page holds {slots}: only the first three were filled, so this is not the same merge."
+text = "La ricetta ha {count} modelli ma questa pagina ha posto per {slots}: sono stati riempiti solo i primi tre, quindi questo non è lo stesso merge."
+
+[[text]]
+source = "The recipe has random seed {seed}. It is shown in the seed field but it is not used unless you choose random weights; the recipe does not store the lower and upper values (bounds), so random weights from this seed may not be the same. The weights the merge used are loaded as text."
+text = "La ricetta ha il seme casuale {seed}. È mostrato nel campo del seme ma non viene usato a meno che tu scelga i pesi casuali; la ricetta non conserva il valore più basso e quello più alto (i limiti), quindi i pesi casuali di questo seme potrebbero non essere gli stessi. I pesi usati dal merge sono caricati come testo."
+
+[[text]]
+source = "The recipe in {name} is damaged or cannot be read: {problem}."
+text = "La ricetta in {name} è danneggiata o non si può leggere: {problem}."
+
+[[text]]
+source = "The file {name} could not be read as a safetensors file ({problem}). Check that it is complete, or choose another file."
+text = "Il file {name} non si è potuto leggere come file safetensors ({problem}). Controlla che sia completo, oppure scegli un altro file."
+
+[[text]]
+source = "The file {name} could not be read ({reason}). Check that it is still there and that you may open it."
+text = "Il file {name} non si è potuto leggere ({reason}). Controlla che ci sia ancora e che tu possa aprirlo."
+
+[[text]]
+source = "The weights stored in {name} do not fit the layout of model A ({problem}). The model itself is not affected; write the weights by hand."
+text = "I pesi salvati in {name} non vanno bene per la struttura del modello A ({problem}). Il modello in sé non ne risente; scrivi i pesi a mano."
+
+[[text]]
+source = "The models were found by name only, and the recipe holds no hashes, so nothing proves that they are the same files."
+text = "I modelli sono stati trovati solo per nome e la ricetta non contiene impronte, quindi niente prova che siano gli stessi file."
+
+[[text]]
+source = "The merge failed, and no finished file was kept (a file ending in .partial is unfinished and can be deleted). Open the Queue page, read the last lines of the log, fix what they say and start again."
+text = "Il merge non è riuscito e non è stato conservato nessun file finito (un file che finisce in .partial è incompleto e si può cancellare). Apri la pagina Coda, leggi le ultime righe del registro, correggi quello che dicono e avvia di nuovo."
+
+[[text]]
+source = "The check found errors, so the merge would not start. Read them below and fix what they say. Nothing was written."
+text = "Il controllo ha trovato errori, quindi il merge non partirebbe. Leggili qui sotto e correggi quello che dicono. Non è stato scritto niente."
+
+[[text]]
+source = "The merge finished. File written: {path}"
+text = "Il merge è terminato. File scritto: {path}"
+
+[[text]]
+source = "The merge was cancelled; no file was kept."
+text = "Il merge è stato annullato; nessun file è stato conservato."
+
+[[text]]
+source = "The merge finished. Look at the log in the Queue page for the file."
+text = "Il merge è terminato. Guarda il registro nella pagina Coda per il file."
+
+[[text]]
+source = "Model {role} cannot be used yet. If its file is still being read, wait a moment; otherwise read the message under the field and choose another file."
+text = "Il modello {role} non si può ancora usare. Se il suo file è ancora in lettura, aspetta un momento; altrimenti leggi il messaggio sotto il campo e scegli un altro file."
+
+[[text]]
+source = "Put the largest model first: model A has {first} blocks but model {letter} has {biggest}. A smaller model first is refused, so that the extra blocks of the larger one are not lost. Swap them so that the model with the most blocks is A."
+text = "Metti per primo il modello più grande: il modello A ha {first} blocchi ma il modello {letter} ne ha {biggest}. Un modello più piccolo messo per primo viene rifiutato, perché i blocchi in più di quello più grande non vadano persi. Scambiali in modo che il modello con più blocchi sia A."
+
+[[text]]
+source = "Type a seed for the random weights: a whole number such as 42. The same seed always gives the same weights."
+text = "Scrivi un seme per i pesi casuali: un numero intero come 42. Lo stesso seme dà sempre gli stessi pesi."
+
+[[text]]
+source = "{name} is not a preset. Choose one from the list."
+text = "{name} non è un preset. Scegline uno dall'elenco."
+
+[[text]]
+source = "Model {role}: {problem}"
+text = "Modello {role}: {problem}"
+
+[[text]]
+source = "{value} is not a way of filling the new blocks. Choose one from the list."
+text = "{value} non è un modo di riempire i blocchi nuovi. Scegline uno dall'elenco."
+
+[[text]]
+source = "{value} is not a method. Choose one of: {methods}."
+text = "{value} non è un metodo. Scegline uno tra: {methods}."
+
+[[text]]
+source = "{method} needs weights, and none are given: a silent default would be a guess. Choose a preset, write the weights in Advanced mode (for example global=0.5 for half of B), or use random weights."
+text = "{method} richiede dei pesi e non ne è stato dato nessuno: un valore predefinito silenzioso sarebbe un'ipotesi. Scegli un preset, scrivi i pesi in modalità avanzata (per esempio global=0.5 per metà di B), oppure usa i pesi casuali."
+
+[[plural]]
+source = "It takes {count} model."
+plural = "It takes {count} models."
+forms = ["Richiede {count} modello.", "Richiede {count} modelli."]
+
+[[plural]]
+source = "Loaded the recipe of {name}: method {method}, {count} model. The weights are loaded exactly as text."
+plural = "Loaded the recipe of {name}: method {method}, {count} models. The weights are loaded exactly as text."
+forms = ["Caricata la ricetta di {name}: metodo {method}, {count} modello. I pesi sono caricati esattamente come testo.", "Caricata la ricetta di {name}: metodo {method}, {count} modelli. I pesi sono caricati esattamente come testo."]
+
+[[plural]]
+source = "Choose model {role}: {label} needs {count} model."
+plural = "Choose model {role}: {label} needs {count} models."
+forms = ["Scegli il modello {role}: {label} richiede {count} modello.", "Scegli il modello {role}: {label} richiede {count} modelli."]
+
+[[plural]]
+source = "Clear model {role}: {label} takes {count} model, so it would not be used. Or choose a method that takes more models."
+plural = "Clear model {role}: {label} takes {count} models, so it would not be used. Or choose a method that takes more models."
+forms = ["Svuota il modello {role}: {label} accetta {count} modello, quindi non verrebbe usato. Oppure scegli un metodo che accetta più modelli.", "Svuota il modello {role}: {label} accetta {count} modelli, quindi non verrebbe usato. Oppure scegli un metodo che accetta più modelli."]
+
+[[text]]
+source = "No weights yet: write them (for example global=0.5 for half of B), move a block or choose a preset."
+text = "Ancora nessun peso: scrivili (per esempio global=0.5 per metà di B), muovi un blocco o scegli un preset."
+
+[[text]]
+source = "Only the Upper value counts: it is the weight of every block. With weighted_sum and slerp it is how much to take from B, and empty means 1, which gives B unchanged: write for example 0.5."
+text = "Conta solo il Valore più alto: è il peso di ogni blocco. Con weighted_sum e slerp è quanto prendere da B, e vuoto vuol dire 1, che dà B invariato: scrivi per esempio 0.5."
+
+[[text]]
+source = "No weights given yet. The boxes show 1, the neutral value, only as a starting point: in a merge, 1 everywhere would give model B unchanged. Write the weights or move a block."
+text = "Ancora nessun peso. Le caselle mostrano 1, il valore neutro, solo come punto di partenza: in un merge, 1 dappertutto darebbe il modello B invariato. Scrivi i pesi o muovi un blocco."
+
+[[text]]
+source = "There are no weights yet to copy or save: write them first."
+text = "Non ci sono ancora pesi da copiare o salvare: scrivili prima."

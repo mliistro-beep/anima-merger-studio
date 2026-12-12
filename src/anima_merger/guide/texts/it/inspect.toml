@@ -1,0 +1,100 @@
+# Spiegazioni di `inspect` (solo riga di comando: l'app non ha una pagina per questo comando,
+# quindi le schede parlano della riga di comando). Affidabilità: certo / probabile / da_verificare
+# (da verificare su Anima); l'etichetta di una scheda è quella della sua affermazione più debole.
+# Le stesse schede, con le stesse chiavi, sono in en/inspect.toml.
+
+[[card]]
+key = "inspect.paths"
+kind = "option"
+title = "File e cartelle da esaminare"
+what = "Uno o più file .safetensors o cartelle; nelle cartelle si cercano i file .safetensors, anche nelle sottocartelle."
+effect = "Per ogni file dice se è un checkpoint Anima, una LoRA, il text encoder, un modello di un'altra famiglia o un file che l'app non può usare, e perché. Legge solo gli header, quindi è veloce e usa pochissima memoria; non cambia né scrive niente, tranne il CSV che chiedi."
+when = "Usalo per fare ordine in una cartella di download, o per sapere che cos'è un file prima di un merge o di un bake."
+reliability = "certo"
+
+[[card]]
+key = "inspect.csv"
+kind = "option"
+title = "Tabella CSV"
+what = "Salva anche una riga per file in una tabella CSV da aprire in un foglio di calcolo."
+effect = "La tabella si scrive solo quando l'esame è finito, così un annullamento non lascia mezza tabella. Il nome deve finire in .csv e la cartella deve esistere; un file che esiste già viene rifiutato, a meno di dare anche --overwrite. I problemi dei singoli file sono sempre nella tabella, anche con --summary-only."
+when = "Usalo con una raccolta grande, per ordinare e filtrare i file in un foglio di calcolo."
+reliability = "certo"
+
+[[card]]
+key = "inspect.overwrite"
+kind = "option"
+title = "Sostituire il CSV"
+what = "Sostituisce il file CSV se esiste già."
+effect = "Senza, un file esistente viene rifiutato subito e lasciato com'è. La tabella nuova si scrive accanto e prende il suo posto solo alla fine, così un annullamento tiene la vecchia. Vale solo insieme a --csv."
+when = "Usalo quando rifai lo stesso esame e vuoi la tabella nuova nello stesso file."
+reliability = "certo"
+
+[[card]]
+key = "inspect.no-recursive"
+kind = "option"
+title = "Solo le cartelle indicate"
+what = "Cerca solo nelle cartelle che indichi, non nelle cartelle che contengono."
+effect = "Le sottocartelle non si aprono, quindi i file elencati sono meno e su un albero profondo si fa prima."
+when = "Usalo quando le sottocartelle contengono cose che non vuoi in elenco, come vecchie epoche o copie."
+reliability = "certo"
+
+[[card]]
+key = "inspect.summary-only"
+kind = "option"
+title = "Solo il riepilogo"
+what = "Stampa solo il riepilogo (conteggi per gruppo e tipo), non una riga per file."
+effect = "L'uscita è di poche righe, qualunque sia il numero di file. I problemi dei singoli file si vedono allora solo nel CSV: se ti servono, dai anche --csv."
+when = "Usalo con una raccolta grande quando vuoi solo sapere quanti file ci sono di ogni tipo."
+reliability = "certo"
+
+[[card]]
+key = "inspect.limit.groups"
+kind = "limit"
+title = "Tipi e gruppi di file"
+what = "Ogni file riceve un gruppo che dice che cos'è e se l'app lo può usare."
+effect = "Utilizzabili: i checkpoint da 28, 40 e 52 blocchi (checkpoint-28, -40, -52, e -52-semantic-connector per la variante con Semantic Connector) e le LoRA. Il text encoder (il Qwen3 0.6B di Anima) è riconosciuto e non si mescola con il resto. Una LoRA che tocca blocchi oltre il 27 appare come kohya-40 o simili, cioè «almeno 40 blocchi»: il file non dice per quale generazione è stata fatta, quindi la misura è un minimo ricavato dal suo blocco più alto. Un blocco oltre il 51 vuol dire generazione sconosciuta: probabilmente non è una LoRA per Anima. I modelli di altre famiglie (Flux, SDXL, Z-Image, altri text encoder, LoRA di altri modelli) sono risultati, non errori. Una LoRA con rank oltre 4096 viene rifiutata come danneggiata o non normale. I file rifiutati e quelli illeggibili dicono che cosa fare."
+details = "I suffissi dei gruppi LoRA: adaln (allena anche le modulazioni dei blocchi), te (ha una parte text encoder), extra (moduli fuori dai blocchi). La generazione di una LoRA fatta per più blocchi è probabile, mai certa: una fatta per 40 blocchi che tocca solo i primi 28 sembra da 28. La variante con Semantic Connector (Anima-3.8B v1.1) richiede anche il text encoder Qwen3.5 4B, a parte, e nodi dedicati per ComfyUI o Forge; l'app lascia il connector com'è nel file."
+reliability = "probabile"
+
+[[card]]
+key = "inspect.limit.columns"
+kind = "limit"
+title = "Colonne della riga e del CSV"
+what = "Ogni file ha una riga: gruppo, dimensione, un breve dettaglio e il percorso."
+effect = "La dimensione usa le potenze di 1000 (1 GB = 1.000.000.000 byte). Il dettaglio dà blocchi e variante di un checkpoint; per una LoRA formato, rank e scala, cioè alpha / rank, il fattore per cui viene moltiplicata la modifica. Nel CSV una cella vuota vuol dire «non si applica a questo tipo di file»; la virgola separa le celle e il punto è il separatore decimale. Usa la scala per confrontare la forza vera di LoRA con rank e alpha diversi."
+reliability = "certo"
+
+[[card]]
+key = "inspect.limit.alpha"
+kind = "limit"
+title = "Alpha dei metadati e alpha applicato"
+what = "Una riga di avviso sotto una LoRA i cui metadati danno un alpha diverso da quello che applicano i tensori."
+effect = "«I metadati dicono alpha X, ma il file applica la scala Y»: ComfyUI e Krita applicano Y, quindi la LoRA ha quella forza; gli strumenti che si fidano dei metadati mostrerebbero un altro valore. «Alpha dei metadati illeggibile»: viene ignorato e la forza viene dai tensori. Quando scegli la forza, fidati della scala della riga, non del numero nei metadati."
+reliability = "certo"
+
+[[card]]
+key = "inspect.limit.not-read"
+kind = "limit"
+title = "Che cosa non viene letto"
+what = "Alcuni file e cartelle restano fuori apposta."
+effect = "I link a cartelle non si seguono (creano cicli e doppioni; i file si leggono dalla loro cartella vera); i link a file mancanti si saltano. I file .ckpt, .pt, .pth e .bin non si aprono mai, per sicurezza: possono eseguire codice quando vengono caricati, quindi usa la versione .safetensors. I download a metà (.safetensors.part0) non si elencano. Le cartelle che non si possono leggere sono elencate nel riepilogo: controlla i permessi. Lo stesso file raggiunto da più link conta una volta; l'estensione si riconosce anche in maiuscolo. Se un file che ti aspettavi manca dall'elenco, guarda prima questa scheda."
+reliability = "certo"
+
+[[card]]
+key = "inspect.limit.csv"
+kind = "limit"
+title = "Che cosa contiene il CSV"
+what = "Alcuni segni nella tabella sono messi apposta."
+effect = "Un apostrofo all'inizio di una cella impedisce al foglio di calcolo di eseguire come formula un nome o un messaggio che inizia con =, +, - o @: non fa parte del nome. I nomi con byte non validi appaiono come \\xNN (nel terminale \\udcNN). La tabella si scrive in un file visibile <nome>.<casuale>.partial nella stessa cartella e si rinomina alla fine: uno lasciato da un'interruzione è innocuo e si può cancellare. Leggila quando una cella ti sembra strana, o quando resta un file .partial nella cartella."
+details = "Errori, ognuno con che cosa fare: un nome che non finisce in .csv, una cartella che non esiste, una destinazione che è un link, una cartella, un file speciale o uno dei file esaminati, un file che esiste già (dai --overwrite o un altro nome), disco pieno o permessi mancanti."
+reliability = "certo"
+
+[[card]]
+key = "inspect.limit.exit-codes"
+kind = "limit"
+title = "Codici di uscita e annullamento"
+what = "Il numero con cui finisce il comando, per gli script."
+effect = "0: esame completato, anche con file non Anima o rifiutati (sono risultati: leggi le loro righe). 1: un percorso indicato, o la destinazione del CSV, non è valido, oppure il CSV non si è potuto scrivere. 2: riga di comando sbagliata. 130: annullato con Ctrl+C; il messaggio dice se il CSV era già stato scritto, e non resta mezza tabella. 141: il programma che leggeva l'uscita (per esempio head) l'ha chiusa prima; non è un errore dell'esame. Negli script usa il codice; a mano leggi i messaggi."
+details = "I nomi con caratteri di controllo appaiono come \\x1b e simili, perché un nome costruito apposta non possa manovrare il terminale."
+reliability = "certo"

@@ -18,6 +18,7 @@ from anima_merger.runtime.data_dir import (
     default_data_dir,
     saved_data_dir,
     settings_file,
+    window_state_file,
 )
 
 HOME = Path("/home/someone")
@@ -61,6 +62,17 @@ def test_the_settings_file_is_in_the_config_folder() -> None:
     assert SETTINGS_FILE_NAME == "settings.json"
     expected = HOME / ".config/anima-merger-studio/settings.json"
     assert settings_file("linux", {}, HOME) == expected
+
+
+def test_the_window_state_file_is_next_to_the_settings_file() -> None:
+    expected = HOME / ".config/anima-merger-studio/window.ini"
+    assert window_state_file("linux", {}, HOME) == expected
+    custom = {"XDG_CONFIG_HOME": "/cfg"}
+    assert window_state_file("linux", custom, HOME) == Path("/cfg/anima-merger-studio/window.ini")
+    assert (
+        window_state_file("linux", custom, HOME).parent
+        == settings_file("linux", custom, HOME).parent
+    )
 
 
 def test_without_a_choice_the_default_data_folder_is_used() -> None:

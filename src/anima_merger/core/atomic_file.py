@@ -35,6 +35,7 @@ if TYPE_CHECKING:
 
 from anima_merger.core.errors import AnimaMergerError
 from anima_merger.core.messages import message
+from anima_merger.core.run_notes import note_written
 
 PARTIAL_SUFFIX = ".partial"
 _TOKEN_BYTES = 8
@@ -44,7 +45,7 @@ _PARTIAL_OVERHEAD = 1 + _TOKEN_CHARS + len(PARTIAL_SUFFIX)
 _BUFFER_SIZE = 1 << 20
 _HEX_DIGITS = frozenset("0123456789abcdef")
 _DEFAULT_NAME_MAX = 255  # bytes, the limit of most Linux and macOS file systems
-_PERMISSIONS = 0o666  # reduced by the umask when the file is created
+DEFAULT_PERMISSIONS = 0o666  # reduced by the umask when the file is created
 _CREATE = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0)
 # Folder sync is "not possible here" (not a failure) with these errors: the file system does not
 # support it, or the folder may be written to but not opened (EACCES).
@@ -295,11 +296,11 @@ class _OutputHandle(io.BufferedWriter):
             self.raw.close()
 
 
-def _create_partial(target: Path) -> tuple[Path, _OutputHandle]:
+def _create_partial(target: Path, mode: int) -> tuple[Path, _OutputHandle]:
     """A new, empty, uniquely named temporary file beside `target`, open for writing."""
     partial = _partial_path(target)
     try:
-        fd = os.open(partial, _CREATE, _PERMISSIONS)
+        fd = os.open(partial, _CREATE, mode)
     except OSError as exc:
         raise _io_error(target, exc) from exc
     raw: _RawFile | None = None
@@ -432,8 +433,11 @@ def write_atomic(
     *,
     overwrite: bool,
     overwrite_offered: bool = False,
+    mode: int = DEFAULT_PERMISSIONS,
 ) -> Path:
     """Write what `fill(handle)` produces to `target` (already checked) and publish it.
+
+    `mode` is the permission of the new file (reduced by the umask), for example 0o600.
 
     Which errors mean what:
     - `handle.write` and `handle.flush` failing (full disk, I/O error) raise SafeWriteError, as do
@@ -448,7 +452,7 @@ def write_atomic(
     the file later. The folder sync after publishing may still raise SafeWriteError (see
     `_sync_folder`); the published file stays in place then.
     """
-    partial, handle = _create_partial(target)
+    partial, handle = _create_partial(target, mode)
     try:
         created = _identity(os.fstat(handle.fileno()))
         fill(handle)
@@ -464,6 +468,7 @@ def write_atomic(
         handle.abandon()  # no flush; a no-op once `_finish` has closed the file
         with contextlib.suppress(OSError):  # best-effort cleanup, the real error is raised
             partial.unlink(missing_ok=True)
+    note_written(target)  # published: the History lists it even if the folder sync fails
     _sync_folder(target)
     return target
 

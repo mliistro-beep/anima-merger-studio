@@ -12,6 +12,7 @@ from pathlib import Path
 from anima_merger.cli import EXIT_BAD_INPUT, EXIT_OK, clear_progress, print_error, print_lines
 from anima_merger.cli_compare_format import comparison_lines
 from anima_merger.cli_format import safe_text
+from anima_merger.cli_heatmap import print_heatmaps
 from anima_merger.cli_op_format import written_line
 from anima_merger.cli_run import byte_progress, guarded, size_of
 from anima_merger.core.analyze_compare import compare_checkpoints
@@ -25,6 +26,7 @@ from anima_merger.core.analyze_export import (
 )
 from anima_merger.core.io import read_header
 from anima_merger.core.io_tensor_data import TensorReadError, TensorValueTooLarge
+from anima_merger.heatmap import heatmap_from_comparison
 
 _DAMAGED_ADVICE = (
     "Run 'anima-merger analyze FILE' on the files to find every damaged tensor before comparing"
@@ -51,14 +53,16 @@ def _compare(args: argparse.Namespace) -> int:
             header_a, header_b, progress=byte_progress(sys.stderr, "compare")
         )
     except TensorValueTooLarge as error:  # not damage: the value just does not fit float32
-        print_error(safe_text(str(error)))
+        print_error(safe_text(str(error)), error=error)
         return EXIT_BAD_INPUT
     except TensorReadError as error:
-        print_error(f"{safe_text(str(error))}. {_DAMAGED_ADVICE}")
+        print_error(f"{safe_text(str(error))}. {_DAMAGED_ADVICE}", error=error)
         return EXIT_BAD_INPUT
     finally:
         clear_progress(sys.stderr)
     print_lines(comparison_lines(comparison))
+    if args.heatmap:
+        print_heatmaps(lambda: [heatmap_from_comparison(comparison)])
     print_lines(_write_files(comparison, json_dest, csv_dest))
     return EXIT_OK
 

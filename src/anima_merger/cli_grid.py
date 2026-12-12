@@ -60,6 +60,7 @@ from anima_merger.cli_grid_sheet import (
     sheets_missing,
     sheets_of,
 )
+from anima_merger.cli_op_report import announce
 from anima_merger.cli_run import guarded
 from anima_merger.core.merge_snapshot import FileStamp, take_stamps
 from anima_merger.preview.grid_axes import AxisError
@@ -295,7 +296,7 @@ def _check(plan: GridPlan) -> int:
     try:
         pid = live_owner(plan.folder_path)
     except GridLockError as exc:
-        print_error(str(exc))
+        print_error(str(exc), error=exc)
         problems += 1
     else:
         if pid is not None:
@@ -317,12 +318,14 @@ def run_planned(
     try:
         plan = make(_HOOKS)
     except refused as exc:
-        print_error(str(exc))
+        print_error(str(exc), error=exc)
         return EXIT_USAGE
     print_lines([*plan.plan.context.warnings, *plan.warnings], stderr=True)
+    if plan.plan.merge is not None:
+        announce(plan.plan.merge.report.findings)
     print_lines([*intro(plan), *grid_lines(plan), *note_lines(plan.plan)])
     for problem in plan.problems:
-        print_error(problem)
+        print_error(problem, group="preview")  # a file, the memory or a value of the run
     if args.check:
         return _check(plan)
     if plan.problems:

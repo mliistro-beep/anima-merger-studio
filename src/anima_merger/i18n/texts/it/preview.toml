@@ -1,0 +1,406 @@
+# Testi italiani della pagina Anteprima, modalità Immagine (generate).
+# La chiave `source` è il testo inglese nel codice: non cambiarla qui.
+
+[[text]]
+source = "About {tokens} of {limit} tokens (an estimate)."
+text = "Circa {tokens} token su {limit} (una stima)."
+
+[[text]]
+source = "Add a LoRA at the end of the list."
+text = "Aggiunge una LoRA in fondo alla lista."
+
+[[text]]
+source = "Again with another seed"
+text = "Ancora con un altro seed"
+
+[[text]]
+source = "An image could be made with these choices. Nothing was started."
+text = "Con queste scelte si può fare un'immagine. Non è stato avviato nulla."
+
+[[text]]
+source = "Before the first image the runtime must be installed and these models made ready: {models}. Open Runtime and models to see what to do."
+text = "Prima della prima immagine bisogna installare il runtime e preparare questi modelli: {models}. Apri Runtime e modelli per vedere cosa fare."
+
+[[text]]
+source = "Before the first image the runtime must be installed. Open Runtime and models to see what to do."
+text = "Prima della prima immagine bisogna installare il runtime. Apri Runtime e modelli per vedere cosa fare."
+
+[[text]]
+source = "Before the first image these models must be made ready: {models}. Open Runtime and models to link your copy or download them."
+text = "Prima della prima immagine bisogna preparare questi modelli: {models}. Apri Runtime e modelli per collegare la tua copia o scaricarli."
+
+[[text]]
+source = "CFG"
+text = "CFG"
+
+[[text]]
+source = "CFG {value}"
+text = "CFG {value}"
+
+[[text]]
+source = "Check an image with {name}"
+text = "Controlla un'immagine con {name}"
+
+[[text]]
+source = "Choose the checkpoint that makes the image."
+text = "Scegli il checkpoint che fa l'immagine."
+
+[[text]]
+source = "Custom (Advanced mode)"
+text = "Personalizzata (modalità Avanzata)"
+
+[[text]]
+source = "Default ({name})"
+text = "Predefinito ({name})"
+
+[[text]]
+source = "Do not compute the hashes of the files"
+text = "Non calcolare le impronte dei file"
+
+[[text]]
+source = "Empty: the app names it in the folder of the images"
+text = "Vuoto: l'app gli dà un nome nella cartella delle immagini"
+
+[[text]]
+source = "Flow shift"
+text = "Flow shift"
+
+[[text]]
+source = "Height"
+text = "Altezza"
+
+[[text]]
+source = "Image file"
+text = "File dell'immagine"
+
+[[text]]
+source = "Image with {name}"
+text = "Immagine con {name}"
+
+[[text]]
+source = "Landscape, 1216 x 832"
+text = "Orizzontale, 1216 x 832"
+
+[[text]]
+source = "Make one more image with the same choices and a new seed."
+text = "Fa un'altra immagine con le stesse scelte e un seed nuovo."
+
+[[text]]
+source = "Make the image. It runs in the background: the progress is shown below."
+text = "Fa l'immagine. Gira in sottofondo: l'avanzamento è mostrato qui sotto."
+
+[[text]]
+source = "Negative prompt"
+text = "Prompt negativo"
+
+[[text]]
+source = "Negative template"
+text = "Modello del negativo"
+
+[[text]]
+source = "Open the folder"
+text = "Apri la cartella"
+
+[[text]]
+source = "Open the image"
+text = "Apri l'immagine"
+
+[[text]]
+source = "PNG images (*.png)"
+text = "Immagini PNG (*.png)"
+
+[[text]]
+source = "Portrait, 832 x 1216"
+text = "Verticale, 832 x 1216"
+
+[[text]]
+source = "Prompt"
+text = "Prompt"
+
+[[text]]
+source = "Prompt template"
+text = "Modello del prompt"
+
+[[text]]
+source = "Put a random seed in the field: a new image."
+text = "Mette un seed casuale nel campo: un'immagine nuova."
+
+[[text]]
+source = "Random seed"
+text = "Seed casuale"
+
+[[text]]
+source = "Sampler"
+text = "Sampler"
+
+[[text]]
+source = "See what would be used and the memory it needs. Nothing is started."
+text = "Mostra cosa verrebbe usato e la memoria che serve. Non si avvia nulla."
+
+[[text]]
+source = "Seed"
+text = "Seed"
+
+[[text]]
+source = "Sent"
+text = "Inviato"
+
+[[text]]
+source = "Size"
+text = "Dimensione"
+
+[[text]]
+source = "Size of the image"
+text = "Dimensione dell'immagine"
+
+[[text]]
+source = "Square, 1024 x 1024"
+text = "Quadrata, 1024 x 1024"
+
+[[text]]
+source = "Steps"
+text = "Passi"
+
+[[text]]
+source = "The CFG must be a number from 0 to {maximum}, written with a point (such as 6.5). Type one, or clear the field to use {default}"
+text = "Il CFG deve essere un numero da 0 a {maximum}, scritto con il punto (per esempio 6.5). Scrivine uno, o svuota il campo per usare {default}"
+
+[[text]]
+source = "The block weights of a LoRA are not used by the preview."
+text = "L'anteprima non usa i pesi per blocco di una LoRA."
+
+[[text]]
+source = "The check could not run to its end. Read the lines below. Nothing was started."
+text = "Il controllo non è arrivato alla fine. Leggi le righe qui sotto. Non è stato avviato nulla."
+
+[[text]]
+source = "The check is queued: it takes a few seconds."
+text = "Il controllo è in coda: richiede pochi secondi."
+
+[[text]]
+source = "The check was cancelled. Nothing was started."
+text = "Il controllo è stato annullato. Non è stato avviato nulla."
+
+[[text]]
+source = "The flow shift must be a number above 0 and up to {maximum}, written with a point. Type one, or clear the field to use {default}"
+text = "Il flow shift deve essere un numero sopra 0 e fino a {maximum}, scritto con il punto. Scrivine uno, o svuota il campo per usare {default}"
+
+[[text]]
+source = "The image cannot be made yet: read the problems below and fix what they say. Nothing was started."
+text = "L'immagine non si può ancora fare: leggi i problemi qui sotto e correggi quello che dicono. Non è stato avviato nulla."
+
+[[text]]
+source = "The image file cannot be used. {problem}"
+text = "Il file dell'immagine non si può usare. {problem}"
+
+[[text]]
+source = "The image file must end in {suffix}, such as image.png. Change the name, or clear the field to let the app name it"
+text = "Il file dell'immagine deve finire in {suffix}, per esempio immagine.png. Cambia il nome, o svuota il campo per lasciare che sia l'app a dargli un nome"
+
+[[text]]
+source = "The image is made. Look at the log in the Queue page for its file."
+text = "L'immagine è fatta. Guarda il registro nella pagina Coda per il suo file."
+
+[[text]]
+source = "The image is queued. It takes about one or two minutes; the progress is shown below and in the Queue page."
+text = "L'immagine è in coda. Richiede circa uno o due minuti; l'avanzamento è mostrato qui sotto e nella pagina Coda."
+
+[[text]]
+source = "The image is ready: {path}"
+text = "L'immagine è pronta: {path}"
+
+[[text]]
+source = "The image that was made"
+text = "L'immagine fatta"
+
+[[text]]
+source = "The image was cancelled; no unfinished image was kept."
+text = "L'immagine è stata annullata; nessuna immagine non finita è stata tenuta."
+
+[[text]]
+source = "The image was not made. Read the lines below, or the log in the Queue page, fix what they say and start again."
+text = "L'immagine non è stata fatta. Leggi le righe qui sotto, o il registro nella pagina Coda, correggi quello che dicono e avvia di nuovo."
+
+[[text]]
+source = "The image was written but cannot be shown here: {path}. Open it with another program."
+text = "L'immagine è stata scritta ma qui non si può mostrare: {path}. Aprila con un altro programma."
+
+[[text]]
+source = "The prompt that is sent"
+text = "Il prompt che si invia"
+
+[[text]]
+source = "The sampler must be one of the list. Choose one from the list"
+text = "Il sampler deve essere uno della lista. Scegline uno dalla lista"
+
+[[text]]
+source = "The seed must be a whole number from 0 to {maximum}. Type one, press Random seed, or clear the field to use {default}"
+text = "Il seed deve essere un numero intero da 0 a {maximum}. Scrivine uno, premi Seed casuale, o svuota il campo per usare {default}"
+
+[[text]]
+source = "The settings could not be read, so the page cannot tell whether an image can be made: {problem}"
+text = "Non è stato possibile leggere le impostazioni, quindi la pagina non sa dire se si può fare un'immagine: {problem}"
+
+[[text]]
+source = "The steps must be a whole number from 1 to {maximum}. Type one, or clear the field to use {default}"
+text = "I passi devono essere un numero intero da 1 a {maximum}. Scrivine uno, o svuota il campo per usare {default}"
+
+[[text]]
+source = "The text sent is {length} characters long, with its template and trigger words, but at most {maximum} can be passed. Shorten the text or its template"
+text = "Il testo inviato è lungo {length} caratteri, con il suo modello e le parole trigger, ma se ne possono passare al massimo {maximum}. Accorcia il testo o il suo modello"
+
+[[text]]
+source = "The width and the height must be multiples of {step} from {low} to {high} pixels, such as 832, 1024 or 1216. Type one, or choose a ready-made format"
+text = "La larghezza e l'altezza devono essere multipli di {step} da {low} a {high} pixel, per esempio 832, 1024 o 1216. Scrivine uno, o scegli una dimensione pronta"
+
+[[text]]
+source = "The {name} is about {tokens} tokens long (an estimate) and the text encoder reads at most {limit}: what is past the limit is cut and has no effect. Shorten it, or its template."
+text = "Il {name} è lungo circa {tokens} token (una stima) e il text encoder ne legge al massimo {limit}: quello che va oltre il limite viene tagliato e non ha effetto. Accorcialo, o accorcia il suo modello."
+
+[[text]]
+source = "There is no checkpoint. Choose the checkpoint"
+text = "Non c'è un checkpoint. Scegli il checkpoint"
+
+[[text]]
+source = "There is no prompt. Write what to draw"
+text = "Non c'è un prompt. Scrivi cosa disegnare"
+
+[[text]]
+source = "This LoRA also has a text encoder part, which the preview does not apply (as the 'model only' loader of ComfyUI): the image may differ a little from one made in Krita or ComfyUI with the full LoRA."
+text = "Questa LoRA ha anche una parte text encoder, che l'anteprima non applica (come il caricatore 'solo modello' di ComfyUI): l'immagine può differire un poco da una fatta in Krita o ComfyUI con la LoRA intera."
+
+[[text]]
+source = "This page takes at most {maximum} LoRAs. Remove one to add another."
+text = "Questa pagina accetta al massimo {maximum} LoRA. Togline una per aggiungerne un'altra."
+
+[[text]]
+source = "Trigger words"
+text = "Parole trigger"
+
+[[text]]
+source = "What the image should show, for example: 1girl, smile"
+text = "Cosa deve mostrare l'immagine, per esempio: 1girl, smile"
+
+[[text]]
+source = "What to keep out of the image (optional)"
+text = "Cosa tenere fuori dall'immagine (facoltativo)"
+
+[[text]]
+source = "Width"
+text = "Larghezza"
+
+[[text]]
+source = "Write the prompt: what the image should show."
+text = "Scrivi il prompt: cosa deve mostrare l'immagine."
+
+[[text]]
+source = "custom size {width} x {height}"
+text = "dimensione personalizzata {width} x {height}"
+
+[[text]]
+source = "flow shift {value}"
+text = "flow shift {value}"
+
+[[text]]
+source = "image file {path}"
+text = "file dell'immagine {path}"
+
+[[text]]
+source = "negative"
+text = "negativo"
+
+[[text]]
+source = "negative template {text}"
+text = "modello del negativo {text}"
+
+[[text]]
+source = "no hashes of the files"
+text = "nessuna impronta dei file"
+
+[[text]]
+source = "optional, for example: masterpiece, {placeholder}, best quality"
+text = "facoltativo, per esempio: masterpiece, {placeholder}, best quality"
+
+[[text]]
+source = "optional; words put before the prompt, comma-separated"
+text = "facoltative; parole messe prima del prompt, separate da virgole"
+
+[[text]]
+source = "prompt"
+text = "prompt"
+
+[[text]]
+source = "prompt template {text}"
+text = "modello del prompt {text}"
+
+[[text]]
+source = "sampler {value}"
+text = "sampler {value}"
+
+[[text]]
+source = "steps {value}"
+text = "passi {value}"
+
+[[text]]
+source = "{count} LoRAs are in the list, but this page takes at most {maximum}. Remove some"
+text = "Nella lista ci sono {count} LoRA, ma questa pagina ne accetta al massimo {maximum}. Togline qualcuna"
+
+[[text]]
+source = "{count} LoRAs are in the list, but this page takes at most {maximum}. Remove some."
+text = "Nella lista ci sono {count} LoRA, ma questa pagina ne accetta al massimo {maximum}. Togline qualcuna."
+
+[[text]]
+source = "{count} of {maximum} LoRAs; their trigger words go before the prompt."
+text = "{count} LoRA su {maximum}; le loro parole trigger vanno prima del prompt."
+
+[[text]]
+source = "{prompt}\nNegative: {negative}"
+text = "{prompt}\nNegativo: {negative}"
+
+[[text]]
+source = "The Image file of the form is taken by this image. Clear the Image file (Advanced) to make more images with new names, or choose another file."
+text = "Il File dell'immagine del modulo è già occupato da questa immagine. Svuota il File dell'immagine (Avanzata) per fare altre immagini con nomi nuovi, oppure scegli un altro file."
+
+[[text]]
+source = "The trigger words of this file could not be read ({reason}). Write them yourself if it has any."
+text = "Non è stato possibile leggere le parole trigger di questo file ({reason}). Se ne ha, scrivile tu."
+
+[[text]]
+source = "The folder for the images could not be made: {folder} ({reason}). Choose another folder for the images in the settings, or an Image file in Advanced"
+text = "Non è stato possibile creare la cartella delle immagini: {folder} ({reason}). Scegli un'altra cartella per le immagini nelle impostazioni, oppure un File dell'immagine in Avanzata"
+
+[[text]]
+source = "LoRA {number} holds at least {found} blocks but the temporary merge has {checkpoint} (those of its model A): a LoRA for more blocks than the model is refused. Merge models with enough blocks on the Merge page, or choose another LoRA."
+text = "La LoRA {number} contiene almeno {found} blocchi ma il merge temporaneo ne ha {checkpoint} (quelli del suo modello A): una LoRA per più blocchi del modello è rifiutata. Unisci nella pagina Merge modelli con abbastanza blocchi, o scegli un'altra LoRA."
+
+[[text]]
+source = "Filled from the Compatibility page: the two LoRAs, with the strengths of the check. Look at the trigger words. Complete the form, then press Start."
+text = "Riempito dalla pagina Compatibilità: le due LoRA, con le forze del controllo. Guarda le parole chiave. Completa il modulo, poi premi Avvia."
+
+[[text]]
+source = "Filled from the Fix conflict page: the reference and the new LoRA, at strength 1. Look at the trigger words. Complete the form, then press Start."
+text = "Riempito dalla pagina Correggi conflitto: il riferimento e la nuova LoRA, a forza 1. Guarda le parole chiave. Completa il modulo, poi premi Avvia."
+
+[[text]]
+source = "The block weights of {names} are not carried: the Preview uses the whole LoRA, so the image does not match the check exactly."
+text = "I pesi per blocco di {names} non passano: l'Anteprima usa la LoRA intera, quindi l'immagine non corrisponde del tutto al controllo."
+
+[[text]]
+source = "The generation chosen by hand for {names} is not carried: the Preview reads it from the file."
+text = "La generazione scelta a mano per {names} non passa: l'Anteprima la legge dal file."
+
+[[text]]
+source = "These LoRAs would be taken out of the list of the Preview page: {names}. Replace the list with the two LoRAs sent? The other choices of that page stay."
+text = "Queste LoRA uscirebbero dalla lista della pagina Anteprima: {names}. Sostituire la lista con le due LoRA inviate? Le altre scelte di quella pagina restano."
+
+[[text]]
+source = "Nothing was changed: the Preview page keeps its LoRAs."
+text = "Non è cambiato niente: la pagina Anteprima tiene le sue LoRA."
+
+[[text]]
+source = "Open the Preview page in Image mode with the two LoRAs of this pair and the strengths of the check. They replace the LoRAs now in its list (it asks first when that list has other files); nothing starts by itself."
+text = "Apre la pagina Anteprima in modalità Immagine con le due LoRA di questa coppia e le forze del controllo. Prendono il posto delle LoRA ora nella sua lista (chiede prima quando la lista ha altri file); non parte niente da solo."
+
+[[text]]
+source = "Open the Preview page in Image mode with the reference and the new LoRA at strength 1, to make a test image. They replace the LoRAs now in its list (it asks first when that list has other files); nothing starts by itself."
+text = "Apre la pagina Anteprima in modalità Immagine con il riferimento e la nuova LoRA a forza 1, per fare un'immagine di prova. Prendono il posto delle LoRA ora nella sua lista (chiede prima quando la lista ha altri file); non parte niente da solo."

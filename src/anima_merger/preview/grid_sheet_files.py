@@ -20,6 +20,7 @@ from typing import BinaryIO
 
 from anima_merger.core.errors import AnimaMergerError
 from anima_merger.core.messages import message
+from anima_merger.core.run_notes import note_written
 from anima_merger.preview.request import MAX_SIDE
 from anima_merger.preview.script_run import PartialExists, create_partial, partial_path
 
@@ -170,6 +171,7 @@ def publish(partial: Path, final: Path) -> None:
                 "Check the free space and who may write the folder",
             )
         ) from error
+    note_written(final)
 
 
 @contextlib.contextmanager

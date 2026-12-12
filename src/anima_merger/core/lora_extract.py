@@ -57,18 +57,18 @@ from anima_merger.core.lora_extract_result import (
     ExtractSummary,
     LoraExtractResult,
     energy_share,
-    energy_warning,
+    extract_energy_findings,
     extracted_modules,
-    identical_note,
+    identical_findings,
     summarize_extract,
 )
 from anima_merger.core.lora_extract_tensors import ExtractRun, extracted_tensors, measure_modules
 from anima_merger.core.merge_progress import MergeProgress
 from anima_merger.core.merge_snapshot import take_stamps
 from anima_merger.core.output_destination import check_output_destination
-from anima_merger.core.precision import precision_warnings
+from anima_merger.core.precision import precision_findings
 from anima_merger.core.recipe_lora_extract import LoraExtractRecipe
-from anima_merger.core.safety_types import SafetyReport
+from anima_merger.core.safety_types import Finding, SafetyReport
 
 __all__ = [
     "ExtractCheck",
@@ -138,20 +138,20 @@ def check_lora_extract(
     size = _estimated_bytes(request, plan, recipe, dest)
     modules = extracted_modules(plan, measures)
     summary = summarize_extract(modules, plan, size)
-    warnings = _warnings(report, summary, plan, None)
+    findings = _findings(report, summary, plan, None)
     return ExtractCheck(
-        report, summary, modules, size, recipe, prepared.base.model.block_count, scanned, warnings
+        report, summary, modules, size, recipe, prepared.base.model.block_count, scanned, findings
     )
 
 
-def _warnings(
+def _findings(
     report: SafetyReport, summary: ExtractSummary, plan: ExtractPlan, run: ExtractRun | None
-) -> tuple[str, ...]:
-    found = [finding.message for finding in report.warnings]
-    found += identical_note(summary)
+) -> tuple[Finding, ...]:
+    found = list(report.warnings)
+    found += identical_findings(summary)
     if run is not None:
-        found += precision_warnings(plan.precision, run.tally)
-    found += energy_warning(summary, plan.rule)
+        found += precision_findings(plan.precision, run.tally)
+    found += extract_energy_findings(summary, plan.rule)
     return tuple(found)
 
 
@@ -219,5 +219,5 @@ def extract_lora(
     modules = extracted_modules(plan, run.measures)
     summary = summarize_extract(modules, plan, written.stat().st_size)
     return LoraExtractResult(
-        written, _warnings(report, summary, plan, run), recipe, summary, modules
+        written, _findings(report, summary, plan, run), recipe, summary, modules
     )

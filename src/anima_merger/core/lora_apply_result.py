@@ -6,6 +6,7 @@ from pathlib import Path
 from anima_merger.core.lora_apply_rounding import RoundingStats
 from anima_merger.core.lora_delta_index import TextEncoderLeftOut
 from anima_merger.core.recipe_bake import BakeRecipe
+from anima_merger.core.safety_types import Finding, messages
 
 
 @dataclass(frozen=True)
@@ -36,8 +37,13 @@ class BakeResult:
     """
 
     path: Path
-    warnings: tuple[str, ...]
+    findings: tuple[Finding, ...]
     recipe: BakeRecipe
     stats: BakeStats
     rounding: RoundingStats
     text_encoder_left_out: tuple[TextEncoderLeftOut, ...]
+
+    @property
+    def warnings(self) -> tuple[str, ...]:
+        """The messages of the findings, as the CLI prints them."""
+        return messages(self.findings)

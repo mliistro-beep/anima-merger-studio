@@ -18,6 +18,7 @@ from anima_merger.preview.grid_folder import (
     inspect_folder,
     write_grid_file,
 )
+from anima_merger.preview.noise_version import NOISE_VERSION
 from anima_merger.preview.request import GenerationRequest, generation_request
 
 A = Path("/secret-folder/a.safetensors")
@@ -515,3 +516,36 @@ def test_a_block_scale_of_a_lora_is_part_of_the_definition_and_a_plain_lora_is_n
         "block_scale": {"blocks": [2, 3], "value": 0.1234567},
     }  # fmt: skip
     assert loras[1] == {"file": "t.safetensors", "strength": 1.0}
+
+
+def _older(data: dict[str, object]) -> dict[str, object]:
+    return {key: value for key, value in data.items() if key != "noise"}
+
+
+def test_the_grid_file_says_which_noise_its_images_have() -> None:
+    assert description()[0]["noise"] == NOISE_VERSION
+
+
+@pytest.mark.parametrize("made", [0, 1])
+def test_a_grid_begun_with_another_noise_is_not_resumed(tmp_path: Path, made: int) -> None:
+    data, cells = description()
+    write_grid_file(tmp_path, _older(data))
+    for cell in cells[:made]:
+        (tmp_path / cell.file_name).write_bytes(b"png")
+
+    for attempt in (
+        lambda: inspect_folder(tmp_path, data, cells),
+        lambda: write_grid_file(tmp_path, data),
+    ):
+        with pytest.raises(GridFolderError, match="noise"):
+            attempt()
+
+
+def test_a_whole_grid_of_another_noise_can_still_have_its_sheet_made_again(tmp_path: Path) -> None:
+    data, cells = description()
+    write_grid_file(tmp_path, _older(data))
+    for cell in cells:
+        (tmp_path / cell.file_name).write_bytes(b"png")
+
+    assert len(inspect_folder(tmp_path, data, cells).done) == len(cells)
+    write_grid_file(tmp_path, data)

@@ -1,0 +1,198 @@
+# Testi italiani della pagina Resize LoRA: campi, rank, controlli del modulo, ricetta ed esito del lavoro.
+# La chiave `source` è il testo inglese nel codice: non cambiarla qui.
+
+[[text]]
+source = "CSV tables (*.csv)"
+text = "Tabelle CSV (*.csv)"
+
+[[text]]
+source = "Check the LoRA resize into {name}"
+text = "Controllo del ridimensionamento della LoRA in {name}"
+
+[[text]]
+source = "Checking... the factors of the LoRA are being read. Nothing is written."
+text = "Controllo in corso... si leggono i fattori della LoRA. Non viene scritto niente."
+
+[[text]]
+source = "Choose a LoRA made by the Resize LoRA page: its LoRA, rank and options are put in the form."
+text = "Scegli una LoRA creata dalla pagina Resize LoRA: la sua LoRA, il rank e le opzioni vengono messi nel modulo."
+
+[[text]]
+source = "Choose the LoRA to resize."
+text = "Scegli la LoRA da ridimensionare."
+
+[[text]]
+source = "Do not compute the hash of the source"
+text = "Non calcolare l'impronta del file di partenza"
+
+[[text]]
+source = "Every module gets this rank. A module that has less keeps its own rank (a resize never raises a rank), so a rank above the ones of the file changes nothing. Reliability: certo."
+text = "Ogni modulo riceve questo rank. Un modulo che ne ha meno tiene il proprio (un ridimensionamento non alza mai un rank), quindi un rank sopra quelli del file non cambia niente. Affidabilità: certo."
+
+[[text]]
+source = "LoRA to resize"
+text = "LoRA da ridimensionare"
+
+[[text]]
+source = "Loaded the recipe of {name}: the LoRA was {rule}, for {blocks} blocks."
+text = "Ricetta di {name} caricata: la LoRA è stata {rule}, per {blocks} blocchi."
+
+[[text]]
+source = "Lower the rank of a LoRA to get a smaller file."
+text = "Abbassa il rank di una LoRA per ottenere un file più piccolo."
+
+[[text]]
+source = "Optional: the most a module may get"
+text = "Facoltativo: il massimo che un modulo può avere"
+
+[[text]]
+source = "Queue the LoRA resize. It runs in the background: follow it in the Queue page."
+text = "Mette in coda il ridimensionamento della LoRA. Gira in secondo piano: seguilo nella pagina Coda."
+
+[[text]]
+source = "Read the factors of the LoRA and show the ranks, the size and the energy the resize would give, with the safety findings and the disk space. It takes longer than the Check of the other pages, because it reads the whole file. Nothing is written: the table file, if you chose one, is written by Start."
+text = "Legge i fattori della LoRA e mostra che cosa darebbe il ridimensionamento: i rank, la dimensione e l'energia, con i risultati dei controlli di sicurezza e lo spazio su disco. Ci mette di più di Controlla nelle altre pagine, perché legge tutto il file. Non viene scritto niente: il file della tabella, se ne hai scelto uno, lo scrive Avvia."
+
+[[text]]
+source = "Required with the fixed method, for example 16"
+text = "Obbligatorio con il metodo fixed, per esempio 16"
+
+[[text]]
+source = "Resize LoRA"
+text = "Resize LoRA"
+
+[[text]]
+source = "Resize LoRA into {name}"
+text = "Ridimensiona la LoRA in {name}"
+
+[[text]]
+source = "Table file"
+text = "File della tabella"
+
+[[text]]
+source = "Table file (CSV)"
+text = "File della tabella (CSV)"
+
+[[text]]
+source = "The LoRA cannot be used yet. If its file is still being read, wait a moment; otherwise read the message under the field and choose another file."
+text = "La LoRA non si può ancora usare. Se il suo file è ancora in lettura, aspetta un momento; altrimenti leggi il messaggio sotto il campo e scegli un altro file."
+
+[[text]]
+source = "The LoRA resize failed, and no finished file was kept (a file ending in .partial is unfinished and can be deleted). Open the Queue page, read the last lines of the log, fix what they say and start again."
+text = "Il ridimensionamento della LoRA non è riuscito e nessun file finito è stato conservato (un file che finisce in .partial è incompleto e si può cancellare). Apri la pagina Coda, leggi le ultime righe del registro, correggi quello che dicono e riparti."
+
+[[text]]
+source = "The LoRA resize finished. File written: {path}"
+text = "Il ridimensionamento della LoRA è terminato. File scritto: {path}"
+
+[[text]]
+source = "The LoRA resize finished. Look at the log in the Queue page for the file."
+text = "Il ridimensionamento della LoRA è terminato. Per il file guarda il registro nella pagina Coda."
+
+[[text]]
+source = "The LoRA resize is queued. Follow it in the Queue page."
+text = "Il ridimensionamento della LoRA è in coda. Seguilo nella pagina Coda."
+
+[[text]]
+source = "The LoRA resize was cancelled; no LoRA was kept."
+text = "Il ridimensionamento della LoRA è stato annullato; nessuna LoRA è stata conservata."
+
+[[text]]
+source = "The LoRA to resize: {problem}"
+text = "La LoRA da ridimensionare: {problem}"
+
+[[text]]
+source = "The LoRA was written at {path} and is complete and usable, but the table could not be written. Open the Queue page and read the last lines of the log to see why."
+text = "La LoRA è stata scritta in {path} ed è completa e utilizzabile, ma la tabella non si è potuta scrivere. Apri la pagina Coda e leggi le ultime righe del registro per vedere perché."
+
+[[text]]
+source = "The PEFT format cannot hold a text encoder part, and this LoRA has one. Choose the kohya format, or tick \"Leave the text encoder part out\" (both fields are in Advanced mode)."
+text = "Il formato PEFT non può contenere una parte text encoder, e questa LoRA ne ha una. Scegli il formato kohya, oppure spunta «Lascia fuori la parte text encoder» (entrambi i campi sono nella modalità avanzata)."
+
+[[text]]
+source = "The PEFT format cannot hold a text encoder part, and this LoRA has only a text encoder part. Choose the kohya format (in Advanced mode)."
+text = "Il formato PEFT non può contenere una parte text encoder, e questa LoRA ha solo una parte text encoder. Scegli il formato kohya (nella modalità avanzata)."
+
+[[text]]
+source = "The check found errors, so the LoRA resize would not start. Read them below and fix what they say. Nothing was written."
+text = "Il controllo ha trovato errori, quindi il ridimensionamento della LoRA non partirebbe. Leggili qui sotto e correggi quello che dicono. Non è stato scritto niente."
+
+[[text]]
+source = "The check passed. No LoRA was written."
+text = "Il controllo è riuscito. Non è stata scritta nessuna LoRA."
+
+[[text]]
+source = "The file was found by name only, and the recipe holds no hash, so nothing proves that it is the same file."
+text = "Il file è stato trovato solo per nome, e la ricetta non contiene nessuna impronta, quindi niente dimostra che sia lo stesso file."
+
+[[text]]
+source = "The file was found by name only: its hash is being compared with the recipe in the background, and a file that differs is told here and next to its field."
+text = "Il file è stato trovato solo per nome: la sua impronta viene confrontata con la ricetta in background, e un file diverso viene segnalato qui e accanto al suo campo."
+
+[[text]]
+source = "The fixed rank method needs a rank. Type the rank every module gets, a whole number from 1 to {maximum} (for example 16), or choose a rank method that follows each module (in Advanced mode)"
+text = "Il metodo fixed ha bisogno di un rank. Scrivi il rank che riceve ogni modulo, un numero intero da 1 a {maximum} (per esempio 16), oppure scegli un metodo del rank che segue ogni modulo (nella modalità avanzata)"
+
+[[text]]
+source = "The rank is the most a module may get: each module takes the rank its own singular values call for, never above its own. If you leave it empty, the largest rank in the file is the most. Reliability: certo for the ranks, da verificare su Anima for what the rule does to the images."
+text = "Il rank è il massimo che un modulo può avere: ogni modulo prende il rank che richiedono i suoi valori singolari, mai sopra il proprio. Se lo lasci vuoto, il massimo è il rank più grande presente nel file. Affidabilità: certo per i rank, da verificare su Anima per quello che la regola fa alle immagini."
+
+[[text]]
+source = "The recipe of {name} is not a LoRA resize (it is a checkpoint merge, a bake, a LoRA merge, a LoRA extraction or a conflict fix), so the Resize LoRA page cannot load it. Open the page that made the file."
+text = "La ricetta di {name} non è quella di un ridimensionamento di LoRA (è un merge di checkpoint, un bake, un merge di LoRA, un'estrazione di LoRA o una correzione di conflitti), quindi la pagina Resize LoRA non può caricarla. Apri la pagina che ha creato il file."
+
+[[text]]
+source = "The table file cannot be used (field Table file (CSV), in Advanced mode). {problem}"
+text = "Il file della tabella non si può usare (campo File della tabella (CSV), nella modalità avanzata). {problem}"
+
+[[text]]
+source = "The table file must not be the output LoRA file. Choose another name for the table, ending in .csv, in the field Table file (CSV) (in Advanced mode)."
+text = "Il file della tabella non deve essere il file di uscita della LoRA. Scegli un altro nome per la tabella, che finisca in .csv, nel campo File della tabella (CSV) (nella modalità avanzata)."
+
+[[text]]
+source = "There is no LoRA to resize. Choose its file"
+text = "Non c'è nessuna LoRA da ridimensionare. Scegli il suo file"
+
+[[text]]
+source = "There is no output file. Choose where to save the resized LoRA"
+text = "Non c'è nessun file di uscita. Scegli dove salvare la LoRA ridimensionata"
+
+[[text]]
+source = "This LoRA has only a text encoder part, so leaving it out leaves nothing to write. Untick \"Leave the text encoder part out\" (in Advanced mode)."
+text = "Questa LoRA ha solo una parte text encoder, quindi lasciarla fuori non lascia niente da scrivere. Togli la spunta da «Lascia fuori la parte text encoder» (nella modalità avanzata)."
+
+[[text]]
+source = "Where to save the resized LoRA (.safetensors)"
+text = "Dove salvare la LoRA ridimensionata (.safetensors)"
+
+[[text]]
+source = "Where to save the table of the modules (.csv), if you want one"
+text = "Dove salvare la tabella dei moduli (.csv), se ne vuoi una"
+
+[[text]]
+source = "a table of the modules is written to {name}"
+text = "una tabella dei moduli viene scritta in {name}"
+
+[[text]]
+source = "no hash of the source"
+text = "nessuna impronta del file di partenza"
+
+[[text]]
+source = "resized to rank {rank}"
+text = "ridimensionata al rank {rank}"
+
+[[text]]
+source = "resized with the rank rule {method} {number}, at most rank {rank} per module"
+text = "ridimensionata con la regola del rank {method} {number}, al massimo rank {rank} per modulo"
+
+[[text]]
+source = "the generation the LoRA is made for: {blocks} blocks"
+text = "la generazione per cui la LoRA è stata fatta: {blocks} blocchi"
+
+[[text]]
+source = "The generation the LoRA was made for (field Made for, in Advanced mode) must be {sizes} blocks, or Automatic, and {value} is not. Choose one from the list"
+text = "La generazione per cui la LoRA è stata fatta (campo Fatta per, nella modalità avanzata) deve essere {sizes} blocchi, oppure Automatica, e {value} non lo è. Scegline una dall'elenco"
+
+[[text]]
+source = "This LoRA has modules in blocks that only a generation of {floor} blocks or more has, so it cannot be made for {blocks}. Choose {floor} or more, or Automatic, in the field Made for (in Advanced mode)."
+text = "Questa LoRA ha moduli in blocchi che hanno solo le generazioni da {floor} blocchi in su, quindi non può essere fatta per {blocks}. Scegli {floor} o più, oppure Automatica, nel campo Fatta per (nella modalità avanzata)."

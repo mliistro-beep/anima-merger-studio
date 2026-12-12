@@ -1,0 +1,302 @@
+# Explanations of the options and arguments of `merge`. Reliability: certo / probabile / da_verificare
+# (to verify on Anima); the label of a card is the one of its weakest claim.
+# The same cards, with the same keys, exist in it/merge.toml.
+
+[[card]]
+key = "merge.out"
+kind = "option"
+title = "Output file"
+what = "The new file the result of the merge is written to."
+effect = "The file must not exist: nothing is ever overwritten, and your source files are only read. The name must end in .safetensors and the folder must exist. The program first writes a file ending in .partial beside the destination and renames it only when everything is written, so a file with the final name is always complete."
+when = "Always choose a new name. A .partial file left on disk is the leftover of a run that was killed (for example a power cut): it only takes space, and it is safe to delete when no other run is writing to that folder. While the field is empty, Browse... opens in the folder of model A (with no such file yet, where the system window was last)."
+details = "The metadata of A are not copied: the result is a new model, with its own recipe. The SHA-256 of the sources added about 20 seconds for two models of 4 GB where it was measured; a slower disk takes longer."
+reliability = "certo"
+
+[[card]]
+key = "merge.models"
+kind = "option"
+title = "Models"
+what = "The checkpoints to combine, in the order of their roles: A first, then B, then C or the others, as the method says."
+effect = "The order you give is the order of the roles. A also decides the layout and, by default, the type the result is stored in."
+when = "Put the largest model (the one with the most blocks) first, as A. The number of models depends on the method: 2 for weighted_sum, slerp, cosine_a and cosine_b; 3 for add_difference; at least 3 for model_stock. A wrong number for the method stops the command with exit code 2."
+reliability = "certo"
+
+[[card]]
+key = "merge.method"
+kind = "option"
+title = "Method"
+what = "The way the models are combined."
+effect = "It changes the formula that turns the values of the models into the values of the result. Nobody has measured how merges of Anima look in images: the label of each method says how far it is known."
+when = "The default is weighted_sum, the plain and predictable way to mix two models. For weighted_sum, add_difference and slerp the weights are required; for the automatic methods (cosine and Model Stock) the default is global=1, the full automatic result."
+reliability = "da_verificare"
+
+[[card.values]]
+name = "weighted_sum"
+reliability = "certo"
+text = "Each value is A x (1 - w) + B x w; at w = 0 you get A exactly and at w = 1 you get B exactly. It is the plain, predictable way to mix two models."
+
+[[card.values]]
+name = "add_difference"
+reliability = "probabile"
+text = "A + (B - C) x w: it takes what B learned on top of its base C and adds it to A (for example C = base, B = a fine-tune, A = another model). At w = 0 you get A. It needs three models of the same family and its effect on Anima images is unverified."
+
+[[card.values]]
+name = "slerp"
+reliability = "da_verificare"
+text = "Moves from A to B along an arc instead of a straight line. On two close models it gives nearly the same as the weighted sum (measured on base v1.0 and aesthetic v1.1: a difference of about 0.001%). The effect on images is unverified. If a tensor is zero, or A and B are almost the same or exactly opposite, the weighted sum is used for that tensor."
+
+[[card.values]]
+name = "model_stock"
+reliability = "da_verificare"
+text = "Averages two or more fine-tunes and moves the reference model (the anchor) only as far as they agree with each other: if they point in different directions the anchor is kept. It needs the anchor and at least two other models, that is at least 3 models in all. At w = 0 you get the anchor. Described in a paper (arXiv 2403.19522) that tested other models: the effect on Anima images is unverified."
+
+[[card.values]]
+name = "cosine_a"
+reliability = "da_verificare"
+text = "Compares every tensor of A and B in a first pass. The tensors that are alike stay as in A, the most different ones are taken from B. At w = 0 you get A. The claim that this gives better results is unverified on Anima."
+
+[[card.values]]
+name = "cosine_b"
+reliability = "da_verificare"
+text = "Like cosine_a with the roles turned round: the tensors that are alike are taken from B, the most different ones stay as in A. At w = 0 you get A. The claim that this gives better results is unverified on Anima."
+
+[[card]]
+key = "merge.weights"
+kind = "option"
+title = "Weights (text)"
+what = "The weights of the merge, written as text: how much each block takes from the second model."
+effect = "The named form lists only what you want to change, for example global=0.5, blocks.0-13=0.2, blocks.14-27=0.8 (for a 28-block model). global is the weight of everything; blocks.A-B is a range of blocks (both ends included); blocks.12 is one block and wins over its range. The groups (x_embedder, t_embedder, llm_adapter, final_layer) follow global unless you set them. The components (self_attn, cross_attn, adaln, mlp) multiply the weight of their tensors: block 5 at 0.6 with mlp=0.5 gives 0.3 for the mlp of block 5. The key of one tensor, without the file prefix, sets that tensor alone. Negative numbers are accepted."
+when = "It is required for weighted_sum, add_difference and slerp, because a silent default would be a guess. With weighted_sum a weight of 0 gives A unchanged and 1 gives B. Before working, the command prints the weights back in the named form: read that line, it catches a misread value. What each block does in Anima images is not verified."
+reliability = "da_verificare"
+details = "Instead of the named form you can give a plain list: one number per block or group, in the order of the sliders (for example 0.5,0.5,0.3,...). Numbers use a point as the decimal separator (0.5, not 0,5).\nChoose one way in How the weights are given: by block, a preset or random. The limit of -10 to 10 holds also for the product of a block and a component. A list that looks like decimals written with a comma, such as 0,1,0,1, is refused: write 0.0,1.0. The presets set llm_adapter apart from the cross-attention."
+
+[[card]]
+key = "merge.preset"
+kind = "option"
+title = "Weights preset"
+what = "A ready-made shape of weights that depends only on the position of the blocks."
+effect = "It gives each block a weight from a curve over their position, from the first to the last, the same for 28, 40 and 52 blocks. Lower value and Upper value set the value at the bottom and at the top of the shape (default 0 and 1). The presets use only the position: what each block does on Anima is not verified, so no preset claims a meaning."
+when = "Use it to quickly try a distribution of weights without writing it by hand. Choose one way in How the weights are given: by block, a preset or random."
+reliability = "da_verificare"
+
+[[card.values]]
+name = "flat"
+reliability = "da_verificare"
+text = "The same value everywhere: the Upper value; the Lower value is not used."
+
+[[card.values]]
+name = "initial_blocks"
+reliability = "da_verificare"
+text = "High on the first third of the blocks, low on the rest."
+
+[[card.values]]
+name = "central_blocks"
+reliability = "da_verificare"
+text = "High on the middle third of the blocks, low on the rest."
+
+[[card.values]]
+name = "final_blocks"
+reliability = "da_verificare"
+text = "High on the last third of the blocks, low on the rest."
+
+[[card.values]]
+name = "ramp_up"
+reliability = "da_verificare"
+text = "Rises in a straight line from low at the first block to high at the last."
+
+[[card.values]]
+name = "ramp_down"
+reliability = "da_verificare"
+text = "Falls in a straight line from high at the first block to low at the last."
+
+[[card]]
+key = "merge.random-seed"
+kind = "option"
+title = "Seed of random weights"
+what = "Random but repeatable weights, made from a whole number."
+effect = "The same seed, the same bounds (Lower value and Upper value, default 0 and 1) and the same model layout always give the same weights, and the seed is saved in the recipe. The seed is a whole number from 0 to 9223372036854775807."
+when = "It is an exploration tool, not a recipe for a good model: use it to try many combinations and to be able to redo the one you liked. Choose one way in How the weights are given: by block, a preset or random."
+reliability = "certo"
+
+[[card]]
+key = "merge.low"
+kind = "option"
+title = "Lower value"
+what = "The lowest value of the weights with a preset or random weights."
+effect = "It sets the weight at the bottom of the preset shape or the minimum of the random weights. The default is 0."
+when = "It counts only with a preset or random weights. It is not used with the flat preset, whose value everywhere is the Upper value."
+details = "A lower value above the upper one is refused."
+reliability = "certo"
+
+[[card]]
+key = "merge.high"
+kind = "option"
+title = "Upper value"
+what = "The highest value of the weights with a preset or random weights."
+effect = "It sets the weight at the top of the preset shape or the maximum of the random weights. The default is 1. With the flat preset it is the value of every block."
+when = "It counts only with a preset or random weights."
+reliability = "certo"
+
+[[card]]
+key = "merge.precision"
+kind = "option"
+title = "Output precision"
+what = "The type of numbers the result is stored in."
+effect = "Changes the type every tensor of the result is stored in: a smaller type makes the file smaller but can lose detail (see each choice). A few tensors (buffers, the Semantic Connector) are copied from A with their own type, and a warning says so."
+when = "Leave keep unless you have a reason. Choose a smaller type only to reduce the file."
+reliability = "da_verificare"
+
+[[card.values]]
+name = "keep"
+reliability = "certo"
+text = "Default: every tensor keeps the type it has in A."
+
+[[card.values]]
+name = "fp32"
+reliability = "certo"
+text = "Converts the result to fp32."
+
+[[card.values]]
+name = "bf16"
+reliability = "certo"
+text = "Converts the result to bf16."
+
+[[card.values]]
+name = "fp16"
+reliability = "certo"
+text = "Converts the result to fp16; it refuses a value it cannot hold, naming the tensor."
+
+[[card.values]]
+name = "fp8"
+reliability = "da_verificare"
+text = "(F8_E4M3) Makes the file much smaller but loses detail: on a real checkpoint 10% of the values became zero and the relative error was 2.7%; a value above 448 in magnitude is refused. The effect on images is unverified."
+
+[[card]]
+key = "merge.keep-prefix"
+kind = "option"
+title = "Keep the prefix of A"
+what = "Keeps the prefix of the tensor names of A instead of writing net."
+effect = "Without this option the result uses the prefix net. (the one of the base v1.0 files). With it, the prefix of A is kept, for example model.diffusion_model., the one of the aesthetic v1.1 files. Both prefixes loaded in the tools that were checked."
+when = "Use it if the program you will use the file with expects the prefix of A. Otherwise leave the default."
+reliability = "probabile"
+
+[[card]]
+key = "merge.new-blocks"
+kind = "option"
+title = "New blocks"
+what = "What the blocks that only A has receive, when A has more blocks than another model."
+effect = "Decides whether the blocks that only A has stay as they are or are blended with a block of the other model."
+when = "It only matters when A has more blocks than another model (for example A with 40 blocks and B with 28). Leave keep_a if you do not know why to change it."
+reliability = "da_verificare"
+
+[[card.values]]
+name = "keep_a"
+reliability = "certo"
+text = "Default: leaves those blocks as they are in A, nothing is mixed in."
+
+[[card.values]]
+name = "from_source"
+reliability = "da_verificare"
+text = "Blends them with the block they were copied from in the other model."
+
+[[card]]
+key = "merge.no-hash"
+kind = "option"
+title = "No file hashes"
+what = "Does not compute the SHA-256 hash of the source files."
+effect = "The merge is faster: normally the hash of each source is computed for the recipe, which reads every source file once more and is slow on large files. With this option the recipe records no hash."
+when = "Use it only if you do not need to prove later which exact files were used: without hashes you no longer can."
+reliability = "certo"
+
+[[card]]
+key = "merge.check"
+kind = "option"
+title = "Checks only"
+what = "Runs all the safety checks and stops, without creating anything."
+effect = "It shows what was understood and what was found. The Output file is still required, so that destination problems are reported too: a file that already exists, a name that does not end in .safetensors, a destination that is one of the sources, a folder that cannot be written (an early check: the real write has the last word) or .partial leftovers beside it. The check writes nothing."
+when = "Use it before a long merge, to find the problems right away."
+details = "On the page the result shows the estimate and the free space on the disk. While the list above the buttons names a problem, Check and Start stay off, and the line next to them says how many things there are to fix (or the other reason: a file or a recipe being read, the form being checked)."
+reliability = "certo"
+
+[[card]]
+key = "merge.limit.largest-first"
+kind = "limit"
+title = "The largest model first"
+what = "The model with the most blocks goes first, as A."
+effect = "A smaller model put first is refused: the larger model must be A so that its extra blocks are not lost. Anima 2B has 28 blocks, 2.9B has 40, 3.8B has 52."
+reliability = "certo"
+
+[[card]]
+key = "merge.limit.method-weighted-sum"
+kind = "limit"
+title = "Blend (weighted_sum), in plain words"
+what = "Mixes A and B value by value. A weight of 0 gives A unchanged and 1 gives B. The plain, predictable way to mix two models."
+effect = "The result goes from A to B as the weight grows."
+reliability = "certo"
+
+[[card]]
+key = "merge.limit.method-add-difference"
+kind = "limit"
+title = "Add what B learned (add_difference), in plain words"
+what = "Takes what B learned on top of its base C and adds it to A. At weight 0 you get A. It needs three models of the same family; its effect on Anima images is unverified."
+effect = "The weight sets how much of that difference is added to A."
+reliability = "probabile"
+
+[[card]]
+key = "merge.limit.method-slerp"
+kind = "limit"
+title = "Blend along an arc (slerp), in plain words"
+what = "Moves from A to B along an arc instead of a straight line. On close models it gives nearly the same as the blend; its effect on images is unverified."
+effect = "The result is close to the plain blend when the two models are close."
+reliability = "da_verificare"
+
+[[card]]
+key = "merge.limit.method-model-stock"
+kind = "limit"
+title = "Model Stock (model_stock), in plain words"
+what = "Averages two or more fine-tunes and moves the first model (the anchor) only as far as they agree with each other. Chooses its own ratio per tensor, so no weights are needed."
+effect = "The anchor is kept where the other models point in different directions."
+reliability = "da_verificare"
+
+[[card]]
+key = "merge.limit.method-cosine-a"
+kind = "limit"
+title = "Cosine with A as reference (cosine_a), in plain words"
+what = "Compares A and B tensor by tensor: what is alike stays as in A, what differs most is taken from B. Chooses its own ratio, so no weights are needed."
+effect = "The result mixes A and B tensor by tensor, with a ratio the method works out."
+details = "Setting a block to 0 does not change the others: the range of the method also counts the tensors at weight 0."
+reliability = "da_verificare"
+
+[[card]]
+key = "merge.limit.method-cosine-b"
+kind = "limit"
+title = "Cosine with B as reference (cosine_b), in plain words"
+what = "Like cosine with A as reference, turned round: what is alike is taken from B, what differs most stays as in A. No weights are needed."
+effect = "The result mixes A and B tensor by tensor, with a ratio the method works out."
+details = "Setting a block to 0 does not change the others: the range of the method also counts the tensors at weight 0."
+reliability = "da_verificare"
+
+[[card]]
+key = "merge.limit.no-preset"
+kind = "limit"
+title = "No preset, in plain words"
+what = "No preset: the automatic methods work out their own ratio. With a blend you must choose a preset (or write the weights in Advanced mode)."
+effect = "Without a preset and without weights, a blend cannot start."
+details = "When the weights are not a preset, because they were written by hand or loaded from a recipe, Simple mode says so and offers Use a preset instead."
+reliability = "certo"
+
+[[card]]
+key = "merge.limit.preview"
+kind = "limit"
+title = "Try in the Preview"
+what = "Opens the Preview page with the merge of this form as a temporary merge: the models, the method, the weights and the blocks only the larger model has. The precision and the output file are not used: the merge is made in memory and nothing is saved."
+effect = "Images and grids are then made from the merge, shown in the place of the Checkpoint field; Use a checkpoint goes back. The merge is made again each time the model loads (for every image, and in a grid for every change of weight, method, preset or strength), about 16 to 40 s more (probabile). The Blocks mode needs one checkpoint, and Explore has its own list. The temporary merge is not kept when the app is closed. The form must have no problems, apart from the output file and the precision."
+reliability = "probabile"
+
+[[card]]
+key = "merge.limit.exit-codes"
+kind = "limit"
+title = "In the terminal: how the command ends"
+what = "0 the merge was written (with the check: no error was found; warnings do not change the code); 1 a file, a value or the destination is not valid, or a check found an error, and nothing is written; 2 a wrong command line; 130 cancelled with Ctrl+C; 141 the program reading the output, for example head, closed it early."
+effect = "A run that fails or is cancelled midway leaves no output file. With 141 the file may already be written: look before you run it again. In every command the options must be written in full: a shortened name is refused."
+reliability = "certo"

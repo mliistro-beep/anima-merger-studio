@@ -1,0 +1,194 @@
+# Explanations of the errors the app can stop with: one card per group of errors, keyed
+# `errors.error.<group>`. The groups and the classes in each are in `guide/error_groups.py`
+# (tests/unit/test_error_groups.py). The message of the error always comes first: it names the
+# file and says what to do; the card says why it happens and what usually helps. The same cards,
+# with the same keys, are in it/errors.toml.
+
+[[card]]
+key = "errors.error.file-format"
+kind = "error"
+title = "The file cannot be read as a model"
+what = "The file is not a safetensors file this app can read, or it cannot be opened at all: a wrong path, a file that is not a model, a damaged header, or a ComfyUI \"fp8 scaled\" file."
+effect = "Nothing is read and no output file is published. An fp8 scaled file is refused on purpose: its values are only right after scales the app does not apply, so every result would be silently wrong."
+details = "Check that the path points to the .safetensors file of the model and that you can read it. For an fp8 scaled file, use the unscaled version of the model (fp16, bf16 or plain fp8). Files in .ckpt, .pt or .bin are never opened, because they can run code. A file whose header is cut short or larger than the limit, that is not a regular file (a folder, a device, a pipe) or has tensor names with invisible or control characters is damaged or not what it seems: download it again, check where it comes from, and tell its author if a fresh copy fails too. The reader refuses a header over 16 MiB, more than 200,000 tensors or a tensor with more than 8 dimensions: limits that keep a crafted file from taking all the memory. Real models are far below them (an Anima checkpoint of 28 blocks has under 700 tensors)."
+reliability = "certo"
+
+[[card]]
+key = "errors.error.file-damaged"
+kind = "error"
+title = "The file changed or a value could not be read"
+what = "The file changed while it was being read (it was still being copied or downloaded, or another program wrote it), or one of its tensors cannot be read: values that are not numbers, a value too large for float32, an unexpected type or size."
+effect = "The work stops and no output file is published. If a file was being written, only its temporary .partial file existed, and it is removed."
+details = "If the file was being copied or downloaded, wait until that ends and try again. If it says the values are not numbers (NaN or infinite), the file is damaged: download it again or use another copy. A value too large for float32 is fixed by saving the model again in fp32, bf16 or fp16 with the tool that made it. A tensor of a type that is not a weight (integers, for example) means the file is not a model or is a quantized variant this app does not read. A tensor larger than the 256 MiB the app accepts for one tensor means the file is not what it seems. Not enough memory to read a tensor: close other programs and try again."
+reliability = "probabile"
+
+[[card]]
+key = "errors.error.not-anima"
+kind = "error"
+title = "The file is not an Anima model this version can use"
+what = "The file is another model (Flux, SDXL, Cosmos without the Anima parts...), a LoRA where a checkpoint is needed or the other way round, a checkpoint with tensors missing or of the wrong shape, or an Anima file of a generation this version does not know."
+effect = "No output file is published: the app only works on the layouts of Anima it knows, so as not to mix tensors that do not belong together."
+details = "Choose an Anima checkpoint or an Anima LoRA, as the field asks. The message says which part is missing or which generation (number of blocks) the file has. The Analysis page shows what a file is before you use it. When the message says the keys mix two prefixes, download the file again or save it again with the tool that made it. When it says the file looks incomplete or altered (keys or blocks missing, a size of 0, an unknown number of blocks), download it again, or use the original if this copy was converted. When many tensors do not match, the message names the tensor the sizes were read from (for example x_embedder): check that one first."
+reliability = "certo"
+
+[[card]]
+key = "errors.error.lora-format"
+kind = "error"
+title = "The LoRA cannot be read"
+what = "The file is not a plain Anima LoRA this version can read: keys that match no module of Anima, kohya and PEFT keys mixed in one file, a module with only half of its down/up pair, a damaged alpha, or a LoRA type such as LoHa, LoKr, DoRA or OFT."
+effect = "No output file is published. Only plain low-rank LoRAs are supported; the other types change the weights in a way this app does not compute."
+details = "Use a plain LoRA made for Anima. The message names some of the keys or modules that are wrong. A LoRA made by a trainer for another model cannot be fixed by renaming it. For mixed formats or a module with half of its pair, download the LoRA again or use it as the trainer saved it (a converted copy may be broken). For a damaged alpha, download it again or save it again with the training tool."
+reliability = "certo"
+
+[[card]]
+key = "errors.error.models-differ"
+kind = "error"
+title = "The files do not fit together"
+what = "The files chosen were made for different models: other generations of Anima (another number of blocks), tensors of other sizes, or a LoRA whose modules do not fit the checkpoint."
+effect = "No output file is published: values of different sizes or of different models cannot be mixed."
+details = "Choose files of the same generation of Anima. A LoRA can be brought to a larger generation with Convert and remap, never to a smaller one. The message names the files and the generations."
+reliability = "certo"
+
+[[card]]
+key = "errors.error.remap"
+kind = "error"
+title = "The file cannot be remapped or renamed"
+what = "A remap between generations of Anima or a change of prefix cannot be done: the file already has the generation or prefix asked for, the source generation given is unknown or too small, two tensors would get the same name, or a checkpoint alone was asked to grow."
+effect = "No output file is published."
+details = "Check the target generation and the source generation in Convert and remap. A checkpoint gets more blocks only by a merge with a checkpoint of the larger generation (Merge, new blocks). The message says what to change."
+reliability = "certo"
+
+[[card]]
+key = "errors.error.weights"
+kind = "error"
+title = "The block weights cannot be used"
+what = "A weight per block that is not a number or is beyond the limit, a block, group or preset the model does not have, a range of blocks that is reversed or overlaps another, weights made for another number of blocks, or a weights file that cannot be read."
+effect = "Nothing runs until the weights are fixed."
+details = "Look at the value the message names: it is nearly always a typo. Weights saved for a model of another generation must be made again for this one, because the blocks are not the same."
+reliability = "certo"
+
+[[card]]
+key = "errors.error.merge"
+kind = "error"
+title = "The merge cannot be set up"
+what = "The method was given the wrong number of models or an option it does not take, a tensor of model A is stored in a type the merge cannot write, or a value of the result is not a number."
+effect = "No output file is published."
+details = "Check the method and its options: some methods need a model C. If the result has values that are not numbers, one of the sources is damaged: analyze them first. For the Preview, the message says what to do with the temporary merge."
+reliability = "probabile"
+
+[[card]]
+key = "errors.error.bake"
+kind = "error"
+title = "The bake cannot be set up"
+what = "A strength, the number of LoRAs or the generation is not valid for a bake, or a file given as a LoRA is not one this version can apply."
+effect = "No output file is published."
+details = "Check the LoRAs and their strengths. The message names the value or the file."
+reliability = "certo"
+
+[[card]]
+key = "errors.error.lora-merge"
+kind = "error"
+title = "The LoRA merge or resize cannot be done"
+what = "A strength, the rank, the number of LoRAs or an option is not valid; a merged module would have a rank above what a LoRA file may hold; every module would have weight 0; the PEFT format cannot hold the text encoder part; or the metadata would not fit the file."
+effect = "No output file is published."
+details = "Check the value the message names. A lower rank, or the kohya format when the LoRAs have a text encoder part, usually solves it."
+reliability = "certo"
+
+[[card]]
+key = "errors.error.extract"
+kind = "error"
+title = "The LoRA cannot be extracted"
+what = "The two checkpoints are the same in every chosen weight, the rank rule cannot be used, or the tuned checkpoint stores its weights in a type a LoRA cannot be written in."
+effect = "No output file is published."
+details = "Check that the tuned checkpoint really differs from the base, and the rank rule and the modules chosen. The message says what to change."
+reliability = "certo"
+
+[[card]]
+key = "errors.error.compat"
+kind = "error"
+title = "The compatibility check cannot be done"
+what = "The check needs at least two LoRAs (or two epochs), a base checkpoint of their generation, and for epochs the files of one training with different epoch numbers."
+effect = "No result is given and nothing is saved."
+details = "Check the files chosen. Two epochs with the same number are usually a copy of one file. The message names the files."
+reliability = "certo"
+
+[[card]]
+key = "errors.error.block-map"
+kind = "error"
+title = "The block map cannot be computed"
+what = "The modules of a LoRA do not fit together (shape, rank or scale), or the labels file has a line that cannot be used."
+effect = "No output file is published."
+details = "The message names the module or the line of the labels file and says what to change."
+reliability = "certo"
+
+[[card]]
+key = "errors.error.compat-fix"
+kind = "error"
+title = "The conflict fix cannot be done"
+what = "The values are not valid (the Amount, the Directions, the blocks), the two LoRAs are the same file or of different generations, no module could be corrected, a rank is too large, or the computation failed or ran out of memory."
+effect = "No output file is published. A result with values that are not numbers is never written."
+details = "Check the values the message names. If the computer ran out of memory, close other programs and try again. If no module could be corrected, the two LoRAs have no module in common in the chosen blocks."
+reliability = "probabile"
+
+[[card]]
+key = "errors.error.precision"
+kind = "error"
+title = "The precision cannot be changed"
+what = "A value does not fit the precision asked for, or fp8 was asked for a LoRA, whose values are too small for it."
+effect = "No output file is published: a value that does not fit would be saved wrong."
+details = "Choose a wider precision (bf16 or fp32). LoRAs are kept in fp16, bf16 or fp32."
+reliability = "certo"
+
+[[card]]
+key = "errors.error.recipe"
+kind = "error"
+title = "The recipe cannot be loaded"
+what = "The recipe stored in the file is damaged or was edited by hand, it was written by a newer version of the app, the file has no recipe, or the settings of a picture cannot fill the Preview page."
+effect = "The form is not changed."
+details = "Use a file made by this app (its recipe is in the metadata). A recipe of a newer version needs that version. The message says what is missing."
+reliability = "certo"
+
+[[card]]
+key = "errors.error.writing"
+kind = "error"
+title = "The file cannot be written"
+what = "The output cannot be written: no free space, a folder you cannot write in, a file that is a link, a name that cannot be used, or the folder of the images or of the grid cannot be made."
+effect = "Normally no output file is published: the work is written to a temporary .partial file, which is removed. The source files are never overwritten. One exception: when the message says the file was written but its folder could not be synced to disk, the file is in place but might not survive a sudden power cut."
+details = "Choose a folder you can write in and check the free space. The message names the path and the cause. After a folder that could not be synced, check the file (Analysis) before relying on it, or run the job again. A name longer than the file system allows (usually 255 bytes), or so long that the temporary name (25 bytes more) would not fit, is refused: shorten it. If the temporary file is replaced by someone else while the job writes it, nothing is published: check who else can write in that folder."
+reliability = "probabile"
+
+[[card]]
+key = "errors.error.safety-check"
+kind = "error"
+title = "The safety checks found errors"
+what = "The checks done before the job found at least one error. The message lists all of them, one per line."
+effect = "No output file is published."
+details = "Each line is a problem of its own, explained by the card of its check: run Check on the page to see each one with its ? button."
+reliability = "certo"
+
+[[card]]
+key = "errors.error.preview"
+kind = "error"
+title = "The image cannot be made"
+what = "Something the image needs is not ready (the runtime, a model file), the generation script did not start or ended without an image, a value of the request or of a grid axis cannot be used, or another run is working on the same grid folder."
+effect = "No image is made. Images already made stay."
+details = "If the runtime or a model is missing, install it from Runtime and models. If another run uses the folder, wait until it ends. Otherwise the message names the value to change, and the lines the command printed say why the script stopped."
+reliability = "probabile"
+
+[[card]]
+key = "errors.error.setup"
+kind = "error"
+title = "The setup or the settings cannot be used"
+what = "The installation of the runtime failed or another setup is running, a model could not be downloaded or is not the right file, the data folder cannot be used, or the settings file is damaged or written by a newer version."
+effect = "The step that failed is not marked as done: running the setup again redoes only what is missing."
+details = "The message names the step and the log file. Check the internet connection and the free space, then run the setup again from Runtime and models. A damaged settings file is never overwritten: fix it by hand, or rename it to start again from the default settings."
+reliability = "probabile"
+
+[[card]]
+key = "errors.error.library-history"
+kind = "error"
+title = "The Library or the History cannot be used"
+what = "The file of the Library or of the History cannot be read or written, a file or an entry is not there, a value of the form cannot be kept, or Civitai refused or answered something the app cannot use."
+effect = "This error does not change or delete your model files."
+details = "The message says which file and what to do. If Civitai refused, the model may be hidden there. A damaged Library file is never overwritten, because your notes are in it: fix it by hand, or rename it to start the Library again."
+reliability = "probabile"

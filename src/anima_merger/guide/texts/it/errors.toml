@@ -1,0 +1,194 @@
+# Spiegazioni degli errori con cui l'app si può fermare: una scheda per gruppo di errori, come
+# `errors.error.<gruppo>`. I gruppi e le classi di ognuno sono in `guide/error_groups.py`
+# (tests/unit/test_error_groups.py). Il messaggio dell'errore viene sempre prima: nomina il file e
+# dice cosa fare; la scheda dice perché succede e cosa di solito aiuta. Le stesse schede, con le
+# stesse chiavi, sono in en/errors.toml.
+
+[[card]]
+key = "errors.error.file-format"
+kind = "error"
+title = "Il file non si può leggere come modello"
+what = "Il file non è un safetensors che l'app sa leggere, oppure non si può aprire: un percorso sbagliato, un file che non è un modello, un'intestazione danneggiata, o un file \"fp8 scaled\" di ComfyUI."
+effect = "Non viene letto nulla e nessun file di uscita viene pubblicato. Un file fp8 scaled è rifiutato apposta: i suoi valori sono giusti solo dopo delle scale che l'app non applica, quindi ogni risultato sarebbe sbagliato senza che nessuno se ne accorga."
+details = "Controlla che il percorso porti al file .safetensors del modello e che tu possa leggerlo. Per un file fp8 scaled usa la versione senza scale del modello (fp16, bf16 o fp8 semplice). I file .ckpt, .pt o .bin non vengono mai aperti, perché possono eseguire codice. Un file con l'intestazione troncata o più grande del limite, che non è un file normale (una cartella, un dispositivo, una pipe) o con nomi di tensori che contengono caratteri invisibili o di controllo è danneggiato o non è quello che sembra: scaricalo di nuovo, controlla da dove viene, e avvisa il suo autore se anche una copia nuova non va. Il lettore rifiuta un'intestazione oltre 16 MiB, più di 200.000 tensori o un tensore con più di 8 dimensioni: limiti che impediscono a un file costruito apposta di occupare tutta la memoria. I modelli veri ne sono molto lontani (un checkpoint di Anima a 28 blocchi ha meno di 700 tensori)."
+reliability = "certo"
+
+[[card]]
+key = "errors.error.file-damaged"
+kind = "error"
+title = "Il file è cambiato o un valore non si legge"
+what = "Il file è cambiato mentre veniva letto (era ancora in copia o in download, o un altro programma lo ha scritto), oppure uno dei suoi tensori non si può leggere: valori che non sono numeri, un valore troppo grande per float32, un tipo o una dimensione inattesi."
+effect = "Il lavoro si ferma e nessun file di uscita viene pubblicato. Se un file era in scrittura, esisteva solo il suo file temporaneo .partial, che viene tolto."
+details = "Se il file era in copia o in download, aspetta che finisca e riprova. Se dice che i valori non sono numeri (NaN o infiniti), il file è danneggiato: scaricalo di nuovo o usa un'altra copia. Un valore troppo grande per float32 si risolve salvando di nuovo il modello in fp32, bf16 o fp16 con il programma che l'ha fatto. Un tensore di un tipo che non è un peso (per esempio numeri interi) vuol dire che il file non è un modello o è una variante quantizzata che l'app non legge. Un tensore più grande dei 256 MiB che l'app accetta per un solo tensore vuol dire che il file non è quello che sembra. Memoria insufficiente per leggere un tensore: chiudi gli altri programmi e riprova."
+reliability = "probabile"
+
+[[card]]
+key = "errors.error.not-anima"
+kind = "error"
+title = "Il file non è un modello Anima che questa versione sa usare"
+what = "Il file è un altro modello (Flux, SDXL, Cosmos senza le parti di Anima...), una LoRA dove serve un checkpoint o il contrario, un checkpoint con tensori mancanti o di forma sbagliata, oppure un file Anima di una generazione che questa versione non conosce."
+effect = "Nessun file di uscita viene pubblicato: l'app lavora solo sugli schemi di Anima che conosce, per non mescolare tensori che non vanno insieme."
+details = "Scegli un checkpoint Anima o una LoRA Anima, come chiede il campo. Il messaggio dice quale parte manca o di che generazione (numero di blocchi) è il file. La pagina Analisi mostra cos'è un file prima di usarlo. Quando il messaggio dice che le chiavi mescolano due prefissi, scarica di nuovo il file o salvalo di nuovo con il programma che l'ha fatto. Quando dice che il file sembra incompleto o alterato (chiavi o blocchi mancanti, una dimensione 0, un numero di blocchi sconosciuto), scaricalo di nuovo, oppure usa l'originale se questa copia è stata convertita. Quando molti tensori non corrispondono, il messaggio nomina il tensore da cui sono state lette le dimensioni (per esempio x_embedder): controlla prima quello."
+reliability = "certo"
+
+[[card]]
+key = "errors.error.lora-format"
+kind = "error"
+title = "La LoRA non si può leggere"
+what = "Il file non è una LoRA Anima semplice che questa versione sa leggere: chiavi che non corrispondono a nessun modulo di Anima, chiavi kohya e PEFT mescolate nello stesso file, un modulo con una sola metà della coppia down/up, un alpha danneggiato, o un tipo di LoRA come LoHa, LoKr, DoRA o OFT."
+effect = "Nessun file di uscita viene pubblicato. Sono supportate solo le LoRA semplici a basso rango; gli altri tipi cambiano i pesi in un modo che l'app non calcola."
+details = "Usa una LoRA semplice fatta per Anima. Il messaggio nomina alcune delle chiavi o dei moduli sbagliati. Una LoRA fatta da un trainer per un altro modello non si sistema rinominandola. Per formati mescolati o un modulo con metà della coppia, scarica di nuovo la LoRA o usala come l'ha salvata il trainer (una copia convertita può essere rovinata). Per un alpha danneggiato, scaricala di nuovo o salvala di nuovo con il programma di addestramento."
+reliability = "certo"
+
+[[card]]
+key = "errors.error.models-differ"
+kind = "error"
+title = "I file non vanno insieme"
+what = "I file scelti sono fatti per modelli diversi: altre generazioni di Anima (un altro numero di blocchi), tensori di altre dimensioni, o una LoRA i cui moduli non si adattano al checkpoint."
+effect = "Nessun file di uscita viene pubblicato: valori di dimensioni diverse o di modelli diversi non si possono mescolare."
+details = "Scegli file della stessa generazione di Anima. Una LoRA si può portare a una generazione più grande con Converti e rimappa, mai a una più piccola. Il messaggio nomina i file e le generazioni."
+reliability = "certo"
+
+[[card]]
+key = "errors.error.remap"
+kind = "error"
+title = "Il file non si può rimappare o rinominare"
+what = "Non si può fare una rimappatura tra generazioni di Anima o un cambio di prefisso: il file ha già la generazione o il prefisso chiesti, la generazione di partenza indicata è sconosciuta o troppo piccola, due tensori avrebbero lo stesso nome, o si è chiesto di far crescere un checkpoint da solo."
+effect = "Nessun file di uscita viene pubblicato."
+details = "Controlla in Converti e rimappa la generazione di arrivo e quella di partenza. Un checkpoint ha più blocchi solo con un merge con un checkpoint della generazione più grande (Merge, blocchi nuovi). Il messaggio dice cosa cambiare."
+reliability = "certo"
+
+[[card]]
+key = "errors.error.weights"
+kind = "error"
+title = "I pesi per blocco non si possono usare"
+what = "Un peso per blocco che non è un numero o va oltre il limite, un blocco, gruppo o preset che il modello non ha, un intervallo di blocchi rovesciato o sovrapposto a un altro, pesi fatti per un altro numero di blocchi, o un file dei pesi che non si legge."
+effect = "Non parte nulla finché i pesi non sono corretti."
+details = "Guarda il valore che il messaggio nomina: quasi sempre è un errore di battitura. Pesi salvati per un modello di un'altra generazione vanno rifatti per questa, perché i blocchi non sono gli stessi."
+reliability = "certo"
+
+[[card]]
+key = "errors.error.merge"
+kind = "error"
+title = "Il merge non si può impostare"
+what = "Il metodo ha ricevuto un numero sbagliato di modelli o un'opzione che non accetta, un tensore del modello A è salvato in un tipo che il merge non sa riscrivere, o un valore del risultato non è un numero."
+effect = "Nessun file di uscita viene pubblicato."
+details = "Controlla il metodo e le sue opzioni: alcuni metodi vogliono un modello C. Se il risultato ha valori che non sono numeri, una delle sorgenti è danneggiata: analizzale prima. Per l'Anteprima, il messaggio dice cosa fare con il merge temporaneo."
+reliability = "probabile"
+
+[[card]]
+key = "errors.error.bake"
+kind = "error"
+title = "Il bake non si può impostare"
+what = "Una forza, il numero di LoRA o la generazione non vanno bene per un bake, oppure un file indicato come LoRA non è una LoRA che questa versione sa applicare."
+effect = "Nessun file di uscita viene pubblicato."
+details = "Controlla le LoRA e le loro forze. Il messaggio nomina il valore o il file."
+reliability = "certo"
+
+[[card]]
+key = "errors.error.lora-merge"
+kind = "error"
+title = "Il merge o il resize della LoRA non si può fare"
+what = "Una forza, il rank, il numero di LoRA o un'opzione non vanno bene; un modulo unito avrebbe un rank più alto di quello che un file LoRA può tenere; ogni modulo avrebbe peso 0; il formato PEFT non può tenere la parte del text encoder; o i metadati non starebbero nel file."
+effect = "Nessun file di uscita viene pubblicato."
+details = "Controlla il valore che il messaggio nomina. Di solito si risolve con un rank più basso, o con il formato kohya quando le LoRA hanno una parte per il text encoder."
+reliability = "certo"
+
+[[card]]
+key = "errors.error.extract"
+kind = "error"
+title = "La LoRA non si può estrarre"
+what = "I due checkpoint sono uguali in ogni peso scelto, la regola del rank non si può usare, o il checkpoint addestrato salva i pesi in un tipo in cui una LoRA non si può scrivere."
+effect = "Nessun file di uscita viene pubblicato."
+details = "Controlla che il checkpoint addestrato sia davvero diverso dalla base, e la regola del rank e i moduli scelti. Il messaggio dice cosa cambiare."
+reliability = "certo"
+
+[[card]]
+key = "errors.error.compat"
+kind = "error"
+title = "Il controllo di compatibilità non si può fare"
+what = "Il controllo vuole almeno due LoRA (o due epoche), un checkpoint di base della loro generazione e, per le epoche, file di un solo addestramento con numeri di epoca diversi."
+effect = "Non viene dato nessun risultato e non si salva nulla."
+details = "Controlla i file scelti. Due epoche con lo stesso numero di solito sono una copia dello stesso file. Il messaggio nomina i file."
+reliability = "certo"
+
+[[card]]
+key = "errors.error.block-map"
+kind = "error"
+title = "La mappa dei blocchi non si può calcolare"
+what = "I moduli di una LoRA non vanno insieme (forma, rank o scala), oppure il file delle etichette ha una riga che non si può usare."
+effect = "Nessun file di uscita viene pubblicato."
+details = "Il messaggio nomina il modulo o la riga del file delle etichette e dice cosa cambiare."
+reliability = "certo"
+
+[[card]]
+key = "errors.error.compat-fix"
+kind = "error"
+title = "La correzione del conflitto non si può fare"
+what = "I valori non vanno bene (la Quantità, le Direzioni, i blocchi), le due LoRA sono lo stesso file o di generazioni diverse, nessun modulo si è potuto correggere, un rank è troppo grande, o il calcolo è fallito o ha finito la memoria."
+effect = "Nessun file di uscita viene pubblicato. Un risultato con valori che non sono numeri non viene mai scritto."
+details = "Controlla i valori che il messaggio nomina. Se il computer ha finito la memoria, chiudi altri programmi e riprova. Se nessun modulo si è potuto correggere, le due LoRA non hanno moduli in comune nei blocchi scelti."
+reliability = "probabile"
+
+[[card]]
+key = "errors.error.precision"
+kind = "error"
+title = "La precisione non si può cambiare"
+what = "Un valore non sta nella precisione chiesta, oppure si è chiesto fp8 per una LoRA, i cui valori sono troppo piccoli per quel formato."
+effect = "Nessun file di uscita viene pubblicato: un valore che non ci sta verrebbe salvato sbagliato."
+details = "Scegli una precisione più ampia (bf16 o fp32). Le LoRA si tengono in fp16, bf16 o fp32."
+reliability = "certo"
+
+[[card]]
+key = "errors.error.recipe"
+kind = "error"
+title = "La ricetta non si può caricare"
+what = "La ricetta salvata nel file è danneggiata o modificata a mano, è stata scritta da una versione più recente dell'app, il file non ha una ricetta, o le impostazioni di un'immagine non possono riempire la pagina Anteprima."
+effect = "Il modulo non viene cambiato."
+details = "Usa un file fatto da questa app (la ricetta è nei metadati). Una ricetta di una versione più recente vuole quella versione. Il messaggio dice cosa manca."
+reliability = "certo"
+
+[[card]]
+key = "errors.error.writing"
+kind = "error"
+title = "Il file non si può scrivere"
+what = "L'uscita non si può scrivere: spazio libero finito, una cartella in cui non puoi scrivere, un file che è un collegamento, un nome che non si può usare, o la cartella delle immagini o della griglia non si può creare."
+effect = "Di solito nessun file di uscita viene pubblicato: il lavoro viene scritto in un file temporaneo .partial, che viene tolto. I file di partenza non vengono mai sovrascritti. Un'eccezione: quando il messaggio dice che il file è stato scritto ma la sua cartella non si è potuta sincronizzare sul disco, il file c'è ma potrebbe non resistere a un'improvvisa mancanza di corrente."
+details = "Scegli una cartella in cui puoi scrivere e controlla lo spazio libero. Il messaggio nomina il percorso e la causa. Dopo una cartella non sincronizzata, controlla il file (Analisi) prima di fidarti, o rifai il lavoro. Un nome più lungo di quanto permette il file system (di solito 255 byte), o così lungo che il nome temporaneo (25 byte in più) non ci starebbe, viene rifiutato: accorcialo. Se qualcun altro sostituisce il file temporaneo mentre il lavoro lo scrive, non viene pubblicato nulla: controlla chi altro può scrivere in quella cartella."
+reliability = "probabile"
+
+[[card]]
+key = "errors.error.safety-check"
+kind = "error"
+title = "I controlli di sicurezza hanno trovato errori"
+what = "I controlli fatti prima del lavoro hanno trovato almeno un errore. Il messaggio li elenca tutti, uno per riga."
+effect = "Nessun file di uscita viene pubblicato."
+details = "Ogni riga è un problema a sé, spiegato dalla scheda del suo controllo: premi Controlla nella pagina per vederli uno per uno, ognuno con il suo pulsante ?."
+reliability = "certo"
+
+[[card]]
+key = "errors.error.preview"
+kind = "error"
+title = "L'immagine non si può fare"
+what = "Qualcosa che serve all'immagine non è pronto (il runtime, un file del modello), lo script di generazione non è partito o è finito senza un'immagine, un valore della richiesta o di un asse della griglia non si può usare, oppure un'altra esecuzione sta lavorando nella stessa cartella della griglia."
+effect = "Non viene fatta nessuna immagine. Le immagini già fatte restano."
+details = "Se manca il runtime o un modello, installalo da Runtime e modelli. Se un'altra esecuzione usa la cartella, aspetta che finisca. Altrimenti il messaggio nomina il valore da cambiare, e le righe stampate dal comando dicono perché lo script si è fermato."
+reliability = "probabile"
+
+[[card]]
+key = "errors.error.setup"
+kind = "error"
+title = "L'installazione o le impostazioni non si possono usare"
+what = "L'installazione del runtime è fallita o c'è già un'altra installazione in corso, un modello non si è potuto scaricare o non è il file giusto, la cartella dei dati non si può usare, o il file delle impostazioni è danneggiato o scritto da una versione più recente."
+effect = "Il passo fallito non viene segnato come fatto: rilanciando l'installazione si rifà solo quello che manca."
+details = "Il messaggio nomina il passo e il file di registro. Controlla la connessione e lo spazio libero, poi rilancia l'installazione da Runtime e modelli. Un file delle impostazioni danneggiato non viene mai sovrascritto: correggilo a mano, o rinominalo per ripartire dalle impostazioni predefinite."
+reliability = "probabile"
+
+[[card]]
+key = "errors.error.library-history"
+kind = "error"
+title = "La Libreria o lo Storico non si possono usare"
+what = "Il file della Libreria o dello Storico non si può leggere o scrivere, un file o una voce non c'è, un valore del modulo non si può tenere, oppure Civitai ha rifiutato o ha risposto qualcosa che l'app non sa usare."
+effect = "Questo errore non cambia né cancella i tuoi file dei modelli."
+details = "Il messaggio dice quale file e cosa fare. Se Civitai ha rifiutato, il modello potrebbe essere nascosto lì. Un file della Libreria danneggiato non viene mai sovrascritto, perché ci sono le tue note: correggilo a mano, o rinominalo per ricominciare la Libreria."
+reliability = "probabile"

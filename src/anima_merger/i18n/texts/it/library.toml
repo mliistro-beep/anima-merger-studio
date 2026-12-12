@@ -1,0 +1,146 @@
+# Testi italiani della Libreria LoRA e dei suoi messaggi.
+# La chiave `source` è il testo inglese nel codice: non cambiarla qui.
+
+[[text]]
+source = "Add its folder to the Library and scan it (anima-merger library folders add FOLDER, then anima-merger library scan), or give a file the Library lists"
+text = "Aggiungi la sua cartella alla Libreria e scansionala (anima-merger library folders add CARTELLA, poi anima-merger library scan), oppure indica un file che la Libreria elenca"
+
+[[text]]
+source = "Check that it is a regular file you may read"
+text = "Controlla che sia un file normale che puoi leggere"
+
+[[text]]
+source = "Check that the data folder is on a disk you may write"
+text = "Controlla che la cartella dei dati sia su un disco in cui puoi scrivere"
+
+[[text]]
+source = "Fix the file by hand, or rename it to start the Library again (the app never overwrites a Library file it cannot read, because your own notes are in it)"
+text = "Correggi il file a mano, oppure rinominalo per ricominciare la Libreria da capo (l'app non sovrascrive mai un file della Libreria che non riesce a leggere, perché contiene le tue note)"
+
+[[text]]
+source = "Update the app, or rename the file to start the Library again"
+text = "Aggiorna l'app, oppure rinomina il file per ricominciare la Libreria da capo"
+
+[[text]]
+source = "a file is listed more than once"
+text = "un file compare più di una volta"
+
+[[text]]
+source = "a Civitai answer is listed more than once"
+text = "una risposta di Civitai compare più di una volta"
+
+[[text]]
+source = "the Library file could not be locked for the change ({reason})"
+text = "non è stato possibile riservare il file della Libreria per la modifica ({reason})"
+
+[[text]]
+source = "the Library file could not be read ({reason})"
+text = "non è stato possibile leggere il file della Libreria ({reason})"
+
+[[text]]
+source = "the Library file has no version"
+text = "il file della Libreria non ha la versione"
+
+[[text]]
+source = "the Library file has the version {version}, but this app reads up to {supported}: it was written by a newer version of Anima Merger Studio"
+text = "il file della Libreria ha la versione {version}, ma questa app legge fino alla {supported}: è stato scritto da una versione più recente di Anima Merger Studio"
+
+[[text]]
+source = "the Library file is a link, and the app does not write through links"
+text = "il file della Libreria è un collegamento, e l'app non scrive attraverso i collegamenti"
+
+[[text]]
+source = "the Library file is not valid ({problems})"
+text = "il file della Libreria non è valido ({problems})"
+
+[[text]]
+source = "the Library file is not valid JSON ({reason})"
+text = "il file della Libreria non è un JSON valido ({reason})"
+
+[[text]]
+source = "the Library file is not valid UTF-8"
+text = "il file della Libreria non è in UTF-8 valido"
+
+[[text]]
+source = "the Library file is too big (over {limit} bytes), so it was not read"
+text = "il file della Libreria è troppo grande (oltre {limit} byte), quindi non è stato letto"
+
+[[text]]
+source = "the Library file must be a JSON object, not {found}"
+text = "il file della Libreria deve essere un oggetto JSON, non {found}"
+
+[[text]]
+source = "the folder of the Library file could not be created ({reason})"
+text = "non è stato possibile creare la cartella del file della Libreria ({reason})"
+
+[[text]]
+source = "this file is not in the Library"
+text = "questo file non è nella Libreria"
+
+[[text]]
+source = "the Library would not be valid ({problems}), so it was not saved"
+text = "la Libreria non sarebbe valida ({problems}), quindi non è stata salvata"
+
+[[text]]
+source = "Remove from the Library a folder with very many files (the limit is {limit} files), then scan again; the Library file was left as it was"
+text = "Togli dalla Libreria una cartella con moltissimi file (il limite è {limit} file), poi scansiona di nuovo; il file della Libreria è rimasto com'era"
+
+[[text]]
+source = "it must be 1 to {version}"
+text = "deve essere da 1 a {version}"
+
+[[text]]
+source = "Civitai answered {problem}, so the answer was not kept. Try again later; if it happens again, the site may have changed its answers"
+text = "Civitai ha risposto {problem}, quindi la risposta non è stata tenuta. Riprova più tardi; se succede ancora, il sito potrebbe aver cambiato le sue risposte"
+
+[[text]]
+source = "about another file (its SHA-256 is not the one asked)"
+text = "su un altro file (il suo SHA-256 non è quello chiesto)"
+
+[[text]]
+source = "without the numbers of the model and of its version"
+text = "senza i numeri del modello e della sua versione"
+
+[[text]]
+source = "the answer of {site} is not JSON (the site may be down for maintenance). Try again later"
+text = "la risposta di {site} non è JSON (il sito potrebbe essere in manutenzione). Riprova più tardi"
+
+[[text]]
+source = "the answer of {site} is too long, so it was not read. Try again later"
+text = "la risposta di {site} è troppo lunga, quindi non è stata letta. Riprova più tardi"
+
+[[text]]
+source = "the identity of {site} could not be verified (its certificate), so nothing was sent. Check the date of the computer and the network (a proxy may be in the way)"
+text = "non è stato possibile verificare l'identità di {site} (il suo certificato), quindi non è stato inviato nulla. Controlla la data del computer e la rete (potrebbe esserci un proxy di mezzo)"
+
+[[text]]
+source = "{site} answered HTTP {code}. Try again later"
+text = "{site} ha risposto HTTP {code}. Riprova più tardi"
+
+[[text]]
+source = "{site} answered that it received too many requests. Wait a few minutes and try again: the answers already received are kept"
+text = "{site} ha risposto di aver ricevuto troppe richieste. Aspetta qualche minuto e riprova: le risposte già ricevute restano"
+
+[[text]]
+source = "{site} could not be reached ({name}). Check the connection and try again later"
+text = "non è stato possibile raggiungere {site} ({name}). Controlla la connessione e riprova più tardi"
+
+[[text]]
+source = "{site} refused the request (HTTP {code}). The model may be hidden on this site: try the other site in Settings, or look for it in the browser"
+text = "{site} ha rifiutato la richiesta (HTTP {code}). Il modello potrebbe essere nascosto su questo sito: prova l'altro sito nelle Impostazioni, oppure cercalo nel browser"
+
+[[text]]
+source = "{site} sent the app to another site, so it stopped. Nothing was read from there"
+text = "{site} ha mandato l'app su un altro sito, quindi si è fermata. Da lì non è stato letto nulla"
+
+[[text]]
+source = "{site}: this is not an address of Civitai, so it was not asked"
+text = "{site}: questo non è un indirizzo di Civitai, quindi non è stato interrogato"
+
+[[text]]
+source = "with texts the Library cannot keep"
+text = "con testi che la Libreria non può tenere"
+
+[[text]]
+source = "the answer of {site} came too slowly, so it was not read. Try again later"
+text = "la risposta di {site} è arrivata troppo lentamente, quindi non è stata letta. Riprova più tardi"

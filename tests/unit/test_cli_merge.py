@@ -89,7 +89,8 @@ _METHOD_LINE = "Reliability of the method (the math, not how the images will loo
 def test_the_reliability_line_says_it_is_about_the_method_not_the_images(
     tmp_path: Path, pair: tuple[Path, Path], capsys: pytest.CaptureFixture[str]
 ) -> None:
-    code, out, _ = _run(capsys, *pair, "--out", tmp_path / "o.safetensors", "--weights", "global=1")
+    out_file = tmp_path / "o.safetensors"
+    code, out, _ = _run(capsys, *pair, "--out", out_file, "--weights", "global=0.5")
     assert code == 0 and _METHOD_LINE in out
     assert "Reliability of weighted_sum" not in out
     assert "See the warnings above" not in out  # nothing was printed above
@@ -106,3 +107,12 @@ def test_with_warnings_printed_the_reliability_line_points_back_at_them(
     assert code == 0 and any(line.startswith("warning: ") for line in lines)
     assert lines[-1] == "See the warnings above for what is unverified."
     assert lines[-2] == _METHOD_LINE
+
+
+def test_weights_that_give_b_unchanged_are_a_warning(
+    tmp_path: Path, pair: tuple[Path, Path], capsys: pytest.CaptureFixture[str]
+) -> None:
+    code, out, _ = _run(capsys, *pair, "--out", tmp_path / "o.safetensors", "--weights", "global=1")
+
+    assert code == 0
+    assert any(line.startswith("warning: ") and "B unchanged" in line for line in out.splitlines())

@@ -1,0 +1,251 @@
+# Explanations of the options of `explore` and of the Preview page, Explore mode. Reliability:
+# certo / probabile / da_verificare (to verify on Anima); the label of a card is the one of its
+# weakest claim. The same cards, with the same keys, exist in it/explore.toml.
+
+[[card]]
+key = "explore.merge"
+kind = "option"
+title = "Checkpoints to merge"
+what = "The checkpoints merged in every try, in the order of their roles (A first), chosen with Add checkpoints...: 2 or 3 on the page, as many as the Merge page holds. The Checkpoint field of the form is not used in this mode."
+effect = "Each try merges them in memory with its own random weights and makes one image; nothing is saved until you save the merge you like on the Merge page."
+when = "Add the checkpoints you want to mix, the one you start from first."
+reliability = "certo"
+
+[[card]]
+key = "explore.method"
+kind = "option"
+title = "Method of the merge"
+what = "How the checkpoints are combined: the methods of the Merge page (three in Simple mode, all in Advanced mode)."
+effect = "With the automatic methods (Model Stock, cosine) the random weights scale the automatic result of each block (probabile). What each method does on Anima is da verificare su Anima: see the cards of the Merge page."
+when = "Keep weighted_sum to start: it is the easiest to read."
+reliability = "da_verificare"
+
+[[card]]
+key = "explore.low"
+kind = "option"
+title = "Lowest weight"
+what = "The lowest weight a block can get, from -10 to 10 (default 0). For weighted_sum it is the share of the second model in that block."
+effect = "Between 0 and 1 is the usual range; outside it the merge goes beyond the models, and the image often breaks (probabile)."
+when = "Raise it, for example to 0.3, to keep some of the second model in every block."
+reliability = "probabile"
+
+[[card]]
+key = "explore.high"
+kind = "option"
+title = "Highest weight"
+what = "The highest weight a block can get, from -10 to 10 (default 1), not below the lowest."
+effect = "Between 0 and 1 is the usual range; outside it the merge goes beyond the models, and the image often breaks (probabile)."
+when = "Lower it, for example to 0.7, to keep some of the first model in every block."
+reliability = "probabile"
+
+[[card]]
+key = "explore.count"
+kind = "option"
+title = "Tries"
+what = "How many merges are tried, one image each: from 1 to 100 (default 8)."
+effect = "Each try makes its merge and loads the model again, about 40 s for the merge and 10 s for the load on an RTX 3060, then the steps (probabile). 8 to 12 is a good first try."
+when = "Start with 8; repeat with a new explore seed for more."
+reliability = "probabile"
+
+[[card]]
+key = "explore.explore-seed"
+kind = "option"
+title = "Explore seed"
+what = "The number the random weights of every try come from. New seed puts a new one in the field; an empty field gets one at Start, which stays in the field."
+effect = "The same explore seed with the same checkpoints, method, bounds and tries gives the same merges, so a run can be repeated; a larger number of tries keeps the first ones. It is not the seed of the images: that is the Seed field."
+when = "Keep it to repeat or resume a run; press New seed to try other merges."
+reliability = "certo"
+
+[[card]]
+key = "explore.new-blocks"
+kind = "option"
+title = "Blocks only the larger model has"
+what = "With checkpoints of different generations (Advanced mode): keep_a keeps the values of A, from_source blends them with the block they were copied from."
+effect = "The same as on the Merge page; from_source is da verificare su Anima."
+when = "Keep keep_a unless you merge generations."
+reliability = "da_verificare"
+
+[[card]]
+key = "explore.weights"
+kind = "option"
+title = "Weights"
+what = "Not accepted by explore: each try draws its own random weights."
+effect = "The command refuses it. To merge with weights you choose, use the Merge page."
+when = "Never with explore."
+reliability = "certo"
+
+[[card]]
+key = "explore.preset"
+kind = "option"
+title = "Preset"
+what = "Not accepted by explore: each try draws its own random weights."
+effect = "The command refuses it. To merge with a preset, use the Merge page."
+when = "Never with explore."
+reliability = "certo"
+
+[[card]]
+key = "explore.random-seed"
+kind = "option"
+title = "Random seed of the weights"
+what = "Not accepted by explore: the weight seed of each try comes from the explore seed."
+effect = "The command refuses it. The weight seed of each image is in its label (wseed N), and Save this merge gives it to the Merge page."
+when = "Never with explore."
+reliability = "certo"
+
+[[card]]
+key = "explore.prompt"
+kind = "option"
+title = "Prompt"
+what = "What the image should show, up to 4000 characters. The same in every image of the exploration."
+effect = "The same prompt and image seed in every image mean that what differs is the weights (probabile: one image says little about a merge in general)."
+when = "Try the merges you like again with another prompt or seed before you trust them."
+reliability = "probabile"
+
+[[card]]
+key = "explore.negative"
+kind = "option"
+title = "Negative prompt"
+what = "What to keep out of the image (optional), up to 4000 characters. The same in every image of the exploration."
+effect = "The same in every image."
+when = "As in the Image mode."
+reliability = "probabile"
+
+[[card]]
+key = "explore.lora"
+kind = "option"
+title = "LoRA"
+what = "A LoRA applied to every image of the exploration, as in the Image mode: at most 8 on the page, 16 in the terminal."
+effect = "The same in every image; it is not part of the merge that is saved."
+when = "Add the LoRAs you always use, to see the merges as you will use them."
+reliability = "certo"
+
+[[card]]
+key = "explore.strength"
+kind = "option"
+title = "Strength of a LoRA"
+what = "How strongly a LoRA is applied in every image, as in the Image mode."
+effect = "The same in every image."
+when = "As in the Image mode."
+reliability = "certo"
+
+[[card]]
+key = "explore.width"
+kind = "option"
+title = "Width"
+what = "The width of the image in pixels: a multiple of 32 from 256 to 4096 (Advanced mode, with the Custom size). The same in every image of the exploration."
+effect = "Larger images take longer (probabile)."
+when = "Keep the size of the Image mode."
+reliability = "probabile"
+
+[[card]]
+key = "explore.height"
+kind = "option"
+title = "Height"
+what = "The height of the image in pixels: a multiple of 32 from 256 to 4096 (Advanced mode, with the Custom size). The same in every image of the exploration."
+effect = "Larger images take longer (probabile)."
+when = "Keep the size of the Image mode."
+reliability = "probabile"
+
+[[card]]
+key = "explore.steps"
+kind = "option"
+title = "Steps"
+what = "How many times the image is refined, from 1 to 200; empty means 30. The same in every image of the exploration."
+effect = "Fewer steps make the exploration faster, but the images must still look finished to be compared."
+when = "As in the Image mode."
+reliability = "probabile"
+
+[[card]]
+key = "explore.cfg"
+kind = "option"
+title = "CFG"
+what = "How closely the image follows the prompt against the negative prompt, from 0 to 30; empty means 6.5. The same in every image of the exploration."
+effect = "The same in every image."
+when = "As in the Image mode."
+reliability = "probabile"
+
+[[card]]
+key = "explore.seed"
+kind = "option"
+title = "Seed"
+what = "The starting noise of the image: a whole number from 0 to 4294967295; empty means 42. Random seed puts a new one in the field. The same in every image of the exploration."
+effect = "It is not the explore seed, which decides the weights."
+when = "Keep one seed, so that the images differ only by their merge."
+reliability = "probabile"
+
+[[card]]
+key = "explore.sampler"
+kind = "option"
+title = "Sampler"
+what = "How the noise is taken away at each step. The same in every image of the exploration."
+effect = "The same in every image."
+when = "As in the Image mode."
+reliability = "probabile"
+
+[[card]]
+key = "explore.flow-shift"
+kind = "option"
+title = "Flow shift"
+what = "How the noise is spread over the steps, above 0 and up to 20; empty means 3, the value Anima is used with. The same in every image of the exploration."
+effect = "The same in every image."
+when = "As in the Image mode."
+reliability = "da_verificare"
+
+[[card]]
+key = "explore.no-hash"
+kind = "option"
+title = "Do not compute the hashes"
+what = "Skips the SHA-256 of the checkpoints and of the LoRAs, written in the metadata of each image."
+effect = "The exploration starts sooner and its images hold no hashes. The images are the same."
+when = "Use it for quick explorations."
+reliability = "certo"
+
+[[card]]
+key = "explore.check"
+kind = "option"
+title = "Check"
+what = "Shows the merges, the explore seed, the number of images, the model loads, an estimate of the time, the folder and the memory profile, then stops."
+effect = "Nothing is hashed, written or started. The estimate is not a promise."
+when = "Before a long exploration, to see how long it may take."
+reliability = "certo"
+
+[[card]]
+key = "explore.out"
+kind = "option"
+title = "Folder of the exploration"
+what = "The folder of the exploration. The page makes a new one each time: explore_merge_MODEL_DATE-TIME in the folder of the images of the settings, else in the default one (Anima Merger Studio among your pictures). In the terminal you choose it."
+effect = "It holds the images, the sheet and explore.txt with the line that saves each merge in the terminal. Nothing is ever written over a file that exists."
+when = "Open it with Open the folder after the exploration."
+reliability = "certo"
+
+[[card]]
+key = "explore.limit.cells"
+kind = "limit"
+title = "Number of merges"
+what = "One image per try: at most 100."
+effect = "Each image makes its merge and loads the model again, so an exploration takes much longer than a grid with as many images. Check gives an estimate."
+reliability = "certo"
+
+[[card]]
+key = "explore.limit.save"
+kind = "limit"
+title = "Save this merge"
+what = "Choose an image in the list (its label is its weight seed, wseed N) and press Save this merge: the Merge page opens with the checkpoints, the method, random weights with that seed and the bounds of the exploration: its models, method and weights are replaced, and its precision, its file and its other choices stay."
+effect = "The weights are those of the image (certo); the image of the saved file can differ slightly from the preview at another precision (da verificare su Anima). If the Merge page had other models or weights, the app asks before replacing them. Nothing is written until you press Start on the Merge page."
+reliability = "da_verificare"
+
+[[card]]
+key = "explore.limit.sheet"
+kind = "limit"
+title = "The sheet"
+what = "When every image is made, the sheet sheet.jpg shows them in a row, each labelled with its weight seed; a row of more than 4 images is wrapped."
+effect = "The letters are small and plain, the built-in font of Pillow: open the folder for the full images (probabile that you want them to judge details)."
+reliability = "probabile"
+
+[[card]]
+key = "explore.limit.resume"
+kind = "limit"
+title = "Resume the exploration"
+what = "After an exploration that was cancelled or stopped, or whose sheet is missing, Resume queues the same exploration, with the same explore seed and folder: the images already there stay and only the missing ones are made."
+effect = "It works while the page is open: after a restart of the app, the History offers it while images are missing. When it was begun with an older version of the app, which drew another noise, and images are missing, it is not resumed and the message says so: make it all again in a new folder. A finished exploration cannot be extended with more tries: start a new one (with the same explore seed the first merges are the same)."
+reliability = "certo"

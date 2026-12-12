@@ -26,6 +26,7 @@ from anima_merger.preview.explore_seeds import (
     weight_seeds,
 )
 from anima_merger.preview.grid_axes import MAX_CELLS
+from anima_merger.runtime.paths import DEFAULT_IMAGES_HELP
 
 _MIN_MODELS = 2
 _PLACEHOLDER_SEED = 0  # stands for the seed each cell draws, for the checks of `merge`
@@ -130,8 +131,8 @@ def add_explore_options(parser: argparse.ArgumentParser) -> None:
         help="the folder of the cells (new, or empty, or the folder of the same run, which is "
         "resumed with the same --explore-seed and the same --count, never extended: use a new "
         "--out for more merges). Default: a new folder explore_merge_MODEL_DATE-"
-        "TIME in the folder of the images of the settings, else in the 'generated' folder of "
-        f"the data folder. At most {MAX_CELLS} cells",
+        "TIME in the folder of the images of the settings, else "
+        f"{DEFAULT_IMAGES_HELP}. At most {MAX_CELLS} cells",
     )
 
 

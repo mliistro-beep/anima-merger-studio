@@ -20,6 +20,7 @@ from anima_merger.preview.block_ranges import (
     parse_block_list,
 )
 from anima_merger.preview.grid_axes import MAX_CELLS
+from anima_merger.runtime.paths import DEFAULT_IMAGES_HELP
 
 DEFAULT_VALUE = 0.0
 DEFAULT_GROUPS = 4
@@ -83,7 +84,7 @@ def add_blocks_options(parser: argparse.ArgumentParser) -> None:
         metavar="DIR",
         help="the folder of the cells (new, or empty, or the folder of the same run, which is "
         "resumed). Default: a new folder blocks_MODEL_DATE-TIME in the folder of the images of "
-        f"the settings, else in the 'generated' folder of the data folder. At most {MAX_CELLS} "
+        f"the settings, else {DEFAULT_IMAGES_HELP}. At most {MAX_CELLS} "
         "cells with the reference and the LoRA off",
     )
 

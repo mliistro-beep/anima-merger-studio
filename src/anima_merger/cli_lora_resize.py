@@ -37,7 +37,12 @@ from anima_merger.cli_lora_resize_format import (
     understood_lines,
 )
 from anima_merger.cli_op_format import warning_lines
-from anima_merger.cli_op_report import check_disk_space, report_findings, write_table
+from anima_merger.cli_op_report import (
+    announce,
+    check_disk_space,
+    report_findings,
+    write_table,
+)
 from anima_merger.cli_parsers import KEEP_PRECISION
 from anima_merger.cli_rank_options import rank_rule_for
 from anima_merger.cli_run import byte_progress, guarded, size_of
@@ -98,6 +103,11 @@ def _largest_rank(prepared: PreparedMerge, request: LoraResizeRequest) -> int:
         if request.include_text_encoder
         else parsed.modules
     )
+    if not modules:
+        raise LoraResizeInputError(
+            "this LoRA has only a text encoder part, so leaving it out leaves no module to "
+            "resize, so there is no largest rank to take. Remove --no-te"
+        )
     return max(module.rank for module in modules)
 
 
@@ -116,6 +126,7 @@ def _check(request: LoraResizeRequest, dest: Path, *, scan: bool) -> LoraResizeC
 
 
 def _report_findings(check: LoraResizeCheck, already: Sequence[str] = ()) -> list[str]:
+    announce(check.findings)
     return report_findings(check.report, already=already, extra=check.warnings)
 
 
@@ -143,6 +154,7 @@ def _resize_job(
         )
     finally:
         clear_progress(sys.stderr)
+    announce(result.findings)
     late = [w for w in result.warnings if w not in shown]
     print_lines(warning_lines(late))
     print_lines(result_lines(result, size_of(result.path), warned=bool(shown or late)))
@@ -188,7 +200,7 @@ def _lora_resize(args: argparse.Namespace) -> int:
     )
     print_lines([line])
     for problem in problems:
-        print_error(problem)
+        print_error(problem, group="writing")  # the free space of the disk
     if problems:
         return _stop(args.check, len(problems), len(shown))
     if not args.check:

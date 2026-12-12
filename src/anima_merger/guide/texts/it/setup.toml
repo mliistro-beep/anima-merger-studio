@@ -1,0 +1,82 @@
+# Spiegazioni delle opzioni di `setup` e della parte Runtime della finestra Runtime e modelli.
+# Affidabilità: certo / probabile / da_verificare (su Anima). Le stesse schede, con le stesse
+# chiavi, sono in en/setup.toml.
+
+[[card]]
+key = "setup.check"
+kind = "option"
+title = "Solo controllo"
+what = "Mostra dove sono il file delle impostazioni e la cartella dati, le schede grafiche e lo spazio libero, quali passi dell'installazione mancano e se la verifica della GPU è passata."
+effect = "Non si installa niente e non si scrive niente. La parte Runtime della finestra Runtime e modelli mostra le stesse cose, nella lingua della finestra."
+when = "Prima della prima installazione, per vedere dove andrà e quanto spazio c'è, oppure quando le anteprime non partono."
+reliability = "certo"
+
+[[card]]
+key = "setup.data-dir"
+kind = "option"
+title = "Cartella dati"
+what = "Usa questa cartella per l'ambiente Python dell'app, sd-scripts e i modelli scaricati, e la salva nel file delle impostazioni."
+effect = "La cartella deve essere un percorso completo in cui altri utenti non possono scrivere; l'installazione di torch si ferma prima di cominciare se sul disco ci sono meno di 12 GB liberi. Non si può dare mentre è impostata la variabile ANIMA_MERGER_DATA_DIR, perché vincerebbe la variabile. La cartella viene salvata solo dopo che ha passato tutti i controlli. La pagina Impostazioni ha lo stesso campo, che vale dal successivo avvio dell'app."
+when = "Quando la cartella predefinita è su un disco senza spazio. Scegli un disco locale: l'ambiente da solo occupa circa 6 GB."
+reliability = "certo"
+
+[[card]]
+key = "setup.reinstall-app"
+kind = "option"
+title = "Installa di nuovo l'app"
+what = "Installa di nuovo la copia dell'app nel suo ambiente Python, anche se la versione non è cambiata."
+effect = "Si reinstalla solo l'app, senza le sue dipendenze, quindi torch e le altre librerie restano come sono. Gli altri passi non si ripetono."
+when = "Solo mentre si sviluppa l'app: il codice cambia e il numero di versione no. Un aggiornamento normale non ha bisogno di niente, perché una versione nuova si installa da sola."
+reliability = "certo"
+
+[[card]]
+key = "setup.limit.window"
+kind = "limit"
+title = "Perché la finestra non installa"
+what = "La finestra Runtime e modelli mostra lo stato del runtime, ma non installa niente."
+effect = "L'installazione la fa il launcher prima che la finestra si apra: python3 launcher.py, dalla cartella dell'app, usa il Python del sistema, installa ciò che manca e riprende da dove si era fermato se è stato interrotto. In un terminale, anima-merger setup fa lo stesso. Installare dalla finestra cambierebbe l'ambiente da cui la finestra stessa sta girando. La verifica della GPU la fa l'installazione: se non è passata, le anteprime potrebbero non funzionare, mentre merge, analisi e le altre pagine funzionano anche senza scheda grafica. Quando la finestra elenca passi mancanti: chiudi l'app e riavviala con il launcher, oppure premi Copia il comando ed eseguilo in un terminale."
+reliability = "certo"
+
+[[card]]
+key = "setup.limit.images-folder"
+kind = "limit"
+title = "Dove vanno le immagini"
+what = "La cartella in cui si salvano tutte le immagini, le griglie, le analisi e le esplorazioni. È la cartella delle immagini della pagina Impostazioni; quando è vuota, la cartella Anima Merger Studio tra le tue immagini, oppure la cartella generated della cartella dati se il sistema non ha una cartella delle immagini o se è impostata la variabile ANIMA_MERGER_DATA_DIR."
+effect = "La pagina Anteprima mostra la cartella prima che tu prema Avvia; con un File dell'immagine scelto da te mostra la cartella di quel file. Apri la cartella la apre nel gestore di file, Cambia... porta alle Impostazioni, e Apri la vecchia cartella (nelle Impostazioni) apre quella con le immagini create prima. Nelle Impostazioni una cartella scelta con Sfoglia, o scritta e confermata con Invio, si salva subito; altrimenti vale solo dopo Salva, e fino ad allora le due pagine lo dicono. Una cartella che non c'è e non si può creare non viene salvata. La pagina Impostazioni conta anche i file e lo spazio che occupano, senza seguire i collegamenti; oltre 50000 tra file e cartelle scrive almeno. L'app non cancella e non sposta mai le tue immagini: quelle fatte in una cartella precedente restano lì. Una cartella dentro una cache (come .cache) o tra i file temporanei è accettata, con un avviso: lì le immagini sono nascoste, o il sistema può cancellarle. Su Windows e macOS l'app guarda solo la cartella Pictures del tuo utente: se l'hai spostata (per esempio con OneDrive) le immagini possono finire in un'altra cartella, quindi scegli tu quella giusta nelle Impostazioni (da verificare: non provato su quei sistemi). Scegli una cartella quando il disco delle tue immagini ha poco spazio, o per tenere le anteprime a parte. Guarda lo spazio ogni tanto: un'immagine 1024x1024 occupa da 1 a 2 MB, e una griglia ne ha molte."
+reliability = "certo"
+
+[[card]]
+key = "setup.limit.data-folder"
+kind = "limit"
+title = "Che cosa c'è nella cartella dati"
+what = "L'app tiene tutto quello che installa e produce in una sola cartella dati: ~/.local/share/anima-merger-studio su Linux (o sotto XDG_DATA_HOME), AppData/Local/anima-merger-studio su Windows, Library/Application Support/anima-merger-studio su macOS. Dentro: venv e sd-scripts (il runtime delle anteprime, diversi GB: cancellarli vuol dire installare di nuovo), models (solo i modelli scaricati dall'app; quelli collegati restano dove li tieni e non vengono mai toccati), markers (fin dove è arrivata l'installazione: cancellarli fa rifare i passi), generated (le immagini delle anteprime quando non si usa una cartella delle immagini: sono tue, l'app non le cancella), work (file temporanei: si possono cancellare quando nessun lavoro è in corso) e logs (si possono cancellare)."
+effect = "Per spostarla su un disco più grande: chiudi l'app, sposta la cartella, poi indica il nuovo percorso completo nel campo Cartella dei dati delle Impostazioni, in data_dir nel file delle impostazioni, o nella variabile ANIMA_MERGER_DATA_DIR, che vince sul file (comoda per provare l'app senza toccare la tua installazione). Che l'ambiente spostato funzioni ancora è probabile, non provato: se dopo lo spostamento le anteprime non partono, cancella venv e riavvia l'app per rifarlo. I percorsi devono essere completi, non relativi, e la radice di un disco non può essere la cartella dati."
+details = "Il file delle impostazioni è JSON semplice e si può correggere a mano; un errore viene mostrato nell'app con riga e colonna (il launcher, al primo avvio, dice solo che non è JSON valido). Se è un collegamento (per esempio gestito da un programma per i dotfile) l'app lo legge ma non ci scrive mai attraverso: sostituiscilo con un file vero. Su macOS il file delle impostazioni sta nella stessa cartella della cartella dati predefinita: cancellarla per installare di nuovo cancella anche le impostazioni."
+reliability = "probabile"
+
+[[card]]
+key = "setup.limit.install"
+kind = "limit"
+title = "Che cosa installa l'app, e quando lo rifà"
+what = "Per le anteprime l'app prepara, nella cartella dati, un ambiente Python suo (venv), il codice di generazione sd-scripts a una versione fissata, torch con le librerie che servono (diversi GB, il passo più lungo) e una copia di sé stessa; alla fine controlla che torch veda la scheda grafica. Sul sistema servono Python 3.12 o più recente con il supporto ai venv (su Debian e Ubuntu: sudo apt install python3-venv) e git (sudo apt install git): se all'installazione ne serve uno che manca, l'app lo dice prima di cominciare, con il comando da dare."
+effect = "Un'installazione che si ferma (chiusura, rete caduta, disco pieno) riparte dal passo rimasto quando la rilanci; i passi finiti non si rifanno. L'app rifà solo quello che serve: dopo un aggiornamento dell'app reinstalla la propria copia; se cambia la versione fissata di sd-scripts lo riscarica e reinstalla le librerie, tenendo l'ambiente Python; un ambiente Python cancellato viene rifatto con tutto quello che contiene. Cancellare un file in markers fa rifare quel passo e quello che ne dipende (un venv nuovo rifà anche le librerie e l'app); rifare le librerie scarica di nuovo torch."
+details = "Senza una scheda NVIDIA utilizzabile il controllo della scheda fallisce dicendo perché (driver mancante o troppo vecchio, oppure torch senza CUDA): l'installazione risulta completa e merge, analisi e tutte le altre pagine funzionano; solo le anteprime no."
+reliability = "certo"
+
+[[card]]
+key = "setup.limit.safety"
+kind = "limit"
+title = "Come l'installazione protegge la cartella dati"
+what = "Una cartella dati creata dall'app si può aprire solo da te. Una cartella di un altro utente viene rifiutata, perché quell'utente potrebbe cambiare i programmi che l'app esegue. Su un file system che tiene i permessi (ext4, btrfs...) una cartella in cui altri utenti possono scrivere viene rifiutata (di solito si sistema con chmod go-w). Su NTFS, exFAT o un disco di cui non si riconosce il tipo ogni cartella risulta scrivibile da tutti, quindi l'app avvisa soltanto e continua: su un computer usato da una persona sola si può ignorare. venv, sd-scripts, markers e logs non possono essere collegamenti; models e generated sì, per tenere i file grandi su un altro disco."
+effect = "A ogni avvio l'app ricontrolla la cartella dati prima di eseguire quello che contiene: se ora è di un altro utente, se altri utenti possono scriverci, o se una di quelle parti è diventata un collegamento, non parte e dice che cosa correggere (di solito chmod go-w sulla cartella). Su una condivisione di rete una cartella in cui altri possono scrivere viene rifiutata, perché lì altri possono scrivere davvero. Due installazioni sulla stessa cartella dati non partono insieme: la seconda dice di aspettare (su Linux e macOS; Windows non ha questo blocco)."
+details = "L'installazione ignora il tuo pip.conf e le variabili PIP_*, PYTHON* e GIT_* del terminale, così il risultato è lo stesso da qualsiasi terminale: un tuo indice di pacchetti non viene usato. I proxy impostati con le solite variabili funzionano ancora. Ogni installazione scrive ogni riga dei programmi che esegue in logs/setup-<data>.log, da allegare quando chiedi aiuto. Ctrl+C ferma il passo in corso e tutto quello che ha avviato; rilanciando si riparte da quel passo."
+reliability = "certo"
+
+[[card]]
+key = "setup.limit.computer"
+kind = "limit"
+title = "Che cosa serve al computer"
+what = "python3 launcher.py avvia l'app da qualsiasi cartella: la prima volta installa quello che manca, poi l'app parte subito. Serve Python 3.12 o più recente, e con uno più vecchio dice che cosa installare."
+effect = "Prima di installare guarda il computer. Con meno di 12 GB liberi sul disco della cartella dati si ferma e dice quanti ne servono e quanti ce ne sono (l'installazione ne occupa circa 6, il resto serve mentre scarica). Senza una scheda NVIDIA avvisa che sta per scaricare diversi GB utili solo alle anteprime, e continua. Con meno di 6 GB di memoria sulla scheda avvisa che le anteprime potrebbero non entrarci. Ci sono voluti circa 7 minuti con una buona connessione, quasi tutti per torch."
+details = "Il controllo del setup (setup --check, o la parte Runtime della finestra Runtime e modelli) mostra la scheda, la sua memoria e lo spazio libero. L'installazione automatica è stata provata su Linux con una scheda NVIDIA; su Windows e macOS non è provata, e l'app lo dice."
+reliability = "certo"

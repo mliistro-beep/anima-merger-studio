@@ -1,0 +1,126 @@
+# Testi italiani della finestra: barra laterale, pagine non ancora costruite, chiusura.
+# La chiave `source` è il testo inglese nel codice: non cambiarla qui.
+
+[[text]]
+source = "Stopping jobs..."
+text = "Interruzione dei lavori in corso..."
+
+[[text]]
+source = "A job is still stopping, so the window stays open: closing it now could leave a program running or a half-written file behind. Wait a minute, then close the window again. If the job never stops, end the 'anima-merger' process from your task manager; a file that ends in .partial is unfinished and can be deleted."
+text = "Un lavoro si sta ancora fermando, quindi la finestra resta aperta: chiuderla ora potrebbe lasciare un programma in esecuzione o un file scritto a metà. Aspetta un minuto, poi chiudi di nuovo la finestra. Se il lavoro non si ferma mai, termina il processo 'anima-merger' dal gestore delle attività; un file che finisce in .partial è incompleto e si può cancellare."
+
+[[text]]
+source = "Closing the window cancels the jobs that are still running or waiting ({running} now). A file being written is removed, so nothing half-written is kept.\n\nClose the window and cancel them?"
+text = "Chiudendo la finestra si annullano i lavori ancora in corso o in attesa ({running} adesso). Un file in scrittura viene eliminato, quindi non resta nulla di scritto a metà.\n\nChiudere la finestra e annullarli?"
+
+[[text]]
+source = "Pages"
+text = "Pagine"
+
+[[text]]
+source = "Advanced mode"
+text = "Modalità avanzata"
+
+[[text]]
+source = "Off (Simple): only the options most people need. On (Advanced): every option. Switching never loses what you typed."
+text = "Spenta (Semplice): solo le opzioni che servono alla maggior parte delle persone. Accesa (Avanzata): tutte le opzioni. Passare dall'una all'altra non fa perdere quello che hai scritto."
+
+[[text]]
+source = "Merge"
+text = "Merge"
+
+[[text]]
+source = "Merge two or more checkpoints into one, with weights per block."
+text = "Unisce due o più checkpoint in uno solo, con pesi per blocco."
+
+[[text]]
+source = "Bake LoRA"
+text = "Bake LoRA"
+
+[[text]]
+source = "Apply one or more LoRA into a checkpoint."
+text = "Applica una o più LoRA dentro un checkpoint."
+
+[[text]]
+source = "Merge LoRA"
+text = "Merge LoRA"
+
+[[text]]
+source = "Combine several LoRA into a single LoRA file."
+text = "Combina più LoRA in un unico file LoRA."
+
+[[text]]
+source = "Extract LoRA"
+text = "Estrai LoRA"
+
+[[text]]
+source = "Make a LoRA from the difference between two checkpoints."
+text = "Crea una LoRA dalla differenza tra due checkpoint."
+
+[[text]]
+source = "Analysis"
+text = "Analisi"
+
+[[text]]
+source = "Compatibility"
+text = "Compatibilità"
+
+[[text]]
+source = "Check whether LoRA fight each other, and send a pair to Fix conflict."
+text = "Controlla se le LoRA si ostacolano a vicenda e manda una coppia a Correggi conflitto."
+
+[[text]]
+source = "Preview"
+text = "Anteprima"
+
+[[text]]
+source = "Generate sample images and grids to see what a change does."
+text = "Genera immagini di prova e griglie per vedere che effetto ha una modifica."
+
+[[text]]
+source = "Convert and remap"
+text = "Converti e rimappa"
+
+[[text]]
+source = "Change the precision, format or prefix of a file, or remap a LoRA to a larger generation (for example from 28 to 40 blocks, the 2.9B)."
+text = "Cambia la precisione, il formato o il prefisso di un file, oppure rimappa una LoRA su una generazione più grande (per esempio da 28 a 40 blocchi, il 2.9B)."
+
+[[text]]
+source = "LoRA Library"
+text = "Libreria LoRA"
+
+[[text]]
+source = "Browse your LoRA with their trigger words, tags and previews."
+text = "Sfoglia le tue LoRA con le parole di attivazione, i tag e le anteprime."
+
+[[text]]
+source = "History"
+text = "Storico"
+
+[[text]]
+source = "Find what you made before and bring back its settings."
+text = "Ritrova quello che hai creato in passato e recupera le sue impostazioni."
+
+[[text]]
+source = "Queue"
+text = "Coda"
+
+[[text]]
+source = "The jobs that wait, run or ended, with their log."
+text = "I lavori in attesa, in corso o terminati, con il loro registro."
+
+[[text]]
+source = "Settings"
+text = "Impostazioni"
+
+[[text]]
+source = "Folders, graphics card and language."
+text = "Cartelle, scheda grafica e lingua."
+
+[[text]]
+source = "Coming in a later version."
+text = "Disponibile in una versione successiva."
+
+[[text]]
+source = "The app is closing, so no new job can start. Wait until the window has closed, then start the app again and run the job"
+text = "L'app si sta chiudendo, quindi non può partire nessun nuovo lavoro. Aspetta che la finestra sia chiusa, poi riavvia l'app e avvia di nuovo il lavoro"

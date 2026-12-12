@@ -164,9 +164,9 @@ def test_the_duration_needs_two_readable_times_in_order() -> None:
 
 def test_unknown_keys_are_listed_by_name_only_and_bounded() -> None:
     metadata = {f"zz_key_{n:03d}": "secret value" for n in range(30)}
-    metadata.update({"ss_epoch": "1", "modelspec.title": "My LoRA", "ss_bad\x07key": "v"})
+    metadata.update({"ss_epoch": "1", "ss_bad\x07key": "v"})
     info = read_training_info(metadata)
-    assert info.other_keys.total == 32
+    assert info.other_keys.total == 31
     assert len(info.other_keys.shown) == 20
     assert "secret value" not in " ".join(info.other_keys.shown)
     all_names = read_training_info({"ss_bad\x07key": "v"}).other_keys.shown
@@ -262,3 +262,35 @@ def test_extreme_dates_with_a_zone_are_not_readable_and_do_not_raise(text: str) 
     assert times.started == Setting("ss_training_started_at", None)
     assert times.finished == Setting("ss_training_finished_at", None)
     assert times.duration_seconds is None
+
+
+def test_the_fields_of_newer_sd_scripts_are_read() -> None:
+    info = read_training_info(
+        {
+            "ss_clip_skip": "None",
+            "ss_ip_noise_gamma": "0.1",
+            "ss_new_vae_hash": "f00d",
+            "modelspec.title": "My LoRA",
+            "modelspec.prediction_type": "flow",
+        }
+    )
+    assert pairs(info.training) == {"ss_clip_skip": "None"}
+    assert pairs(info.noise) == {"ss_ip_noise_gamma": "0.1"}
+    assert pairs(info.base_model) == {"ss_new_vae_hash": "f00d"}
+    assert pairs(info.tool) == {"modelspec.title": "My LoRA", "modelspec.prediction_type": "flow"}
+    assert info.other_keys.total == 0
+
+
+def test_network_args_parts_and_buckets_follow_the_training_settings() -> None:
+    info = read_training_info(
+        {
+            "ss_network_args": '{"algo": "lokr"}',
+            "ss_bucket_info": '{"buckets": {"0": {"resolution": [1024, 1024], "count": 2}}}',
+        }
+    )
+    assert pairs(info.training) == {
+        "ss_network_args": '{"algo": "lokr"}',
+        "ss_network_args.algo": "lokr",
+        "ss_bucket_info": "1 bucket, 2 images (with repeats), 1024x1024",
+    }
+    assert info.other_keys.total == 0

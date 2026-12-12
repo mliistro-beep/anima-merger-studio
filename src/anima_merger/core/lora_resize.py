@@ -35,9 +35,9 @@ from anima_merger.core.lora_resize_result import (
     LoraResizeResult,
     ResizeModule,
     ResizeSummary,
-    check_warnings,
+    check_findings,
     resize_modules,
-    small_modules_note,
+    small_modules_findings,
     summarize_resize,
 )
 
@@ -92,7 +92,7 @@ def check_lora_resize(
         check.recipe,
         check.target_blocks,
         check.energy is not None,
-        check_warnings(summary, check.energy, request.rule),
+        check_findings(summary, check.energy, request.rule),
     )
 
 
@@ -128,7 +128,7 @@ def resize_lora(
         energy=done.energy,
         stats=done.stats,
     )
-    warnings = (*done.warnings, *small_modules_note(summary, request.rule))
+    findings = (*done.findings, *small_modules_findings(summary, request.rule))
     return LoraResizeResult(
-        done.path, warnings, done.recipe, summary, modules, done.text_encoder_unverified
+        done.path, findings, done.recipe, summary, modules, done.text_encoder_unverified
     )

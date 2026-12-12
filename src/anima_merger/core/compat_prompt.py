@@ -17,7 +17,7 @@ from typing import Final
 
 from anima_merger.core.compat_types import LoraFacts
 from anima_merger.core.io import SafetensorsHeader
-from anima_merger.core.lora_tags import read_tags
+from anima_merger.core.lora_tags import TagsInfo, read_tags
 from anima_merger.core.safety_types import Code, Finding, Reliability, warning
 
 ADALN_NEGLIGIBLE_SHARE: Final = 0.01
@@ -25,7 +25,11 @@ ADALN_NEGLIGIBLE_SHARE: Final = 0.01
 
 def likely_triggers(header: SafetensorsHeader) -> tuple[str, ...]:
     """The likely trigger words of a LoRA from its metadata, lowercase, sorted, without repeats."""
-    tags = read_tags(header.metadata, header.path.name)
+    return triggers_of(read_tags(header.metadata, header.path.name))
+
+
+def triggers_of(tags: TagsInfo) -> tuple[str, ...]:
+    """The likely trigger words among the candidates of `tags` (as `likely_triggers`)."""
     return tuple(sorted({c.tag.lower() for c in tags.candidates if c.kind == "likely_trigger"}))
 
 

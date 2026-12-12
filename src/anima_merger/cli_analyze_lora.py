@@ -13,6 +13,7 @@ from pathlib import Path
 
 from anima_merger.cli import clear_progress, print_lines, progress_for
 from anima_merger.cli_analyze_lora_format import lora_lines
+from anima_merger.cli_heatmap import print_heatmaps
 from anima_merger.cli_op_format import csv_number, written_line
 from anima_merger.cli_run import size_of
 from anima_merger.core.analyze_export import write_csv, write_json
@@ -22,6 +23,7 @@ from anima_merger.core.lora_analysis import analyze_lora
 from anima_merger.core.lora_analysis_errors import CheckpointNotLora
 from anima_merger.core.lora_analysis_export import lora_analysis_document
 from anima_merger.core.lora_analysis_types import MODULE_COLUMNS, LoraAnalysis, ModuleRow
+from anima_merger.heatmap import heatmap_from_lora
 
 
 def _count(value: int | None) -> str:
@@ -81,5 +83,7 @@ def analyze_lora_file(
     finally:
         clear_progress(sys.stderr)
     print_lines(lora_lines(analysis, weights_read=not args.header_only))
+    if args.heatmap:
+        print_heatmaps(lambda: [heatmap_from_lora(analysis)])
     print_lines(_write_files(analysis, json_dest, csv_dest))
     return 0

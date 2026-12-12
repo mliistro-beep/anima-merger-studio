@@ -1,0 +1,67 @@
+# Spiegazioni delle opzioni di `analyze` (la pagina Analisi, un file). Affidabilità: certo / probabile /
+# da_verificare (da verificare su Anima); l'etichetta di una voce è quella della sua affermazione più debole.
+# Le stesse voci, con le stesse chiavi, esistono in en/analyze.toml.
+
+[[card]]
+key = "analyze.limit.modes"
+kind = "limit"
+title = "Un file o due checkpoint, in parole semplici"
+what = "La pagina guarda dentro un file, oppure confronta due checkpoint."
+effect = "Un file: un checkpoint o una LoRA, riconosciuto dalla sua intestazione; il rapporto dice cos'è, se sembra sano e, per una LoRA, dove agisce. Confronta due checkpoint: quanto sono lontani i loro pesi, blocco per blocco, per vedere dove due modelli differiscono e scegliere i pesi per blocco di un merge. Due LoRA si confrontano nella pagina Compatibilità. Non viene mai scritto niente, tranne il file JSON o CSV che salvi. Il rapporto è il testo della riga di comando, in inglese; la pagina, la mappa a calore e le schede sono tradotte. Ogni modalità tiene i propri file quando passi all'altra."
+reliability = "certo"
+
+[[card]]
+key = "analyze.file"
+kind = "option"
+title = "File da analizzare"
+what = "Il checkpoint o la LoRA di cui guardare il contenuto."
+effect = "Il file viene solo letto. La pagina capisce dall'intestazione se è un checkpoint o una LoRA; qualsiasi altra cosa (un text encoder, un VAE, un modello di un'altra famiglia) viene rifiutata dicendo cos'è. Per un checkpoint: dimensione, parametri, la generazione (28, 40 o 52 blocchi), il prefisso delle chiavi, i tipi di salvataggio, i metadati, un controllo di integrità (NaN, valori infiniti, tensori tutti a zero) e la norma dei pesi di ogni blocco. Per una LoRA: formato, generazione, rank, alpha e scala dei moduli, la norma e la quota dell'energia di ogni blocco, il rank effettivo, le impostazioni di addestramento, i tag e le possibili parole chiave che il file dichiara. Il rank, le norme e le quote sono misurati sui pesi (certo); quello che il programma di addestramento ha scritto nei metadati viene mostrato così com'è (probabile: un programma può scrivere qualsiasi cosa). Ogni tensore viene letto una volta, uno alla volta, quindi la memoria resta bassa; un checkpoint da 4 GB richiede circa mezzo minuto, una LoRA pochi secondi."
+when = "Usalo per vedere cos'è davvero un file prima di unirlo, applicarlo o condividerlo, e se è danneggiato. Una norma da sola non è né buona né cattiva: confronta i blocchi dello stesso file, o lo stesso blocco di file imparentati (da verificare su Anima)."
+details = "Per una LoRA il rank effettivo è quanti rank servono per tenere il 90% e il 95% della modifica (certo; quanto si possa abbassare senza danno nelle immagini è da verificare su Anima). Leggilo per gruppo: nella LoRA Turbo i blocchi hanno mediana 19, gli adaLN da 1 a 2. I moduli senza modifica sono elencati. Le trigger candidate sono tag presenti in quasi tutte le didascalie, 'probabile trigger' se compaiono anche nel nome di output, del file o della cartella: un tag sempre presente può essere solo una descrizione comune, come photo. Di una LoHa o LoKr si legge solo l'intestazione. La parte text encoder è contata a parte."
+reliability = "da_verificare"
+
+[[card]]
+key = "analyze.header-only"
+kind = "option"
+title = "Solo l'intestazione"
+what = "Legge solo l'intestazione del file, non i pesi (modalità Avanzata)."
+effect = "È istantaneo, ma non c'è controllo di integrità, né norma, né quota dell'energia, né rank effettivo, e quindi nemmeno la mappa a calore: il rapporto dice che i pesi non sono stati letti. La struttura, i metadati e, per una LoRA, i rank ci sono comunque, perché vengono dall'intestazione."
+when = "Usalo per un'occhiata veloce a un file grande, o a molti file uno dopo l'altro."
+reliability = "certo"
+
+[[card]]
+key = "analyze.source-blocks"
+kind = "option"
+title = "Fatta per"
+what = "Per quale generazione di Anima (28, 40 o 52 blocchi) è stata fatta la LoRA, se lo sai (modalità Avanzata, solo LoRA)."
+effect = "Automatica usa il timbro lasciato da una rimappatura di questa app, se il file ce l'ha, altrimenti la generazione più piccola che contiene i blocchi del file. È una stima: una LoRA fatta per un modello più grande che tocca solo i blocchi bassi sembra uguale (da verificare su Anima). Il rapporto dice come è stata decisa la generazione. Una generazione sotto quello che il file contiene è spenta nell'elenco, con il motivo. Per un checkpoint il campo deve restare su Automatica: un checkpoint non ha una generazione da scegliere."
+when = "Sceglila quando sai su quale modello è stata addestrata la LoRA e tocca solo i primi blocchi."
+reliability = "da_verificare"
+
+[[card]]
+key = "analyze.json"
+kind = "option"
+title = "Salva JSON"
+what = "Salva il risultato mostrato come file JSON, per un programma o per un confronto successivo."
+effect = "Il file viene scritto dal risultato già calcolato: non si rilegge niente. Deve essere un file nuovo che finisce in .json, in una cartella che esiste; non si sovrascrive mai niente. Il documento ha uno schema_version (ora 1), nessuna data e nessun nome di cartella, quindi gli stessi file danno sempre lo stesso JSON. Un numero che non si può definire è null."
+when = "Usalo per conservare i numeri di un file, o per confrontare file con i tuoi script."
+reliability = "certo"
+
+[[card]]
+key = "analyze.csv"
+kind = "option"
+title = "Salva CSV"
+what = "Salva il risultato mostrato come tabella CSV, per un foglio di calcolo."
+effect = "Il file viene scritto dal risultato già calcolato: non si rilegge niente. Deve essere un file nuovo che finisce in .csv, in una cartella che esiste; non si sovrascrive mai niente. Per una LoRA c'è una riga per modulo (module, group, block, component, rank, alpha, scale, norm, energy, effective_rank_90, effective_rank_95); per un checkpoint o un confronto, una riga per ogni cosa misurata. I numeri hanno 6 cifre significative; un numero che non si conosce è una cella vuota. Un testo che un foglio di calcolo potrebbe leggere come formula riceve un apice davanti."
+when = "Usalo per ordinare i moduli o i blocchi di un file in un foglio di calcolo."
+reliability = "certo"
+
+[[card]]
+key = "analyze.heatmap"
+kind = "option"
+title = "Mappa a calore"
+what = "Il risultato disegnato per blocco, sotto il rapporto: i blocchi come colonne, le parti come righe, un colore per livello."
+effect = "Per un checkpoint, la norma dei pesi di ogni blocco; per una LoRA, la quota dell'energia dell'aggiornamento in ogni blocco, intera e per componente (self_attn, cross_attn, mlp, adaln). Punta una cella per leggerne il valore esatto. La scala è aperta, da 0 al valore più grande, quindi i colori confrontano solo i blocchi di questo file. I numeri sono misurati sui pesi (certo); cosa dicono delle immagini non si sa: la mappa dice dove, non cosa cambia (da verificare su Anima). Con Solo l'intestazione non c'è mappa, e una riga dice perché."
+when = "Usala per vedere a colpo d'occhio quali blocchi una LoRA tocca di più, poi confronta con le immagini."
+details = "I colori sono scelti per essere letti anche da chi non distingue il rosso dal verde. ·· è un blocco senza dato, non lo zero; in una mappa di una sola misura, più chiaro o più alto vuol dire più grande. Nel terminale, senza colori, con NO_COLOR impostato o quando l'uscita va in un file, la mappa usa i caratteri da ▁ a █; i nomi lunghi sono accorciati con i puntini di sospensione, e la mappa va a capo secondo la larghezza in COLUMNS. compare e compat disegnano lo stesso tipo di mappa. Il confronto delle epoche, nella pagina Compatibilità, ne disegna una sua, con una riga per epoca; nel terminale non c'è."
+reliability = "da_verificare"

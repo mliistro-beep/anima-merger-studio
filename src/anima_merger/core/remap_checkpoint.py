@@ -30,6 +30,7 @@ from anima_merger.core.remap_errors import (
     UnknownPrefix,
 )
 from anima_merger.core.remap_write import write_renamed
+from anima_merger.core.safety_types import Finding, messages
 
 
 @dataclass(frozen=True)
@@ -37,9 +38,14 @@ class PrefixResult:
     """The file written, the prefixes it went between, and what the user has to be told."""
 
     path: Path
-    warnings: tuple[str, ...]
+    findings: tuple[Finding, ...]
     source_prefix: str
     target_prefix: str
+
+    @property
+    def warnings(self) -> tuple[str, ...]:
+        """The messages of the findings, as the CLI prints them."""
+        return messages(self.findings)
 
 
 def convert_checkpoint_prefix(

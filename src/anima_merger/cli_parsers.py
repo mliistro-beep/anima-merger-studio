@@ -8,8 +8,9 @@ that they match. The usage rules that need more than one option are in `cli_merg
 """
 
 import argparse
+import sys
 from pathlib import Path
-from typing import Any, NoReturn
+from typing import TYPE_CHECKING, Any, NoReturn
 
 from anima_merger.cli_bake_help import BAKE_EXIT_CODES, bake_description
 from anima_merger.cli_blocks_help import BLOCKS_EXIT_CODES, BLOCKS_SUMMARY, blocks_description
@@ -18,6 +19,7 @@ from anima_merger.cli_compat_epochs_args import add_epochs_option, check_epochs_
 from anima_merger.cli_compat_fix_help import COMPAT_FIX_EXIT_CODES, compat_fix_description
 from anima_merger.cli_compat_fix_parser import add_compat_fix_files, add_compat_fix_options
 from anima_merger.cli_compat_help import compat_description, compat_exit_codes
+from anima_merger.cli_events import active_sink
 from anima_merger.cli_explore_help import EXPLORE_EXIT_CODES, EXPLORE_SUMMARY, explore_description
 from anima_merger.cli_explore_parser import add_explore_options, check_explore_args
 from anima_merger.cli_extract_help import EXTRACT_EXIT_CODES, extract_description
@@ -31,6 +33,7 @@ from anima_merger.cli_generate_help import (
 from anima_merger.cli_generate_parser import add_generate_options, check_generate_args
 from anima_merger.cli_grid_help import GRID_EXIT_CODES, GRID_SUMMARY, grid_description
 from anima_merger.cli_grid_parser import add_grid_options, check_grid_args
+from anima_merger.cli_heatmap_option import add_heatmap_option
 from anima_merger.cli_help import (
     CONVERT_EXIT_CODES,
     MERGE_EXIT_CODES,
@@ -47,6 +50,9 @@ from anima_merger.cli_help_analysis import (
     analyze_description,
     compare_description,
 )
+from anima_merger.cli_history_help import RECORDED_COMMANDS
+from anima_merger.cli_history_parser import add_history_parser
+from anima_merger.cli_library_parser import add_library_parser
 from anima_merger.cli_lora_groups import (
     COMPAT_TEXTS,
     MERGE_TEXTS,
@@ -67,6 +73,9 @@ from anima_merger.cli_models_help import (
 )
 from anima_merger.cli_setup_format import SETUP_DESCRIPTION, SETUP_EXIT_CODES, SETUP_SUMMARY
 from anima_merger.core.arch import PREFIXES
+
+if TYPE_CHECKING:
+    from _typeshed import SupportsWrite
 
 PRECISIONS = ("fp32", "bf16", "fp16", "fp8")
 KEEP_PRECISION = "keep"
@@ -89,6 +98,13 @@ class SafeArgumentParser(argparse.ArgumentParser):
 
     def error(self, message: str) -> NoReturn:
         super().error(safe_text(message))
+
+    def _print_message(self, message: str, file: "SupportsWrite[str] | None" = None) -> None:
+        sink = active_sink()
+        if sink is None:
+            super()._print_message(message, file)
+        elif message:  # help and version go to stdout, usage and errors to stderr
+            sink.text("out" if file is sys.stdout else "err", message)
 
 
 type _Commands = "argparse._SubParsersAction[SafeArgumentParser]"
@@ -360,6 +376,7 @@ def _add_analyze_parser(commands: _Commands) -> argparse.ArgumentParser:
         "it; it overrides the stamp of the file and the guess",
     )
     _add_export_options(parser)
+    add_heatmap_option(parser)
     return parser
 
 
@@ -374,6 +391,7 @@ def _add_compare_parser(commands: _Commands) -> argparse.ArgumentParser:
     parser.add_argument("a", type=Path, metavar="A", help="the first checkpoint (only read)")
     parser.add_argument("b", type=Path, metavar="B", help="the second checkpoint (only read)")
     _add_export_options(parser)
+    add_heatmap_option(parser)
     return parser
 
 
@@ -400,6 +418,7 @@ def _add_compat_parser(commands: _Commands) -> argparse.ArgumentParser:
         help="print the map of the blocks of every pair, not only of the worst one",
     )
     _add_export_options(parser)
+    add_heatmap_option(parser)
     return parser
 
 
@@ -498,10 +517,12 @@ def add_operation_parsers(commands: _Commands) -> dict[str, argparse.ArgumentPar
         "compare": _add_compare_parser(commands),
         "setup": _add_setup_parser(commands),
         "models": _add_models_parser(commands),
+        "library": add_library_parser(commands),
         "generate": _add_generate_parser(commands),
         "grid": _add_grid_parser(commands),
         "blocks": _add_blocks_parser(commands),
         "explore": _add_explore_parser(commands),
+        "history": add_history_parser(commands, tuple(sorted(RECORDED_COMMANDS))),
     }
 
 

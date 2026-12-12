@@ -73,6 +73,7 @@ def test_a_fixed_rank_recipe_has_no_energy_but_the_result_has_it(tmp_path: Path)
     assert all(m.energy_share is not None for m in result.modules)
     assert len(result.summary.weakest) == 5 and result.summary.low
     assert any("less than 90%" in text for text in result.warnings)
+    assert Code.EXTRACT_ENERGY_LOST in {finding.code for finding in result.findings}
     dynamic, _ = extract(
         tmp_path, base, tuned, rule(RankMethod.SV_FRO, 0.5, 8), name="d.safetensors"
     )

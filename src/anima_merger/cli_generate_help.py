@@ -50,7 +50,12 @@ image made from the saved file, in the one test made on two checkpoints of 28 bl
 The values. Defaults are 1024x1024, 30 steps, CFG 6.5, sampler er_sde, seed 42, flow shift 3.
 The same seed with the same values and files gives the same image on the same machine with the
 same memory profile (probabile): the profile depends on the memory that is free, and another
-profile or another machine can change the details.
+profile or another machine can change the details. The noise is the one of ComfyUI: the same model,
+text, size, steps, CFG, sampler and flow shift (there with the 'simple' scheduler) give the image
+of ComfyUI and Krita with small differences in the details; with er_sde a detail can change
+visibly, such as the expression, while euler is closest (probabile: measured once per sampler at
+25 and 30 steps on an NVIDIA card). ER-SDE images made with a version older than this noise come out
+different with the same seed; Euler ones change little.
   --width, --height   multiples of 32 from 256 to 4096. Larger images take more time and memory;
                       the image is never made smaller to fit.
   --steps             how many times the image is refined, 1 to 200. More steps cost time
@@ -63,8 +68,8 @@ profile or another machine can change the details.
                       used with. Change it only to experiment (da verificare su Anima).
   --seed              a whole number from 0 to 4294967295: the starting noise.
   --sampler           er_sde (default) adds a little noise at each step and usually gives more
-                      detail; euler is the simplest and the most repeatable across programs, with
-                      slightly softer images (probabile).
+                      detail; euler is the simplest, adds no noise during the steps (so it depends
+                      less on the graphics card) and is slightly softer (probabile).
   --prompt, --negative  up to 4000 characters each. A text that starts with a dash must be
                       written with an equals sign: --prompt=-text.
 
@@ -93,8 +98,9 @@ usable GPU is found (nvidia-smi is missing, or it does not list the card of gpu_
 command warns you: the image would be made on the CPU, which is very slow, hours (probabile);
 that no GPU was found is certo. Check the GPU driver and the gpu_index in the settings.
 
-Time. About 75 to 110 seconds per image of 1024x1024 with 30 steps, measured on an RTX 3060
-(probabile); a lighter profile, a larger image and more steps take longer. The first line of
+Time. About 85 to 152 seconds per image of 1024x1024 with 30 steps, the hashes of the files
+included, measured on an RTX 3060 (probabile; the slowest was Anima-2.9B, 40 blocks); a lighter
+profile, a larger image and more steps take longer. The first line of
 progress is the step count. Ctrl+C (also a closed terminal or a 'kill') stops the script, removes
 the unfinished image it was writing and exits with 130. An image that was already complete stays,
 and the message says so. If the image was finished but a file with its name appeared meanwhile,
@@ -103,8 +109,10 @@ message says where; rename it to a .png name of your choice to keep it, or run a
 --out (certo).
 
 Where it goes. With --out FILE (a new .png in an existing folder) the image is written there.
-Without it, in the folder of the images of the settings, else in the 'generated' folder of the
-data folder, as MODEL_sSEED_YYYYMMDD-HHMMSS.png; if that name exists, -2, -3 and so on are added.
+Without it, in the folder of the images of the settings, else in the folder
+'Anima Merger Studio' among your pictures ('generated' in the data folder when there is no
+folder of pictures, or when the variable ANIMA_MERGER_DATA_DIR is set),
+as MODEL_sSEED_YYYYMMDD-HHMMSS.png; if that name exists, -2, -3 and so on are added.
 
 Metadata. The PNG holds the values in the format that Civitai and image viewers read, and a JSON
 of the app to make the image again. Only file names are saved, never folders (certo). It also

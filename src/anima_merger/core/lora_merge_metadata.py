@@ -60,6 +60,7 @@ from anima_merger.core.lora_merge_request import MetadataMode
 from anima_merger.core.messages import count_phrase, message
 from anima_merger.core.precision import DATA_HASH_KEYS, LEGACY_HASH_KEY
 from anima_merger.core.recipe import RECIPE_KEY, plain_text
+from anima_merger.core.safety_types import Code, Finding, messages, warning
 
 TAGS_KEY = _tags.TAGS_KEY
 MAX_TAG_CHARS = _tags.MAX_TAG_CHARS  # the merge tests import the limits from this module
@@ -98,7 +99,12 @@ class MetadataResult:
     """The metadata to write, and what the user has to be told about it."""
 
     metadata: Mapping[str, str]
-    warnings: tuple[str, ...]
+    findings: tuple[Finding, ...]
+
+    @property
+    def warnings(self) -> tuple[str, ...]:
+        """The messages of the findings, as the CLI prints them."""
+        return messages(self.findings)
 
     def with_recipe(self, recipe_json: str) -> "MetadataResult":
         """A copy with another recipe text and nothing else changed (nothing is parsed again).
@@ -115,26 +121,26 @@ def build_metadata(
 ) -> MetadataResult:
     """The metadata of the output for `mode`; `rank` is the one rank of every output module, or
     None when they differ. Raises MetadataTooLarge when it would not fit a header."""
-    warnings: list[str] = []
-    true_keys, key_warnings = _true_training_keys(sources, rank)
+    found: list[Finding] = []
+    true_keys, key_findings = _true_training_keys(sources, rank)
     if mode is MetadataMode.ALL:
         base, skipped = _all(sources)
-        warnings += _skipped_warning(skipped)
+        found += _skipped_findings(skipped)
     elif mode is MetadataMode.FIRST:
         copied, skipped = _first(sources[0])
         base = {**copied, **true_keys}
-        warnings += _skipped_warning(skipped)
+        found += _skipped_findings(skipped)
     else:
         base = dict(true_keys)
-        warnings += key_warnings
+        found += key_findings
         if mode is MetadataMode.MERGED:
-            tags, tag_warnings = _summed_tags(sources)
-            warnings += tag_warnings
+            tags, tag_findings = _summed_tags(sources)
+            found += tag_findings
             if tags is not None:
                 base[TAGS_KEY] = tags
     result = {**base, RECIPE_KEY: recipe_json}
     _check_size(result, sources[0].path)
-    return MetadataResult(result, tuple(warnings))
+    return MetadataResult(result, tuple(found))
 
 
 def _own_free(metadata: Mapping[str, str]) -> dict[str, str]:
@@ -185,16 +191,19 @@ def _all(sources: Sequence[SourceMetadata]) -> tuple[dict[str, str], list[str]]:
     return copied, skipped
 
 
-def _skipped_warning(skipped: list[str]) -> list[str]:
+def _skipped_findings(skipped: list[str]) -> list[Finding]:
     if not skipped:
         return []
     return [
-        f"{count_phrase('metadata entry was', 'metadata entries were', skipped)} not copied "
-        "because the key or the value has control characters (other than newline and tab), "
-        "invisible or separator characters, or is "
-        f"too long (over {MAX_COPY_KEY_CHARS} characters for a key, {MAX_COPY_VALUE_CHARS} for a "
-        "value). The weights are not affected; the entries are only information. Keep the "
-        "original LoRAs if you need them"
+        warning(
+            Code.METADATA_ENTRIES_SKIPPED,
+            f"{count_phrase('metadata entry was', 'metadata entries were', skipped)} not copied "
+            "because the key or the value has control characters (other than newline and tab), "
+            "invisible or separator characters, or is too long (over "
+            f"{MAX_COPY_KEY_CHARS} characters for a key, {MAX_COPY_VALUE_CHARS} for a value). "
+            "The weights are not affected; the entries are only information. Keep the "
+            "original LoRAs if you need them",
+        )
     ]
 
 
@@ -208,7 +217,7 @@ def _plain(value: str) -> str | None:
 
 def _true_training_keys(
     sources: Sequence[SourceMetadata], rank: int | None
-) -> tuple[dict[str, str], list[str]]:
+) -> tuple[dict[str, str], list[Finding]]:
     """(the true training keys, the warnings about the ones left out)."""
     keys: dict[str, str] = {}
     left_out: list[str] = []
@@ -229,13 +238,16 @@ def _true_training_keys(
     if not left_out:
         return keys, []
     return keys, [
-        f"These training keys were left out of the metadata: {', '.join(left_out)}. A key is "
-        "kept only when every input has the same plain text value (at most "
-        f"{_MAX_SHORT_CHARS} characters, no control characters). The weights are not affected"
+        warning(
+            Code.METADATA_KEYS_LEFT_OUT,
+            f"These training keys were left out of the metadata: {', '.join(left_out)}. A key is "
+            "kept only when every input has the same plain text value (at most "
+            f"{_MAX_SHORT_CHARS} characters, no control characters). The weights are not affected",
+        )
     ]
 
 
-def _summed_tags(sources: Sequence[SourceMetadata]) -> tuple[str | None, list[str]]:
+def _summed_tags(sources: Sequence[SourceMetadata]) -> tuple[str | None, list[Finding]]:
     """(the summed `ss_tag_frequency` text or None, the warnings).
 
     The total is capped while it grows (entries and estimated characters), so oversized input
@@ -258,15 +270,19 @@ def _summed_tags(sources: Sequence[SourceMetadata]) -> tuple[str | None, list[st
                     entries += 1
                     chars += len(dataset) + len(tag) + _TAG_ENTRY_OVERHEAD
                     if entries > MAX_TAG_ENTRIES or chars > MAX_TAG_CHARS:
-                        return None, [*_unreadable_warning(unreadable), _TOO_LONG]
+                        return None, [*_unreadable_findings(unreadable), _too_long()]
                 into[tag] = into.get(tag, 0) + count
-    warnings = _unreadable_warning(unreadable)
+    found = _unreadable_findings(unreadable)
     if not total:
-        return None, warnings
+        return None, found
     text = json.dumps(total, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
     if len(text) > MAX_TAG_CHARS:
-        return None, [*warnings, _TOO_LONG]
-    return text, warnings
+        return None, [*found, _too_long()]
+    return text, found
+
+
+def _too_long() -> Finding:
+    return warning(Code.METADATA_TAGS_TOO_LONG, _TOO_LONG)
 
 
 _TOO_LONG = (
@@ -276,14 +292,17 @@ _TOO_LONG = (
 )
 
 
-def _unreadable_warning(unreadable: list[str]) -> list[str]:
+def _unreadable_findings(unreadable: list[str]) -> list[Finding]:
     if not unreadable:
         return []
     return [
-        f"The tag frequencies (ss_tag_frequency) of {count_phrase('LoRA', 'LoRAs', unreadable)}"
-        " could not be read (not valid JSON, not the expected shape, or too big), so they are "
-        "left out of the merged tags. Nothing is wrong with the merged weights: the tags are "
-        "only information for people and tools that read them"
+        warning(
+            Code.METADATA_TAGS_UNREADABLE,
+            f"The tag frequencies (ss_tag_frequency) of {count_phrase('LoRA', 'LoRAs', unreadable)}"
+            " could not be read (not valid JSON, not the expected shape, or too big), so they are "
+            "left out of the merged tags. Nothing is wrong with the merged weights: the tags are "
+            "only information for people and tools that read them",
+        )
     ]
 
 

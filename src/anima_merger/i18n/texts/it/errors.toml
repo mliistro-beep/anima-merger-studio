@@ -1,0 +1,234 @@
+# Testi italiani dei messaggi di errore e degli avvisi delle impostazioni e della cartella dei dati.
+# La chiave `source` è il testo inglese nel codice: non cambiarla qui.
+
+[[text]]
+source = "{path}: {problem}. {advice}"
+text = "{path}: {problem}. {advice}"
+
+[[text]]
+source = "Check that it is a file you may read"
+text = "Controlla che sia un file che puoi leggere"
+
+[[text]]
+source = "Check that the folder above it is writable"
+text = "Controlla che la cartella che lo contiene sia scrivibile"
+
+[[text]]
+source = "Choose another data folder in the settings file or with the variable {variable}"
+text = "Scegli un'altra cartella dei dati nel file delle impostazioni o con la variabile {variable}"
+
+[[text]]
+source = "Fix the file by hand, or rename it to start again from the default settings"
+text = "Correggi il file a mano, oppure rinominalo per ripartire dalle impostazioni predefinite"
+
+[[text]]
+source = "Fix the file by hand, or rename it to start again from the default settings (the app never overwrites a settings file it cannot read)"
+text = "Correggi il file a mano, oppure rinominalo per ripartire dalle impostazioni predefinite (l'app non sovrascrive mai un file delle impostazioni che non riesce a leggere)"
+
+[[text]]
+source = "If you share this computer, choose a folder only you can write; on a disk formatted NTFS or exFAT every folder looks like this and it can be ignored"
+text = "Se condividi questo computer, scegli una cartella che solo tu puoi scrivere; su un disco formattato NTFS o exFAT ogni cartella appare così e si può ignorare"
+
+[[text]]
+source = "Make it writable only by you (chmod -R go-w), or remove it"
+text = "Rendila scrivibile solo da te (chmod -R go-w), oppure eliminala"
+
+[[text]]
+source = "Make it writable only by you (chmod go-w)"
+text = "Rendila scrivibile solo da te (chmod go-w)"
+
+[[text]]
+source = "Make it writable only by you (chmod go-w), or choose another data folder"
+text = "Rendila scrivibile solo da te (chmod go-w), oppure scegli un'altra cartella dei dati"
+
+[[text]]
+source = "Remove it (the setup makes it again), or choose another data folder"
+text = "Eliminala (l'installazione la rifà), oppure scegli un'altra cartella dei dati"
+
+[[text]]
+source = "Remove the link (the setup makes the folder again), or move the whole data folder instead"
+text = "Elimina il collegamento (l'installazione rifà la cartella), oppure sposta l'intera cartella dei dati"
+
+[[text]]
+source = "Replace the link with a real file (a copy of the file it points to)"
+text = "Sostituisci il collegamento con un file vero (una copia del file a cui punta)"
+
+[[text]]
+source = "The variable {variable} has control or invisible characters ({value}). Set it to the full path of a folder, or unset it to use the default data folder"
+text = "La variabile {variable} contiene caratteri di controllo o invisibili ({value}). Impostala sul percorso completo di una cartella, oppure eliminala per usare la cartella dei dati predefinita"
+
+[[text]]
+source = "The variable {variable} is longer than {limit} characters. Set it to the full path of a folder, or unset it to use the default data folder"
+text = "La variabile {variable} è più lunga di {limit} caratteri. Impostala sul percorso completo di una cartella, oppure eliminala per usare la cartella dei dati predefinita"
+
+[[text]]
+source = "The variable {variable} is not a full path ({value}). Set it to the full path of a folder, for example /big/disk/anima-merger-studio, or unset it to use the default data folder"
+text = "La variabile {variable} non è un percorso completo ({value}). Impostala sul percorso completo di una cartella, per esempio /big/disk/anima-merger-studio, oppure eliminala per usare la cartella dei dati predefinita"
+
+[[text]]
+source = "Update the app, or rename the file to start again from the default settings"
+text = "Aggiorna l'app, oppure rinomina il file per ripartire dalle impostazioni predefinite"
+
+[[text]]
+source = "data_dir in the settings file must be text, the full path of a folder"
+text = "data_dir nel file delle impostazioni deve essere un testo, il percorso completo di una cartella"
+
+[[text]]
+source = "data_dir in the settings file {path} has control or invisible characters ({value}). Set it to the full path of a folder, or remove it from the file"
+text = "data_dir nel file delle impostazioni {path} contiene caratteri di controllo o invisibili ({value}). Impostalo sul percorso completo di una cartella, oppure toglilo dal file"
+
+[[text]]
+source = "data_dir in the settings file {path} is longer than {limit} characters. Set it to the full path of a folder, or remove it from the file"
+text = "data_dir nel file delle impostazioni {path} è più lungo di {limit} caratteri. Impostalo sul percorso completo di una cartella, oppure toglilo dal file"
+
+[[text]]
+source = "data_dir in the settings file {path} is not a full path ({value}). Set it to the full path of a folder, for example /big/disk/anima-merger-studio, or remove it from the file"
+text = "data_dir nel file delle impostazioni {path} non è un percorso completo ({value}). Impostalo sul percorso completo di una cartella, per esempio /big/disk/anima-merger-studio, oppure toglilo dal file"
+
+[[text]]
+source = "it has control or invisible characters"
+text = "contiene caratteri di controllo o invisibili"
+
+[[text]]
+source = "it must be 1 to 64 lowercase letters, digits, '_', '.' or '-'"
+text = "deve avere da 1 a 64 lettere minuscole, cifre, '_', '.' o '-'"
+
+[[text]]
+source = "it must be 64 lowercase hexadecimal digits"
+text = "deve essere di 64 cifre esadecimali minuscole"
+
+[[text]]
+source = "it must be a full path, not a relative one"
+text = "deve essere un percorso completo, non relativo"
+
+[[text]]
+source = "it must be a {suffix} file"
+text = "deve essere un file {suffix}"
+
+[[text]]
+source = "it must be text, the full path of a folder or file"
+text = "deve essere un testo, il percorso completo di una cartella o di un file"
+
+[[text]]
+source = "it must be {version}"
+text = "deve essere {version}"
+
+[[text]]
+source = "it must have 1 to {limit} characters"
+text = "deve avere da 1 a {limit} caratteri"
+
+[[text]]
+source = "other users of this computer may write here, and could change what the app runs"
+text = "altri utenti di questo computer possono scrivere qui e potrebbero cambiare ciò che l'app esegue"
+
+[[text]]
+source = "other users of this computer may write in the folder of the settings file, and could change the folders the app uses"
+text = "altri utenti di questo computer possono scrivere nella cartella del file delle impostazioni e potrebbero cambiare le cartelle che l'app usa"
+
+[[text]]
+source = "the data folder belongs to another user, who could change what the app runs"
+text = "la cartella dei dati appartiene a un altro utente, che potrebbe cambiare ciò che l'app esegue"
+
+[[text]]
+source = "the data folder cannot be here, because this is not a folder"
+text = "la cartella dei dati non può stare qui, perché questa non è una cartella"
+
+[[text]]
+source = "the data folder could not be checked ({reason})"
+text = "non è stato possibile controllare la cartella dei dati ({reason})"
+
+[[text]]
+source = "the data folder could not be created ({reason})"
+text = "non è stato possibile creare la cartella dei dati ({reason})"
+
+[[text]]
+source = "the folder of the settings file could not be created ({reason})"
+text = "non è stato possibile creare la cartella del file delle impostazioni ({reason})"
+
+[[text]]
+source = "the model {key} is linked more than once"
+text = "il modello {key} è collegato più di una volta"
+
+[[text]]
+source = "the root of a disk cannot be the data folder"
+text = "la radice di un disco non può essere la cartella dei dati"
+
+[[text]]
+source = "the settings already have {limit} linked models, the most the app keeps. Remove one you do not use (anima-merger models unlink NAME)"
+text = "le impostazioni hanno già {limit} modelli collegati, il massimo che l'app conserva. Togline uno che non usi (anima-merger models unlink NOME)"
+
+[[text]]
+source = "the settings file could not be read (it is not a regular file)"
+text = "non è stato possibile leggere il file delle impostazioni (non è un file normale)"
+
+[[text]]
+source = "the settings file could not be read ({reason})"
+text = "non è stato possibile leggere il file delle impostazioni ({reason})"
+
+[[text]]
+source = "the settings file has no version"
+text = "il file delle impostazioni non ha la versione"
+
+[[text]]
+source = "the settings file has the version {version}, but this app reads up to {supported}: it was written by a newer version of Anima Merger Studio"
+text = "il file delle impostazioni ha la versione {version}, ma questa app legge fino alla {supported}: è stato scritto da una versione più recente di Anima Merger Studio"
+
+[[text]]
+source = "the settings file is a link, and the app does not write through links"
+text = "il file delle impostazioni è un collegamento, e l'app non scrive attraverso i collegamenti"
+
+[[text]]
+source = "the settings file is not valid ({problems})"
+text = "il file delle impostazioni non è valido ({problems})"
+
+[[text]]
+source = "the settings file is not valid JSON ({reason})"
+text = "il file delle impostazioni non è un JSON valido ({reason})"
+
+[[text]]
+source = "the settings file is not valid JSON ({reason}, line {line}, column {column})"
+text = "il file delle impostazioni non è un JSON valido ({reason}, riga {line}, colonna {column})"
+
+[[text]]
+source = "the settings file is not valid UTF-8"
+text = "il file delle impostazioni non è un UTF-8 valido"
+
+[[text]]
+source = "the settings file is too big (over {limit} bytes), so it was not read"
+text = "il file delle impostazioni è troppo grande (oltre {limit} byte), quindi non è stato letto"
+
+[[text]]
+source = "the settings file is too big to be read"
+text = "il file delle impostazioni è troppo grande per essere letto"
+
+[[text]]
+source = "the settings file must be a JSON object, not {found}"
+text = "il file delle impostazioni deve essere un oggetto JSON, non {found}"
+
+[[text]]
+source = "this part of the data folder belongs to another user, who could change what the app runs"
+text = "questa parte della cartella dei dati appartiene a un altro utente, che potrebbe cambiare ciò che l'app esegue"
+
+[[text]]
+source = "this part of the data folder is a link, and what the app runs must be inside the data folder itself"
+text = "questa parte della cartella dei dati è un collegamento, e ciò che l'app esegue deve stare dentro la cartella dei dati stessa"
+
+[[text]]
+source = "{path}: this cannot be the data folder ({problems}). Give the path of a folder"
+text = "{path}: questa non può essere la cartella dei dati ({problems}). Indica il percorso di una cartella"
+
+[[text]]
+source = "{problems}; and {more} more"
+text = "{problems}; e altri {more}"
+
+[[text]]
+source = "a folder is listed more than once"
+text = "una cartella compare più di una volta"
+
+[[text]]
+source = "{path}: this cannot be a folder of the Library ({problem}). Give the full path of a folder, for example /home/me/LoRA"
+text = "{path}: non può essere una cartella della Libreria ({problem}). Indica il percorso completo di una cartella, per esempio /home/io/LoRA"
+
+[[text]]
+source = "the Library already has {limit} folders, the most the app keeps. Remove one you do not use, or choose a folder above several of them"
+text = "la Libreria ha già {limit} cartelle, il massimo che l'app conserva. Togline una che non usi, oppure scegli una cartella che ne contenga diverse"

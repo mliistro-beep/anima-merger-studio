@@ -130,7 +130,7 @@ def test_the_byte_progress_is_shown_on_a_terminal(
 
 
 def test_a_file_that_disappears_is_an_error_before_anything_starts(tmp_path: Path) -> None:
-    with pytest.raises(OSError, match="No such file"):
+    with pytest.raises(FileNotFoundError):  # not the text: it follows the language of the system
         file_hashes(request(tmp_path))
 
 

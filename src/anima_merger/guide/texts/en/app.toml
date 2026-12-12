@@ -1,0 +1,71 @@
+# Explanations of the window itself: the topic `app` (decided in M4.10a). Only limit cards.
+# Reliability: certo / probabile / da_verificare (to verify on Anima); the label of a card is the
+# one of its weakest claim. The same cards exist in it/app.toml.
+# app.limit.events speaks of the command line on purpose: --events exists only there.
+
+[[card]]
+key = "app.limit.help-card"
+kind = "limit"
+title = "The ? button"
+what = "The ? beside a field opens its card: what it does, the likely effect on the result, when to use it, the values with their own label, and how sure the card is (certain, probable, or to verify on Anima)."
+effect = "The card is in the language chosen in Settings, from the next start of the app. The card of a field also names its command line option, for whoever wants to do the same from a terminal. When a card is missing, the window says so in plain words instead of showing nothing."
+reliability = "certo"
+
+[[card]]
+key = "app.limit.modes"
+kind = "limit"
+title = "Simple and Advanced mode"
+what = "Advanced mode, at the bottom of the window, shows every option. Off (Simple), the pages show only the options most people need."
+effect = "Switching never loses what you typed: a hidden option keeps its value. The window remembers the mode the next time it opens."
+details = "On the operation pages, Simple mode lists the values set in Advanced mode that are still used though hidden now: they are not changed, and Advanced mode shows them."
+reliability = "certo"
+
+[[card]]
+key = "app.limit.queue"
+kind = "limit"
+title = "The Queue"
+what = "Long jobs (merges, conversions, previews) go to the Queue and run one at a time, each as its own process. A job is waiting, running, finished, failed or cancelled; the bar counts items or bytes. A new job is selected by itself, so its log shows at once."
+effect = "Cancel stops the job and leaves no half-written file. Closing the window with jobs running cancels them, after a question; if a job does not stop in time the window stays open and says to wait and try again (if it never stops, end the process from the task manager). When a job writes too fast, the log keeps the newest lines and says how many it skipped."
+details = "Copy command gives the line to paste in a terminal to run the same job; it is not offered when the line holds characters a terminal could read differently, nor on Windows (the line is written for a POSIX shell)."
+reliability = "certo"
+
+[[card]]
+key = "app.limit.graphics-card"
+kind = "limit"
+title = "Graphics card"
+what = "Which graphics card makes the previews, when the computer has more than one: 0 is the first. Automatic uses the first."
+effect = "Only the previews use it: merging, conversions and analysis do not. A preview needs free memory on the card: close the programs that hold it (Krita, ComfyUI, a game) before a long run."
+reliability = "certo"
+
+[[card]]
+key = "app.limit.settings-file"
+kind = "limit"
+title = "The settings file"
+what = "The Settings page is saved in settings.json, in the folder anima-merger-studio of the config folder (~/.config on Linux, AppData/Roaming on Windows, Library/Application Support on macOS). The size and position of the window, its last page and the mode are in window.ini beside it."
+effect = "A settings file that cannot be read, or that a newer version of the app wrote, is never replaced: the page says what is wrong and its fields stay off. Correct the file by hand, or rename it to start again from the defaults, then press Reload."
+details = "The data folder can be anywhere; the settings file always stays in the config folder."
+reliability = "certo"
+
+[[card]]
+key = "app.limit.language"
+kind = "limit"
+title = "Language"
+what = "The language of the window and of the cards: Italian or English. Automatic follows the language of the system: Italian when it is Italian, English otherwise."
+effect = "A change applies the next time the app starts; until then the window stays as it is. File names, model names and the metadata of the files are never translated."
+reliability = "certo"
+
+[[card]]
+key = "app.limit.events"
+kind = "limit"
+title = "Events (--events)"
+what = "--events is an option of the command line, written before the command (anima-merger --events convert ...): the command then writes its lines, progress and outcome as JSON, one event per line."
+effect = "It does not change what the command does. It is meant for programs, not for people: the window uses it to follow the jobs of the Queue. In a terminal you see JSON instead of text."
+reliability = "certo"
+
+[[card]]
+key = "app.limit.recipe"
+kind = "limit"
+title = "Load recipe..."
+what = "Every file made by the app holds its recipe in its metadata: the sources by file name with their SHA-256, the method or operation, the weights and the options. Load recipe... reads only the header of a file made by this app and puts its recipe in the form; nothing starts."
+effect = "A recipe holds file names, never folders: the sources are looked for by name in the folders of the models already chosen and beside the file. A file found by name is not proved to be the same one, so the page compares the SHA-256 in the background and says when it differs. The weights come back as their exact text; on the Merge page a random seed is shown, but the weights come from the text. On the Bake page the generation of a LoRA comes back only when it was not a guess. A file without a recipe, with the recipe of another operation or with a damaged one gets a message that says what to do."
+reliability = "certo"

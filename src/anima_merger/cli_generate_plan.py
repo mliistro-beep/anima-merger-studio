@@ -23,7 +23,7 @@ from datetime import datetime
 from pathlib import Path
 
 import anima_merger
-from anima_merger.bootstrap.plan import install_pending
+from anima_merger.bootstrap.plan import install_pending, running_app_source
 from anima_merger.cli_generate_context import Context, load_context
 from anima_merger.cli_generate_loras import LoraPlan, inspect_loras
 from anima_merger.cli_generate_merge import (
@@ -88,11 +88,6 @@ class Plan:
         if encoder is None or vae is None or output is None:
             raise AssertionError("a plan with problems has no files")  # pragma: no cover
         return encoder, vae, output
-
-
-def _app_source() -> Path:
-    """The folder with the app's pyproject.toml when the app runs from its own folder."""
-    return Path(anima_merger.__file__).resolve().parents[2]
 
 
 def _lora_values(groups: tuple[LoraGroup, ...]) -> list[dict[str, object]]:
@@ -185,7 +180,7 @@ def make_plan(args: argparse.Namespace, hooks: Hooks, destination: Destination =
     request = generation_request(_values(args, model, merge))
     loras = inspect_loras(getattr(args, GROUPS_DEST), model.block_count)
     text_encoder, vae = model_statuses(context.settings)
-    pending = install_pending(context.paths, _app_source(), anima_merger.__version__)
+    pending = install_pending(context.paths, running_app_source(), anima_merger.__version__)
     output, output_problem = destination(args, context, request, hooks)
     free_gpu = hooks.free_gpu_mib(context.settings.gpu_index)
     available_ram = hooks.available_ram_mib()

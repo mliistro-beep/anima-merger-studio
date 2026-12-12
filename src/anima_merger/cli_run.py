@@ -19,6 +19,7 @@ from anima_merger.cli import (
     print_lines,
     progress_for,
 )
+from anima_merger.cli_events import active_sink
 from anima_merger.core.errors import AnimaMergerError
 from anima_merger.core.io import SafetensorsHeaderError
 from anima_merger.core.jobs import Cancelled, ProgressFn
@@ -77,13 +78,13 @@ def guarded(work: Callable[[], int | None], *, cancelled: str) -> int:
     except BrokenPipeError:
         raise
     except SafetensorsHeaderError as exc:
-        print_error(_header_error_text(exc))
+        print_error(_header_error_text(exc), error=exc)
         return EXIT_BAD_INPUT
     except AnimaMergerError as exc:
-        print_error(str(exc))
+        print_error(str(exc), error=exc)
         return EXIT_BAD_INPUT
     except OSError as exc:  # a missing or unreadable file
-        print_error(os_error_text(exc))
+        print_error(os_error_text(exc), error=exc)
         return EXIT_BAD_INPUT
     return EXIT_OK if code is None else code
 
@@ -103,6 +104,8 @@ def size_of(path: Path) -> int | None:
 
 def byte_progress(stream: TextIO, phase: str) -> ProgressFn | None:
     """Progress in bytes shown as `phase MB done/total` in place, or None off a terminal."""
+    if active_sink() is not None:  # events carry the bytes: no rounding, no "MB" in the name
+        return progress_for(stream, phase, unit="bytes")
     show = progress_for(stream, f"{phase} MB")
     if show is None:
         return None

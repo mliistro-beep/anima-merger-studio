@@ -11,6 +11,7 @@ from pathlib import Path
 
 from anima_merger.cli import clear_progress, print_lines
 from anima_merger.cli_op_format import warning_lines, written_line
+from anima_merger.cli_op_report import announce
 from anima_merger.cli_run import byte_progress, guarded, size_of
 from anima_merger.core.inspect import FileKind, classify_header
 from anima_merger.core.io import SafetensorsHeader, read_header
@@ -34,6 +35,7 @@ def _remap(args: argparse.Namespace) -> None:
     finally:
         clear_progress(sys.stderr)
     written = Path(os.path.abspath(result.path))
+    announce(result.findings)
     print_lines(
         [
             f"Source generation: {result.source_blocks} blocks",

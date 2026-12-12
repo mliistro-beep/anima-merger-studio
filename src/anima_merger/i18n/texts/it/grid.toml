@@ -1,0 +1,746 @@
+# Testi italiani della pagina Anteprima, modalità Griglia (grid).
+# La chiave `source` è il testo inglese nel codice: non cambiarla qui.
+
+[[text]]
+source = "A grid could be made with these choices. Nothing was started."
+text = "Con queste scelte si può fare una griglia. Non è stato avviato nulla."
+
+[[text]]
+source = "Add checkpoints..."
+text = "Aggiungi checkpoint..."
+
+[[text]]
+source = "Axes of the grid"
+text = "Assi della griglia"
+
+[[text]]
+source = "Blocks"
+text = "Blocchi"
+
+[[text]]
+source = "Blocks the scale axis changes"
+text = "Blocchi che l'asse scala cambia"
+
+[[text]]
+source = "Check a grid with {name}"
+text = "Controlla una griglia con {name}"
+
+[[text]]
+source = "Checkpoints (*.safetensors)"
+text = "Checkpoint (*.safetensors)"
+
+[[text]]
+source = "Checkpoints of the axis"
+text = "Checkpoint dell'asse"
+
+[[text]]
+source = "Choose what changes along X (the columns), for example the seed."
+text = "Scegli che cosa cambia lungo X (le colonne), per esempio il seed."
+
+[[text]]
+source = "Explore"
+text = "Esplora"
+
+[[text]]
+source = "Grid"
+text = "Griglia"
+
+[[text]]
+source = "Grid with {name}"
+text = "Griglia con {name}"
+
+[[text]]
+source = "How many random seeds"
+text = "Quanti seed casuali"
+
+[[text]]
+source = "Image"
+text = "Immagine"
+
+[[text]]
+source = "LoRA the scale axis changes"
+text = "LoRA che l'asse scala cambia"
+
+[[text]]
+source = "Make the grid. It runs in the background: the progress is shown below."
+text = "Fa la griglia. Lavora in background: l'avanzamento è mostrato qui sotto."
+
+[[text]]
+source = "Not used"
+text = "Non usato"
+
+[[text]]
+source = "One image with the choices below."
+text = "Un'immagine con le scelte qui sotto."
+
+[[text]]
+source = "Open the sheet"
+text = "Apri il foglio"
+
+[[text]]
+source = "Prompt (search and replace)"
+text = "Prompt (cerca e sostituisci)"
+
+[[text]]
+source = "Put this many different random seeds in the values."
+text = "Mette nei valori questo numero di seed casuali diversi."
+
+[[text]]
+source = "Random seeds"
+text = "Seed casuali"
+
+[[text]]
+source = "Resume the grid"
+text = "Riprendi la griglia"
+
+[[text]]
+source = "Scale of some blocks"
+text = "Scala di alcuni blocchi"
+
+[[text]]
+source = "Scaled LoRA"
+text = "LoRA scalata"
+
+[[text]]
+source = "Scaled blocks"
+text = "Blocchi scalati"
+
+[[text]]
+source = "See the axes, the number of images, the model loads and an estimate of the time. Nothing is started."
+text = "Mostra gli assi, il numero di immagini, i caricamenti del modello e una stima del tempo. Non si avvia nulla."
+
+[[text]]
+source = "Sheet shown"
+text = "Foglio mostrato"
+
+[[text]]
+source = "Strength of LoRA {number}"
+text = "Forza della LoRA {number}"
+
+[[text]]
+source = "The folder for the images, which holds the grids, could not be made: {folder} ({reason}). Choose another folder for the images in the settings"
+text = "Non è stato possibile creare la cartella delle immagini, che contiene le griglie: {folder} ({reason}). Scegli un'altra cartella per le immagini nelle impostazioni"
+
+[[text]]
+source = "The grid cannot be made yet: read the problems below and fix what they say. Nothing was started."
+text = "La griglia non si può ancora fare: leggi i problemi qui sotto e sistema quello che dicono. Non è stato avviato nulla."
+
+[[text]]
+source = "The grid is ready: {folder}"
+text = "La griglia è pronta: {folder}"
+
+[[text]]
+source = "The grid of {cells} images is queued. Check gives an estimate of its time; the progress is shown below and in the Queue page."
+text = "La griglia di {cells} immagini è in coda. Controlla dà una stima del suo tempo; l'avanzamento è mostrato qui sotto e nella pagina Coda."
+
+[[text]]
+source = "The grid stopped before its end. Read the lines below, fix what they say, then Resume the grid makes only the images that are missing ({folder})."
+text = "La griglia si è fermata prima della fine. Leggi le righe qui sotto, sistema quello che dicono, poi Riprendi la griglia fa solo le immagini che mancano ({folder})."
+
+[[text]]
+source = "The grid was cancelled. The images made so far stay in {folder}; Resume the grid makes the rest."
+text = "La griglia è stata annullata. Le immagini fatte finora restano in {folder}; Riprendi la griglia fa le altre."
+
+[[text]]
+source = "The grid would have {count} images, and the limit is {maximum}. Give fewer values, or clear an axis."
+text = "La griglia avrebbe {count} immagini, e il limite è {maximum}. Dai meno valori, oppure svuota un asse."
+
+[[text]]
+source = "The images of the grid are made, but its sheet is not there. Resume the grid builds it again without loading any model: {folder}"
+text = "Le immagini della griglia sono fatte, ma il suo foglio non c'è. Riprendi la griglia lo rifà senza caricare nessun modello: {folder}"
+
+[[text]]
+source = "The same image again and again while one to three things change."
+text = "La stessa immagine più volte mentre cambiano da una a tre cose."
+
+[[text]]
+source = "The scale axis cannot go with a model axis: the blocks a LoRA has weights in depend on the model. Keep one checkpoint and make a grid for each."
+text = "L'asse scala non può stare con un asse checkpoint: i blocchi in cui una LoRA ha pesi dipendono dal modello. Tieni un solo checkpoint e fai una griglia per ciascuno."
+
+[[text]]
+source = "The scale axis changes LoRA {number}, which is not in the list. Choose one of the LoRAs of the list."
+text = "L'asse scala cambia la LoRA {number}, che non è nella lista. Scegli una delle LoRA della lista."
+
+[[text]]
+source = "Values of {axis}"
+text = "Valori di {axis}"
+
+[[text]]
+source = "What changes along {axis}"
+text = "Che cosa cambia lungo {axis}"
+
+[[text]]
+source = "Write the blocks the scale axis changes as blocks and ranges, such as 12-15 or 8-11,16-19."
+text = "Scrivi i blocchi che l'asse scala cambia come blocchi e intervalli, per esempio 12-15 oppure 8-11,16-19."
+
+[[text]]
+source = "X (columns)"
+text = "X (colonne)"
+
+[[text]]
+source = "Y (rows)"
+text = "Y (righe)"
+
+[[text]]
+source = "Z (one sheet each)"
+text = "Z (un foglio ciascuno)"
+
+[[text]]
+source = "Z is set while Y is empty. Fill Y first, or clear Z."
+text = "Z è impostato mentre Y è vuoto. Riempi prima Y, oppure svuota Z."
+
+[[text]]
+source = "blocks and ranges, such as 12-15"
+text = "blocchi e intervalli, per esempio 12-15"
+
+[[text]]
+source = "red,blue,green (the first one is in the prompt)"
+text = "red,blue,green (il primo è nel prompt)"
+
+[[text]]
+source = "{axis} changes the strength of LoRA {number}, but there is no LoRA {number} in the list. Add it, or choose another axis."
+text = "{axis} cambia la forza della LoRA {number}, ma nella lista non c'è una LoRA {number}. Aggiungila, oppure scegli un altro asse."
+
+[[text]]
+source = "{axis} has no values. Write them separated by commas, such as 1,2,3."
+text = "{axis} non ha valori. Scrivili separati da virgole, per esempio 1,2,3."
+
+[[text]]
+source = "{axis} lists the same value twice, which would make the same image twice. Give each value once."
+text = "{axis} ha lo stesso valore due volte, e farebbe due volte la stessa immagine. Dai ogni valore una volta sola."
+
+[[text]]
+source = "{axis}: the checkpoint {path} cannot be used. {problem}"
+text = "{axis}: il checkpoint {path} non si può usare. {problem}"
+
+[[text]]
+source = "{axis}: the first value, {value}, is not in the prompt. It is the text each value replaces, so write it as it is in the prompt (for example the prompt 'a red dress' with the values red,blue)."
+text = "{axis}: il primo valore, {value}, non è nel prompt. È il testo che ogni valore sostituisce, quindi scrivilo come è nel prompt (per esempio il prompt 'a red dress' con i valori red,blue)."
+
+[[text]]
+source = "{axis}: {first} and {second} are the same value, which would make the same image twice. Give each value once."
+text = "{axis}: {first} e {second} sono lo stesso valore, e farebbero due volte la stessa immagine. Dai ogni valore una volta sola."
+
+[[text]]
+source = "{axis}: {value} cannot be used. The CFG values are numbers from 0 to {maximum}, written with a point (such as 6.5)."
+text = "{axis}: {value} non si può usare. I valori del CFG sono numeri da 0 a {maximum}, scritti con il punto (per esempio 6.5)."
+
+[[text]]
+source = "{axis}: {value} cannot be used. The flow shift values are numbers above 0 and up to {maximum}, written with a point."
+text = "{axis}: {value} non si può usare. I valori del flow shift sono numeri sopra 0 e fino a {maximum}, scritti con il punto."
+
+[[text]]
+source = "{axis}: {value} cannot be used. The scales are numbers from -{maximum} to {maximum}, written with a point (0 removes the blocks, 1 leaves them as they are)."
+text = "{axis}: {value} non si può usare. Le scale sono numeri da -{maximum} a {maximum}, scritti con il punto (0 toglie i blocchi, 1 li lascia come sono)."
+
+[[text]]
+source = "{axis}: {value} cannot be used. The steps are whole numbers from 1 to {maximum}."
+text = "{axis}: {value} non si può usare. I passi sono numeri interi da 1 a {maximum}."
+
+[[text]]
+source = "{axis}: {value} cannot be used. The strengths are numbers from -{maximum} to {maximum}, written with a point (such as 0.8)."
+text = "{axis}: {value} non si può usare. Le forze sono numeri da -{maximum} a {maximum}, scritti con il punto (per esempio 0.8)."
+
+[[text]]
+source = "{axis}: {value} is not a checkpoint: choose files that end in {suffix}."
+text = "{axis}: {value} non è un checkpoint: scegli file che finiscono in {suffix}."
+
+[[text]]
+source = "{axis}: {value} is not a sampler. Use {names}."
+text = "{axis}: {value} non è un sampler. Usa {names}."
+
+[[text]]
+source = "{axis}: {value} is not a seed. The seeds are whole numbers from 0 to {maximum}."
+text = "{axis}: {value} non è un seed. I seed sono numeri interi da 0 a {maximum}."
+
+[[text]]
+source = "{count} images in the grid (at most {maximum})."
+text = "{count} immagini nella griglia (al massimo {maximum})."
+
+[[text]]
+source = "{count} images: more than the {maximum} a grid can have."
+text = "{count} immagini: più delle {maximum} che una griglia può avere."
+
+[[text]]
+source = "{name} is chosen twice, on two axes. Put all its values on one axis and choose something else for {axis}."
+text = "{name} è scelto due volte, su due assi. Metti tutti i suoi valori su un asse e scegli un'altra cosa per {axis}."
+
+[[text]]
+source = "A job of this page is running. Wait until it ends."
+text = "Un lavoro di questa pagina è in corso. Aspetta che finisca."
+
+[[text]]
+source = "The grid stopped before it began; nothing was made. Read the lines below, fix what they say, then press Start again."
+text = "La griglia si è fermata prima di cominciare; non è stato fatto nulla. Leggi le righe qui sotto, sistema quello che dicono, poi premi di nuovo Avvia."
+
+[[text]]
+source = "The grid was cancelled before it began; nothing was made. Press Start again."
+text = "La griglia è stata annullata prima di cominciare; non è stato fatto nulla. Premi di nuovo Avvia."
+
+[[text]]
+source = "{axis}: the path of {value} has a comma, and the grid command reads a comma as the end of a value. Rename the file or its folder without commas, or move it."
+text = "{axis}: il percorso di {value} ha una virgola, e il comando grid legge una virgola come la fine di un valore. Rinomina il file o la sua cartella senza virgole, oppure spostalo."
+
+[[text]]
+source = "A block analysis could be made with these choices. Nothing was started."
+text = "Con queste scelte si può fare un'analisi dei blocchi. Non è stato avviato nulla."
+
+[[text]]
+source = "Add the LoRA to analyse: the Blocks mode needs at least one LoRA."
+text = "Aggiungi la LoRA da analizzare: la modalità Blocchi ha bisogno di almeno una LoRA."
+
+[[text]]
+source = "Block analysis"
+text = "Analisi dei blocchi"
+
+[[text]]
+source = "Block analysis with {name}"
+text = "Analisi dei blocchi con {name}"
+
+[[text]]
+source = "Blocks to try"
+text = "Blocchi da provare"
+
+[[text]]
+source = "Check a block analysis with {name}"
+text = "Controlla un'analisi dei blocchi con {name}"
+
+[[text]]
+source = "Group"
+text = "Gruppo"
+
+[[text]]
+source = "Groups ranked by the share of the effect"
+text = "Gruppi in ordine di quota dell'effetto"
+
+[[text]]
+source = "LoRA analysed"
+text = "LoRA analizzata"
+
+[[text]]
+source = "LoRA {number} is not in the list. Choose the LoRA to analyse in the list."
+text = "La LoRA {number} non è nella lista. Scegli nella lista la LoRA da analizzare."
+
+[[text]]
+source = "LoRA {number}: {name}"
+text = "LoRA {number}: {name}"
+
+[[text]]
+source = "Make the analysis. It runs in the background: the progress is shown below."
+text = "Fa l'analisi. Lavora in background: l'avanzamento è mostrato qui sotto."
+
+[[text]]
+source = "Pixels changed"
+text = "Pixel cambiati"
+
+[[text]]
+source = "Queue the same run in the same folder: only the missing images are made."
+text = "Mette in coda lo stesso lavoro nella stessa cartella: si fanno solo le immagini che mancano."
+
+[[text]]
+source = "Resume the analysis"
+text = "Riprendi l'analisi"
+
+[[text]]
+source = "See the groups of blocks, the number of images and an estimate of the time. Nothing is started."
+text = "Mostra i gruppi di blocchi, il numero di immagini e una stima del tempo. Non si avvia nulla."
+
+[[text]]
+source = "Share of the effect"
+text = "Quota dell'effetto"
+
+[[text]]
+source = "The LoRA analysed has strength 0, so it is not applied and every image would be the same. Give it the strength you use it at, such as 1."
+text = "La LoRA analizzata ha forza 0, quindi non viene applicata e tutte le immagini sarebbero uguali. Dalle la forza a cui la usi, per esempio 1."
+
+[[text]]
+source = "The analysis cannot be made yet: read the problems below and fix what they say. Nothing was started."
+text = "L'analisi non si può ancora fare: leggi i problemi qui sotto e sistema quello che dicono. Non è stato avviato nulla."
+
+[[text]]
+source = "The analysis of {cells} images is queued. Each image loads the model again; Check gives an estimate of the time, and the progress is shown below and in the Queue page."
+text = "L'analisi di {cells} immagini è in coda. Ogni immagine ricarica il modello; Controlla dà una stima del tempo, e l'avanzamento è mostrato qui sotto e nella pagina Coda."
+
+[[text]]
+source = "The analysis stopped before it began; nothing was made. Read the lines below, fix what they say, then press Start again."
+text = "L'analisi si è fermata prima di cominciare; non è stato fatto nulla. Leggi le righe qui sotto, sistema quello che dicono, poi premi di nuovo Avvia."
+
+[[text]]
+source = "The analysis stopped before its end. Read the lines below, fix what they say, then Resume makes only the images that are missing ({folder})."
+text = "L'analisi si è fermata prima della fine. Leggi le righe qui sotto, sistema quello che dicono, poi Riprendi fa solo le immagini che mancano ({folder})."
+
+[[text]]
+source = "The analysis was cancelled before it began; nothing was made. Press Start again."
+text = "L'analisi è stata annullata prima di cominciare; non è stato fatto nulla. Premi di nuovo Avvia."
+
+[[text]]
+source = "The analysis was cancelled. The images made so far stay in {folder}; Resume makes the rest."
+text = "L'analisi è stata annullata. Le immagini fatte finora restano in {folder}; Riprendi fa le altre."
+
+[[text]]
+source = "The block analysis is ready: {folder}"
+text = "L'analisi dei blocchi è pronta: {folder}"
+
+[[text]]
+source = "The folder of the run, with each image full size."
+text = "La cartella del lavoro, con ogni immagine a grandezza piena."
+
+[[text]]
+source = "The groups must be a whole number from 1 to {maximum}. Type one, or clear the field to use {default}."
+text = "I gruppi devono essere un numero intero da 1 a {maximum}. Scrivine uno, oppure svuota il campo per usare {default}."
+
+[[text]]
+source = "The images of the analysis are made, but its sheet is not there. Resume builds it again without loading any model: {folder}"
+text = "Le immagini dell'analisi sono fatte, ma il suo foglio non c'è. Riprendi lo rifà senza caricare nessun modello: {folder}"
+
+[[text]]
+source = "The value 1 leaves the blocks as they are, so every image would be the same as the reference. Use another value, such as 0 (remove them) or 0.5 (halve them)."
+text = "Il valore 1 lascia i blocchi come sono, quindi ogni immagine sarebbe uguale al riferimento. Usa un altro valore, per esempio 0 (li toglie) o 0.5 (li dimezza)."
+
+[[text]]
+source = "The value must be a number from -{limit} to {limit}, written with a point: 0 removes the blocks, 0.5 halves them. Type one, or clear the field to use 0."
+text = "Il valore deve essere un numero da -{limit} a {limit}, scritto con il punto: 0 toglie i blocchi, 0.5 li dimezza. Scrivine uno, oppure svuota il campo per usare 0."
+
+[[text]]
+source = "Value"
+text = "Valore"
+
+[[text]]
+source = "Which blocks matter"
+text = "Quali blocchi contano"
+
+[[text]]
+source = "Which blocks of a LoRA matter for an image."
+text = "Quali blocchi di una LoRA contano per un'immagine."
+
+[[text]]
+source = "Write the blocks to try as blocks and ranges, such as {example}: each item makes one image, at most {maximum}."
+text = "Scrivi i blocchi da provare come blocchi e intervalli, per esempio {example}: ogni voce fa un'immagine, al massimo {maximum}."
+
+[[text]]
+source = "no file yet"
+text = "ancora nessun file"
+
+[[text]]
+source = "{count} images with the reference and the LoRA off (at most {maximum}); each loads the model again."
+text = "{count} immagini con il riferimento e la LoRA spenta (al massimo {maximum}); ognuna ricarica il modello."
+
+[[text]]
+source = "{path} is not the table this app writes, so the ranking cannot be shown. Look at the sheet, or delete the file and Resume the analysis to make it again."
+text = "{path} non è la tabella che scrive questa app, quindi la classifica non si può mostrare. Guarda il foglio, oppure cancella il file e riprendi l'analisi per rifarlo."
+
+[[text]]
+source = "The LoRA chosen to analyse is no longer in the list. Choose one in LoRA analysed."
+text = "La LoRA scelta da analizzare non è più nella lista. Scegline una in LoRA analizzata."
+
+[[text]]
+source = "The table {path} is not there, so the ranking cannot be shown. The scores are on the sheet too."
+text = "La tabella {path} non c'è, quindi la classifica non si può mostrare. I punteggi sono anche sul foglio."
+
+[[text]]
+source = "A weight must be a number from -{limit} to {limit}, written with a point, such as 0.3. Type one, or clear the field to use the default."
+text = "Un peso deve essere un numero da -{limit} a {limit}, scritto con il punto, per esempio 0.3. Scrivine uno, oppure svuota il campo per usare il predefinito."
+
+[[text]]
+source = "An exploration could be made with these choices. Nothing was started."
+text = "Con queste scelte si può fare un'esplorazione. Non è stato avviato nulla."
+
+[[text]]
+source = "Blocks only the larger model has"
+text = "Blocchi che ha solo il modello più grande"
+
+[[text]]
+source = "Check an exploration of {name}"
+text = "Controlla un'esplorazione di {name}"
+
+[[text]]
+source = "Checkpoints to merge"
+text = "Checkpoint da unire"
+
+[[text]]
+source = "Choose {low} or {high} checkpoints to merge (the Merge page, where a merge you like is saved, holds at most {high})."
+text = "Scegli {low} o {high} checkpoint da unire (la pagina Merge, dove si salva il merge che ti piace, ne tiene al massimo {high})."
+
+[[text]]
+source = "Exploration of a merge"
+text = "Esplorazione di un merge"
+
+[[text]]
+source = "Exploration of {name}"
+text = "Esplorazione di {name}"
+
+[[text]]
+source = "Explore seed"
+text = "Seed di esplorazione"
+
+[[text]]
+source = "Highest weight"
+text = "Peso più alto"
+
+[[text]]
+source = "Image to save"
+text = "Immagine da salvare"
+
+[[text]]
+source = "Image {number}: {label}"
+text = "Immagine {number}: {label}"
+
+[[text]]
+source = "Lowest weight"
+text = "Peso più basso"
+
+[[text]]
+source = "Make the merges and their images. It runs in the background: the progress is shown below."
+text = "Fa i merge e le loro immagini. Lavora in background: l'avanzamento è mostrato qui sotto."
+
+[[text]]
+source = "Merges with random weights, one image each, to find one you like."
+text = "Merge con pesi casuali, un'immagine ciascuno, per trovarne uno che ti piace."
+
+[[text]]
+source = "Method of the merge"
+text = "Metodo del merge"
+
+[[text]]
+source = "New seed"
+text = "Nuovo seed"
+
+[[text]]
+source = "Open the Merge page with the merge of the image chosen, ready to be saved."
+text = "Apre la pagina Merge con il merge dell'immagine scelta, pronto da salvare."
+
+[[text]]
+source = "Put a new explore seed in the field: other merges."
+text = "Mette un nuovo seed di esplorazione nel campo: altri merge."
+
+[[text]]
+source = "Resume the exploration"
+text = "Riprendi l'esplorazione"
+
+[[text]]
+source = "Save this merge"
+text = "Salva questo merge"
+
+[[text]]
+source = "See the merges, the explore seed, the number of images and an estimate of the time. Nothing is started."
+text = "Mostra i merge, il seed di esplorazione, il numero di immagini e una stima del tempo. Non si avvia nulla."
+
+[[text]]
+source = "The Merge page is reading a recipe, which would put its own choices back. Wait until the recipe is in the form, then press the button again."
+text = "La pagina Merge sta leggendo una ricetta, che rimetterebbe le sue scelte. Aspetta che la ricetta sia nel modulo, poi premi di nuovo il pulsante."
+
+[[text]]
+source = "The blocks only the larger model has must be {names}. Choose one in the list."
+text = "I blocchi che ha solo il modello più grande devono essere {names}. Scegline uno nella lista."
+
+[[text]]
+source = "The checkpoint {path} cannot be used. {problem}"
+text = "Il checkpoint {path} non si può usare. {problem}"
+
+[[text]]
+source = "The exploration cannot be made yet: read the problems below and fix what they say. Nothing was started."
+text = "L'esplorazione non si può ancora fare: leggi i problemi qui sotto e sistema quello che dicono. Non è stato avviato nulla."
+
+[[text]]
+source = "The exploration is ready: {folder}. Choose the image you like and press Save this merge: nothing is saved until you do."
+text = "L'esplorazione è pronta: {folder}. Scegli l'immagine che ti piace e premi Salva questo merge: non si salva nulla finché non lo fai."
+
+[[text]]
+source = "The exploration of {cells} merges is queued. Each image makes its merge and loads the model again; Check gives an estimate of the time, and the progress is shown below and in the Queue page."
+text = "L'esplorazione di {cells} merge è in coda. Ogni immagine fa il suo merge e ricarica il modello; Controlla dà una stima del tempo, e l'avanzamento è mostrato qui sotto e nella pagina Coda."
+
+[[text]]
+source = "The exploration stopped before it began; nothing was made. Read the lines below, fix what they say, then press Start again."
+text = "L'esplorazione si è fermata prima di cominciare; non è stato fatto nulla. Leggi le righe qui sotto, sistema quello che dicono, poi premi di nuovo Avvia."
+
+[[text]]
+source = "The exploration stopped before its end. Read the lines below, fix what they say, then Resume makes only the images that are missing ({folder})."
+text = "L'esplorazione si è fermata prima della fine. Leggi le righe qui sotto, sistema quello che dicono, poi Riprendi fa solo le immagini che mancano ({folder})."
+
+[[text]]
+source = "The exploration was cancelled before it began; nothing was made. Press Start again."
+text = "L'esplorazione è stata annullata prima di cominciare; non è stato fatto nulla. Premi di nuovo Avvia."
+
+[[text]]
+source = "The exploration was cancelled. The images made so far stay in {folder}; Resume makes the rest."
+text = "L'esplorazione è stata annullata. Le immagini fatte finora restano in {folder}; Riprendi fa le altre."
+
+[[text]]
+source = "The explore seed must be a whole number from 0 to {maximum}. Type one, press New seed, or clear the field to get a new one at Start."
+text = "Il seed di esplorazione deve essere un numero intero da 0 a {maximum}. Scrivine uno, premi Nuovo seed, oppure svuota il campo per averne uno nuovo all'avvio."
+
+[[text]]
+source = "The images of the exploration are made, but its sheet is not there. Resume builds it again without loading any model: {folder}"
+text = "Le immagini dell'esplorazione sono fatte, ma il suo foglio non c'è. Riprendi lo rifà senza caricare nessun modello: {folder}"
+
+[[text]]
+source = "The lowest weight {low} is above the highest {high}. Give a lowest weight that is not above the highest."
+text = "Il peso più basso {low} è sopra il più alto {high}. Dai un peso più basso che non superi il più alto."
+
+[[text]]
+source = "The method {method} merges from {low} to {high} checkpoints, and the list has {count}. Add or remove checkpoints, or choose another method."
+text = "Il metodo {method} unisce da {low} a {high} checkpoint, e la lista ne ha {count}. Aggiungi o togli checkpoint, oppure scegli un altro metodo."
+
+[[text]]
+source = "The tries must be a whole number from 1 to {maximum}. Type one, or clear the field to use {default}."
+text = "I tentativi devono essere un numero intero da 1 a {maximum}. Scrivine uno, oppure svuota il campo per usare {default}."
+
+[[text]]
+source = "This window has no Merge page."
+text = "Questa finestra non ha la pagina Merge."
+
+[[text]]
+source = "Tries"
+text = "Tentativi"
+
+[[text]]
+source = "empty: a new one at Start"
+text = "vuoto: uno nuovo all'avvio"
+
+[[text]]
+source = "{count} merges, one image each (at most {maximum}); each makes its merge and loads the model again."
+text = "{count} merge, un'immagine ciascuno (al massimo {maximum}); ognuno fa il suo merge e ricarica il modello."
+
+[[text]]
+source = "{method} is not a method of the merge. Choose one in the list."
+text = "{method} non è un metodo del merge. Scegline uno nella lista."
+
+[[text]]
+source = "{name} is not a checkpoint: choose files that end in {suffix}."
+text = "{name} non è un checkpoint: scegli file che finiscono in {suffix}."
+
+[[text]]
+source = "Nothing was changed: the Merge page keeps its models and weights."
+text = "Non è cambiato nulla: la pagina Merge tiene i suoi modelli e i suoi pesi."
+
+[[text]]
+source = "The Merge page has other models or weights ({names}). Replace its models, method and weights with the merge of this image? Its precision, its file and its other choices stay."
+text = "La pagina Merge ha altri modelli o pesi ({names}). Sostituire i suoi modelli, il metodo e i pesi con il merge di questa immagine? La precisione, il file e le altre sue scelte restano."
+
+[[text]]
+source = "{name} is in the list twice. Remove one: a merge needs different checkpoints."
+text = "{name} è nella lista due volte. Togline uno: un merge ha bisogno di checkpoint diversi."
+
+[[text]]
+source = "Fix the Merge page first, then press the button again: {problem}"
+text = "Sistema prima la pagina Merge, poi premi di nuovo il pulsante: {problem}"
+
+[[text]]
+source = "Leave the temporary merge and make the images from the Checkpoint field again."
+text = "Lascia il merge temporaneo e fa di nuovo le immagini dal campo Checkpoint."
+
+[[text]]
+source = "Open the Preview page with this merge as a temporary merge: images and grids are made from it in memory, and nothing is saved."
+text = "Apre la pagina Anteprima con questo merge come merge temporaneo: immagini e griglie si fanno da lui in memoria, e non si salva nulla."
+
+[[text]]
+source = "Preset of the merge"
+text = "Preset del merge"
+
+[[text]]
+source = "Temporary merge: {models}, {method}, {weights}. Nothing is saved."
+text = "Merge temporaneo: {models}, {method}, {weights}. Non si salva nulla."
+
+[[text]]
+source = "The Blocks mode works on one checkpoint, not on a temporary merge. Press Use a checkpoint, or save the merge on the Merge page and choose its file."
+text = "La modalità Blocchi lavora su un checkpoint, non su un merge temporaneo. Premi Usa un checkpoint, oppure salva il merge nella pagina Merge e scegli il suo file."
+
+[[text]]
+source = "The method {method} merges from {low} to {high} models, and the Merge page has {count}. Choose the models there first."
+text = "Il metodo {method} unisce da {low} a {high} modelli, e la pagina Merge ne ha {count}. Scegli prima lì i modelli."
+
+[[text]]
+source = "The method {method} needs weights, and the Merge page gives none. Choose a preset, write the weights or give a random seed there first."
+text = "Il metodo {method} ha bisogno di pesi, e la pagina Merge non ne dà. Scegli prima lì un preset, scrivi i pesi o dai un seed casuale."
+
+[[text]]
+source = "The model {path} of the temporary merge cannot be used. {problem}"
+text = "Il modello {path} del merge temporaneo non si può usare. {problem}"
+
+[[text]]
+source = "This window has no Preview page."
+text = "Questa finestra non ha la pagina Anteprima."
+
+[[text]]
+source = "Try in the Preview"
+text = "Prova nell'Anteprima"
+
+[[text]]
+source = "Use a checkpoint"
+text = "Usa un checkpoint"
+
+[[text]]
+source = "Weight of the merge"
+text = "Peso del merge"
+
+[[text]]
+source = "automatic weights"
+text = "pesi automatici"
+
+[[text]]
+source = "preset {name}"
+text = "preset {name}"
+
+[[text]]
+source = "random weights, seed {seed}"
+text = "pesi casuali, seed {seed}"
+
+[[text]]
+source = "weights {text}"
+text = "pesi {text}"
+
+[[text]]
+source = "{axis}: {value} cannot be used. The weights of the merge are numbers from -{maximum} to {maximum}, written with a point (such as 0.3)."
+text = "{axis}: {value} non si può usare. I pesi del merge sono numeri da -{maximum} a {maximum}, scritti con il punto (per esempio 0.3)."
+
+[[text]]
+source = "{axis}: {value} is not a method. Use {names}."
+text = "{axis}: {value} non è un metodo. Usa {names}."
+
+[[text]]
+source = "{axis}: {value} is not a preset. Use {names}."
+text = "{axis}: {value} non è un preset. Usa {names}."
+
+[[text]]
+source = "the weights written on the Merge page"
+text = "i pesi scritti nella pagina Merge"
+
+[[text]]
+source = "the random weights of the Merge page"
+text = "i pesi casuali della pagina Merge"
+
+[[text]]
+source = "{axis}: the method {method} merges from {low} to {high} models, and the temporary merge has {count}. Remove it from the axis, or change the models on the Merge page."
+text = "{axis}: il metodo {method} unisce da {low} a {high} modelli, e il merge temporaneo ne ha {count}. Toglilo dall'asse, o cambia i modelli nella pagina Merge."
+
+[[text]]
+source = "{axis}: the method {method} needs weights, and the temporary merge gives none. Add a weight or preset axis, or choose the weights on the Merge page."
+text = "{axis}: il metodo {method} ha bisogno di pesi, e il merge temporaneo non ne dà. Aggiungi un asse peso o preset, o scegli i pesi nella pagina Merge."
+
+[[text]]
+source = "{axis}: the preset axis replaces the preset of the merge, but the merge has {given}. Choose a preset there (any one: the axis replaces it) and press Try in the Preview again, or choose another axis."
+text = "{axis}: l'asse preset sostituisce il preset del merge, ma il merge ha {given}. Scegli lì un preset (uno qualsiasi: l'asse lo sostituisce) e premi di nuovo Prova nell'Anteprima, o scegli un altro asse."
+
+[[text]]
+source = "The weights of the Merge page are not used in this grid: the weight axis gives one global weight to the whole merge."
+text = "I pesi della pagina Merge non si usano in questa griglia: l'asse peso dà un solo peso globale a tutto il merge."
+
+[[text]]
+source = "The lower value of the Merge page, {low}, holds for the presets of the axis that use one."
+text = "Il valore inferiore della pagina Merge, {low}, vale per i preset dell'asse che ne usano uno."
+
+[[text]]
+source = "{axis} changes the checkpoint, but the images come from a temporary merge. Choose another axis, or press Use a checkpoint."
+text = "{axis} cambia il checkpoint, ma le immagini vengono da un merge temporaneo. Scegli un altro asse, o premi Usa un checkpoint."
+
+[[text]]
+source = "{axis} changes a temporary merge, but the images come from a checkpoint. Choose another axis, or press Try in the Preview on the Merge page."
+text = "{axis} cambia un merge temporaneo, ma le immagini vengono da un checkpoint. Scegli un altro asse, o premi Prova nell'Anteprima nella pagina Merge."
+
+[[text]]
+source = "{axis}: both the weight axis and the preset axis set the weights of the merge. Use the weight axis or the preset axis, not both."
+text = "{axis}: l'asse peso e l'asse preset danno entrambi i pesi del merge. Usa l'asse peso o l'asse preset, non tutti e due."
+
+[[text]]
+source = "{axis}: the lower value of the Merge page, {low}, must be a number from -{maximum} to the upper value, {high}, for the presets that use it. Change or clear it on the Merge page (choose a preset that uses it to write there) and press Try in the Preview again."
+text = "{axis}: il valore inferiore della pagina Merge, {low}, deve essere un numero da -{maximum} al valore superiore, {high}, per i preset che lo usano. Cambialo o cancellalo nella pagina Merge (per scriverci scegli un preset che lo usa) e premi di nuovo Prova nell'Anteprima."

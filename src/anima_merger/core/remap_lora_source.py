@@ -23,6 +23,7 @@ from anima_merger.core.remap_lora_text import (
     stamp_disagrees,
 )
 from anima_merger.core.remap_stamp import RemapStamp
+from anima_merger.core.safety_types import Code, Finding, Reliability, messages, warning
 
 
 @dataclass(frozen=True)
@@ -33,7 +34,12 @@ class SourceChoice:
     assumed: bool  # True: only the smallest generation that holds the blocks (a guess)
     from_stamp: bool  # True: the stamp of the file decided it
     keeps_history: bool  # True: the stamp's first generation still describes this file
-    warnings: tuple[str, ...]
+    findings: tuple[Finding, ...]
+
+    @property
+    def warnings(self) -> tuple[str, ...]:
+        """The messages of the findings, as the CLI prints them."""
+        return messages(self.findings)
 
 
 def resolve_source(
@@ -55,15 +61,25 @@ def resolve_source_from_floor(
             return SourceChoice(given, False, False, False, ())
         if given == stamp.to_blocks:
             return SourceChoice(given, False, False, True, _earlier_guess(stamp))
-        return SourceChoice(given, False, False, False, (stamp_disagrees(given, stamp),))
+        disagrees = warning(
+            Code.REMAP_STAMP_DISAGREES, stamp_disagrees(given, stamp), Reliability.TO_VERIFY
+        )
+        return SourceChoice(given, False, False, False, (disagrees,))
     if stamp is not None and stamp.to_blocks >= floor:
-        warnings = (stamp_decided(stamp), *_earlier_guess(stamp))
-        return SourceChoice(stamp.to_blocks, False, True, True, warnings)
-    return SourceChoice(floor, True, False, False, (assumed_source(floor),))
+        decided = warning(Code.REMAP_SOURCE_FROM_STAMP, stamp_decided(stamp), Reliability.TO_VERIFY)
+        return SourceChoice(stamp.to_blocks, False, True, True, (decided, *_earlier_guess(stamp)))
+    assumed = warning(Code.REMAP_SOURCE_ASSUMED, assumed_source(floor), Reliability.TO_VERIFY)
+    return SourceChoice(floor, True, False, False, (assumed,))
 
 
-def _earlier_guess(stamp: RemapStamp) -> tuple[str, ...]:
-    return (first_source_assumed(stamp),) if stamp.assumed else ()
+def _earlier_guess(stamp: RemapStamp) -> tuple[Finding, ...]:
+    if not stamp.assumed:
+        return ()
+    return (
+        warning(
+            Code.REMAP_FIRST_SOURCE_ASSUMED, first_source_assumed(stamp), Reliability.TO_VERIFY
+        ),
+    )
 
 
 def _check_given(path: Path, given: int, floor: int) -> None:

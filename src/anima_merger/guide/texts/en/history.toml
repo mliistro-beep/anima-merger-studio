@@ -1,0 +1,68 @@
+# Explanations of the History (`history`). Reliability: certo / probabile / da_verificare (to
+# verify on Anima). The same cards, with the same keys, exist in it/history.toml.
+
+[[card]]
+key = "history.action"
+kind = "option"
+title = "History"
+what = "The History lists the operations the app ran, from the window or from the terminal (merge, bake, lora-merge, lora-resize, extract, convert, remap, compat, compat-fix, analyze, compare, blockmap, generate, grid, blocks, explore): command line, folder, start time, duration, outcome (finished, failed, cancelled), last error, files written and models read."
+effect = "Each operation records itself when it ends, so nothing has to be done. The History only reads and lists: it never moves, changes or deletes a file, and the files may have been moved or deleted since. It is kept in history.jsonl in the data folder, private to you (it holds full paths, never put in the files the app shares); the newest 10,000 entries are kept (fewer only if they are very big: the file stays under about 48 MB). Without an action the command shows the newest 20 entries."
+when = "Find again how a model or an image was made, which models a run read, why a run failed, or where its files went."
+details = "The command line, outcome, times and files written are certain. The SHA-256 of a model read is taken from the recipe stored in the file written: certain for that file; without such a file (a failed run, a preview, an analysis), or when two models read have the same file name, it says 'not known'. A check (the Check button) and the commands that only show or set things up are not recorded. If the History file cannot be written the operation still runs and a warning says so."
+reliability = "certo"
+
+[[card.values]]
+name = "list"
+reliability = "certo"
+text = "The entries, newest first, one per line: short id, local time, outcome, command, duration, first file written or the error. On the page they are all listed, with the Search box and the Outcome, Command and Origin filters."
+
+[[card.values]]
+name = "search"
+reliability = "certo"
+text = "The entries that hold TEXT (case ignored) in the command line, a path, a hash or the error: for example the name of a model, to see every run that read or wrote it."
+
+[[card.values]]
+name = "show"
+reliability = "certo"
+text = "Everything about one entry: the whole command line, the folder, the files written with their size, the models read with their SHA-256 when known, and the error. The first characters of the id (at least 4) are enough when only one entry starts with them."
+
+[[card.values]]
+name = "add"
+reliability = "certo"
+text = "Adds files made before the History, or by other programs: a .safetensors with a recipe of this app (the operation and the models of its recipe), or a .png with the settings of this app (certain) or the parameters of A1111 / Forge (probable). No command runs: the entry is marked \"added\", its time is the one of the file and its duration is not known. The models it names are found by SHA-256 (certain) or by name (probable) in the LoRA Library and beside the file; one not found is left out. A file already in the History is not added twice; a .safetensors without a recipe of this app is refused, with the reason."
+
+[[card]]
+key = "history.limit.files"
+kind = "limit"
+title = "The History does not check the files"
+what = "The files written and the models read are listed by their full path, as they were when the operation ended; '(not there any more)' means no file has that name now."
+effect = "The History never opens the files to check them: a file with the same name may have been replaced since, or the original moved elsewhere. The SHA-256 of a model read is the one of the recipe stored in the file written, so it says which file was used then, not which file is there now. A model read without a recipe (a failed or cancelled run, a preview, an analysis), or two models with the same file name, show 'SHA-256 not known'."
+details = "To be sure a file is the one an operation used, compare its SHA-256 with the one shown (anima-merger inspect shows it), or load the recipe of the file written: the page that loads it checks the hashes."
+reliability = "certo"
+
+[[card]]
+key = "history.limit.remove"
+kind = "limit"
+title = "Remove from the History"
+what = "Takes the selected entries out of the list, after one question."
+effect = "Only the entries leave the History: the files they wrote and read are never moved, changed or deleted. To delete a file, use your file manager (Open the folder). An entry removed cannot be brought back from the app."
+details = "To keep the list short, for example after many test runs."
+reliability = "certo"
+
+[[card]]
+key = "history.limit.again"
+kind = "limit"
+title = "Load into the page and Resume"
+what = "Load into the page shows the page of a merge, bake, lora-merge, lora-resize, extract or compat-fix with the choices stored in the model it wrote, as Load recipe... does. Resume (grid, block analysis, exploration) puts the same run back in the Queue, in the same folder, after a question that says how many images are missing."
+effect = "Load into the page starts nothing: the page checks the files named in the recipe and their SHA-256, and says when one is not the same. It uses the first model written that is still there; when none is, the button is off. Resume makes only the missing images: those already there stay. The command runs in the folder it was started in, so a command typed in a terminal with relative paths still finds its files. The run itself refuses a folder whose models changed or that was begun with another version of the noise, and says what to do."
+details = "Use it to make again or change a model you made days ago; finish a grid, an analysis or an exploration stopped by a cancel, an error or a restart. Resume is off when the folder is not known (a run whose folder the app made itself and that wrote no image), when its grid.json is gone or damaged, and when no image is missing: a sheet that is missing alone is rebuilt by the Preview page while it is open, or by running the command again. A queue of grids is resumed from a terminal with the same command (Copy the command). An exploration started without an explore seed gets back the one it drew, from grid.json."
+reliability = "certo"
+
+[[card]]
+key = "history.limit.added"
+kind = "limit"
+title = "Files added to the History"
+what = "Add files... adds models and pictures made before the History, or by other programs: a .safetensors that holds a recipe of this app, or a PNG with the settings of this app or of A1111 / Forge. Each one is an entry marked 'added' (column Time taken, and the Origin filter)."
+effect = "No command runs and the file is not changed. The time of the entry is the one of the file, and the duration is not known. A model gives the operation of its recipe; a picture is a 'generate' entry. The models it names are looked for in the LoRA Library and beside the file: one matched by its SHA-256 (or the short hash of A1111) is certain and keeps its hash; one found by its name only is probable and has no hash; one not found is left out. A file already in the History (the same file and size) is not added twice."
+details = "Use it to find old models and pictures again, to load a model into its page, or a picture into the Preview. A .safetensors without a recipe of this app (downloaded, or made by another program) is refused with the reason: the History cannot say how it was made; the Analysis page shows what it holds. The same from a terminal: anima-merger history add FILE..."
+reliability = "probabile"

@@ -47,7 +47,7 @@ from anima_merger.core.lora_apply_prepare import Prepared, prepare
 from anima_merger.core.lora_apply_recipe import bake_recipe
 from anima_merger.core.lora_apply_request import BakeRequest, LoraEntry
 from anima_merger.core.lora_apply_result import BakeResult, BakeStats
-from anima_merger.core.lora_apply_rounding import rounding_warnings
+from anima_merger.core.lora_apply_rounding import rounding_findings
 from anima_merger.core.lora_apply_tensors import BakeRun, baked_tensors
 from anima_merger.core.merge_progress import MergeProgress
 from anima_merger.core.merge_snapshot import take_stamps
@@ -56,9 +56,10 @@ from anima_merger.core.output_destination import (
     destination_findings,
     leftover_findings,
 )
-from anima_merger.core.precision import Precision, kept_type_warning, precision_warnings
+from anima_merger.core.precision import Precision, kept_type_finding, precision_findings
 from anima_merger.core.recipe_bake import BakeRecipe
 from anima_merger.core.safety import SafetyReport
+from anima_merger.core.safety_types import Finding
 
 __all__ = ["BakeRequest", "BakeResult", "BakeStats", "LoraEntry", "bake_loras", "check_bake"]
 
@@ -115,7 +116,7 @@ def check_bake(request: BakeRequest, dest: str | Path | None = None) -> SafetyRe
     return _ready(request, prepare(request), dest, destination=True).report
 
 
-def _kept_type_warning(plan: BakePlan, precision: Precision | None) -> tuple[str, ...]:
+def _kept_type_findings(plan: BakePlan, precision: Precision | None) -> tuple[Finding, ...]:
     """With a precision, how many float tensors keep their stored type, and why."""
     if precision is None:
         return ()
@@ -130,7 +131,7 @@ def _kept_type_warning(plan: BakePlan, precision: Precision | None) -> tuple[str
     if not kept:
         return ()
     return (
-        kept_type_warning(
+        kept_type_finding(
             len(kept),
             sorted({step.info.dtype for step in kept}),
             precision,
@@ -218,7 +219,7 @@ def bake_loras(
     )
     return BakeResult(
         written,
-        _warnings(request, plan, ready.report, run),
+        _findings(request, plan, ready.report, run),
         recipe,
         _stats(plan, run),
         run.rounding.stats(),
@@ -226,17 +227,17 @@ def bake_loras(
     )
 
 
-def _warnings(
+def _findings(
     request: BakeRequest, plan: BakePlan, report: SafetyReport, run: BakeRun
-) -> tuple[str, ...]:
+) -> tuple[Finding, ...]:
     """The warnings (report, precision, rounding, kept types) of a finished run."""
-    warnings = [finding.message for finding in report.warnings]
+    found = list(report.warnings)
     effective = _effective_precision(plan, request.precision)
     if effective is not None:
-        warnings += precision_warnings(effective, run.tally)
-    warnings += rounding_warnings(run.rounding.stats(), _output_precision(plan, request.precision))
-    warnings += _kept_type_warning(plan, request.precision)
-    return tuple(warnings)
+        found += precision_findings(effective, run.tally)
+    found += rounding_findings(run.rounding.stats(), _output_precision(plan, request.precision))
+    found += _kept_type_findings(plan, request.precision)
+    return tuple(found)
 
 
 def _stats(plan: BakePlan, run: BakeRun) -> BakeStats:

@@ -1,0 +1,251 @@
+# Spiegazioni delle opzioni di `explore` e della pagina Anteprima, modalità Esplora. Affidabilità:
+# certo / probabile / da_verificare (da verificare su Anima); l'etichetta di una scheda è quella
+# della sua affermazione più debole. Le stesse schede, con le stesse chiavi, sono in en/explore.toml.
+
+[[card]]
+key = "explore.merge"
+kind = "option"
+title = "Checkpoint da unire"
+what = "I checkpoint uniti in ogni tentativo, nell'ordine dei loro ruoli (A per primo), scelti con Aggiungi checkpoint...: 2 o 3 nella pagina, quanti ne tiene la pagina Merge. Il campo Checkpoint del modulo in questa modalità non si usa."
+effect = "Ogni tentativo li unisce in memoria con pesi casuali suoi e fa un'immagine; non si salva nulla finché non salvi il merge che ti piace nella pagina Merge."
+when = "Aggiungi i checkpoint che vuoi mescolare, per primo quello da cui parti."
+reliability = "certo"
+
+[[card]]
+key = "explore.method"
+kind = "option"
+title = "Metodo del merge"
+what = "Come vengono combinati i checkpoint: i metodi della pagina Merge (tre in modalità Semplice, tutti in Avanzata)."
+effect = "Con i metodi automatici (Model Stock, cosine) i pesi casuali scalano il risultato automatico di ogni blocco (probabile). Che cosa faccia ogni metodo su Anima è da verificare su Anima: vedi le schede della pagina Merge."
+when = "Tieni weighted_sum per cominciare: è il più facile da leggere."
+reliability = "da_verificare"
+
+[[card]]
+key = "explore.low"
+kind = "option"
+title = "Peso più basso"
+what = "Il peso più basso che un blocco può avere, da -10 a 10 (predefinito 0). Per weighted_sum è la quota del secondo modello in quel blocco."
+effect = "Tra 0 e 1 è l'intervallo normale; fuori il merge va oltre i modelli, e spesso l'immagine si rompe (probabile)."
+when = "Alzalo, per esempio a 0.3, per tenere un po' del secondo modello in ogni blocco."
+reliability = "probabile"
+
+[[card]]
+key = "explore.high"
+kind = "option"
+title = "Peso più alto"
+what = "Il peso più alto che un blocco può avere, da -10 a 10 (predefinito 1), non sotto il più basso."
+effect = "Tra 0 e 1 è l'intervallo normale; fuori il merge va oltre i modelli, e spesso l'immagine si rompe (probabile)."
+when = "Abbassalo, per esempio a 0.7, per tenere un po' del primo modello in ogni blocco."
+reliability = "probabile"
+
+[[card]]
+key = "explore.count"
+kind = "option"
+title = "Tentativi"
+what = "Quanti merge si provano, un'immagine ciascuno: da 1 a 100 (predefinito 8)."
+effect = "Ogni tentativo fa il suo merge e ricarica il modello, circa 40 s per il merge e 10 s per il caricamento su una RTX 3060, poi i passi (probabile). Da 8 a 12 è un buon primo tentativo."
+when = "Comincia con 8; ripeti con un nuovo seed di esplorazione per averne altri."
+reliability = "probabile"
+
+[[card]]
+key = "explore.explore-seed"
+kind = "option"
+title = "Seed di esplorazione"
+what = "Il numero da cui vengono i pesi casuali di ogni tentativo. Nuovo seed ne mette uno nuovo nel campo; un campo vuoto ne riceve uno all'avvio, che resta nel campo."
+effect = "Lo stesso seed di esplorazione con gli stessi checkpoint, metodo, limiti e tentativi dà gli stessi merge, quindi una corsa si può ripetere; più tentativi tengono i primi. Non è il seed delle immagini: quello è il campo Seed."
+when = "Tienilo per ripetere o riprendere una corsa; premi Nuovo seed per provare altri merge."
+reliability = "certo"
+
+[[card]]
+key = "explore.new-blocks"
+kind = "option"
+title = "Blocchi che ha solo il modello più grande"
+what = "Con checkpoint di generazioni diverse (modalità Avanzata): keep_a tiene i valori di A, from_source li mescola con il blocco da cui erano stati copiati."
+effect = "Lo stesso della pagina Merge; from_source è da verificare su Anima."
+when = "Tieni keep_a se non unisci generazioni diverse."
+reliability = "da_verificare"
+
+[[card]]
+key = "explore.weights"
+kind = "option"
+title = "Pesi"
+what = "Non accettato da explore: ogni tentativo estrae i suoi pesi casuali."
+effect = "Il comando lo rifiuta. Per unire con pesi scelti da te, usa la pagina Merge."
+when = "Mai con explore."
+reliability = "certo"
+
+[[card]]
+key = "explore.preset"
+kind = "option"
+title = "Preset"
+what = "Non accettato da explore: ogni tentativo estrae i suoi pesi casuali."
+effect = "Il comando lo rifiuta. Per unire con un preset, usa la pagina Merge."
+when = "Mai con explore."
+reliability = "certo"
+
+[[card]]
+key = "explore.random-seed"
+kind = "option"
+title = "Seed casuale dei pesi"
+what = "Non accettato da explore: il seed dei pesi di ogni tentativo viene dal seed di esplorazione."
+effect = "Il comando lo rifiuta. Il seed dei pesi di ogni immagine è nella sua etichetta (wseed N), e Salva questo merge lo passa alla pagina Merge."
+when = "Mai con explore."
+reliability = "certo"
+
+[[card]]
+key = "explore.prompt"
+kind = "option"
+title = "Prompt"
+what = "Cosa deve mostrare l'immagine, fino a 4000 caratteri. Uguale in ogni immagine dell'esplorazione."
+effect = "Lo stesso prompt e lo stesso seed in ogni immagine fanno sì che ciò che cambia siano i pesi (probabile: un'immagine dice poco di un merge in generale)."
+when = "Prova di nuovo i merge che ti piacciono con un altro prompt o seed prima di fidarti."
+reliability = "probabile"
+
+[[card]]
+key = "explore.negative"
+kind = "option"
+title = "Prompt negativo"
+what = "Cosa tenere fuori dall'immagine (facoltativo), fino a 4000 caratteri. Uguale in ogni immagine dell'esplorazione."
+effect = "Lo stesso in ogni immagine."
+when = "Come nella modalità Immagine."
+reliability = "probabile"
+
+[[card]]
+key = "explore.lora"
+kind = "option"
+title = "LoRA"
+what = "Una LoRA applicata a ogni immagine dell'esplorazione, come nella modalità Immagine: al massimo 8 nella pagina, 16 nel terminale."
+effect = "La stessa in ogni immagine; non fa parte del merge che si salva."
+when = "Aggiungi le LoRA che usi sempre, per vedere i merge come li userai."
+reliability = "certo"
+
+[[card]]
+key = "explore.strength"
+kind = "option"
+title = "Forza di una LoRA"
+what = "Quanto forte una LoRA viene applicata in ogni immagine, come nella modalità Immagine."
+effect = "La stessa in ogni immagine."
+when = "Come nella modalità Immagine."
+reliability = "certo"
+
+[[card]]
+key = "explore.width"
+kind = "option"
+title = "Larghezza"
+what = "La larghezza dell'immagine in pixel: un multiplo di 32 da 256 a 4096 (modalità Avanzata, con la dimensione Personalizzata). Uguale in ogni immagine dell'esplorazione."
+effect = "Le immagini più grandi richiedono più tempo (probabile)."
+when = "Tieni la misura della modalità Immagine."
+reliability = "probabile"
+
+[[card]]
+key = "explore.height"
+kind = "option"
+title = "Altezza"
+what = "L'altezza dell'immagine in pixel: un multiplo di 32 da 256 a 4096 (modalità Avanzata, con la dimensione Personalizzata). Uguale in ogni immagine dell'esplorazione."
+effect = "Le immagini più grandi richiedono più tempo (probabile)."
+when = "Tieni la misura della modalità Immagine."
+reliability = "probabile"
+
+[[card]]
+key = "explore.steps"
+kind = "option"
+title = "Passi"
+what = "Quante volte l'immagine viene rifinita, da 1 a 200; vuoto vale 30. Uguale in ogni immagine dell'esplorazione."
+effect = "Meno passi rendono l'esplorazione più veloce, ma le immagini devono sembrare finite per essere confrontate."
+when = "Come nella modalità Immagine."
+reliability = "probabile"
+
+[[card]]
+key = "explore.cfg"
+kind = "option"
+title = "CFG"
+what = "Quanto l'immagine segue il prompt rispetto al prompt negativo, da 0 a 30; vuoto vale 6.5. Uguale in ogni immagine dell'esplorazione."
+effect = "Lo stesso in ogni immagine."
+when = "Come nella modalità Immagine."
+reliability = "probabile"
+
+[[card]]
+key = "explore.seed"
+kind = "option"
+title = "Seed"
+what = "Il rumore di partenza dell'immagine: un numero intero da 0 a 4294967295; vuoto vale 42. Seed casuale ne mette uno nuovo nel campo. Uguale in ogni immagine dell'esplorazione."
+effect = "Non è il seed di esplorazione, che decide i pesi."
+when = "Tieni un solo seed, così le immagini differiscono solo per il loro merge."
+reliability = "probabile"
+
+[[card]]
+key = "explore.sampler"
+kind = "option"
+title = "Sampler"
+what = "Come si toglie il rumore a ogni passo. Uguale in ogni immagine dell'esplorazione."
+effect = "Lo stesso in ogni immagine."
+when = "Come nella modalità Immagine."
+reliability = "probabile"
+
+[[card]]
+key = "explore.flow-shift"
+kind = "option"
+title = "Flow shift"
+what = "Come il rumore si distribuisce sui passi, sopra 0 e fino a 20; vuoto vale 3, il valore con cui si usa Anima. Uguale in ogni immagine dell'esplorazione."
+effect = "Lo stesso in ogni immagine."
+when = "Come nella modalità Immagine."
+reliability = "da_verificare"
+
+[[card]]
+key = "explore.no-hash"
+kind = "option"
+title = "Non calcolare le impronte"
+what = "Salta lo SHA-256 dei checkpoint e delle LoRA, scritto nei metadati di ogni immagine."
+effect = "L'esplorazione parte prima e le sue immagini non hanno impronte. Le immagini sono le stesse."
+when = "Usalo per esplorazioni veloci."
+reliability = "certo"
+
+[[card]]
+key = "explore.check"
+kind = "option"
+title = "Controlla"
+what = "Mostra i merge, il seed di esplorazione, il numero di immagini, i caricamenti del modello, una stima del tempo, la cartella e il profilo di memoria, poi si ferma."
+effect = "Non si calcola nessuna impronta, non si scrive e non si avvia nulla. La stima non è una promessa."
+when = "Prima di un'esplorazione lunga, per vedere quanto tempo può richiedere."
+reliability = "certo"
+
+[[card]]
+key = "explore.out"
+kind = "option"
+title = "Cartella dell'esplorazione"
+what = "La cartella dell'esplorazione. La pagina ne crea una nuova ogni volta: explore_merge_MODEL_DATE-TIME nella cartella delle immagini delle impostazioni, altrimenti in quella predefinita (Anima Merger Studio tra le tue immagini). Nel terminale la scegli tu."
+effect = "Contiene le immagini, il foglio ed explore.txt con la riga che salva ogni merge nel terminale. Non si scrive mai sopra un file che esiste."
+when = "Aprila con Apri la cartella dopo l'esplorazione."
+reliability = "certo"
+
+[[card]]
+key = "explore.limit.cells"
+kind = "limit"
+title = "Numero di merge"
+what = "Un'immagine per tentativo: al massimo 100."
+effect = "Ogni immagine fa il suo merge e ricarica il modello, quindi un'esplorazione richiede molto più tempo di una griglia con altrettante immagini. Controlla dà una stima."
+reliability = "certo"
+
+[[card]]
+key = "explore.limit.save"
+kind = "limit"
+title = "Salva questo merge"
+what = "Scegli un'immagine nella lista (la sua etichetta è il suo seed dei pesi, wseed N) e premi Salva questo merge: si apre la pagina Merge con i checkpoint, il metodo, i pesi casuali con quel seed e i limiti dell'esplorazione: i suoi modelli, il metodo e i pesi vengono sostituiti, mentre la precisione, il file e le altre sue scelte restano."
+effect = "I pesi sono quelli dell'immagine (certo); l'immagine del file salvato può differire un poco dall'anteprima con un'altra precisione (da verificare su Anima). Se la pagina Merge aveva altri modelli o pesi, l'app chiede prima di sostituirli. Non si scrive nulla finché non premi Avvia nella pagina Merge."
+reliability = "da_verificare"
+
+[[card]]
+key = "explore.limit.sheet"
+kind = "limit"
+title = "Il foglio"
+what = "Quando tutte le immagini sono fatte, il foglio sheet.jpg le mostra in fila, ognuna con il suo seed dei pesi; una fila di più di 4 immagini va a capo."
+effect = "Le scritte sono piccole e semplici, il carattere interno di Pillow: apri la cartella per le immagini intere (probabile che ti servano per giudicare i dettagli)."
+reliability = "probabile"
+
+[[card]]
+key = "explore.limit.resume"
+kind = "limit"
+title = "Riprendi l'esplorazione"
+what = "Dopo un'esplorazione annullata o fermata, o il cui foglio manca, Riprendi mette in coda la stessa esplorazione, con lo stesso seed di esplorazione e la stessa cartella: le immagini già fatte restano e si fanno solo quelle che mancano."
+effect = "Funziona finché la pagina è aperta: dopo un riavvio dell'app la offre lo Storico, finché mancano immagini. Se è stata iniziata con una versione precedente dell'app, che usava un rumore diverso, e mancano immagini, non si riprende e il messaggio lo dice: rifai tutto in una cartella nuova. Un'esplorazione finita non si può allungare con più tentativi: avviane una nuova (con lo stesso seed di esplorazione i primi merge sono gli stessi)."
+reliability = "certo"

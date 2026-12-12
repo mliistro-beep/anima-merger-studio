@@ -1,0 +1,517 @@
+# Testi italiani condivisi dalle pagine delle operazioni: pulsanti, controllo del modulo, scelta del file,
+# pesi per blocco, ricetta e messaggi dei lavori.
+# La chiave `source` è il testo inglese nel codice: non cambiarla qui.
+
+[[text]]
+source = "The job stopped because of an error in the app ({error}). Try it again; if it happens again, look at the log of the app and report it"
+text = "Il lavoro si è fermato per un errore nell'app ({error}). Riprova; se succede ancora, guarda il registro dell'app e segnalalo"
+
+[[text]]
+source = "The command could not be started ({error}: {details}). Check that the Python the app runs with is still installed where it was, then try again"
+text = "Non è stato possibile avviare il comando ({error}: {details}). Controlla che il Python con cui gira l'app sia ancora installato dove era, poi riprova"
+
+[[text]]
+source = "Output precision"
+text = "Precisione di uscita"
+
+[[text]]
+source = "Do not compute the hashes of the sources"
+text = "Non calcolare le impronte dei file di partenza"
+
+[[text]]
+source = "Precision"
+text = "Precisione"
+
+[[text]]
+source = "Output file"
+text = "File di uscita"
+
+[[text]]
+source = "Safetensors models (*.safetensors)"
+text = "Modelli Safetensors (*.safetensors)"
+
+[[text]]
+source = "Run all the safety checks and show what they find, with the size estimate and the disk space. Nothing is written."
+text = "Esegue tutti i controlli di sicurezza e mostra che cosa trovano, con la stima delle dimensioni e lo spazio su disco. Non viene scritto niente."
+
+[[text]]
+source = "Load recipe..."
+text = "Carica la ricetta..."
+
+[[text]]
+source = "Check"
+text = "Controlla"
+
+[[text]]
+source = "Start"
+text = "Avvia"
+
+[[text]]
+source = "Result of the check"
+text = "Risultato del controllo"
+
+[[text]]
+source = "Show recipe"
+text = "Mostra la ricetta"
+
+[[text]]
+source = "Checking... nothing is written."
+text = "Controllo in corso... non viene scritto niente."
+
+[[text]]
+source = "Made for"
+text = "Fatta per"
+
+[[text]]
+source = "{blocks} blocks"
+text = "{blocks} blocchi"
+
+[[text]]
+source = "A check or a job of this page is still running. Wait until it ends."
+text = "Un controllo o un lavoro di questa pagina è ancora in corso. Aspetta che finisca."
+
+[[text]]
+source = "Preset"
+text = "Preset"
+
+[[text]]
+source = "Block weights"
+text = "Pesi per blocco"
+
+[[text]]
+source = "The form is being checked. Wait a moment."
+text = "Il modulo è in corso di verifica. Aspetta un momento."
+
+[[text]]
+source = "Fix what the list above says first."
+text = "Prima correggi quello che dice l'elenco qui sopra."
+
+[[text]]
+source = "A recipe is being read. Wait until it is in the form."
+text = "Una ricetta è in lettura. Aspetta che sia nel modulo."
+
+[[text]]
+source = "Something unexpected stopped reading the recipe. Try again; if it happens again, report it."
+text = "Qualcosa di inatteso ha interrotto la lettura della ricetta. Riprova; se succede ancora, segnalalo."
+
+[[text]]
+source = "Something unexpected stopped loading the recipe. Try again; if it happens again, report it."
+text = "Qualcosa di inatteso ha interrotto il caricamento della ricetta. Riprova; se succede ancora, segnalalo."
+
+[[text]]
+source = "The form could not be checked (something unexpected happened). Change a field and try again; if it happens again, report it."
+text = "Non è stato possibile verificare il modulo (è successo qualcosa di inatteso). Cambia un campo e riprova; se succede ancora, segnalalo."
+
+[[text]]
+source = "Recipe"
+text = "Ricetta"
+
+[[text]]
+source = "Close"
+text = "Chiudi"
+
+[[text]]
+source = "Reading the recipe..."
+text = "Lettura della ricetta..."
+
+[[text]]
+source = "These are the weights of whole blocks. Weights of one component (self_attn, cross_attn, mlp, adaln) or of a single tensor are written in the text field only, for example mlp=0.8."
+text = "Questi sono i pesi dei blocchi interi. I pesi di un componente (self_attn, cross_attn, mlp, adaln) o di un singolo tensore si scrivono solo nel campo di testo, per esempio mlp=0.8."
+
+[[text]]
+source = "The same weights as text, the syntax of --weights on the command line: global=0.5, blocks.0-13=0.2. Per-component weights (mlp=0.8) are written here only. Numbers use a point. Changing the text moves the boxes and the other way round."
+text = "Gli stessi pesi come testo, con la sintassi di --weights della riga di comando: global=0.5, blocks.0-13=0.2. I pesi per componente (mlp=0.8) si scrivono solo qui. I numeri usano il punto. Cambiando il testo si muovono le caselle, e viceversa."
+
+[[text]]
+source = "A shape of weights over the position of the blocks. Only the position is used: what each block does on Anima is not verified."
+text = "Una forma di pesi sulla posizione dei blocchi. Conta solo la posizione: che cosa faccia ogni blocco su Anima non è verificato."
+
+[[text]]
+source = "Text files (*.txt)"
+text = "File di testo (*.txt)"
+
+[[text]]
+source = "Choose a preset..."
+text = "Scegli un preset..."
+
+[[text]]
+source = "Not saved: the file that was there is unchanged. Choose another name to save."
+text = "Non salvato: il file che c'era è rimasto com'era. Scegli un altro nome per salvare."
+
+[[text]]
+source = "Replace file?"
+text = "Sostituire il file?"
+
+[[text]]
+source = "The file {name} already exists in that folder. Replace it with these weights? Choose No to keep the old file; nothing is written then."
+text = "Il file {name} esiste già in quella cartella. Sostituirlo con questi pesi? Scegli No per tenere il vecchio file; allora non viene scritto niente."
+
+[[text]]
+source = "Preset of weights"
+text = "Preset dei pesi"
+
+[[text]]
+source = "Value of the preset where its curve is 0"
+text = "Valore del preset dove la sua curva vale 0"
+
+[[text]]
+source = "Value of the preset where its curve is 1"
+text = "Valore del preset dove la sua curva vale 1"
+
+[[text]]
+source = "Apply preset"
+text = "Applica il preset"
+
+[[text]]
+source = "Weights as text"
+text = "Pesi come testo"
+
+[[text]]
+source = "Paste"
+text = "Incolla"
+
+[[text]]
+source = "Load file..."
+text = "Carica da file..."
+
+[[text]]
+source = "Save file..."
+text = "Salva su file..."
+
+[[text]]
+source = "Load weights"
+text = "Carica i pesi"
+
+[[text]]
+source = "Save weights"
+text = "Salva i pesi"
+
+[[text]]
+source = "A model with {blocks} blocks is not known: the weights stay as they were. Known sizes: {sizes} blocks."
+text = "Un modello con {blocks} blocchi non è noto: i pesi restano come erano. Dimensioni note: {sizes} blocchi."
+
+[[text]]
+source = "low"
+text = "basso"
+
+[[text]]
+source = "high"
+text = "alto"
+
+[[text]]
+source = "Weight of {name}. {note}"
+text = "Peso di {name}. {note}"
+
+[[text]]
+source = "Weight of {name}"
+text = "Peso di {name}"
+
+[[text]]
+source = "No map to show yet."
+text = "Ancora nessuna mappa da mostrare."
+
+[[text]]
+source = "Heat map per block"
+text = "Mappa a calore per blocco"
+
+[[text]]
+source = "all"
+text = "tutti"
+
+[[text]]
+source = "Open the explanation of this option: what it does, its effect and when to use it."
+text = "Apri la spiegazione di questa opzione: che cosa fa, che effetto ha e quando usarla."
+
+[[text]]
+source = "Explain this option"
+text = "Spiega questa opzione"
+
+[[text]]
+source = "Choose a usable checkpoint first: the block weights are written for its number of blocks."
+text = "Scegli prima un checkpoint utilizzabile: i pesi per blocco sono scritti per il suo numero di blocchi."
+
+[[text]]
+source = "A bake takes at most {maximum} LoRAs. Remove one, or bake them in two steps (the result of the first is the checkpoint of the second)."
+text = "Un bake accetta al massimo {maximum} LoRA. Rimuovine una, oppure fai il bake in due passaggi (il risultato del primo è il checkpoint del secondo)."
+
+[[text]]
+source = "Add a LoRA at the end of the list: LoRAs are applied in the order of the list."
+text = "Aggiunge una LoRA in fondo all'elenco: le LoRA vengono applicate nell'ordine dell'elenco."
+
+[[text]]
+source = "every block fully"
+text = "ogni blocco per intero"
+
+[[text]]
+source = "Block weights of the LoRA"
+text = "Pesi per blocco della LoRA"
+
+[[text]]
+source = "Use these weights"
+text = "Usa questi pesi"
+
+[[text]]
+source = "LoRA"
+text = "LoRA"
+
+[[text]]
+source = "Strength"
+text = "Forza"
+
+[[text]]
+source = "Weights..."
+text = "Pesi..."
+
+[[text]]
+source = "Generation of the LoRA"
+text = "Generazione della LoRA"
+
+[[text]]
+source = "Up"
+text = "Su"
+
+[[text]]
+source = "Down"
+text = "Giù"
+
+[[text]]
+source = "Remove"
+text = "Rimuovi"
+
+[[text]]
+source = "LoRA {number}"
+text = "LoRA {number}"
+
+[[text]]
+source = "Add LoRA"
+text = "Aggiungi LoRA"
+
+[[text]]
+source = "{count} of {maximum} LoRAs, applied in this order."
+text = "{count} di {maximum} LoRA, applicate in quest'ordine."
+
+[[text]]
+source = "Reading the file header..."
+text = "Lettura dell'intestazione del file..."
+
+[[text]]
+source = "The file could not be read ({problem}). Check that it is still there and that you may open it, then choose it again."
+text = "Non è stato possibile leggere il file ({problem}). Controlla che ci sia ancora e che tu possa aprirlo, poi sceglilo di nuovo."
+
+[[text]]
+source = "The file could not be read (the read ended without an answer). Check that it is still there and that you may open it, then choose it again."
+text = "Non è stato possibile leggere il file (la lettura è finita senza risposta). Controlla che ci sia ancora e che tu possa aprirlo, poi sceglilo di nuovo."
+
+[[text]]
+source = "Choose a .safetensors file"
+text = "Scegli un file .safetensors"
+
+[[text]]
+source = "Before you can check or start:"
+text = "Prima di poter controllare o avviare:"
+
+[[text]]
+source = "Set in Advanced mode and still in use, though hidden now: {items}. They are not changed. Switch to Advanced mode to see or change them."
+text = "Impostazioni fatte in modalità avanzata e ancora in uso, anche se ora sono nascoste: {items}. Non vengono cambiate. Passa alla modalità avanzata per vederle o cambiarle."
+
+[[text]]
+source = "output precision {precision}"
+text = "precisione di uscita {precision}"
+
+[[text]]
+source = "no hashes of the sources"
+text = "nessuna impronta dei file di partenza"
+
+[[text]]
+source = "{name} has no recipe. Only files made by Anima Merger Studio carry one: this file was made by another tool, or the recipe was removed. Choose a file made by this app, or fill the form by hand."
+text = "{name} non ha una ricetta. Solo i file creati da Anima Merger Studio ne hanno una: questo file è stato creato da un altro strumento, oppure la ricetta è stata tolta. Scegli un file creato da questa app, oppure compila il modulo a mano."
+
+[[text]]
+source = "Not found: {names}. Choose those files by hand; the recipe stores only file names."
+text = "Non trovati: {names}. Scegli questi file a mano; la ricetta conserva solo i nomi dei file."
+
+[[text]]
+source = "The check could not run to its end. Read the lines below. Nothing was written."
+text = "Il controllo non è arrivato alla fine. Leggi le righe qui sotto. Non è stato scritto niente."
+
+[[text]]
+source = "The check passed. Nothing was written."
+text = "Il controllo è riuscito. Non è stato scritto niente."
+
+[[text]]
+source = "The check was cancelled. Nothing was written."
+text = "Il controllo è stato annullato. Non è stato scritto niente."
+
+[[text]]
+source = "{value} is not a precision. Choose one from the list."
+text = "{value} non è una precisione. Scegline una dall'elenco."
+
+[[text]]
+source = "Choose where to save the result: a new .safetensors file."
+text = "Scegli dove salvare il risultato: un nuovo file .safetensors."
+
+[[text]]
+source = "The output file cannot be used. {problem}"
+text = "Il file di uscita non si può usare. {problem}"
+
+[[text]]
+source = "{head} or {last}"
+text = "{head} o {last}"
+
+[[text]]
+source = "This file cannot be used here. Choose a checkpoint or a LoRA made for Anima."
+text = "Questo file non si può usare qui. Scegli un checkpoint o una LoRA fatti per Anima."
+
+[[text]]
+source = "This file cannot be read as a safetensors file. The download may be unfinished or the file damaged: download it again."
+text = "Questo file non si può leggere come file safetensors. Il download potrebbe essere incompleto o il file danneggiato: scaricalo di nuovo."
+
+[[text]]
+source = "This file is not an Anima model or LoRA. Choose a file made for Anima."
+text = "Questo file non è un modello o una LoRA di Anima. Scegli un file fatto per Anima."
+
+[[text]]
+source = "This is the text encoder of Anima, not a model to work on. Choose a checkpoint or a LoRA."
+text = "Questo è il text encoder di Anima, non un modello su cui lavorare. Scegli un checkpoint o una LoRA."
+
+[[text]]
+source = "This file is Anima, but of a generation this version cannot use yet."
+text = "Questo file è di Anima, ma di una generazione che questa versione non sa ancora usare."
+
+[[text]]
+source = "This LoRA is of a kind this app cannot use. Choose a standard LoRA (kohya or PEFT)."
+text = "Questa LoRA è di un tipo che l'app non sa usare. Scegli una LoRA standard (kohya o PEFT)."
+
+[[text]]
+source = "This checkpoint is damaged or incomplete. Download it again or choose another file."
+text = "Questo checkpoint è danneggiato o incompleto. Scaricalo di nuovo o scegli un altro file."
+
+[[text]]
+source = "This file is a checkpoint, but this field needs a LoRA. Choose a LoRA file."
+text = "Questo file è un checkpoint, ma questo campo richiede una LoRA. Scegli un file LoRA."
+
+[[text]]
+source = "Checkpoint, {generation}, {blocks} blocks, {dtypes}"
+text = "Checkpoint, {generation}, {blocks} blocchi, {dtypes}"
+
+[[text]]
+source = "Checkpoint, {generation}, {blocks} blocks, {dtypes}, {variant}"
+text = "Checkpoint, {generation}, {blocks} blocchi, {dtypes}, {variant}"
+
+[[text]]
+source = "format {format}"
+text = "formato {format}"
+
+[[text]]
+source = "rank {ranks}"
+text = "rango {ranks}"
+
+[[text]]
+source = "{problem} Details: {details}"
+text = "{problem} Dettagli: {details}"
+
+[[text]]
+source = "The path is empty. Choose a .safetensors file with Browse."
+text = "Il percorso è vuoto. Scegli un file .safetensors con Sfoglia."
+
+[[text]]
+source = "The path has an invisible or control character. Choose the file with Browse instead of pasting its name."
+text = "Il percorso contiene un carattere invisibile o di controllo. Scegli il file con Sfoglia invece di incollarne il nome."
+
+[[text]]
+source = "{name} is a {suffix} file. This app opens only .safetensors files, because a .ckpt, .pt or .bin file can run code when it is opened. Convert it to .safetensors with a trusted tool, or download the .safetensors version."
+text = "{name} è un file {suffix}. Questa app apre solo file .safetensors, perché un file .ckpt, .pt o .bin può eseguire codice quando viene aperto. Convertilo in .safetensors con uno strumento di cui ti fidi, oppure scarica la versione .safetensors."
+
+[[text]]
+source = "{name} is not a .safetensors file. Choose a file whose name ends in .safetensors."
+text = "{name} non è un file .safetensors. Scegli un file il cui nome finisce in .safetensors."
+
+[[text]]
+source = "The file {path} does not exist. Check the path or choose the file again with Browse."
+text = "Il file {path} non esiste. Controlla il percorso oppure scegli di nuovo il file con Sfoglia."
+
+[[text]]
+source = "{name} is not a file. Choose a model file."
+text = "{name} non è un file. Scegli un file di modello."
+
+[[text]]
+source = "This file is a LoRA, but this field needs a checkpoint. Choose a checkpoint file."
+text = "Questo file è una LoRA, ma questo campo richiede un checkpoint. Scegli un file checkpoint."
+
+[[text]]
+source = "at least {blocks} blocks (a LoRA file does not say which generation it was trained for)"
+text = "almeno {blocks} blocchi (un file LoRA non dice per quale generazione è stato addestrato)"
+
+[[text]]
+source = "already remapped to {blocks} blocks by this app"
+text = "già rimappata su {blocks} blocchi da questa app"
+
+[[text]]
+source = "The text was replaced by the last valid weights, so what you see is what is used."
+text = "Il testo è stato sostituito con gli ultimi pesi validi, così quello che vedi è quello che viene usato."
+
+[[text]]
+source = "The weights were reset to {neutral} because the text did not fit the model with {blocks} blocks. Write them again if you still need them."
+text = "I pesi sono stati riportati a {neutral} perché il testo non andava bene per il modello con {blocks} blocchi. Scrivili di nuovo se ti servono ancora."
+
+[[text]]
+source = "{path} is not a file that can be read. Choose a small text file that holds the weights, such as global=0.5, blocks.0-13=0.2"
+text = "{path} non è un file che si può leggere. Scegli un piccolo file di testo con i pesi, come global=0.5, blocks.0-13=0.2"
+
+[[text]]
+source = "{name} is too big to be a weights text (more than {maximum} characters). Choose the file you saved from this page"
+text = "{name} è troppo grande per essere un testo di pesi (più di {maximum} caratteri). Scegli il file che hai salvato da questa pagina"
+
+[[text]]
+source = "the folder {folder} does not exist. Choose a folder that exists"
+text = "la cartella {folder} non esiste. Scegli una cartella che esista"
+
+[[text]]
+source = "{name} cannot be read ({reason}). Check the file and its permissions"
+text = "{name} non si può leggere ({reason}). Controlla il file e i suoi permessi"
+
+[[text]]
+source = "{name} is not text in UTF-8. Choose the text file you saved from this page"
+text = "{name} non è un testo in UTF-8. Scegli il file di testo che hai salvato da questa pagina"
+
+[[plural]]
+source = "[{count} line was not shown here: the command wrote too many too fast]"
+plural = "[{count} lines were not shown here: the command wrote too many too fast]"
+forms = ["[{count} riga non è stata mostrata qui: il comando ne ha scritte troppe troppo in fretta]", "[{count} righe non sono state mostrate qui: il comando ne ha scritte troppe troppo in fretta]"]
+
+[[text]]
+source = "The command could not be started: the folder it runs in ({folder}) is not there any more. Put it back, or run the command again from a terminal in another folder"
+text = "Il comando non si è potuto avviare: la cartella in cui gira ({folder}) non c'è più. Rimettila al suo posto, oppure esegui di nuovo il comando da un terminale in un'altra cartella"
+
+[[text]]
+source = "Warning [{label}]: {message}"
+text = "Avviso [{label}]: {message}"
+
+[[text]]
+source = "Error [{label}]: {message}"
+text = "Errore [{label}]: {message}"
+
+[[text]]
+source = "Warnings and errors found"
+text = "Avvisi ed errori trovati"
+
+[[text]]
+source = "Explain this warning or error"
+text = "Spiega questo avviso o errore"
+
+[[text]]
+source = "Open the explanation of this warning or error: why it comes and what to do."
+text = "Apre la spiegazione di questo avviso o errore: perché compare e cosa fare."
+
+[[text]]
+source = "Error: {message}"
+text = "Errore: {message}"
+
+[[text]]
+source = "A job of this page is running."
+text = "Un lavoro di questa pagina è in corso."
+
+[[plural]]
+source = "First fix {count} thing, listed above."
+plural = "First fix {count} things, listed above."
+forms = ["Prima sistema {count} cosa, elencata qui sopra.", "Prima sistema {count} cose, elencate qui sopra."]

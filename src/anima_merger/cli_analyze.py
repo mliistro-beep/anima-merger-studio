@@ -21,6 +21,7 @@ from anima_merger.cli import EXIT_BAD_INPUT, EXIT_OK, clear_progress, print_erro
 from anima_merger.cli_analyze_format import analysis_lines, not_checkpoint_text
 from anima_merger.cli_analyze_lora import analyze_lora_file
 from anima_merger.cli_format import safe_text
+from anima_merger.cli_heatmap import print_heatmaps
 from anima_merger.cli_op_format import written_line
 from anima_merger.cli_run import byte_progress, guarded, size_of
 from anima_merger.core.analyze import analyze_checkpoint
@@ -35,6 +36,7 @@ from anima_merger.core.analyze_types import CheckpointAnalysis
 from anima_merger.core.arch import LoraNotCheckpoint, NotAnimaModel
 from anima_merger.core.inspect import FileKind, FileReport, classify_header
 from anima_merger.core.io import SafetensorsHeader, read_header
+from anima_merger.heatmap import heatmap_from_checkpoint
 
 
 def _write_files(
@@ -82,9 +84,12 @@ def _as_checkpoint(
     finally:
         clear_progress(sys.stderr)
     print_lines(analysis_lines(analysis, weights_read=not args.header_only))
+    if args.heatmap:
+        print_heatmaps(lambda: [heatmap_from_checkpoint(analysis)])
     print_lines(_write_files(analysis, json_dest, csv_dest))
     if analysis.rejection is not None:
-        print_error(f"{analysis.file_name!r}: {analysis.rejection.message}")
+        text = f"{analysis.file_name!r}: {analysis.rejection.message}"
+        print_error(text, group="not-anima")  # the structure check refused the file
         return EXIT_BAD_INPUT
     return EXIT_OK
 

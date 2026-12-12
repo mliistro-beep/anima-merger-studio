@@ -5,6 +5,7 @@ user can run into becomes a report; nothing expected is raised.
 """
 
 import os
+from collections.abc import Mapping
 from pathlib import Path
 
 from anima_merger.core.arch import (
@@ -43,6 +44,7 @@ from anima_merger.core.lora_format import (
     RejectedLora,
     identify_lora,
 )
+from anima_merger.core.remap_stamp import read_stamp
 
 
 def inspect_file(path: str | os.PathLike[str]) -> FileReport:
@@ -169,7 +171,7 @@ def _classify_lora(header: SafetensorsHeader) -> FileReport:
             exc=_scaled_or(header, verdict.error),
         )
     generation = verdict.generation
-    detail = _lora_detail(verdict.parsed, generation)
+    detail = _lora_detail(verdict.parsed, generation, header.metadata)
     group = lora_group(
         detail.file_format,
         adaln=detail.has_adaln,
@@ -180,8 +182,11 @@ def _classify_lora(header: SafetensorsHeader) -> FileReport:
     return _report(header, FileKind.LORA, group, lora=detail)
 
 
-def _lora_detail(parsed: ParsedLora, generation: GenerationSpec) -> LoraDetail:
+def _lora_detail(
+    parsed: ParsedLora, generation: GenerationSpec, metadata: Mapping[str, str]
+) -> LoraDetail:
     modules = (*parsed.modules, *parsed.text_encoder_modules)
+    stamp, _unreadable = read_stamp(metadata)
     has_blocks = any(m.target.block is not None for m in parsed.modules)
     ranks = [m.rank for m in modules]
     scales = [m.scale for m in modules]
@@ -200,4 +205,5 @@ def _lora_detail(parsed: ParsedLora, generation: GenerationSpec) -> LoraDetail:
         metadata_alpha_disagrees=parsed.metadata_alpha_disagrees,
         min_blocks=generation.blocks if has_blocks else None,
         min_generation=generation.name if has_blocks else None,
+        remap_stamp_to=None if stamp is None else stamp.to_blocks,
     )

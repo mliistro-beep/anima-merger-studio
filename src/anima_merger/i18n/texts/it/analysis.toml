@@ -1,0 +1,329 @@
+# Testi italiani della pagina Analisi e della mappa a calore: campi, controlli, esito e legenda.
+# La chiave `source` è il testo inglese nel codice: non cambiarla qui.
+
+[[text]]
+source = "% of the energy of the whole transformer"
+text = "% dell'energia di tutto il transformer"
+
+[[text]]
+source = "% of the norm of A"
+text = "% della norma di A"
+
+[[text]]
+source = "All the values are 0: every block is at the lowest level of the scale."
+text = "Tutti i valori sono 0: ogni blocco è al livello più basso della scala."
+
+[[text]]
+source = "Analyze"
+text = "Analizza"
+
+[[text]]
+source = "Analyzing... the file is being read."
+text = "Analisi in corso... si legge il file."
+
+[[text]]
+source = "Block {block}, {part}: no data (this was not measured for the block)"
+text = "Blocco {block}, {part}: nessun dato (non è stato misurato per il blocco)"
+
+[[text]]
+source = "Block {block}, {part}: {value} ({unit})"
+text = "Blocco {block}, {part}: {value} ({unit})"
+
+[[text]]
+source = "Block {block}, {part}: {value} ({unit}), equal"
+text = "Blocco {block}, {part}: {value} ({unit}), uguale"
+
+[[text]]
+source = "Block {block}, {part}: {value} ({unit}), more in {side}"
+text = "Blocco {block}, {part}: {value} ({unit}), più in {side}"
+
+[[text]]
+source = "Checkpoint A"
+text = "Checkpoint A"
+
+[[text]]
+source = "Checkpoint B"
+text = "Checkpoint B"
+
+[[text]]
+source = "Checkpoint {letter} cannot be used yet. If its file is still being read, wait a moment; otherwise read the message under the field and choose another checkpoint."
+text = "Il checkpoint {letter} non si può ancora usare. Se il suo file è ancora in lettura, aspetta un momento; altrimenti leggi il messaggio sotto il campo e scegli un altro checkpoint."
+
+[[text]]
+source = "Checkpoint {letter}: {problem}"
+text = "Checkpoint {letter}: {problem}"
+
+[[text]]
+source = "Choose checkpoint {letter}."
+text = "Scegli il checkpoint {letter}."
+
+[[text]]
+source = "Choose the checkpoint or LoRA to analyze."
+text = "Scegli il checkpoint o la LoRA da analizzare."
+
+[[text]]
+source = "Colours: blue = more in {low_side} (down to {low}), orange = more in {high_side} (up to {high}); unit: {unit}"
+text = "Colori: blu = più in {low_side} (fino a {low}), arancione = più in {high_side} (fino a {high}); unità: {unit}"
+
+[[text]]
+source = "Compare"
+text = "Confronta"
+
+[[text]]
+source = "Compare two checkpoints"
+text = "Confronta due checkpoint"
+
+[[text]]
+source = "Comparing... both checkpoints are being read."
+text = "Confronto in corso... si leggono entrambi i checkpoint."
+
+[[text]]
+source = "Distance between A and B per block (relative to the norm of A)"
+text = "Distanza tra A e B per blocco (rispetto alla norma di A)"
+
+[[text]]
+source = "File to analyze"
+text = "File da analizzare"
+
+[[text]]
+source = "Fixed scale: {low} to {high} ({unit})"
+text = "Scala fissa: da {low} a {high} ({unit})"
+
+[[text]]
+source = "Header only (instant: no integrity check, no norms)"
+text = "Solo l'intestazione (istantaneo: niente controllo di integrità, niente norme)"
+
+[[text]]
+source = "JSON files (*.json)"
+text = "File JSON (*.json)"
+
+[[text]]
+source = "L2 norm"
+text = "norma L2"
+
+[[text]]
+source = "L2 norm of the weights per block"
+text = "Norma L2 dei pesi per blocco"
+
+[[text]]
+source = "Look inside a checkpoint or a LoRA, or compare two checkpoints."
+text = "Guarda dentro un checkpoint o una LoRA, oppure confronta due checkpoint."
+
+[[text]]
+source = "No heat map: {reason}"
+text = "Nessuna mappa a calore: {reason}"
+
+[[text]]
+source = "No value could be measured, so there is no scale."
+text = "Non si è potuto misurare nessun valore, quindi non c'è una scala."
+
+[[text]]
+source = "Note: {note}"
+text = "Nota: {note}"
+
+[[text]]
+source = "One file"
+text = "Un file"
+
+[[text]]
+source = "Open scale: from {low} to the largest value, {high} ({unit})"
+text = "Scala aperta: da {low} al valore più grande, {high} ({unit})"
+
+[[text]]
+source = "Progress of the analysis"
+text = "Avanzamento dell'analisi"
+
+[[text]]
+source = "Read both checkpoints whole and compare them block by block. Nothing is written."
+text = "Legge per intero entrambi i checkpoint e li confronta blocco per blocco. Non viene scritto niente."
+
+[[text]]
+source = "Read the file and show what it is. Nothing is written."
+text = "Legge il file e mostra cos'è. Non viene scritto niente."
+
+[[text]]
+source = "Reading: {text} (reliability: {reliability})"
+text = "Lettura: {text} (affidabilità: {reliability})"
+
+[[text]]
+source = "Reliability of the numbers: {reliability} (measured on the weights)"
+text = "Affidabilità dei numeri: {reliability} (misurati sui pesi)"
+
+[[text]]
+source = "Report of the analysis"
+text = "Rapporto dell'analisi"
+
+[[text]]
+source = "Save CSV..."
+text = "Salva CSV..."
+
+[[text]]
+source = "Save JSON..."
+text = "Salva JSON..."
+
+[[text]]
+source = "Save the result as CSV"
+text = "Salva il risultato come CSV"
+
+[[text]]
+source = "Save the result as JSON"
+text = "Salva il risultato come JSON"
+
+[[text]]
+source = "Saved: {path}"
+text = "Salvato: {path}"
+
+[[text]]
+source = "Saving..."
+text = "Salvataggio in corso..."
+
+[[text]]
+source = "Share of the energy of the update per block"
+text = "Quota dell'energia dell'aggiornamento per blocco"
+
+[[text]]
+source = "The analysis could not be done: {problem}"
+text = "L'analisi non si è potuta fare: {problem}"
+
+[[text]]
+source = "The analysis of the LoRA is done. Nothing was written. The report is in English."
+text = "L'analisi della LoRA è terminata. Non è stato scritto niente. Il rapporto è in inglese."
+
+[[text]]
+source = "The analysis of the checkpoint is done. Nothing was written. The report is in English."
+text = "L'analisi del checkpoint è terminata. Non è stato scritto niente. Il rapporto è in inglese."
+
+[[text]]
+source = "The analysis was cancelled. Nothing was written."
+text = "L'analisi è stata annullata. Non è stato scritto niente."
+
+[[text]]
+source = "The comparison is done. Nothing was written. The report is in English."
+text = "Il confronto è terminato. Non è stato scritto niente. Il rapporto è in inglese."
+
+[[text]]
+source = "The labels certo, probabile and da verificare su Anima stay in Italian in every language."
+text = "Le etichette certo, probabile e da verificare su Anima restano in italiano in ogni lingua."
+
+[[text]]
+source = "The file could not be saved: {problem}"
+text = "Il file non si è potuto salvare: {problem}"
+
+[[text]]
+source = "The file to analyze: {problem}"
+text = "Il file da analizzare: {problem}"
+
+[[text]]
+source = "This file is a checkpoint, and the generation a LoRA was made for applies to LoRAs only. Set Made for back to Automatic (in Advanced mode)."
+text = "Questo file è un checkpoint, e la generazione per cui è fatta una LoRA vale solo per le LoRA. Rimetti «Fatta per» su Automatica (nella modalità avanzata)."
+
+[[text]]
+source = "a large distance says where the two models differ, not what changes in the images"
+text = "una distanza grande dice dove i due modelli differiscono, non cosa cambia nelle immagini"
+
+[[text]]
+source = "a large norm says that the weights of that block are large, not what the block does to the images"
+text = "una norma grande dice che i pesi di quel blocco sono grandi, non cosa fa il blocco alle immagini"
+
+[[text]]
+source = "nothing could be compared block by block, so there is no distance to draw. Check the 'Not compared' list of the report"
+text = "non si è potuto confrontare niente blocco per blocco, quindi non c'è nessuna distanza da disegnare. Guarda l'elenco 'Not compared' del rapporto"
+
+[[text]]
+source = "only the header is read (no integrity check and no norms)"
+text = "si legge solo l'intestazione (niente controllo di integrità e niente norme)"
+
+[[text]]
+source = "the LoRA has no module in the main blocks, so there is no block to draw"
+text = "la LoRA non ha moduli nei blocchi principali, quindi non c'è nessun blocco da disegnare"
+
+[[text]]
+source = "the analysis found no block with a norm, so there is nothing to draw. Run 'analyze' without --header-only on an Anima checkpoint"
+text = "l'analisi non ha trovato nessun blocco con una norma, quindi non c'è niente da disegnare. Analizza un checkpoint di Anima senza «Solo l'intestazione»"
+
+[[text]]
+source = "the blocks with more energy are where this LoRA changes the model most; what that does to the images is not known"
+text = "i blocchi con più energia sono quelli in cui questa LoRA cambia di più il modello; cosa fa alle immagini non si sa"
+
+[[text]]
+source = "the files were swapped so that the larger model is A (nothing is written, so the order only changes the model the relative distance is measured against)"
+text = "i file sono stati scambiati in modo che il modello più grande sia A (non viene scritto niente, quindi l'ordine cambia solo il modello rispetto a cui si misura la distanza relativa)"
+
+[[text]]
+source = "the structure check rejected this file (or its blocks could not be read), so there are no norms to draw. Read the error above and fix the file first"
+text = "il controllo della struttura ha rifiutato questo file (o i suoi blocchi non si sono potuti leggere), quindi non ci sono norme da disegnare. Leggi l'errore qui sopra e prima sistema il file"
+
+[[text]]
+source = "the weights were not read (--header-only), so there are no norms to draw. Run 'analyze' without --header-only to get the map"
+text = "i pesi non sono stati letti («Solo l'intestazione»), quindi non ci sono norme da disegnare. Togli «Solo l'intestazione» per avere la mappa"
+
+[[text]]
+source = "the weights were not read (--header-only), so there is no energy to draw. Run 'analyze' without --header-only to get the map"
+text = "i pesi non sono stati letti («Solo l'intestazione»), quindi non c'è energia da disegnare. Togli «Solo l'intestazione» per avere la mappa"
+
+[[text]]
+source = "{mark} = no data (this was not measured for the block)"
+text = "{mark} = nessun dato (non è stato misurato per il blocco)"
+
+[[text]]
+source = "{name} is an Anima checkpoint, and the generation a LoRA was made for applies to LoRAs only. Set Made for back to Automatic (in Advanced mode)."
+text = "{name} è un checkpoint di Anima, e la generazione per cui è fatta una LoRA vale solo per le LoRA. Rimetti «Fatta per» su Automatica (nella modalità avanzata)."
+
+[[text]]
+source = "{note} There are no weights measured to draw, so no map is made"
+text = "{note} Non ci sono pesi misurati da disegnare, quindi la mappa non viene fatta"
+
+[[text]]
+source = "{what} is given twice. The result is inconsistent: run the command again on the files"
+text = "{what} compare due volte. Il risultato è incoerente: esegui di nuovo il comando sui file"
+
+[[text]]
+source = "{what} is in block {block}, but the result has {blocks} blocks (0 to {last}). The result is inconsistent: run the command again on the files"
+text = "{what} è nel blocco {block}, ma il risultato ha {blocks} blocchi (da 0 a {last}). Il risultato è incoerente: esegui di nuovo il comando sui file"
+
+[[plural]]
+source = "{count} value was not a finite number (NaN or infinity), so the block is shown as no data. Run 'analyze' on the file to find the damaged tensors"
+plural = "{count} values were not a finite number (NaN or infinity), so the block is shown as no data. Run 'analyze' on the file to find the damaged tensors"
+forms = ["{count} valore non era un numero finito (NaN o infinito), quindi il blocco viene mostrato senza dati. Analizza il file per trovare i tensori danneggiati", "{count} valori non erano un numero finito (NaN o infinito), quindi il blocco viene mostrato senza dati. Analizza il file per trovare i tensori danneggiati"]
+
+# -- the failures (viewmodel/analysis_failure.py) ----------------------------------------------
+
+[[text]]
+source = "Only .safetensors files are read; .ckpt, .pt and .bin files are never loaded (use the .safetensors version of the model)."
+text = "Si leggono solo file .safetensors; i file .ckpt, .pt e .bin non vengono mai caricati (usa la versione .safetensors del modello)."
+
+[[text]]
+source = "Analyze each file in the One file mode to find every damaged tensor."
+text = "Analizza ogni file nella modalità Un file per trovare ogni tensore danneggiato."
+
+[[text]]
+source = "Something unexpected stopped the analysis. Try again; if it happens again, report it."
+text = "Qualcosa di imprevisto ha interrotto l'analisi. Riprova; se succede di nuovo, segnalalo."
+
+[[text]]
+source = "Something unexpected stopped the comparison. Try again; if it happens again, report it."
+text = "Qualcosa di imprevisto ha interrotto il confronto. Riprova; se succede di nuovo, segnalalo."
+
+[[text]]
+source = "Something unexpected stopped the saving. Try again; if it happens again, report it."
+text = "Qualcosa di imprevisto ha interrotto il salvataggio. Riprova; se succede di nuovo, segnalalo."
+
+[[text]]
+source = "A file"
+text = "Un file"
+
+[[text]]
+source = "{name} was not found. Check the path and the spelling of the name."
+text = "{name} non è stato trovato. Controlla il percorso e come è scritto il nome."
+
+[[text]]
+source = "{name} cannot be opened: permission denied. Check who may read it (and write the folder), or choose another file."
+text = "{name} non si può aprire: permesso negato. Controlla chi può leggerlo (e scrivere nella cartella), oppure scegli un altro file."
+
+[[text]]
+source = "{name} is a folder, not a file. Give the path of a file."
+text = "{name} è una cartella, non un file. Indica il percorso di un file."
+
+[[text]]
+source = "{name}: {reason}. Check the file and the disk."
+text = "{name}: {reason}. Controlla il file e il disco."

@@ -370,3 +370,15 @@ def test_a_link_is_removed_by_its_key_and_the_rest_is_kept() -> None:
     assert [model.key for model in changed.linked_models] == ["text_encoder"]
     assert changed.images_dir == settings.images_dir
     assert without_linked_model(settings, "unknown") == settings
+
+
+def test_the_settings_file_is_private_to_the_user(tmp_path: Path) -> None:
+    target = tmp_path / "settings.json"
+    old = os.umask(0o000)
+    try:
+        save_settings(target, Settings(gpu_index=0))
+        save_settings(target, Settings(gpu_index=1))  # the replacement stays private too
+    finally:
+        os.umask(old)
+
+    assert target.stat().st_mode & 0o777 == 0o600

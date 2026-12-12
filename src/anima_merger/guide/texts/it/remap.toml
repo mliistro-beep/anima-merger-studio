@@ -1,0 +1,39 @@
+# Spiegazioni delle opzioni e degli argomenti di `remap`. Affidabilità: certo / probabile / da_verificare
+# (da verificare su Anima); l'etichetta di una voce è quella della sua affermazione più debole.
+# Le stesse voci, con le stesse chiavi, esistono in en/remap.toml.
+
+[[card]]
+key = "remap.out"
+kind = "option"
+title = "File di uscita"
+what = "La nuova LoRA in cui viene scritto il risultato."
+effect = "Il file non deve esistere: non si sovrascrive mai niente e la LoRA di partenza viene solo letta. Il nome deve finire in .safetensors e la cartella deve esistere. Il programma scrive prima un file con estensione .partial accanto alla destinazione e lo rinomina solo a lavoro finito, quindi un file con il nome finale è sempre completo. Il file scritto riceve un segno, così un remap successivo sa da dove è partito."
+when = "Scegli sempre un nome nuovo. Un file .partial rimasto sul disco è l'avanzo di un lavoro interrotto bruscamente (per esempio mancanza di corrente): occupa solo spazio ed è sicuro cancellarlo quando nessun altro lavoro scrive in quella cartella. Finché il campo è vuoto, Sfoglia... si apre nella cartella della LoRA da rimappare (se quel file non c'è ancora, dove la finestra di sistema era l'ultima volta)."
+reliability = "certo"
+
+[[card]]
+key = "remap.file"
+kind = "option"
+title = "LoRA da spostare"
+what = "La LoRA da spostare su un'altra generazione di Anima (viene solo letta)."
+effect = "La LoRA di partenza non viene mai modificata: il risultato va in un file nuovo (File di uscita)."
+when = "Dai una LoRA fatta per una generazione più piccola della Generazione di arrivo. Se non sai per quale generazione è stata fatta, vedi Generazione per cui la LoRA è stata fatta."
+reliability = "certo"
+
+[[card]]
+key = "remap.blocks"
+kind = "option"
+title = "Generazione di arrivo"
+what = "La generazione di Anima verso cui spostare la LoRA, come numero di blocchi (28, 40 o 52)."
+effect = "Rinomina i blocchi dei moduli della LoRA, così può essere usata con il modello più grande. Cambiano solo i nomi: ogni tensore è copiato com'è. La mappa tra le generazioni è certa. Deve essere più grande della generazione di partenza, mai più piccola. I metadati (ss_network_*, modelspec.*) restano come li ha scritti lo strumento di addestramento e non vengono aggiornati."
+when = "Usala per usare con un modello a più blocchi una LoRA fatta per uno più piccolo. Quanto bene funzioni una LoRA spostata sul modello più grande è da verificare su Anima. Un checkpoint non si espande da solo: i suoi blocchi nuovi sarebbero solo copie di quelli vecchi, e un modello con copie non è un vero modello più grande. Per un checkpoint fai un merge con un modello più grande, messo per primo come A."
+reliability = "da_verificare"
+
+[[card]]
+key = "remap.source-blocks"
+kind = "option"
+title = "Generazione di partenza"
+what = "Per quale generazione di Anima (28, 40 o 52 blocchi) è stata fatta la LoRA, se lo sai."
+effect = "Vince sempre sul resto. Se lo lasci vuoto si usa il segno che questa app ha scritto nel file se la LoRA era già stata rimappata, altrimenti la generazione più piccola che contiene i blocchi del file: è solo il minimo, un'ipotesi, perché il file non lo dice. Il comando stampa la sorgente usata e ogni avviso."
+when = "Daglielo se lo sai. Una LoRA fatta per una generazione più grande che tocca solo i primi blocchi sembra una più piccola: con la sorgente sbagliata i blocchi finiscono nei posti sbagliati."
+reliability = "da_verificare"

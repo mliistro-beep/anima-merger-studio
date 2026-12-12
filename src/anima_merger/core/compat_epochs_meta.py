@@ -45,18 +45,23 @@ def _text(header: SafetensorsHeader, key: str) -> str | None:
     return setting.value or None if setting is not None else None
 
 
+def split_epoch_suffix(file_name: str) -> tuple[str, int | None]:
+    """(the file name without `.safetensors` and without `-0000NN`, that number or None); raw."""
+    base = file_name[: -len(_EXTENSION)] if file_name.lower().endswith(_EXTENSION) else file_name
+    found = _SUFFIX.fullmatch(base)
+    return (found["stem"], int(found["number"])) if found else (base, None)
+
+
 def read_epoch_meta(header: SafetensorsHeader) -> EpochMeta:
     """The epoch facts of a file, from its header and its name."""
     file_name = header.path.name
-    base = file_name[: -len(_EXTENSION)] if file_name.lower().endswith(_EXTENSION) else file_name
-    found = _SUFFIX.fullmatch(base)
-    stem = found["stem"] if found else base
+    stem, suffix = split_epoch_suffix(file_name)
     return EpochMeta(
         name=shown_name(file_name),
         stem=shown_name(stem),
         epoch=_number(header, "ss_epoch"),
         steps=_number(header, "ss_steps"),
-        suffix=int(found["number"]) if found else None,
+        suffix=suffix,
         output_name=_text(header, "ss_output_name"),
         session_id=_text(header, "ss_session_id"),
         started_at=_text(header, "ss_training_started_at"),

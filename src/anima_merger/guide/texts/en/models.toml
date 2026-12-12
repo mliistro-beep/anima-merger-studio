@@ -1,0 +1,56 @@
+# Explanations of `models` and of the models part of the Runtime and models window. Reliability:
+# certo / probabile / da_verificare (to verify on Anima). The same cards, with the same keys, exist
+# in it/models.toml.
+
+[[card]]
+key = "models.action"
+kind = "option"
+title = "Models of the previews"
+what = "The previews need two files besides the checkpoint: the text encoder Qwen3 0.6B (1.2 GB) and the VAE (253.8 MB). This command, and the Runtime and models window, link a copy you have or download one."
+effect = "A linked file is used where it is: it is never copied, moved or changed. Without an action the command shows the state of both models, with the files found on the disk that may be them. The checkpoint is not one of these models: you choose it on each page."
+when = "Once, before the first preview. Krita AI Diffusion, ComfyUI and Anima LoRA Studio use the same two files: link those instead of downloading them again."
+reliability = "certo"
+
+[[card.values]]
+name = "link"
+reliability = "certo"
+text = "Checks the file you give (size, then SHA-256) and links it. In the window: Choose file, or Use this on a file found on the disk."
+
+[[card.values]]
+name = "unlink"
+reliability = "certo"
+text = "Forgets the link; the file stays where it is."
+
+[[card.values]]
+name = "verify"
+reliability = "certo"
+text = "Reads the linked files again and checks their SHA-256; a file that is not right keeps its link and is not used."
+
+[[card.values]]
+name = "download"
+reliability = "certo"
+text = "Downloads the model from Hugging Face into the models folder of the data folder and links it; only for a model without a link."
+
+[[card]]
+key = "models.limit.hash-check"
+kind = "limit"
+title = "How a model file is checked"
+what = "A file is linked only if it is exactly the file the app expects: the right size and the right SHA-256, the fingerprint of its whole content."
+effect = "The size is compared first, so a wrong file of several GB is refused at once without reading it. Then the SHA-256 is computed in the Queue, with its progress, and Cancel stops it; the 1.2 GB of the text encoder take a few seconds on a fast disk. Later the link is trusted while the file keeps its size and its modification time; if they change, the state is Check again and Verify reads the file again. The files found in the folders of Krita AI Diffusion, ComfyUI, Anima LoRA Studio and the models folder of the app are only proposed: they are linked after the same check. Use a copy you already have: nothing needs to be downloaded twice. If a file is refused, it is another version of the model or it is damaged: choose another copy or download it."
+reliability = "certo"
+
+[[card]]
+key = "models.limit.download"
+kind = "limit"
+title = "Downloading a model"
+what = "Download fetches the model from fixed addresses on Hugging Face (huggingface.co/circlestone-labs/Anima) into the models folder of the data folder."
+effect = "The window asks first, with the size, the address and the folder. Only https addresses of Hugging Face are followed. The free space is checked before it starts; the file is written with .partial at the end of its name and goes on from where it stopped if the download is stopped or the connection drops. It is linked only if its SHA-256 is the expected one. A downloaded file whose SHA-256 is not the expected one is deleted, and the message says so. A file already there with that name is never replaced: the message says to link it or move it away. When the identity of the site cannot be verified, check the date and time of the computer and its certificates (a proxy or an antivirus may replace them). If the file arrived but the settings could not be saved, the message gives the anima-merger models link command to use. On Windows two downloads of the same model are not kept from running at once (the result would be a refused file, not a wrong one), and Windows is not tried. The button is shown only for a model that has no link. Only when you do not have the file anywhere on this computer."
+reliability = "certo"
+
+[[card]]
+key = "models.limit.states"
+kind = "limit"
+title = "The states of a linked model"
+what = "Each model of the previews is Ready, Check again, File not found or Not linked. The Settings page shows the states and what to do; the Runtime and models window has the buttons."
+effect = "Check again: the file changed since its content was checked, or the app now expects another file; press Verify (it reads the whole file) or choose another copy. File not found: the linked file is no longer where it was; press Choose file... to point to where it is now, or to another copy. Not linked: the previews need it; if you have it (Krita AI Diffusion, ComfyUI and Anima LoRA Studio use the same file) press Choose file..., or Use this on a file found on the disk, else Download..."
+reliability = "certo"

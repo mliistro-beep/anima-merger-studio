@@ -51,6 +51,7 @@ class LoraDetail:
     metadata_alpha_disagrees: bool  # the metadata alpha differs from the one applied
     min_blocks: int | None = None  # blocks of the smallest generation that holds its blocks
     min_generation: str | None = None  # profile name of that generation, e.g. "anima-2.9b"
+    remap_stamp_to: int | None = None  # blocks this app's remap stamp says it was moved to
 
 
 @dataclass(frozen=True)

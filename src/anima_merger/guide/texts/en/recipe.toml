@@ -1,0 +1,21 @@
+# Explanations of `recipe` (command line only: on the pages the same recipe is read by Load
+# recipe..., so these cards speak of the command line). Reliability: certo / probabile /
+# da_verificare (to verify on Anima); the label of a card is the one of its weakest claim. The
+# same cards exist in it/recipe.toml.
+
+[[card]]
+key = "recipe.file"
+kind = "option"
+title = "Model with a recipe"
+what = "A .safetensors file made by this app, whose recipe you want to read."
+effect = "Shows how the file was made: the method with its reliability label, the sources with their roles (A, B, C...), file names and SHA-256 (or 'not hashed'), the precision, the key prefix, the way new blocks were filled, the seed of random weights, the version of the app and the weights, in the named form you can type back into a merge. Only the header is read, so it is instant; nothing is changed."
+when = "Use it to remember how you made a model, or to make it again with a small change. On a page, Load recipe... does the same and fills the fields."
+reliability = "certo"
+
+[[card]]
+key = "recipe.limit.reading"
+kind = "limit"
+title = "What a recipe says and what it does not"
+what = "A recipe says how a file was made, not whether the result is good."
+effect = "The file names are those of the sources at that time; no folders are stored, so the files may have moved since. The reliability label of the method is about the computation, not about how the images look. A file with no recipe (made by another tool, or the recipe was removed) is not an error: a plain message says so and the exit code is 0, the model itself is fine. A damaged recipe, or one written by a newer version of the app, is an error with exit code 1: update the app, or the file was changed by another tool. If the weights cannot be shown in the named form, the raw values are printed."
+reliability = "certo"

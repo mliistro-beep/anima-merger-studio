@@ -1,0 +1,110 @@
+# Testi italiani delle note sulle impostazioni lette da un'immagine.
+# La chiave `source` è il testo inglese nel codice: non cambiarla qui.
+
+[[text]]
+source = "The LoRA {name} of the picture has a strength that cannot be used ({value}) and is left out."
+text = "La LoRA {name} dell'immagine ha una forza che non si può usare ({value}) e viene lasciata fuori."
+
+[[text]]
+source = "The block scale of the LoRA {name} in the picture cannot be used: the LoRA is used on all its blocks."
+text = "La scala dei blocchi della LoRA {name} nell'immagine non si può usare: la LoRA si usa su tutti i suoi blocchi."
+
+[[text]]
+source = "The sampler of the picture ({name}) is not one of this app: the page keeps its own."
+text = "Il sampler dell'immagine ({name}) non è uno di questa app: la pagina tiene il suo."
+
+[[text]]
+source = "The temporary merge of the picture cannot be read: choose the model again."
+text = "Il merge temporaneo dell'immagine non si può leggere: scegli di nuovo il modello."
+
+[[text]]
+source = "The {field} of the picture ({value}) cannot be used here: the page keeps its own."
+text = "Il valore {field} dell'immagine ({value}) non si può usare qui: la pagina tiene il suo."
+
+[[text]]
+source = "flow shift"
+text = "flow shift"
+
+[[text]]
+source = "seed"
+text = "seed"
+
+[[text]]
+source = "size"
+text = "dimensione"
+
+[[text]]
+source = "steps"
+text = "passi"
+
+[[text]]
+source = "Fill the Preview page with the settings of the selected picture: prompt, models, size and the other values it holds. Nothing starts."
+text = "Riempie la pagina Anteprima con le impostazioni dell'immagine scelta: prompt, modelli, dimensioni e gli altri valori che contiene. Non parte niente."
+
+[[text]]
+source = "Filled from the picture {name}, made by A1111 or Forge (probabile: another program may read the same settings differently). Complete the form, then press Start."
+text = "Riempita dall'immagine {name}, fatta con A1111 o Forge (probabile: un altro programma può leggere le stesse impostazioni in modo diverso). Completa il modulo, poi premi Avvia."
+
+[[text]]
+source = "Filled from the picture {name}, made by this app (certo). Complete the form, then press Start."
+text = "Riempita dall'immagine {name}, fatta da questa app (certo). Completa il modulo, poi premi Avvia."
+
+[[text]]
+source = "Found by their name only (probabile: another file may have the same name): {names}."
+text = "Trovati solo per nome (probabile: un altro file può avere lo stesso nome): {names}."
+
+[[text]]
+source = "Not found, so left out: {names}. Put them in the LoRA Library or beside the picture, or choose them by hand."
+text = "Non trovati, quindi lasciati fuori: {names}. Mettili nella Libreria LoRA o accanto all'immagine, oppure sceglili a mano."
+
+[[text]]
+source = "Nothing was changed: the Preview page keeps its prompt and LoRAs."
+text = "Non è cambiato niente: la pagina Anteprima tiene il suo prompt e le sue LoRA."
+
+[[text]]
+source = "The block scale of {names} is not carried: the Preview uses the whole LoRA, so the image may not match the picture."
+text = "La scala dei blocchi di {names} non si porta: l'Anteprima usa la LoRA intera, quindi l'immagine può non corrispondere a quella di partenza."
+
+[[text]]
+source = "The picture could not be used: {reason}"
+text = "L'immagine non si è potuta usare: {reason}"
+
+[[text]]
+source = "The picture uses {count} LoRAs and the page takes {limit}: the first {limit} are in the list."
+text = "L'immagine usa {count} LoRA e la pagina ne accetta {limit}: nell'elenco ci sono le prime {limit}."
+
+[[text]]
+source = "The settings of the picture would replace {what} on the Preview page. Replace them? The other choices of that page stay."
+text = "Le impostazioni dell'immagine sostituirebbero {what} nella pagina Anteprima. Sostituire? Le altre scelte di quella pagina restano."
+
+[[text]]
+source = "The temporary merge of the picture cannot be made again: not all its models were found. Choose the model."
+text = "Il merge temporaneo dell'immagine non si può rifare: non tutti i suoi modelli sono stati trovati. Scegli il modello."
+
+[[text]]
+source = "the prompts or templates you wrote"
+text = "i prompt o i modelli di prompt che hai scritto"
+
+[[text]]
+source = "these LoRAs: {names}"
+text = "queste LoRA: {names}"
+
+[[text]]
+source = "{name}: the picture cannot be read ({error}). It may have been moved or deleted."
+text = "{name}: l'immagine non si può leggere ({error}). Forse è stata spostata o cancellata."
+
+[[text]]
+source = "{name}: the picture holds no settings of this app or of A1111 / Forge, so there is nothing to fill the Preview page with."
+text = "{name}: l'immagine non contiene impostazioni di questa app o di A1111 / Forge, quindi non c'è niente con cui riempire la pagina Anteprima."
+
+[[text]]
+source = "A preview is running on the Preview page: wait for it to end, or stop it, then use the picture again."
+text = "Nella pagina Anteprima è in corso una generazione: aspetta che finisca, o fermala, poi usa di nuovo l'immagine."
+
+[[text]]
+source = "A preview started while the picture was read, so its settings were not used: use the picture again when the preview ends."
+text = "Una generazione è partita mentre l'immagine veniva letta, quindi le sue impostazioni non sono state usate: usa di nuovo l'immagine quando la generazione finisce."
+
+[[text]]
+source = "the file could not be read and may be damaged or made by a program this app does not know ({kind}). Choose another picture."
+text = "il file non si è potuto leggere e potrebbe essere rovinato o fatto da un programma che l'app non conosce ({kind}). Scegli un'altra immagine."

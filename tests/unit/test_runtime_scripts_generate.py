@@ -3,6 +3,7 @@
 import json
 import sys
 import types
+from argparse import Namespace
 from pathlib import Path
 from typing import Any
 
@@ -369,3 +370,59 @@ def test_the_error_of_a_lora_not_read_also_names_a_strength_of_zero() -> None:
     with pytest.raises(BlockScaleError, match="strength of 0"):  # noqa: SIM117
         with generate._lora_blocks_scaled(ami, (scaling(),)):
             pass
+
+
+class _TinyDit:
+    LATENT_CHANNELS = 2
+
+    def __call__(self, x: torch.Tensor, *_: object, **__: object) -> torch.Tensor:
+        return torch.zeros_like(x)
+
+
+@pytest.mark.parametrize("sampler", ["er_sde", "euler"])
+def test_the_noise_of_an_image_is_the_one_of_comfyui(
+    sampler: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    starts: list[torch.Tensor] = []
+    step_noise: list[tuple[int, float]] = []
+    cpu = torch.device("cpu")
+
+    def randn_tensor(
+        shape: tuple[int, ...],
+        *,
+        generator: torch.Generator,
+        device: torch.device,
+        dtype: torch.dtype,
+    ) -> torch.Tensor:
+        starts.append(torch.randn(shape, generator=generator, device=device, dtype=dtype))
+        return starts[-1]
+
+    def er_sde(
+        _denoise: object,
+        x: torch.Tensor,
+        _sigmas: object,
+        generator: torch.Generator,
+        *,
+        flow_shift: float,
+    ) -> torch.Tensor:
+        step_noise.append((generator.initial_seed(), flow_shift))
+        return x
+
+    monkeypatch.setattr(generate, "er_sde", er_sde)
+    options = Namespace(seed=5, steps=2, cfg=1.0, flow_shift=3.0, sampler=sampler)
+    profile = Namespace(width=16, height=16)
+    cond = torch.zeros(1)
+
+    out = generate.sample(
+        Namespace(randn_tensor=randn_tensor),
+        _TinyDit(),
+        options,
+        profile,  # type: ignore[arg-type]
+        (cond, cond),
+        cpu,
+    )
+
+    expected = torch.randn(starts[0].shape, generator=torch.Generator().manual_seed(5))
+    assert starts[0].dtype is torch.float32 and torch.equal(starts[0], expected)
+    assert step_noise == ([(6, 3.0)] if sampler == "er_sde" else [])  # seed + 1: on the CPU
+    assert out.dtype is torch.bfloat16

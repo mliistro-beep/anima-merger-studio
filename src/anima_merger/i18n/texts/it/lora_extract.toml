@@ -1,0 +1,186 @@
+# Testi italiani della pagina Estrai LoRA: campi, rank, controlli del modulo, ricetta ed esito del lavoro.
+# La chiave `source` è il testo inglese nel codice: non cambiarla qui.
+
+[[text]]
+source = "Base checkpoint"
+text = "Checkpoint base"
+
+[[text]]
+source = "Base checkpoint: {problem}"
+text = "Checkpoint base: {problem}"
+
+[[text]]
+source = "Check the LoRA extraction into {name}"
+text = "Controllo dell'estrazione della LoRA in {name}"
+
+[[text]]
+source = "Checking... the headers of the two checkpoints are being read. Nothing is written."
+text = "Controllo in corso... si leggono le intestazioni dei due checkpoint. Non viene scritto niente."
+
+[[text]]
+source = "Choose a LoRA made by the Extract LoRA page: its two checkpoints, rank and options are put in the form."
+text = "Scegli una LoRA creata dalla pagina Estrai LoRA: i suoi due checkpoint, il rank e le opzioni vengono messi nel modulo."
+
+[[text]]
+source = "Choose the base checkpoint: the model you start from."
+text = "Scegli il checkpoint base: il modello da cui parti."
+
+[[text]]
+source = "Choose the tuned checkpoint: the model trained or merged from the base."
+text = "Scegli il checkpoint addestrato: il modello addestrato o ottenuto con un merge a partire dalla base."
+
+[[text]]
+source = "Do not compute the hash of the checkpoints"
+text = "Non calcolare l'impronta dei checkpoint"
+
+[[text]]
+source = "Every module gets this rank; if you leave it empty, {rank}. A module never goes above its own size. Reliability: certo."
+text = "Ogni modulo riceve questo rank; se lo lasci vuoto, {rank}. Un modulo non supera mai la propria dimensione. Affidabilità: certo."
+
+[[text]]
+source = "Extract LoRA into {name}"
+text = "Estrai la LoRA in {name}"
+
+[[text]]
+source = "Extract the adaLN modules too"
+text = "Estrai anche i moduli adaLN"
+
+[[text]]
+source = "Extract the llm_adapter modules too"
+text = "Estrai anche i moduli llm_adapter"
+
+[[text]]
+source = "Groups"
+text = "Gruppi"
+
+[[text]]
+source = "Loaded the recipe of {name}: the LoRA was {rule}, from the base {base} and the tuned {tuned}."
+text = "Caricata la ricetta di {name}: la LoRA è stata {rule}, dalla base {base} e dall'addestrato {tuned}."
+
+[[text]]
+source = "Optional, {rank} if empty"
+text = "Facoltativo, {rank} se vuoto"
+
+[[text]]
+source = "Optional: the most a module may get, {rank} if empty"
+text = "Facoltativo: il massimo che un modulo può avere, {rank} se vuoto"
+
+[[text]]
+source = "Queue the LoRA extraction. It reads both checkpoints whole, so it takes a few minutes (2 or 3 for two 4 GB checkpoints without a GPU). It runs in the background: follow it in the Queue page."
+text = "Mette in coda l'estrazione della LoRA. Legge per intero entrambi i checkpoint, quindi richiede qualche minuto (2 o 3 per due checkpoint da 4 GB senza GPU). Gira in secondo piano: seguila nella pagina Coda."
+
+[[text]]
+source = "Read the headers of the two checkpoints and show the modules, the ranks, the size at most and the disk space, with the safety findings. It takes a moment: no weight is read, so the energy kept is known only after Start. Nothing is written."
+text = "Legge le intestazioni dei due checkpoint e mostra i moduli, i rank, la dimensione massima e lo spazio su disco, con i risultati dei controlli di sicurezza. Ci mette un attimo: non legge nessun peso, quindi l'energia tenuta si sa solo dopo Avvia. Non viene scritto niente."
+
+[[text]]
+source = "The LoRA extraction failed, and no finished file was kept (a file ending in .partial is unfinished and can be deleted). Open the Queue page, read the last lines of the log, fix what they say and start again."
+text = "L'estrazione della LoRA non è riuscita e nessun file finito è stato conservato (un file che finisce in .partial è incompleto e si può cancellare). Apri la pagina Coda, leggi le ultime righe del registro, correggi quello che dicono e riparti."
+
+[[text]]
+source = "The LoRA extraction finished. File written: {path}"
+text = "L'estrazione della LoRA è terminata. File scritto: {path}"
+
+[[text]]
+source = "The LoRA extraction finished. File written: {path}. Energy kept: {energy} of the difference between the two checkpoints (100% means nothing was lost)."
+text = "L'estrazione della LoRA è terminata. File scritto: {path}. Energia tenuta: {energy} della differenza tra i due checkpoint (100% vuol dire che non si è perso niente)."
+
+[[text]]
+source = "The LoRA extraction finished. Look at the log in the Queue page for the file."
+text = "L'estrazione della LoRA è terminata. Guarda il registro nella pagina Coda per il file."
+
+[[text]]
+source = "The LoRA extraction is queued. Follow it in the Queue page."
+text = "L'estrazione della LoRA è in coda. Seguila nella pagina Coda."
+
+[[text]]
+source = "The LoRA extraction was cancelled; no LoRA was kept."
+text = "L'estrazione della LoRA è stata annullata; non è stata conservata nessuna LoRA."
+
+[[text]]
+source = "The LoRA is the tuned checkpoint minus the base: added to the base, it brings it towards the tuned one. Two swapped checkpoints give the opposite LoRA, and no check can tell. Reliability: certo."
+text = "La LoRA è il checkpoint addestrato meno la base: aggiunta alla base, la porta verso quello addestrato. Due checkpoint scambiati danno la LoRA opposta, e nessun controllo può accorgersene. Affidabilità: certo."
+
+[[text]]
+source = "The base and the tuned checkpoint are the same file, so their difference is zero and there is nothing to extract. Choose the trained model as the tuned checkpoint."
+text = "Il checkpoint base e quello addestrato sono lo stesso file, quindi la loro differenza è zero e non c'è niente da estrarre. Scegli il modello addestrato come checkpoint addestrato."
+
+[[text]]
+source = "The base checkpoint cannot be used yet. If its file is still being read, wait a moment; otherwise read the message under the field and choose another file."
+text = "Il checkpoint base non si può ancora usare. Se il suo file è ancora in lettura, aspetta un momento; altrimenti leggi il messaggio sotto il campo e scegli un altro file."
+
+[[text]]
+source = "The check found errors, so the LoRA extraction would not start. Read them below and fix what they say. Nothing was written."
+text = "Il controllo ha trovato errori, quindi l'estrazione della LoRA non partirebbe. Leggili qui sotto e correggi quello che dicono. Non è stato scritto niente."
+
+[[text]]
+source = "The check passed. Only the headers were read, so the energy kept is known only after Start. No LoRA was written."
+text = "Il controllo è riuscito. Sono state lette solo le intestazioni, quindi l'energia tenuta si sa solo dopo Avvia. Non è stata scritta nessuna LoRA."
+
+[[text]]
+source = "The rank is the most a module may get: each module takes the rank its own singular values call for. If you leave it empty the most is {rank}, so raise it (for example 128) or the rule cannot go above {rank}. Reliability: certo for the ranks, da verificare su Anima for what the rule does to the images."
+text = "Il rank è il massimo che un modulo può avere: ogni modulo prende il rank che chiedono i suoi valori singolari. Se lo lasci vuoto il massimo è {rank}, quindi alzalo (per esempio 128) o la regola non può superare {rank}. Affidabilità: certo per i rank, da verificare su Anima per l'effetto della regola sulle immagini."
+
+[[text]]
+source = "The recipe of {name} is not a LoRA extraction (it is a checkpoint merge, a bake, a LoRA merge, a LoRA resize or a conflict fix), so the Extract LoRA page cannot load it. Open the page that made the file."
+text = "La ricetta di {name} non è quella di un'estrazione di LoRA (è un merge di checkpoint, un bake, un merge di LoRA, un ridimensionamento di LoRA o una correzione di conflitti), quindi la pagina Estrai LoRA non può caricarla. Apri la pagina che ha creato il file."
+
+[[text]]
+source = "The tuned checkpoint cannot be used yet. If its file is still being read, wait a moment; otherwise read the message under the field and choose another file."
+text = "Il checkpoint addestrato non si può ancora usare. Se il suo file è ancora in lettura, aspetta un momento; altrimenti leggi il messaggio sotto il campo e scegli un altro file."
+
+[[text]]
+source = "The tuned checkpoint has {tuned} blocks and the base checkpoint {base}: a LoRA holds the difference between the same layers, and two generations do not have the same layers. Choose two checkpoints of the same generation."
+text = "Il checkpoint addestrato ha {tuned} blocchi e il checkpoint base {base}: una LoRA contiene la differenza tra gli stessi strati, e due generazioni non hanno gli stessi strati. Scegli due checkpoint della stessa generazione."
+
+[[text]]
+source = "There is no base checkpoint. Choose the model you start from"
+text = "Manca il checkpoint base. Scegli il modello da cui parti"
+
+[[text]]
+source = "There is no output file. Choose where to save the extracted LoRA"
+text = "Manca il file di uscita. Scegli dove salvare la LoRA estratta"
+
+[[text]]
+source = "There is no tuned checkpoint. Choose the model trained or merged from the base"
+text = "Manca il checkpoint addestrato. Scegli il modello addestrato o ottenuto con un merge a partire dalla base"
+
+[[text]]
+source = "Tuned checkpoint"
+text = "Checkpoint addestrato"
+
+[[text]]
+source = "Tuned checkpoint: {problem}"
+text = "Checkpoint addestrato: {problem}"
+
+[[text]]
+source = "Where to save the extracted LoRA (.safetensors)"
+text = "Dove salvare la LoRA estratta (.safetensors)"
+
+[[text]]
+source = "extracted at rank {rank}"
+text = "estratta a rank {rank}"
+
+[[text]]
+source = "extracted with the rank rule {method} {number}, at most rank {rank} per module"
+text = "estratta con la regola del rank {method} {number}, al massimo rank {rank} per modulo"
+
+[[text]]
+source = "no hash of the checkpoints"
+text = "nessuna impronta dei checkpoint"
+
+[[text]]
+source = "the adaLN modules are extracted too"
+text = "vengono estratti anche i moduli adaLN"
+
+[[text]]
+source = "the llm_adapter modules are extracted too"
+text = "vengono estratti anche i moduli llm_adapter"
+
+[[text]]
+source = "{method} cannot be used to extract: it needs every singular value of each module, and an extraction at a low rank never has them. Extract at a high rank (for example 128) and then use the Resize LoRA page with {method}, which computes it exactly. Here you can use fixed, sv_ratio or sv_fro (in Advanced mode)"
+text = "{method} non si può usare per estrarre: ha bisogno di tutti i valori singolari di ogni modulo, e un'estrazione a rank basso non li ha mai. Estrai a un rank alto (per esempio 128) e poi usa la pagina Resize LoRA con {method}, che lo calcola in modo esatto. Qui puoi usare fixed, sv_ratio o sv_fro (nella modalità avanzata)"
+
+[[text]]
+source = "The two checkpoints of the recipe have the same name, {name}, so they cannot be told apart by name: the tuned checkpoint was left empty. Choose it by hand."
+text = "I due checkpoint della ricetta hanno lo stesso nome, {name}, quindi dal nome non si possono distinguere: il checkpoint addestrato è stato lasciato vuoto. Sceglilo a mano."

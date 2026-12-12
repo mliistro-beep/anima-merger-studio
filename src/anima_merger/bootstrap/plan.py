@@ -33,7 +33,8 @@ from anima_merger.runtime.paths import RuntimePaths
 SD_SCRIPTS_URL = "https://github.com/kohya-ss/sd-scripts.git"
 # The commit the generation was verified with (real runs of M3.0, 2026-11-14).
 SD_SCRIPTS_COMMIT = "690ea7f96c23182352ec63def76d431c6120bd2f"
-EXTRA_PACKAGES = ("torchvision", "pydantic>=2.14", "pillow==13.0.0")
+# PySide6 is here because the launcher runs the GUI from the runtime venv, not the system Python.
+EXTRA_PACKAGES = ("torchvision", "pydantic>=2.14", "pillow==13.0.0", "PySide6==6.12.0")
 # The requirements marker names the extra packages too, so adding one reinstalls them.
 REQUIREMENTS_STAMP = " ".join((SD_SCRIPTS_COMMIT, *(f"+{name}" for name in EXTRA_PACKAGES)))
 # The venv marker does not name the commit: a new pinned commit keeps the venv.
@@ -130,6 +131,12 @@ def app_marker(paths: RuntimePaths) -> Path:
 
 def verified_marker(paths: RuntimePaths) -> Path:
     return paths.markers_dir / "verified.stamp"
+
+
+def running_app_source() -> Path:
+    """The folder with the app's pyproject.toml when the app runs from its own folder (in the
+    venv of the runtime it is not one: the plan then says so, if the app must be installed)."""
+    return Path(__file__).resolve().parents[3]
 
 
 def install_pending(paths: RuntimePaths, app_source: Path, app_version: str) -> bool:

@@ -1,0 +1,144 @@
+# Explanations of `blockmap` (command line only: the app has no page for it, so these cards speak
+# of the command line). Reliability: certo / probabile / da_verificare (to verify on Anima); the
+# label of a card is the one of its weakest claim. The same cards exist in it/blockmap.toml.
+
+[[card]]
+key = "blockmap.paths"
+kind = "option"
+title = "LoRAs to map"
+what = "One or more .safetensors files or folders of LoRAs; folders are searched for .safetensors files, also in their sub-folders."
+effect = "Every LoRA is read whole and its change to the transformer is split into shares by block (0 to 27) and by part (self attention, cross attention, mlp, adaLN); the shares of a LoRA add up to 100%. The LoRAs are then grouped by type, by format and by rank. Your files are only read. Reading every tensor takes time: a minute or more for hundreds of LoRAs, with progress on a terminal (map 12/301)."
+when = "Use it on a collection of trainings to see which blocks each kind of LoRA changes most, for example before choosing block weights."
+reliability = "probabile"
+
+[[card]]
+key = "blockmap.labels"
+kind = "option"
+title = "Labels file"
+what = "A CSV file (path,type,note) that says which type of LoRA lives in which training folder."
+effect = "Without it every LoRA is 'unlabeled' and only the groups by format and rank say something. With it the LoRAs are also grouped by type, and the summary says how many got a label and which rows of the file matched no LoRA."
+when = "Give it when you know the type of your trainings (character, style, concept, detail): the groups by type are the most useful ones."
+reliability = "certo"
+
+[[card]]
+key = "blockmap.out"
+kind = "option"
+title = "Folder of the tables"
+what = "An existing folder where files.csv, groups.csv, skipped.csv and info.json are written."
+effect = "files.csv has one row per LoRA, groups.csv the statistics of every group, skipped.csv the files that could not be mapped with the reason, info.json how the run was made. Nothing is overwritten, so none of them may exist there yet. info.json is written last: when it is there, the set is complete. Without this option only the summary is shown."
+when = "Give it when you want to keep the numbers, read them in a spreadsheet or repeat the run later."
+reliability = "certo"
+
+[[card]]
+key = "blockmap.hash"
+kind = "option"
+title = "SHA-256 of every LoRA"
+what = "Adds the SHA-256 of every LoRA to files.csv, to say exactly which files were used."
+effect = "Every file is read once more after the map, so it is slower: about one minute for 300 files (hash 5/301 on a terminal). A file replaced in the meantime would get a different hash. If a hash fails, no table is written: check the file or leave this option out. Needs --out."
+when = "Use it when the tables must prove which files they come from, for example to compare two runs."
+reliability = "certo"
+
+[[card]]
+key = "blockmap.no-recursive"
+kind = "option"
+title = "Only the folders given"
+what = "Looks only in the folders you give, not in the folders inside them."
+effect = "Sub-folders are not opened, so fewer LoRAs are mapped."
+when = "Use it when the sub-folders hold LoRAs you do not want in the groups."
+reliability = "certo"
+
+[[card]]
+key = "blockmap.limit.summary"
+kind = "limit"
+title = "How to read the summary"
+what = "For each group, the median share of each part and the (up to) three blocks with the most change."
+effect = "n is the number of training folders in the group. The medians do not add up to 100%. Groups with few units (n = 1, 2 or 3) are only indicative. Blocks whose median share is 0 are not listed, so a cell can show fewer than three blocks or none. The numbers say where a LoRA changes the model, not what you will see in the image."
+reliability = "probabile"
+
+[[card]]
+key = "blockmap.limit.labels-file"
+kind = "limit"
+title = "The labels file"
+what = "How to write the CSV given with --labels."
+effect = "UTF-8, with the header path,type,note and one row per training folder with its full path (in quotes if it holds a comma). The type is one of character, style, concept, detail, other; the note is optional (for example artist), appears only in files.csv and makes no group. Each LoRA takes the label of the nearest listed folder above it; with none it is unlabeled. The paths must be absolute (start them with /); a folder may be listed only once; at most 10,000 rows, a file of about 1 MB and 200 characters of note. The errors say which row to correct."
+reliability = "certo"
+
+[[card]]
+key = "blockmap.limit.labels-line"
+kind = "limit"
+title = "The line about the labels"
+what = "'Labels: N LoRA labeled, M not labeled' and the rows of the labels file that found no LoRA."
+effect = "It is not an error: the file may list folders you did not scan. A row is also unused when a row nearer to the files took all the LoRAs of its folder. If no LoRA got a label, check the paths in the file."
+reliability = "certo"
+
+[[card]]
+key = "blockmap.limit.units"
+kind = "limit"
+title = "Units and groups"
+what = "The unit of a group is the training folder, not the file."
+effect = "The epochs saved in one folder count as one run: they are averaged place by place. The groups are by type, by format (the file format plus the parts present: adaLN, extra modules, text encoder, for example kohya+adaln+te) and by largest rank. A LoRA that changes nothing in the transformer stays out of the groups and is counted apart."
+reliability = "certo"
+
+[[card]]
+key = "blockmap.limit.statistics"
+kind = "limit"
+title = "The statistics of a group"
+what = "For every place (block, part, extra modules): the number of trainings n, mean, median, 25th and 75th percentile."
+effect = "The percentiles use linear interpolation, as numpy does. A place without modules counts 0. With few trainings (n = 1, 2 or 3) the numbers are indicative, not conclusive. The method is certain; what a share means for the images is not verified on Anima."
+reliability = "da_verificare"
+
+[[card]]
+key = "blockmap.limit.tables"
+kind = "limit"
+title = "How to read the tables"
+what = "A few columns and marks of files.csv and groups.csv need a word."
+effect = "The rank groups use the largest rank of the transformer modules (dit_rank_max: the text encoder part does not count), while rank_min and rank_max cover the whole file. 'top blocks' skips the blocks at zero and can show fewer than three. A file name that is not valid UTF-8 is written with \\xNN for its bad bytes. A note that starts with =, +, - or @ gets a leading apostrophe ('), so a spreadsheet does not read it as a formula."
+reliability = "certo"
+
+[[card]]
+key = "blockmap.limit.info"
+kind = "limit"
+title = "info.json and the files written"
+what = "info.json says how the run was made, to repeat it."
+effect = "It holds the date and time (UTC), the versions of the app, Python, torch, numpy and pydantic, the SHA-256 of the labels file, the folders scanned, the counts (mapped, skipped by reason, null, trainings per group, labeled and unlabeled) and whether the hashes were computed. Keep it with the tables. The tables are written to visible .partial files and renamed only at the end. The tables hold full paths, so they reveal your user name and folders if you share them."
+reliability = "certo"
+
+[[card]]
+key = "blockmap.limit.skipped"
+kind = "limit"
+title = "Files without a map"
+what = "Files that are not mapped are results, not errors: the run ends with code 0."
+effect = "Each skipped file has a reason and what to do (in skipped.csv). LoRAs of at least 40 or 52 blocks are skipped for now: shares over different block counts cannot be compared directly (inspect does recognize them). Null LoRAs (they change nothing in the transformer) stay out of the groups. With no LoRA mapped, empty tables are still written. Links to folders are not followed, pickle files (.ckpt, .pt, .bin) are ignored, folders that cannot be read are listed."
+reliability = "certo"
+
+[[card]]
+key = "blockmap.limit.generation"
+kind = "limit"
+title = "LoRAs of a larger generation"
+what = "A LoRA made for Anima-2.9B or 3.8B that touches only the first 28 blocks looks like a 28-block one."
+effect = "The file does not say which generation it was made for, so its shares would land on the wrong block numbers. If you know a LoRA was trained on Anima-2.9B or 3.8B, leave it out of the run."
+reliability = "probabile"
+
+[[card]]
+key = "blockmap.limit.rank"
+kind = "limit"
+title = "Rank limit and memory"
+what = "A LoRA with a rank above 4096 is refused, in inspect and in blockmap."
+effect = "Its computation would need too much memory; normal LoRAs are far below (usually a rank of 4 to 256). The file is damaged or not a normal LoRA: download it again or use another one. In blockmap such a file goes to skipped.csv and the run still ends with code 0. If memory runs out during the computation, that file is skipped as damaged and the run goes on: close other programs and try again."
+reliability = "certo"
+
+[[card]]
+key = "blockmap.limit.meaning"
+kind = "limit"
+title = "What the map does not say"
+what = "The numbers measure the size of the change, not its visible effect."
+effect = "A large share in a block does not mean that block makes what you see. With LoRAs from a single trainer, part of the differences may come from the trainer, not from the kind of LoRA."
+reliability = "probabile"
+
+[[card]]
+key = "blockmap.limit.exit-codes"
+kind = "limit"
+title = "Errors and exit codes"
+what = "The number the command ends with, and what to do when it stops."
+effect = "0: done, also with skipped files. 1: the --out folder does not exist or already holds one of the files (choose another folder or move the old ones), the labels file is not valid (the message says the row), or a hash or a write failed. 2: wrong command line. 130: cancelled with Ctrl+C. 141: the program reading the output closed it early. After a failed write or a cancel the message lists the files already written: without info.json the set is not complete."
+reliability = "certo"

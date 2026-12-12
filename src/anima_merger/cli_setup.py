@@ -12,7 +12,12 @@ from pathlib import Path
 
 import anima_merger
 from anima_merger.bootstrap.hardware import detect_hardware, hardware_lines, platform_warnings
-from anima_merger.bootstrap.plan import InstallRequest, gpu_check_pending, plan_install
+from anima_merger.bootstrap.plan import (
+    InstallRequest,
+    gpu_check_pending,
+    plan_install,
+    running_app_source,
+)
 from anima_merger.bootstrap.session import gpu_check_failed_lines, install, prepare
 from anima_merger.bootstrap.tools import find_git, find_python
 from anima_merger.cli import EXIT_OK, print_lines
@@ -50,11 +55,6 @@ _VARIABLE_AND_OPTION = (
 )
 
 
-def _app_source() -> Path:
-    """The folder with the app's pyproject.toml when the app runs from its own folder."""
-    return Path(anima_merger.__file__).resolve().parents[2]
-
-
 def _settings_for(args: argparse.Namespace, settings_path: Path) -> Settings:
     """The saved settings, with --data-dir applied but not saved yet (see `_setup`)."""
     settings = load_settings(settings_path)
@@ -84,7 +84,7 @@ def _setup(args: argparse.Namespace) -> int:
     request = InstallRequest(
         find_python(),
         find_git(),
-        _app_source(),
+        running_app_source(),
         anima_merger.__version__,
         reinstall_app=args.reinstall_app,
     )

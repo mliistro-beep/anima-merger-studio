@@ -88,8 +88,10 @@ next, lighter profile for the rest of the work and redoes only the cells not yet
 (see 'generate' for the profiles).
 
 The folder. --out DIR is the folder of the grid. Without it a new folder grid_MODEL_DATE-TIME is
-made in the folder of the images of the settings, else in the 'generated' folder of the data
-folder. Cells are named cell_X-Y[-Z].png with the position on each axis from 01, for example
+made in the folder of the images of the settings, else in the folder
+'Anima Merger Studio' among your pictures ('generated' in the data folder when there is no
+folder of pictures, or when the variable ANIMA_MERGER_DATA_DIR is set).
+Cells are named cell_X-Y[-Z].png with the position on each axis from 01, for example
 cell_01-03.png, and the same definition always gives the same names. grid.json holds the
 definition (file names, never folders), the model files (resolved path, size and time of each) and
 the list of the cells with their values. An image is
@@ -104,7 +106,9 @@ PNG is already there are skipped and the rest are made. Without --out the defaul
 each time, so nothing would be resumed: the message of a stopped run then gives the folder to pass
 with --out. A folder with another definition, or whose model files are not the same files any
 more (another path, size or time), is refused, with the advice to choose another folder or to put
-the same file back; nothing in it is changed. An image is written after its group of cells is
+the same file back; nothing in it is changed. So is a folder that still misses
+images and was begun with an older version of the app, which drew another noise (the same seed
+gives another image now). An image is written after its group of cells is
 sampled, so if the run stops while a group is being sampled the cells of that group, not yet
 written, are lost and made again at the next run; the written ones stay. Ctrl+C (a closed terminal
 or a 'kill' too) stops the script, removes the unfinished image of this run (never a finished

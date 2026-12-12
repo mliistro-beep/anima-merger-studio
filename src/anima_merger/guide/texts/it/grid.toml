@@ -1,0 +1,317 @@
+# Spiegazioni delle opzioni di `grid` e della pagina Anteprima, modalità Griglia. Affidabilità:
+# certo / probabile / da_verificare (da verificare su Anima); l'etichetta di una scheda è quella
+# della sua affermazione più debole. Le stesse schede, con le stesse chiavi, sono in en/grid.toml.
+
+[[card]]
+key = "grid.model"
+kind = "option"
+title = "Checkpoint"
+what = "Il checkpoint Anima di ogni immagine della griglia (.safetensors, solo letto): lo stesso campo della modalità Immagine."
+effect = "Un asse checkpoint lo sostituisce con i checkpoint dell'asse, una colonna, una riga o un foglio ciascuno, e le LoRA vengono controllate su ognuno."
+when = "Scegli il checkpoint su cui vuoi confrontare le cose."
+reliability = "certo"
+
+[[card]]
+key = "grid.merge"
+kind = "option"
+title = "Merge temporaneo"
+what = "Al posto di un checkpoint, due o più checkpoint uniti in memoria per la griglia; il modello unito non viene salvato."
+effect = "Ogni caricamento del modello di un merge richiede circa 40 secondi in più (probabile). Nella pagina Anteprima arriva dalla pagina Merge (Prova nell'Anteprima); nel terminale due checkpoint prendono il posto del modello."
+when = "Usalo per confrontare dei merge prima di salvare quello che ti piace."
+reliability = "probabile"
+
+[[card]]
+key = "grid.method"
+kind = "option"
+title = "Metodo del merge temporaneo"
+what = "Come vengono combinati i checkpoint del merge temporaneo: il metodo scelto nella pagina Merge."
+effect = "Lo stesso della pagina Merge, perché il merge è lo stesso codice."
+when = "Solo con un merge temporaneo."
+reliability = "da_verificare"
+
+[[card]]
+key = "grid.weights"
+kind = "option"
+title = "Pesi del merge temporaneo"
+what = "I pesi per blocco del merge temporaneo, come impostati nella pagina Merge."
+effect = "Gli stessi pesi della pagina Merge."
+when = "Solo con un merge temporaneo."
+reliability = "da_verificare"
+
+[[card]]
+key = "grid.preset"
+kind = "option"
+title = "Preset del merge temporaneo"
+what = "Un insieme pronto di pesi per blocco per il merge temporaneo, come nella pagina Merge."
+effect = "Gli stessi preset della pagina Merge."
+when = "Solo con un merge temporaneo, al posto dei pesi per blocco o dei pesi casuali."
+reliability = "da_verificare"
+
+[[card]]
+key = "grid.random-seed"
+kind = "option"
+title = "Pesi casuali del merge temporaneo"
+what = "Pesi per blocco estratti a caso per il merge temporaneo da questo seed, come nella pagina Merge."
+effect = "Lo stesso seed dà gli stessi pesi. Non è il seed delle immagini: quello è il campo Seed, oppure un asse seed."
+when = "Solo con un merge temporaneo, al posto dei pesi per blocco o di un preset."
+reliability = "certo"
+
+[[card]]
+key = "grid.low"
+kind = "option"
+title = "Peso casuale più basso"
+what = "Il peso più basso che i pesi casuali possono estrarre, come nella pagina Merge."
+effect = "Lo stesso della pagina Merge."
+when = "Solo con un merge temporaneo con pesi casuali."
+reliability = "certo"
+
+[[card]]
+key = "grid.high"
+kind = "option"
+title = "Peso casuale più alto"
+what = "Il peso più alto che i pesi casuali possono estrarre, come nella pagina Merge."
+effect = "Lo stesso della pagina Merge."
+when = "Solo con un merge temporaneo con pesi casuali."
+reliability = "certo"
+
+[[card]]
+key = "grid.new-blocks"
+kind = "option"
+title = "Blocchi che ha un solo modello"
+what = "Con un merge temporaneo di modelli di generazioni diverse: che cosa diventano i blocchi che ha solo il modello più grande, come nella pagina Merge."
+effect = "Lo stesso della pagina Merge."
+when = "Solo con un merge temporaneo."
+reliability = "da_verificare"
+
+[[card]]
+key = "grid.prompt"
+kind = "option"
+title = "Prompt"
+what = "Cosa deve mostrare l'immagine, fino a 4000 caratteri. Uguale in ogni immagine della griglia, se nessun asse cambia questo valore."
+effect = "Un asse prompt ne cambia una parte in ogni immagine: vedi la scheda di X."
+when = "Scrivi il prompt su cui vuoi confrontare le cose."
+reliability = "probabile"
+
+[[card]]
+key = "grid.negative"
+kind = "option"
+title = "Prompt negativo"
+what = "Cosa tenere fuori dall'immagine (facoltativo), fino a 4000 caratteri. Uguale in ogni immagine della griglia, se nessun asse cambia questo valore."
+effect = "Lo stesso in ogni immagine: nessun asse lo cambia."
+when = "Come nella modalità Immagine."
+reliability = "probabile"
+
+[[card]]
+key = "grid.lora"
+kind = "option"
+title = "LoRA"
+what = "Una LoRA applicata a ogni immagine della griglia, come nella modalità Immagine: al massimo 8 nella pagina, 16 nel terminale."
+effect = "Un asse forza cambia la forza di una di esse, e l'asse scala cambia alcuni dei suoi blocchi."
+when = "Aggiungi le LoRA che vuoi in ogni immagine; metti per prima quella che studi."
+reliability = "certo"
+
+[[card]]
+key = "grid.strength"
+kind = "option"
+title = "Forza di una LoRA"
+what = "Quanto forte una LoRA viene applicata in ogni immagine, come nella modalità Immagine."
+effect = "Un asse forza di quella LoRA la sostituisce in ogni immagine."
+when = "Come nella modalità Immagine."
+reliability = "certo"
+
+[[card]]
+key = "grid.width"
+kind = "option"
+title = "Larghezza"
+what = "La larghezza dell'immagine in pixel: un multiplo di 32 da 256 a 4096 (modalità Avanzata, con la dimensione Personalizzata). Uguale in ogni immagine della griglia, se nessun asse cambia questo valore."
+effect = "Le immagini più grandi richiedono più tempo: il tempo cresce con i pixel (probabile)."
+when = "Tieni la misura della modalità Immagine, così le celle somigliano alle tue immagini."
+reliability = "probabile"
+
+[[card]]
+key = "grid.height"
+kind = "option"
+title = "Altezza"
+what = "L'altezza dell'immagine in pixel: un multiplo di 32 da 256 a 4096 (modalità Avanzata, con la dimensione Personalizzata). Uguale in ogni immagine della griglia, se nessun asse cambia questo valore."
+effect = "Le immagini più grandi richiedono più tempo: il tempo cresce con i pixel (probabile)."
+when = "Tieni la misura della modalità Immagine, così le celle somigliano alle tue immagini."
+reliability = "probabile"
+
+[[card]]
+key = "grid.steps"
+kind = "option"
+title = "Passi"
+what = "Quante volte l'immagine viene rifinita, da 1 a 200; vuoto vale 30. Uguale in ogni immagine della griglia, se nessun asse cambia questo valore."
+effect = "Un asse passi li sostituisce in ogni immagine; non costa nessun caricamento del modello."
+when = "Come nella modalità Immagine."
+reliability = "probabile"
+
+[[card]]
+key = "grid.cfg"
+kind = "option"
+title = "CFG"
+what = "Quanto l'immagine segue il prompt rispetto al prompt negativo, da 0 a 30; vuoto vale 6.5. Uguale in ogni immagine della griglia, se nessun asse cambia questo valore."
+effect = "Un asse CFG lo sostituisce in ogni immagine; non costa nessun caricamento del modello."
+when = "Come nella modalità Immagine."
+reliability = "probabile"
+
+[[card]]
+key = "grid.seed"
+kind = "option"
+title = "Seed"
+what = "Il rumore di partenza dell'immagine: un numero intero da 0 a 4294967295; vuoto vale 42. Seed casuale ne mette uno nuovo nel campo. Uguale in ogni immagine della griglia, se nessun asse cambia questo valore."
+effect = "Un asse seed lo sostituisce in ogni immagine: le stesse scelte con un altro rumore. Non costa nessun caricamento del modello."
+when = "Tieni un solo seed quando confronti un altro asse."
+reliability = "probabile"
+
+[[card]]
+key = "grid.sampler"
+kind = "option"
+title = "Sampler"
+what = "Come si toglie il rumore a ogni passo. Uguale in ogni immagine della griglia, se nessun asse cambia questo valore."
+effect = "Un asse sampler lo sostituisce in ogni immagine; non costa nessun caricamento del modello."
+when = "Come nella modalità Immagine."
+reliability = "probabile"
+
+[[card]]
+key = "grid.flow-shift"
+kind = "option"
+title = "Flow shift"
+what = "Come il rumore si distribuisce sui passi, sopra 0 e fino a 20; vuoto vale 3, il valore con cui si usa Anima. Uguale in ogni immagine della griglia, se nessun asse cambia questo valore."
+effect = "Un asse flow shift lo sostituisce in ogni immagine; non costa nessun caricamento del modello."
+when = "Come nella modalità Immagine."
+reliability = "da_verificare"
+
+[[card]]
+key = "grid.no-hash"
+kind = "option"
+title = "Non calcolare le impronte"
+what = "Salta lo SHA-256 del checkpoint e delle LoRA, scritto nei metadati di ogni immagine."
+effect = "La griglia parte prima e le sue immagini non hanno impronte. Le immagini sono le stesse."
+when = "Usalo per griglie veloci; lascialo spento per una griglia che tieni."
+reliability = "certo"
+
+[[card]]
+key = "grid.check"
+kind = "option"
+title = "Controlla"
+what = "Mostra gli assi, il numero di immagini, i caricamenti del modello, una stima del tempo, la cartella e il profilo di memoria, poi si ferma."
+effect = "Non si calcola nessuna impronta, non si scrive e non si avvia nulla. La stima non è una promessa: un'altra scheda grafica o un altro profilo di memoria la cambiano."
+when = "Prima di una griglia grande, per vedere quanto tempo può richiedere."
+reliability = "certo"
+
+[[card]]
+key = "grid.x"
+kind = "option"
+title = "X: che cosa cambia lungo le colonne"
+what = "Che cosa cambia da una colonna all'altra, e i suoi valori separati da virgole, per esempio il seed 1,2,3. Ogni combinazione dei valori di X, Y e Z è un'immagine. Seed casuali mette nei valori fino a 20 seed diversi."
+effect = "I nomi sono: seed, passi, CFG, sampler, prompt (cerca e sostituisci: il primo valore deve essere nel prompt, e in ogni immagine quel testo è sostituito dal suo valore) e la forza di ogni LoRA; in modalità Avanzata anche flow shift, checkpoint (file scelti con Aggiungi checkpoint...; un percorso con una virgola non si può usare, perché il comando legge una virgola come la fine di un valore) e la scala di alcuni blocchi; con un merge temporaneo l'asse checkpoint lascia il posto al peso (il peso globale del merge), al metodo e al preset del merge. L'asse peso prende il posto di tutti i pesi del merge: i pesi della pagina Merge non si usano in quella griglia, e la pagina lo dice; l'asse preset sostituisce un preset, non i pesi scritti o casuali, tiene il valore inferiore e quello superiore della pagina Merge e non può andare con l'asse peso; un asse metodo vuole metodi che accettano i modelli del merge. Un cambio di seed, passi, CFG, sampler, flow shift o prompt non costa nessun caricamento del modello; un cambio di forza, checkpoint, scala, peso, metodo o preset costa un caricamento per valore, tranne la scala 1, che è la LoRA così com'è."
+when = "Comincia con la sola X, per esempio quattro seed casuali, poi aggiungi Y per confrontare due cose insieme."
+details = "Un valore non si può ripetere su un asse, nemmeno scritto in un altro modo, come 4 e 4.0, e una virgola non può stare dentro un valore. I valori fuori dai limiti di un'immagine sono rifiutati prima di partire, con il nome del valore."
+reliability = "certo"
+
+[[card]]
+key = "grid.y"
+kind = "option"
+title = "Y: che cosa cambia lungo le righe"
+what = "Che cosa cambia da una riga all'altra, con i suoi valori, come per X. Non usato la lascia fuori."
+effect = "Le immagini sono le combinazioni di X e Y: tre valori su X e quattro su Y fanno 12 immagini."
+when = "Per vedere come due cose lavorano insieme, per esempio la forza di una LoRA contro il CFG."
+reliability = "certo"
+
+[[card]]
+key = "grid.z"
+kind = "option"
+title = "Z: un foglio per ogni valore"
+what = "Una terza cosa che cambia, con i suoi valori, come per X. Prima di Z va usata Y."
+effect = "Ogni valore di Z ha un foglio suo, con la X e la Y di quel valore."
+when = "Di rado: tre assi moltiplicano in fretta le immagini."
+reliability = "certo"
+
+[[card]]
+key = "grid.out"
+kind = "option"
+title = "Cartella della griglia"
+what = "La cartella della griglia. La pagina ne crea una nuova ogni volta: grid_MODEL_DATE-TIME nella cartella delle immagini delle impostazioni, altrimenti in quella predefinita (Anima Merger Studio tra le tue immagini). Nel terminale la scegli tu."
+effect = "Ogni immagine è un PNG con il nome del suo posto, per esempio cell_01-03.png, con nei metadati tutto quello che serve per rifarla; grid.json contiene la definizione e sheet.jpg le mostra tutte. Non si scrive mai sopra un file che esiste."
+when = "Aprila con Apri la cartella dopo la griglia, per vedere le immagini a grandezza piena."
+details = "Su un disco senza hard link, come una chiavetta exFAT, grid.json non si può scrivere: il messaggio dice di scegliere un'altra cartella."
+reliability = "certo"
+
+[[card]]
+key = "grid.scale-blocks"
+kind = "option"
+title = "Blocchi dell'asse scala"
+what = "Con l'asse scala: i blocchi della LoRA che scala, come blocchi e intervalli, per esempio 12-15 oppure 8-11,16-19. Tutta la lista è una sola selezione, scalata insieme; i valori dell'asse sono le scale, per esempio 0,0.5,1."
+effect = "Si scalano solo i blocchi principali del transformer: le altre parti della LoRA restano a piena forza, quindi 0 non toglie tutta la LoRA. Quello che fa il comando è certo; quanto un blocco scalato cambi una vera immagine Anima è da verificare su Anima."
+when = "Per vedere che cosa fanno alcuni blocchi di una LoRA, confrontandoli a 0, a metà e a piena forza."
+details = "Al massimo 256 voci, con blocchi da 0 a 255. Sono rifiutati prima di partire, ognuno con cosa fare: l'asse scala insieme all'asse dei checkpoint, perché i blocchi di una LoRA dipendono dal modello; blocchi oltre la fine del modello o in cui la LoRA non ha pesi, perché l'immagine sarebbe uguale a quella non scalata; la stessa LoRA data due volte; forza 0 sulla LoRA scalata."
+reliability = "da_verificare"
+
+[[card]]
+key = "grid.scale-lora"
+kind = "option"
+title = "LoRA dell'asse scala"
+what = "Quale LoRA della lista scala l'asse scala, contando da 1."
+effect = "Le altre LoRA restano come sono in ogni immagine."
+when = "Scegli la LoRA che studi."
+reliability = "certo"
+
+[[card]]
+key = "grid.queue"
+kind = "option"
+title = "Coda di griglie"
+what = "Solo nel terminale: più griglie da file, una per riga, eseguite una dopo l'altra."
+effect = "La pagina non la usa: ogni griglia della pagina è un lavoro della coda dell'app."
+when = "Per griglie che lasci girare dal terminale, per esempio di notte."
+details = "Ogni riga di un file di coda è una griglia, scritta come le opzioni del comando grid senza il comando davanti; le virgolette tengono insieme le parole. Le righe vuote sono ignorate, e un # dopo uno spazio, fuori dalle virgolette, inizia un commento. Ogni riga dà la sua cartella, così rilanciare la coda riprende tutto; con una coda si possono dare solo il controllo e il salto delle impronte. Al massimo 50 griglie, e 1 MiB per file. Tutte le righe sono controllate prima di partire: un errore ferma tutto e dice file e riga. Una griglia che fallisce non ferma le altre, e l'elenco alla fine dice quali griglie sono fatte, incomplete o fallite."
+reliability = "certo"
+
+[[card]]
+key = "grid.limit.modes"
+kind = "limit"
+title = "Le modalità della pagina Anteprima"
+what = "Immagine fa un'immagine; Griglia fa una griglia di immagini mentre cambiano da una a tre cose. Blocchi riduce una LoRA un gruppo di blocchi alla volta (il checkpoint resta intero) e mette in ordine i gruppi per quanto cambiano l'immagine; Esplora fa immagini di merge con pesi per blocco casuali, per trovarne uno da tenere."
+effect = "Il checkpoint, i prompt, le LoRA e i valori restano gli stessi quando cambi modalità. Il File dell'immagine lo usa solo la modalità Immagine: una griglia ha una cartella sua. Fai prima un'immagine, poi passa a Griglia per confrontare un cambiamento."
+reliability = "certo"
+
+[[card]]
+key = "grid.limit.cells"
+kind = "limit"
+title = "Numero di immagini"
+what = "Una griglia ha al massimo 100 immagini: la riga sotto gli assi le conta, i valori di X per quelli di Y per quelli di Z."
+effect = "Il text encoder e il modello si caricano una volta per tutte le immagini che li condividono, quindi una griglia richiede meno tempo delle stesse immagini fatte una alla volta. Controlla dà una stima di tutta la griglia. Con molte immagini, prova prima una griglia piccola."
+reliability = "certo"
+
+[[card]]
+key = "grid.limit.sheet"
+kind = "limit"
+title = "Il foglio"
+what = "Quando tutte le immagini sono fatte, il foglio sheet.jpg le mostra tutte, ognuna ridotta a 512 pixel sul lato più lungo, i valori di X in orizzontale e quelli di Y in verticale. Con Z c'è un foglio per ogni valore di Z, da scegliere nella lista sopra."
+effect = "Le scritte sono piccole e semplici, il carattere interno di Pillow: per una presentazione vorrai probabilmente le immagini intere, nella cartella della griglia. Confronta a colpo d'occhio sul foglio, poi apri le immagini che ti piacciono."
+details = "Un sheet.jpg si sostituisce solo se l'ha fatto l'app, che lo riconosce da un segno nel JPEG; un altro file con quel nome non viene mai toccato, e il messaggio dice di spostarlo."
+reliability = "probabile"
+
+[[card]]
+key = "grid.limit.resume"
+kind = "limit"
+title = "Riprendi la griglia"
+what = "Dopo una griglia annullata o fermata, o il cui foglio manca, Riprendi la griglia mette in coda la stessa griglia con la stessa cartella: le immagini già fatte restano e si fanno solo quelle che mancano."
+effect = "Le immagini del gruppo in lavorazione quando la griglia si è fermata vengono rifatte. Funziona finché la pagina è aperta: dopo un riavvio dell'app la offre lo Storico, finché mancano immagini. Se è stata iniziata con una versione precedente dell'app, che usava un rumore diverso, e mancano immagini, non si riprende e il messaggio lo dice: rifai tutto in una cartella nuova. Quando una griglia si è fermata, dopo aver sistemato quello che dice il suo messaggio."
+reliability = "certo"
+
+[[card]]
+key = "grid.limit.memory"
+kind = "limit"
+title = "Memoria di una griglia"
+what = "Il profilo di memoria si sceglie una volta, per l'immagine più pesante della griglia, e vale per tutta la griglia; i risultati in attesa di essere decodificati (i latenti) restano nella RAM e sono contati."
+effect = "Se la memoria della scheda grafica finisce, l'app passa al profilo più leggero e rifà solo le immagini non ancora scritte."
+reliability = "certo"
+
+[[card]]
+key = "grid.limit.exit-codes"
+kind = "limit"
+title = "Nel terminale: come finiscono grid, blocks ed explore"
+what = "0 ogni immagine è scritta, anche quando c'erano già tutte (con il controllo: si potrebbero fare); 1 un input, un modello, la cartella o il runtime non vanno, la memoria non basta o la generazione è fallita; 2 riga di comando sbagliata o valore fuori dai limiti; 130 annullato; 141 il programma che legge l'uscita l'ha chiusa prima."
+effect = "Dopo un errore o Ctrl+C le immagini già scritte restano, il messaggio dice quante mancano, e lo stesso comando sulla stessa cartella fa le altre. In una coda, 1 vuol dire che una riga ha un problema trovato dai controlli (non è partito niente) o che una griglia non è completa; Ctrl+C ferma tutta la coda, e lo stesso comando la riprende."
+reliability = "certo"

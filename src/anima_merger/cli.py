@@ -1,7 +1,9 @@
 """The `anima-merger` command line: `inspect`, `blockmap`, `merge`, `bake`, `lora-merge`,
 `lora-resize`, `extract`, `convert`, `remap`, `recipe`, `compat`, `compat-fix`, `analyze`,
-`compare`, `setup`, `models`, `generate`, `grid`, `blocks`, `explore`.
+`compare`, `setup`, `models`, `library`, `history`, `generate`, `grid`, `blocks`, `explore`, and
+`gui` (the window; also what `anima-merger` does alone when a display is available).
 
+    anima-merger gui
     anima-merger inspect PATH [PATH ...] [--csv FILE] [--overwrite] [--no-recursive]
                          [--summary-only]
     anima-merger blockmap PATH [PATH ...] [--labels FILE] [--out DIR] [--hash] [--no-recursive]
@@ -42,6 +44,10 @@
     anima-merger compare A B [--json FILE] [--csv FILE]
     anima-merger setup [--check] [--reinstall-app] [--data-dir DIR]
     anima-merger models [link NAME FILE | unlink NAME | verify | download NAME]
+    anima-merger library [folders [add DIR | remove DIR] | scan | list [filters] | show FILE |
+                          set FILE [changes] | forget [PLACE] | import-labels CSV]
+    anima-merger history [list [--limit N] [--outcome O] [--command C] [--search TEXT] |
+                          search TEXT | show ID]
     anima-merger generate --model CKPT --prompt TEXT [--negative TEXT] [--out FILE.png]
                           [--lora FILE [--strength S] ...] [--width PX] [--height PX]
                           [--steps N] [--cfg X] [--seed N] [--sampler er_sde|euler]
@@ -80,7 +86,10 @@ from pathlib import Path
 from typing import TextIO, cast
 
 from anima_merger import __version__
+from anima_merger.cli_events import Unit, active_sink, run_with_events, wants_events
+from anima_merger.cli_events import error as send_error
 from anima_merger.cli_format import format_summary, report_lines, safe_text
+from anima_merger.cli_history_help import RECORDED_COMMANDS
 from anima_merger.cli_parsers import (
     SafeArgumentParser,
     add_operation_parsers,
@@ -94,6 +103,8 @@ from anima_merger.core.inspect import (
     write_csv,
 )
 from anima_merger.core.jobs import ProgressFn
+from anima_merger.core.run_notes import note_error
+from anima_merger.display import display_available
 
 EXIT_OK = 0
 EXIT_BAD_INPUT = 1
@@ -105,6 +116,7 @@ PROG = "anima-merger"
 # command -> (module, function): imported only when the command runs, so that `--help` and
 # `inspect` never load torch (and `recipe`, which does not need it, never loads pydantic first)
 _LAZY_COMMANDS = {
+    "gui": ("anima_merger.main", "run_gui"),  # the window: imports Qt only when it runs
     "blockmap": ("anima_merger.cli_blockmap", "run_blockmap"),
     "merge": ("anima_merger.cli_merge", "run_merge"),
     "bake": ("anima_merger.cli_bake", "run_bake"),
@@ -120,6 +132,8 @@ _LAZY_COMMANDS = {
     "compare": ("anima_merger.cli_compare", "run_compare"),
     "setup": ("anima_merger.cli_setup", "run_setup"),
     "models": ("anima_merger.cli_models", "run_models"),
+    "library": ("anima_merger.cli_library", "run_library"),
+    "history": ("anima_merger.cli_history", "run_history"),
     "generate": ("anima_merger.cli_generate", "run_generate"),
     "grid": ("anima_merger.cli_grid", "run_grid"),
     "blocks": ("anima_merger.cli_blocks", "run_blocks"),
@@ -258,21 +272,43 @@ def _add_blockmap_parser(
     return parser
 
 
-def _build_parsers() -> tuple[
+_Parsers = tuple[
     argparse.ArgumentParser,
     argparse.ArgumentParser,
     argparse.ArgumentParser,
     dict[str, argparse.ArgumentParser],
-]:
+]
+
+
+def _build_parsers() -> _Parsers:
+    return build_parsers()
+
+
+def command_parsers() -> dict[str, argparse.ArgumentParser]:
+    """The parser of every command by name (`inspect`, `merge`, ...), for the guide."""
+    for action in build_parsers()[0]._actions:
+        if isinstance(action, argparse._SubParsersAction):
+            return dict(action.choices)
+    raise RuntimeError("the root parser has no commands")
+
+
+def build_parsers() -> _Parsers:
+    """The root parser, then those of `inspect`, `blockmap` and the other commands by name."""
     parser = SafeArgumentParser(
         prog=PROG,
         description="Anima Merger Studio on the command line.",
         epilog="Commands: inspect, blockmap, merge, bake, lora-merge, lora-resize, extract, "
-        "convert, remap, recipe, compat, compat-fix, analyze, compare, setup, models, generate, "
-        "grid, blocks, explore. "
+        "convert, remap, recipe, compat, compat-fix, analyze, compare, setup, models, library, "
+        "history, generate, grid, blocks, explore, gui. "
         "Run 'anima-merger COMMAND --help' for the details of a command.",
     )
     parser.add_argument("--version", action="version", version=f"{PROG} {__version__}")
+    parser.add_argument(
+        "--events",
+        action="store_true",
+        help="report as one JSON object per line on stdout (for programs that run this command, "
+        "such as the app); must come before the command",
+    )
     commands = parser.add_subparsers(dest="command", metavar="COMMAND")
     inspect_parser = commands.add_parser(
         "inspect",
@@ -312,11 +348,18 @@ def _build_parsers() -> tuple[
         "problems of single files are then visible only in the CSV",
     )
     blockmap_parser = _add_blockmap_parser(commands)
+    commands.add_parser(
+        "gui",
+        help="open the window of the app",
+        description="Open the window of the app. Without any command, 'anima-merger' does the "
+        "same when the computer has a display (on Linux: DISPLAY or WAYLAND_DISPLAY set); "
+        "otherwise it prints this help.",
+    )
     return parser, inspect_parser, blockmap_parser, add_operation_parsers(commands)
 
 
 def _parse(argv: Sequence[str] | None) -> argparse.Namespace:
-    parser, inspect_parser, blockmap_parser, operations = _build_parsers()
+    parser, inspect_parser, blockmap_parser, operations = build_parsers()
     args = parser.parse_args(argv)
     if args.command is None:
         parser.print_help()
@@ -331,9 +374,15 @@ def _parse(argv: Sequence[str] | None) -> argparse.Namespace:
     return args
 
 
-def progress_for(stream: TextIO, phase: str | None = None) -> ProgressFn | None:
+def progress_for(
+    stream: TextIO, phase: str | None = None, *, unit: Unit = "items"
+) -> ProgressFn | None:
     """A callback that shows `done/total` (after the `phase` name, if given) in place, or None
-    when `stream` is not a terminal."""
+    when `stream` is not a terminal. With `--events` it is always a callback: it emits progress
+    events (`unit` says what the counts are)."""
+    sink = active_sink()
+    if sink is not None:
+        return lambda done, total: sink.progress(phase, done, total, unit)
     if not stream.isatty():
         return None
     prefix = "" if phase is None else f"{phase} "
@@ -346,30 +395,53 @@ def progress_for(stream: TextIO, phase: str | None = None) -> ProgressFn | None:
 
 
 def clear_progress(stream: TextIO) -> None:
-    if stream.isatty():
+    sink = active_sink()
+    if sink is not None:  # no terminal line to clear; the last progress must not be lost
+        sink.flush_progress()
+    elif stream.isatty():
         stream.write(_CLEAR_LINE)
         stream.flush()
 
 
-def print_error(text: str) -> None:
-    print(f"{PROG}: error: {safe_text(text)}", file=sys.stderr)
+def write_text(text: str, *, stderr: bool = False, end: str = "\n") -> None:
+    """The one place text is printed: `text` and `end` to stdout or stderr, or, with `--events`,
+    as line events."""
+    sink = active_sink()
+    if sink is not None:
+        sink.text("err" if stderr else "out", text + end)
+        return
+    print(text, end=end, file=sys.stderr if stderr else sys.stdout)
+
+
+def print_error(text: str, *, error: BaseException | None = None, group: str | None = None) -> None:
+    """Print the error a command stops with. Given the exception, or the group of an error kept
+    as text (`guide.error_groups.GROUPS`), a reader of `--events` also learns its group, so the
+    page can show the card that explains it."""
+    note_error(text)  # the History keeps the last error of a failed operation
+    write_text(f"{PROG}: error: {safe_text(text)}", stderr=True)
+    if group is None and error is not None:
+        # imported here: the guide package loads pydantic, which parsing a command must not
+        from anima_merger.guide.error_groups import error_group
+
+        group = error_group(error)
+    if group is not None:
+        send_error(group, text)
 
 
 def print_lines(lines: Iterable[str], *, stderr: bool = False) -> None:
     """Print `lines` (already safe to show) and flush, so a closed pipe is found right here."""
-    stream = sys.stderr if stderr else sys.stdout
     text = "\n".join(lines)
     if text:  # nothing to say: not even an empty line
-        print(text, file=stream)
-    stream.flush()
+        write_text(text, stderr=stderr)
+    (sys.stderr if stderr else sys.stdout).flush()
 
 
 def _print_result(result: InspectResult, csv_path: Path | None, *, summary_only: bool) -> None:
     if not summary_only:
         lines = report_lines(result.reports)
         if lines:
-            print("\n".join(lines), end="\n\n")
-    print("\n".join(format_summary(result, csv_path)))
+            write_text("\n".join(lines), end="\n\n")
+    write_text("\n".join(format_summary(result, csv_path)))
 
 
 def _cancel_text(wants_csv: bool, csv_path: Path | None) -> str:
@@ -394,10 +466,10 @@ def _inspect(args: argparse.Namespace) -> int:
         _print_result(result, csv_path, summary_only=args.summary_only)
         sys.stdout.flush()  # a closed pipe is found here, not at interpreter exit
     except KeyboardInterrupt:
-        print(_cancel_text(args.csv is not None, csv_path), file=sys.stderr)
+        write_text(_cancel_text(args.csv is not None, csv_path), stderr=True)
         return EXIT_CANCELLED
     except AnimaMergerError as exc:
-        print_error(str(exc))
+        print_error(str(exc), error=exc)
         return EXIT_BAD_INPUT
     return EXIT_OK
 
@@ -424,6 +496,11 @@ def _escape_unencodable_text() -> None:
             reconfigure(errors="backslashreplace")
 
 
+def _recorded(args: argparse.Namespace) -> bool:
+    """True for a run the History records: an operation, not a `--check` (it writes nothing)."""
+    return args.command in RECORDED_COMMANDS and not getattr(args, "check", False)
+
+
 def _lazy_runner(command: str) -> Callable[[argparse.Namespace], int] | None:
     """The `run_*` function of a command that needs torch, imported only now (it takes seconds)."""
     if command not in _LAZY_COMMANDS:
@@ -433,7 +510,19 @@ def _lazy_runner(command: str) -> Callable[[argparse.Namespace], int] | None:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """Run the command line and return the exit code."""
+    """Run the command line and return the exit code.
+
+    With the global option `--events` the output is a stream of JSON events (see `cli_events`)
+    that ends with an `exit` event.
+    """
+    if argv is None and len(sys.argv) == 1 and display_available(sys.platform, os.environ):
+        argv = ["gui"]  # `anima-merger` alone opens the window when there is a display
+    if wants_events(sys.argv[1:] if argv is None else argv):
+        return run_with_events(lambda: _main(argv))
+    return _main(argv)
+
+
+def _main(argv: Sequence[str] | None) -> int:
     _escape_unencodable_text()
     try:
         args = _parse(argv)
@@ -445,9 +534,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         except KeyboardInterrupt:
             print_lines(["Cancelled; nothing was written."], stderr=True)
             return EXIT_CANCELLED
-        if runner is not None:
+        if runner is None:
+            return _inspect(args)
+        if not _recorded(args):
             return runner(args)
-        return _inspect(args)
+        recorder = import_module("anima_merger.cli_history_record")  # pydantic: only now
+        tokens = sys.argv[1:] if argv is None else argv
+        return cast(int, recorder.run_recorded(args, tokens, runner))
     except BrokenPipeError:
         _discard_stdout()
         return EXIT_PIPE_CLOSED

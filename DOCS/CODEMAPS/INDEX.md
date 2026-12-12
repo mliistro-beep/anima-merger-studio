@@ -1,241 +1,98 @@
-Last updated: 2026-11-16
+Last updated: 2026-12-12
 
 # Codemap index - Anima Merger Studio
 
-Package `anima-merger` 0.1.0.dev0, Python 3.12+ (developed on 3.14). Source of truth: the code
-under `src/anima_merger/`.
+Package `anima-merger` 0.1.0.dev0, Python 3.12+ (developed on 3.14). Branch `feat/m4-gui`: M4 (GUI and
+guide) closed on 2026-12-12. Source of truth: the code under `src/anima_merger/`.
 
 ## What the app is today
 
-A command line tool with twenty commands: `inspect`, `blockmap`, `merge`, `bake`, `lora-merge`, `compat`, `compat-fix`, `lora-resize`, `extract`, `convert`, `remap`, `recipe`, `analyze`, `compare`, `setup`, `models`, `generate`, `grid`, `blocks`, `explore`. There is no GUI yet: `ui/` does
-not exist, and `anima-merger` with no command prints the help and exits with 2. The GUI is
-planned for M4. The core operations are pure Python callables under `core/`, which the CLI calls
-the same way a future GUI would.
+A desktop window (PySide6) and a command line, both over the same operations in `core/`.
 
-Operations available today:
+- **Window:** `anima-merger gui`, or `anima-merger` alone when a display is available. A sidebar with 14
+  pages, in this order: Merge, Bake LoRA, Merge LoRA, Resize LoRA, Extract LoRA, Analysis, Compatibility,
+  Fix conflict, Preview, Convert and remap, LoRA Library, History, Queue, Settings. The Runtime and models
+  window (the runtime and the two model files of the previews) is opened from Settings or Preview. Every field
+  has a ? button that opens its card, Simple and Advanced modes, Italian or English (chosen at start). Long operations run as
+  `anima-merger --events` child processes, one at a time, with their log and cancel.
+- **Command line:** 22 commands plus `gui`. Each one is described in [cli.md](cli.md); the list:
 
-- `inspect PATH...`: say what each model file is (Anima checkpoint, LoRA, text encoder, not Anima,
-  rejected, unreadable), from the safetensors header only; optional CSV export.
-- `blockmap PATH...`: for each LoRA of the 28-block generation, the size of its weight update per
-  block and component; optional labels file, output tables, SHA-256 hashes.
-- `merge A B [MORE] --out FILE`: checkpoint merge with a method and per-block weights, `--check` to only check.
-- `bake CHECKPOINT --lora FILE [--strength S] [--weights TEXT] [--source-blocks N] ... --out FILE`: LoRAs baked into a
-  checkpoint, per-LoRA options after their `--lora`; `--te-dir DIR` saves the text encoder parts apart; `--check`.
-- `lora-merge --lora FILE [--strength S] [--weights TEXT] [--source-blocks N] ... --out FILE`: LoRAs merged into one
-  LoRA, `--mode concat|svd` (`--rank N` for svd, with `--rank-method`/`--rank-param` as a maximum), `--no-te`,
-  `--metadata`, `--format`, `--precision`, `--check`.
-- `lora-resize LORA --out FILE [--rank N] [--rank-method M --rank-param X]`: a LoRA to a smaller rank, fixed or per
-  module by a rule; `--check` reads the factors and writes nothing, `--csv FILE` one row per module.
-- `extract --base A --tuned B --out FILE [--rank N] [--rank-method fixed|sv_ratio|sv_fro --rank-param X]`: a LoRA
-  from the difference of two checkpoints; `--include adaln,llm_adapter`; `--check` reads headers only; `--csv FILE`.
-- `compat --lora A [--strength S] [--weights TEXT] --lora B [...] [--base CKPT]`: the compatibility of 2-8 LoRAs
-  (cosine, overlap, strength, traffic light, block map of the worst pair, ready-to-use suggestions), `--json`, `--csv`.
-- `compat-fix --keep A --fix B --out FILE [--side output|input] [--amount X] [--directions all|N] [--blocks LIST]`:
-  the conflict fix between two LoRAs (B is written again as a new LoRA without what it has in common with A;
-  before/after table, `--check`, `--json`); `compat` suggests it with a ready-to-use line.
-- `compat --epochs FOLDER | FILE FILE [...] [--strength S] [--weights TEXT] [--base CKPT]`: the epochs of one LoRA
-  compared with each other (2-30 files: growth, movement, cosines, blocks, signs of overcooking, candidate epochs),
-  `--json`, `--csv`.
-- `convert FILE --out FILE`: precision, LoRA format or checkpoint prefix.
-- `remap LORA --out FILE --blocks N`: a LoRA to a larger generation.
-- `recipe FILE`: show the recipe stored in a merged file.
-- `analyze FILE`: facts and integrity of a checkpoint, or the analysis of a LoRA (modules, terminal heatmap, effective rank, training settings, tags, trigger candidates), with `--json` and `--csv`. `compare A B`: distances per block and component.
+| Command | What it does |
+|---------|--------------|
+| `inspect` | says what each model file is, from its header |
+| `blockmap` | size of a LoRA's update per block and component |
+| `merge` | checkpoint merge with a method and weights per block (`--check` only checks) |
+| `bake` | LoRAs baked into a checkpoint |
+| `lora-merge` | several LoRAs into one (`concat` or `svd`) |
+| `lora-resize` | a LoRA to a smaller rank |
+| `extract` | a LoRA from the difference of two checkpoints |
+| `compat` | compatibility of 2-8 LoRAs, or of the epochs of one LoRA (`--epochs`) |
+| `compat-fix` | a LoRA written again without what it has in common with another |
+| `convert` | precision, LoRA format or checkpoint prefix |
+| `remap` | a LoRA to a larger generation (28 to 40 or 52 blocks) |
+| `recipe` | the recipe stored in a merged file |
+| `analyze` | facts and integrity of a checkpoint, or the analysis of a LoRA |
+| `compare` | distances between two checkpoints, per block |
+| `setup` | install or check the runtime (venv, sd-scripts) in the data folder |
+| `models` | link, unlink and verify the model files of the previews |
+| `library` | the LoRA Library: `folders`, `scan`, `list`, `show`, `set`, `forget`, `import-labels`, `civitai`, `civitai-site` |
+| `history` | the History journal: list, search, show |
+| `generate` | one image with Anima (and LoRAs or a temporary merge) |
+| `grid` | a grid of images over axes (values, blocks, scale, model, merge) |
+| `blocks` | the Effective Block Analyzer: one LoRA, its blocks, scores and ranking |
+| `explore` | the same image with random weights from a seed, for a merge |
 
-Since M3.1 there is also `src/anima_merger/runtime/` (no Qt, no command yet): `data_dir.py` (default data
-and config folders per operating system, `ANIMA_MERGER_DATA_DIR`, `check_data_dir`, `DataDirError`),
-`paths.py` (`RuntimePaths`: `venv/`, `sd-scripts/`, `models/`, `markers/`, `generated/`, `work/`, `logs/`;
-`create_folders`) and `settings.py` (`Settings` and `LinkedModel`, strict frozen pydantic models;
-`load_settings`, `save_settings`; `SettingsError`, `InvalidSettings`, `UnsupportedSettingsVersion`).
-`data_dir.py` and `paths.py` import only the standard library and stdlib-only core modules, because the
-launcher will run them before the venv exists. Tests: `tests/unit/test_runtime_*.py`.
-
-Since M3.2 there is `src/anima_merger/bootstrap/plan.py` (standard library only): `plan_install(paths,
-request)` returns the install steps still missing (`InstallStep`: key, title, command as an argument tuple,
-working folder, marker, stamp) and the problems that prevent running them (`InstallPlan`); `install_pending`,
-`gpu_check_pending`; constants `SD_SCRIPTS_COMMIT`, `EXTRA_PACKAGES`, `GPU_CHECK`, `PYTHON_CANDIDATES`.
-Nothing runs the steps yet (M3.3). Tests: `tests/unit/test_bootstrap_plan.py`.
-
-Since M3.3a the steps can be run: `bootstrap/runner.py` (`run_plan`, `clean_environment`, `clean_line`,
-events `StepStarted` and `OutputLine`, errors `InstallError`, `PlanNotReady`, `StepFailed`),
-`bootstrap/tools.py` (`find_python`, `find_git`), `bootstrap/lock.py` (`install_lock`,
-`SetupAlreadyRunning`), `runtime/data_dir_access.py` (`prepare_data_dir`: owner and write access of the
-data folder) and the command `setup [--check] [--reinstall-app] [--data-dir DIR]` (`cli_setup.py`,
-`cli_setup_format.py`; torch is never loaded). Tests: `tests/unit/test_bootstrap_*.py`,
-`test_cli_setup.py`, `test_runtime_data_dir_access.py`, `tests/integration/test_bootstrap_real_venv.py`.
-
-Since M3.3b: `launcher.py` at the repository root (system Python, standard library only) and
-`bootstrap/launch.py` (`launch`: find the data folder, install what is missing, start the app from the venv);
-`bootstrap/session.py` (`prepare`, `install`, shared by `setup` and the launcher); `bootstrap/hardware.py`
-(`detect_hardware`, problems, warnings and lines); `runtime/data_dir.py` gained `saved_data_dir` (the data
-folder read from the settings file without pydantic) and `runtime/data_dir_access.py` gained
-`check_data_dir_access` (read-only check run at every start). Tests: `tests/unit/test_bootstrap_hardware.py`,
-`test_bootstrap_launch.py`.
-
-Since M3.4a the model files the previews need can be linked: `runtime/model_catalog.py` (`CATALOG`: text
-encoder and VAE with size and SHA-256; `catalog_model`), `runtime/model_check.py` (`verify_model_file`:
-size first, then SHA-256; `file_facts`; the pure `model_state`), `runtime/model_search.py` (`search_roots`,
-`find_candidates`: by name and size in a few known folders, proposals only), `runtime/settings.py` gained
-`with_linked_model` and `without_linked_model`, and the command `models [link NAME FILE | unlink NAME |
-verify]` (`cli_models.py`, `cli_models_format.py`, `cli_models_help.py`; torch is never loaded, model files are only read).
-Tests: `tests/unit/test_runtime_model_*.py`, `test_cli_models.py`.
-
-Since M3.4b a missing model can be downloaded, only when the user asks: `runtime/model_download.py`
-(`download_model`: urllib only, fixed Hugging Face addresses from `source_url`, `is_hugging_face_url` for
-the first address and every redirect, `<name>.partial` with a lock and resume by `Range`, size and SHA-256
-checked before the file gets its name through a hard link, an existing file never replaced) and the action
-`models download NAME`. Tests: `tests/unit/test_runtime_model_download.py` (a local HTTP server, never the
-network).
-
-Since M3.5a the parts of image generation that need no GPU exist, ported from Anima LoRA Studio:
-`preview/vram_profile.py` (`PROFILES`, `estimate_mib` and `ram_mib` scaled by the block count,
-`fallback_chain`), `preview/profile_choice.py` (`usable_profiles` from free GPU memory and RAM),
-`preview/samplers.py` (Euler and ER-SDE; with `runtime_scripts/generate.py` the only torch importers
-outside `core/`), `preview/lora_keys.py` (PEFT to kohya names), `preview/request.py`
-(`GenerationRequest`, `LoraUse`, `generation_request`), `preview/image_metadata.py` (PNG texts, file
-names only), `preview/command.py` (`generation_launch`: the argument list for the Python of the runtime
-venv), `preview/script_run.py` (the script's options, `try_profiles`, `report_loras`, `give_name`) and
-`runtime_scripts/generate.py` (the calls into torch, sd-scripts and Pillow; not in the coverage measure,
-it takes the block count from the app). Tests: `tests/unit/test_preview_*.py`,
-`test_runtime_scripts_generate.py`.
-
-Since M3.5b the command `generate --model CKPT --prompt TEXT [--negative TEXT] [--out FILE] [--lora FILE
-[--strength S]]... [--width/--height/--steps/--cfg/--seed/--sampler/--flow-shift] [--no-hash] [--check]` makes
-one image (`cli_generate.py`, `cli_generate_parser.py`, `_help`, `_plan`, `_loras`, `_models`, `_output`,
-`_context`, `_format`, `_hashes`, `_report`, `_errors`). New in `preview/`: `run_process.py` (`run_child`,
-`spawn_process`: the script runs in its own process group; SIGINT, SIGTERM and SIGHUP stop the whole group,
-SIGTERM then SIGKILL after `KILL_GRACE_S`; lines read with `bootstrap/runner.py::LineSplitter`),
-`gpu_memory.py` (free memory from `nvidia-smi`), `memory_plan.py` (the profile chosen for the free memory)
-and `output_name.py` (`MODEL_sSEED_DATE-TIME.png`, `-2`, `-3` when taken). Protocol lines of the script:
-`INFO:`, `PROFILE:`, `STEP:`, `WARN:`, `ERROR:`, `IMAGE:`, `PARTIAL: created` (the `.partial` was created
-with `O_EXCL|O_NOFOLLOW`) and `KEPT:` (finished image kept as `.partial` because the name was taken; never
-removed). Tests: `tests/unit/test_cli_generate*.py` (with `fake_generate_script.py` and
-`generate_helpers.py`), `test_preview_run_process*.py`, `test_preview_gpu_memory.py`,
-`test_preview_output_name.py`.
-
-Since M3.6 `generate --merge A B [C ...]` (instead of `--model`, with the `merge` options shared through
-`cli_merge_options.py` and `core/weights_options.py::build_weights`) merges the checkpoints in memory while
-the DiT loads. App side: `cli_generate_merge.py` (`check_merge`, RAM advice with the ready `merge` line),
-`cli_generate_merge_text.py` (summary, ready line with `--precision bf16`), `preview/merge_job.py` (the JSON
-job in `work/`, O_EXCL|O_NOFOLLOW 0600, source stamps, stale-file sweep), `preview/request.py::MergeUse`,
-`SPLIT_NAME` (split-model names refused). Script side: `runtime_scripts/generate.py::_merged_weights`
-replaces `library.lora_utils.MemoryEfficientSafeOpen` (and `get_split_weight_filenames`) while the DiT loads
-and fails unless the merged file was served exactly once; `preview/merge_source.py::MergedTensorFile` serves
-`core.merge_tensors.merged_tensors` one tensor at a time in bf16; `preview/merge_build.py` rebuilds the
-`MergeRequest`. Protocol line `MERGE: n/total`; `MERGE_RAM_MIB` in `preview/vram_profile.py`. Tests:
-`test_cli_generate_merge*.py`, `test_preview_merge_*.py`, `test_runtime_scripts_generate_merge.py`,
-`test_weights_options.py`.
-
-Since M3.7a `grid` (the `generate` base options plus axes `--x/--y/--z NAME=v1,v2,...` and `--out DIR`)
-makes up to 100 cells in one runtime process. App side: `cli_grid.py` (run, resume, exit codes),
-`cli_grid_parser.py`, `cli_grid_help.py`, `cli_grid_plan.py` (one request per cell through
-`generation_request`, model-axis and merge checks, heaviest cell for the memory plan),
-`cli_grid_format.py`, `cli_grid_report.py`; `preview/grid_axes.py` (names, parsing, duplicates by value),
-`grid_cells.py` (expansion, x fastest, `cell_XX-YY[-ZZ]` names, `group_cells` by load key),
-`grid_estimate.py` (`LOAD_SECONDS` 10, `MERGE_LOAD_SECONDS` 40, `STEP_SECONDS` 2 at 1 MP, latent RAM),
-`grid_folder.py` (`grid.json` with the definition and the model files' path, size and mtime; published by
-hard link, read through `merge_job.read_job_bytes` with a 1 MiB limit), `grid_job.py` (private job file
-`grid-*.json` in `work/`, `MAX_GRID_JOB_BYTES` checked before hashing), `grid_command.py`,
-`grid_script.py`. Script side: `runtime_scripts/generate_grid.py` (texts encoded once, one DiT load per
-group, latents on the CPU, VAE once, OOM moves to the next profile and redoes only unwritten cells),
-built on the public helpers of `runtime_scripts/generate.py`. Protocol line `CELL: n/total`. Tests:
-`test_cli_grid*.py`, `test_preview_grid_*.py`, `test_runtime_scripts_generate_grid.py`, helper
-`grid_helpers.py`.
-
-Since M3.7b the end of a grid builds its summary sheet(s): `preview/grid_sheet.py`, `grid_sheet_layout.py`
-(pure layout: positions, labels, shortening, one sheet per z value), `grid_sheet_job.py` (the sheet part of
-the job, validated names), `grid_sheet_files.py` (our sheets carry a JPEG COM mark; only those are replaced;
-`.partial` handling) on the app side; `runtime_scripts/sheet_draw.py` (Pillow, lazily imported, PNG only,
-pixel cap) and `runtime_scripts/make_sheet.py` (sheet-only run, no torch) on the script side. A complete
-folder rebuilds only the sheet. `grid --queue FILE...` (`cli_grid_queue.py`, `preview/grid_queue.py`: one
-grid per line, shlex with comments only at a line start or after whitespace, `--out` required, 50 grids,
-1 MiB per file read through `read_job_bytes`) plans every line first, then runs the grids in order with a
-summary. `preview/grid_lock.py`: `grid.lock` (O_EXCL, PID and host) keeps one run per grid folder, with
-stale locks replaced. Protocol line `SHEET:`. Pillow is pinned in `bootstrap/plan.py::EXTRA_PACKAGES` and
-checked by the venv verify step. Tests: `test_cli_grid_{help,queue,sheet}.py`,
-`test_preview_grid_{queue,sheet*,lock}.py`, `test_runtime_scripts_{sheet_draw,make_sheet}.py`, with `fake_pillow.py`.
-
-Since M3.8a the cells part of the Effective Block Analyzer: `blocks --model CKPT --prompt TEXT
---lora FILE [--value V] [--groups N | --blocks LIST] [--out DIR] [the generate options]`. It is a grid with one
-row: a reference (the LoRA as it is), one cell per group of blocks scaled to `--value` (default 0), and the LoRA
-off. App side: `cli_blocks.py` (`run_blocks`), `cli_blocks_parser.py`, `cli_blocks_plan.py`, `cli_blocks_format.py`,
-`cli_blocks_help.py`; `cli_grid.py::run_planned` is shared with `grid`. `preview/block_ranges.py` (block lists,
-groups, labels), `preview/blocks_cells.py` (the cells as a grid axis `cell`), `preview/lora_block_scale.py` (which
-block a key belongs to, from `core/arch`; scaled `lora_up` tensors). Script side: `runtime_scripts/generate.py`
-scales the blocks while the LoRA is read (`_lora_blocks_scaled`, after the PEFT renaming). `preview/request.py`
-gained `BlockScale` and `LoraUse.block_scale`. Unit total at M3.8a: 7668.
-
-Since M3.8b `blocks` scores its cells against the reference and writes the results.
-`preview/blocks_scores.py` (no Pillow): `mean_diff` (mean absolute channel difference, 0-255),
-`changed_pct` (pixels above `CHANGED_THRESHOLD` 8), `share_of_effect` (cell over LoRA off; unknown
-below `OFF_MIN_MEAN_DIFF` 0.05), ranking, CSV text, captions, grey difference cells (`DIFF_GAIN` 4).
-`preview/blocks_files.py` (standard library): `diff_NN.png` and `blocks.csv` written as `.partial`,
-published by hard link; a file is replaced only if it carries our mark (a `tEXt` `Software` chunk
-for the PNG, the header line for the CSV); a stale `.partial` is deleted only if it is ours.
-`runtime_scripts/blocks_draw.py` (Pillow; cells read as untrusted PNG within size caps) writes them
-and says `DIFF:`, `CSV:`, `SCORE:`; `sheet_draw.py` scores first, then draws. An x-only sheet wraps
-at `MAX_COLUMNS` 4 (`grid_sheet_layout.py`, bands), with a framed diff band (`FrameOp`, `DiffCell`)
-under the cells; this applies to `grid` too. `run_process.py` parses the new lines; `cli_grid_report.py`
-keeps at most `MAX_CELLS` scores; `cli_blocks_format.py` prints the ranking. A complete folder is
-rebuilt without models by `make_sheet.py`, which also rewrites the diffs and table. Unit total at M3.8b: 7820.
-
-Since M3.8c `grid` has a scale axis, `--x/--y/--z scale=V1,V2,...`, with `--scale-blocks LIST`
-(one selection, at most 256 items, blocks below 256) and `--scale-lora N` (default 1). It reuses the
-per-block LoRA scaling of M3.8a: the blocks really scaled are those of the selection the LoRA has weights
-in; value 1 is no block scale. Works with `--merge` and the merge axes, refused with a model axis. Labels
-`blocks 12-15 x0.5` (`LoRA 2 ...` with several LoRAs) in `grid.json` and the sheet; `scale_lora` in
-`grid.json` only with a scale axis. Numeric axes now refuse non-ASCII, spaces and `_`. New:
-`preview/scale_axis.py`, `cli_grid_scale.py`; changed: `grid_axes`, `grid_cells`, `block_ranges`,
-`blocks_cells`, `grid_sheet`, `grid_folder`, `cli_grid_parser`, `cli_grid_plan`, `cli_grid_help`,
-`cli_blocks_plan` (shares `again_problems`). Unit total at M3.8c: 7895.
-
-Since M3.9 `explore --merge A B [C ...] --prompt TEXT [--count N] [--low X] [--high X] [--explore-seed S]
-[--out DIR]` makes N temporary merges, each with random per-block weights drawn from its own seed (`MergeUse.random_seed`,
-`core/weights_presets.py::random_weights`); the seeds come from `random.Random(explore seed)`, a fresh seed from `secrets`
-when none is given. It is a `grid` with one axis (`cell`): folder `explore_merge_*`, `grid.json` with `definition.explore`,
-resume, lock and sheet are shared. After the run it prints and writes `explore.txt` with one ready `anima-merger merge`
-line per cell (`--precision bf16 --random-seed N --low X --high X --out <folder>/explore_wseed_N.safetensors`, absolute
-paths). New: `preview/explore_seeds.py`, `explore_cells.py`, `explore_files.py`, `cli_explore*.py` (5 modules); changed:
-`cli.py`, `cli_parsers.py`, `cli_generate_parser.py`, `cli_generate_merge_text.py`, `cli_grid*.py`, `preview/grid_folder.py`,
-`core/weights_presets.py` (`ordered_bounds` is public). Unit total at M3.9: 7981.
-
-Not present:
-previews, library, history.
+Shared by all: the data folder (`ANIMA_MERGER_DATA_DIR`) and the explanation cards (`guide/`). The commands
+that record a run also write the History journal. The runtime is installed on the first start by `launcher.py`.
 
 ## Codemaps
 
 | File | Covers |
 |------|--------|
 | [core.md](core.md) | `src/anima_merger/core/`: packages, public API, dependencies, error hierarchy, data files |
-| [cli.md](cli.md) | `cli.py`, `cli_format.py`, `cli_blockmap.py`, `cli_blockmap_format.py`: commands, lazy imports, exit codes |
-| [tests.md](tests.md) | `tests/`: layout, helpers, synthetic models, markers, `ANIMA_MERGER_TEST_MODELS` |
+| [cli.md](cli.md) | `cli.py` and the `cli_*.py` modules: commands, `--events`, lazy imports, exit codes |
+| [gui.md](gui.md) | `ui/` and `viewmodel/`: the window, the 14 pages, the form to job flow, widgets, Qt-free forms |
+| [app.md](app.md) | `guide/`, `i18n/`, `jobs/`, `library/`, `history/`, `preview/`, `heatmap/`, `runtime/`, `bootstrap/`, `runtime_scripts/` |
+| [tests.md](tests.md) | `tests/`: unit, integration and e2e layout, fixtures, fakes, markers, counts |
 
 ## Dependency direction
 
+Verified on the `from anima_merger.X` import lines of each package:
+
 ```
-cli.py ──> cli_format.py ──> core.arch, core.inspect
-  └─ (lazy, blockmap only) cli_blockmap.py ──> cli_blockmap_format.py ──> cli_format.py, core.arch
-                           └─> core.blockmap  (imports torch)
-
-core.inspect ──> core.lora_format ──> core.arch ──> core.io, core.messages
-core.blockmap ──> core.inspect (result, scan), core.lora_format, core.arch, core.io_tensor_data (torch)
-core.io  ──> core.errors        core.jobs and core.escape: no internal dependencies
+launcher.py ──> bootstrap/launch.py ──> bootstrap, runtime        (system Python: stdlib until the venv exists)
+main.py ──> ui ──> viewmodel ──> jobs, guide, library, preview, history, heatmap, runtime, bootstrap, i18n, core
+                    │                 └─ cli_* helpers (parsers and formats shared with the CLI)
+                    └──> jobs, guide, i18n, library, preview, history, heatmap, runtime, core (quick reads)
+cli.py ──> cli_* ──> core;  cli.py ──> guide (lazily), cli_events (--events)
+jobs ──> core (child_output, errors), i18n, bootstrap (1 import)
+preview ──> core, runtime, bootstrap, i18n, library (1 import)
+library ──> core, runtime, i18n, preview (1 import);  history ──> core, library, preview, runtime, i18n
+runtime ──> core, i18n;  bootstrap ──> core, runtime;  heatmap ──> core, i18n;  guide ──> core
+i18n ──> core (1 import), runtime (2 imports)
+core ──> i18n (1 import)
+runtime_scripts ──> preview, core   (run in the runtime venv only)
 ```
 
-Rules visible in the code (checked by static import analysis and a runtime check):
+Rules visible in the code:
 
-- `core/` never imports Qt. No module under `src/` imports PySide6.
-- `cli` imports neither torch, numpy nor pydantic. The `blockmap` command loads them on use.
-- `core.inspect` is free of torch, numpy and pydantic.
-- Only twenty-five modules import torch directly: `core/compat_measures.py`, `core/compat_run.py`, `core/compat_fix_math.py`, `core/compat_fix_correct.py`, `core/compat_fix_measure.py`, `core/compat_fix_load.py`, `core/compat_fix_guard.py`, `core/compat_fix_tensors.py`, `core/lora_analysis_weights.py`, `core/lora_extract_factors.py`, `core/lora_extract_tensors.py`, `core/lora_merge_factors.py`, `core/lora_merge_tensors.py`, `core/lora_apply_tensors.py`, `core/lora_apply_rounding.py`, `core/io_tensor_data.py`, `core/precision.py`, `core/methods.py`, `core/merge_tensors.py`,
-  `core/analyze_compare.py`, `core/analyze_math.py`, `core/analyze_scan.py`, `core/lora_delta.py`,
-  `core/blockmap/norms.py`, `core/blockmap/info_out.py`; `core/lora_format/convert.py` reaches it
-  through `core/precision.py` and is not exported by `core/lora_format/__init__.py`. pydantic is used by `core/blockmap/labels.py`,
-  `core/blockmap/info_out.py` and `core/arch/manifest_files.py` (the last one lazily).
+- Only `ui/` and `main.py` import PySide6. `core/`, `viewmodel/`, `jobs/`, `guide/`, `library/`, `history/`,
+  `preview/` and `heatmap/` are Qt-free.
+- `viewmodel/` imports 30 `cli_*` modules (57 imports): the parsers and formats of the command line are
+  shared with the window, so `cli_*` is not a leaf layer.
+- `launcher.py` and the modules it runs before the venv exists use the standard library only:
+  `runtime/data_dir.py`, `runtime/data_dir_access.py`, `runtime/paths.py`, `bootstrap/lock.py`,
+  `core/file_lock.py`.
+- Torch: 27 modules import it (25 under `core/`, 2 under `preview/`: `samplers.py`, `merge_source.py`),
+  some inside functions. `grep -rln "import torch" src/anima_merger` lists them.
 
 ## Entry points
 
-- Console script `anima-merger` = `anima_merger.cli:main` (`pyproject.toml`).
+- Console script `anima-merger` = `anima_merger.cli:main` (`pyproject.toml`). With no subcommand it runs `gui`
+  when a display is available.
 - `python -m anima_merger` runs `__main__.py`, which calls the same `main`.
+- Window: `main.py::run_gui` (imports PySide6 only when it runs); `main.py::create_window`.
+- Start script: `launcher.py` at the repository root (system Python).
 - Package version: `anima_merger.__version__` = `0.1.0.dev0`.
 
 ## Running the checks
@@ -250,26 +107,46 @@ QT_QPA_PLATFORM=offscreen .venv/bin/pytest --cov     # tests, coverage fail_unde
 .venv/bin/bandit -c pyproject.toml -r src
 .venv/bin/pip-audit
 ANIMA_MERGER_TEST_MODELS=DIR1:DIR2 .venv/bin/pytest -m integration   # real files, optional
+QT_QPA_PLATFORM=offscreen .venv/bin/pytest -m e2e                    # the window only
 ```
 
-The `QT_QPA_PLATFORM` variable is set in `CLAUDE.md` for the future GUI tests; no test uses Qt yet.
+## Size (`wc -l`, 2026-12-12)
 
-## Size (lines, `wc -l`)
+| Area | Files | Lines |
+|------|-------|-------|
+| `src/anima_merger/**/*.py` (all) | 677 | 94,988 |
+| `ui/` | 91 | 15,744 |
+| `viewmodel/` | 106 | 14,543 |
+| `core/` | 220 | 29,786 |
+| `preview/` | 42 | 6,254 |
+| `library/` | 19 | 2,819 |
+| `runtime/` | 12 | 2,153 |
+| `runtime_scripts/` | 6 | 1,145 |
+| `history/` | 9 | 1,216 |
+| `heatmap/` | 14 | 1,332 |
+| `bootstrap/` | 8 | 1,063 |
+| `jobs/` | 9 | 917 |
+| `guide/` | 10 | 852 |
+| `i18n/` | 5 | 338 |
+| top level (`cli*.py`, `main.py`, `display.py`, ...) | 126 | 16,826 |
+| `tests/**/*.py` (all) | 670 | 126,708 |
+| `tests/**/test_*.py` | 600 | 121,038 |
 
-- `src/anima_merger/**/*.py`: 52,677 lines in 386 files (all modules, from the working tree).
-- `tests/**/*.py`: 79,091 lines; the 376 `test_*.py` files are 74,936 of them.
-- Tests collected: 8,051 (`pytest --collect-only`), of which 70 carry the `integration` marker.
+Tests collected: 12,499 (`pytest --collect-only`): 11,577 unit, 852 e2e, 70 integration.
 
-## Planned layout not present yet
+## Still planned
 
-Compared with the planned tree in `CLAUDE.md`:
+From `DOCS/milestones.md` (M5 and "Dopo la 0.1"), not built yet:
 
-- Missing top-level files: `src/anima_merger/main.py` (the GUI entry point).
-- Missing packages: `guide/`, `library/`, `history/`, `ui/` (`preview/` and `runtime_scripts/` exist since
-  M3.5a).
-- Missing core modules: none (`compat_fix*.py` since M2.9a, its command `compat-fix` since M2.9b). Present under
-  `core/`: `arch/`, `io.py`, `io_tensor.py`, `io_tensor_data.py`, `io_write.py`, `precision.py`, `weights*.py`, `safety*.py`, `methods*.py`, `remap_*.py`, `merge_*.py`, `recipe.py`, `recipe_bake.py`, `recipe_lora_merge.py`, `output_destination.py`, `hashing.py`, `analyze*.py`, `lora_delta*.py`, `lora_apply*.py`, `lora_merge*.py`, `lora_rank_rules.py`, `lora_resize*.py`, `lora_extract*.py`, `recipe_lora_extract.py`, `recipe_lora_fix.py`, `lora_output_precision.py`, `lora_analysis*.py`, `lora_training*.py`, `lora_setting.py`, `lora_tag*.py`, `compat*.py`, `lora_findings.py`, `lora_te_plan.py`, `lora_te_split.py`, `source_limits.py`, `lora_format/`, `inspect/`,
-  `blockmap/`, `atomic_file.py`, `safe_write.py`, `errors.py`, `jobs.py`, `messages.py`, `escape.py`.
-- Missing tests: `tests/e2e/` (no pytest-qt tests, no `e2e` marker), `tests/fixtures/`.
-- `DOCS/milestones.md`, `DOCS/anima-format.md`, `DOCS/CONTRIBUTING.md` exist; `PLAN.md` is at the
-  root.
+- **M5, release 0.1** (not started): the 52-block generation in the GUI; a fixed output folder in Settings;
+  "Send to: Remap" in the LoRA Library for 28-block LoRAs; the Queue with short jobs, tested on screen;
+  packaging; `CHANGELOG.md` (not in the repository yet); the known limits of the milestone list (a LoHa or
+  LoKr that touches only blocks past 27 is reported as "not Anima" instead of "generation not supported";
+  a file name with non-UTF-8 bytes is shown in two forms, terminal and CSV).
+- **After 0.1:** a terminal interface in Textual (requested 2026-11-11), with the operations of the window
+  and the cards of `guide/`; TIES, DARE, DELLA, train difference; automatic per-block weight optimisation;
+  a LoRA active only for part of the steps; "Adjust" of detail, contrast and colour; a paper on the block
+  map (not a priority).
+- **CLAUDE.md layout, not present:** `tests/fixtures/` (the synthetic generator is in `tests/synthetic/`) and
+  `tui/` (after 0.1). The rest of the planned tree exists: `core/remap` is the `remap_*.py` modules, and
+  `core/lora_merge` the `lora_merge*.py` modules.

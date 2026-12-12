@@ -8,9 +8,11 @@ the app before the script starts, as a new file (written as `grid.json.partial`,
 name without replacing anything), so a folder that holds a different definition is never changed.
 
 Running the same command on a folder with the same definition resumes it: the cells whose PNG is
-there are skipped. A different definition, a folder with other files and no `grid.json`, or an
-unfinished image of an earlier run (`NAME.png.partial`, which this run did not create and so
-never removes) is refused with a message that says what to do.
+there are skipped. A grid begun with another noise (`noise_version`) is not resumed, unless all its
+images are there: the new images would not be comparable with them. A different definition, a
+folder with other files and no `grid.json`, or an unfinished image of an earlier run
+(`NAME.png.partial`, which this run did not create and so never removes) is refused with a message
+that says what to do.
 """
 
 import errno
@@ -27,12 +29,14 @@ from anima_merger.preview.grid_axes import Axis
 from anima_merger.preview.grid_cells import Cell
 from anima_merger.preview.grid_lock import GRID_LOCK
 from anima_merger.preview.merge_job import MergeJobError, read_job_bytes
+from anima_merger.preview.noise_version import NOISE_VERSION
 from anima_merger.preview.request import GenerationRequest, LoraUse
 from anima_merger.preview.script_run import partial_path
 
 GRID_FILE = "grid.json"
 _GENERATOR = "Anima Merger Studio"
 _FILE_MODE = 0o644
+_FIRST_NOISE = 1  # of the folders made before the noise was written
 MAX_GRID_FILE_BYTES = 1024 * 1024  # a grid.json of 100 cells is a few tens of KiB
 _NO_HARD_LINKS = (errno.EPERM, errno.ENOTSUP, errno.EOPNOTSUPP)
 _UNCHANGED = "Use another folder with --out, or put back the same file"
@@ -131,6 +135,7 @@ def grid_description(
     return {
         "generator": _GENERATOR,
         "version": version,
+        "noise": NOISE_VERSION,
         "files": _model_files(request, axes),
         "definition": {
             "base": _base(request),
@@ -208,10 +213,28 @@ def _check_files(folder: Path, stored: object, current: list[dict[str, object]])
             )
 
 
+def _check_noise(folder: Path, stored: dict[str, Any], description: dict[str, object]) -> None:
+    """GridFolderError when images with another noise would be added to those of the folder."""
+    cells: Any = description["cells"]
+    whole = all(os.path.lexists(folder / cell["file"]) for cell in cells)
+    if whole or stored.get("noise", _FIRST_NOISE) == description["noise"]:
+        return
+    raise GridFolderError(
+        message(
+            folder,
+            "this grid was begun with another version of the app, which drew another noise for "
+            "the same seed: the images still to make would not be comparable with it, and "
+            "nothing in it was changed",
+            "Make the whole grid again in another folder with --out",
+        )
+    )
+
+
 def _check_same_grid(folder: Path, description: dict[str, object]) -> None:
     stored = _stored(folder)
     if not isinstance(stored, dict) or stored.get("definition") != description["definition"]:
         raise _different(folder)
+    _check_noise(folder, stored, description)
     current: Any = description["files"]
     _check_files(folder, stored.get("files"), current)
 

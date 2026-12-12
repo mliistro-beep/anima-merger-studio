@@ -26,6 +26,7 @@ from anima_merger.core.precision import Precision
 from anima_merger.core.recipe import Recipe
 from anima_merger.core.remap_errors import UnknownNewBlocksMode, UnknownPrefix
 from anima_merger.core.remap_merge_map import NewBlocks
+from anima_merger.core.safety_types import Finding, messages
 from anima_merger.core.source_limits import MAX_SOURCES
 from anima_merger.core.weights import BlockWeights
 
@@ -115,6 +116,11 @@ class MergeResult:
     """The file written, what the user has to be told, the recipe stored in it, and the counts."""
 
     path: Path
-    warnings: tuple[str, ...]
+    findings: tuple[Finding, ...]
     recipe: Recipe
     stats: MergeStats
+
+    @property
+    def warnings(self) -> tuple[str, ...]:
+        """The messages of the findings, as the CLI prints them."""
+        return messages(self.findings)

@@ -1,0 +1,175 @@
+# Spiegazioni della Libreria LoRA (`library`). Affidabilità: certo / probabile / da_verificare.
+# Le stesse schede, con le stesse chiavi, sono in en/library.toml.
+
+[[card]]
+key = "library.action"
+kind = "option"
+title = "Libreria LoRA"
+what = "La Libreria elenca le LoRA delle cartelle che scegli, una voce per addestramento: le epoche di uno stesso addestramento (stessa cartella, stesso nome di output) stanno insieme, con l'ultima epoca in vista, oppure quella che hai scelto. Con loro restano il tipo, le parole trigger, i tag e la nota che scrivi tu."
+effect = "Di ogni file si leggono solo l'intestazione e i piccoli tensori alpha: nessuna LoRA viene mai modificata, spostata o cancellata. Quello che la Libreria sa sta in library.json nella cartella dei dati. Senza un'azione il comando mostra le cartelle, quanti addestramenti e file ci sono e i dati che aspettano un file sparito."
+when = "Aggiungi le cartelle in cui tieni le LoRA (i tuoi addestramenti, la cartella loras di Krita o di ComfyUI), scansionale, poi trova una LoRA per nome, parola trigger, tag o tipo invece di aprire un file alla volta."
+reliability = "certo"
+
+[[card.values]]
+name = "folders"
+reliability = "certo"
+text = "Elenca le cartelle della Libreria; add CARTELLA e remove CARTELLA le cambiano. Sottocartelle e collegamenti a cartelle sono compresi. Togliere una cartella toglie i suoi file dalla Libreria; i tuoi dati restano, in attesa."
+
+[[card.values]]
+name = "scan"
+reliability = "certo"
+text = "Legge i file nuovi e quelli cambiati. La prima scansione di qualche centinaio di LoRA dura circa un minuto; le successive leggono solo quello che è cambiato (secondi). Ctrl+C la ferma e tiene quello che ha letto."
+
+[[card.values]]
+name = "list"
+reliability = "certo"
+text = "Una riga per addestramento: tipo, generazione, formato, numero di epoche, parole trigger e cartella. Nella pagina la casella Cerca trova parole in nomi, parole trigger, tag, tipo e nota; Tipo, Generazione, Formato e Cartella filtrano; Dati in attesa elenca i dati che aspettano un file sparito."
+
+[[card.values]]
+name = "show"
+reliability = "certo"
+text = "Un addestramento con le sue epoche e tutto quello che dice uno dei suoi file: nome reale, generazione, formato, rank e alpha, parte text encoder, dataset, tag delle didascalie, impostazioni dichiarate, SHA-256 se è noto."
+
+[[card.values]]
+name = "set"
+reliability = "certo"
+text = "Scrive i tuoi dati sull'addestramento di un file. Nella pagina: il riquadro I tuoi dati (Tipo; Parole trigger, che sostituiscono le parole proposte, e Usa le parole proposte per tornare a quelle; I tuoi tag; Nota; poi Salva), Usa questa epoca per fare di quel file l'epoca scelta, Mostra l'ultima epoca per dimenticarla. Con Solo questo file i dati vanno solo su quel file e prevalgono su quelli del suo addestramento."
+
+[[card.values]]
+name = "forget"
+reliability = "certo"
+text = "Dimentica i dati che aspettano un file sparito: nella pagina Dimentica per quelli scelti in Dati in attesa, Dimentica tutto per tutti. I dati il cui file c'è non vengono mai toccati."
+
+[[card.values]]
+name = "import-labels"
+reliability = "certo"
+text = "Prende i tipi da un file di etichette (un CSV con path,type,note e una riga per cartella, il file della mappa dei blocchi) per gli addestramenti che non hanno ancora un tipo; i tipi che hai scelto restano."
+
+[[card]]
+key = "library.limit.reliability"
+kind = "limit"
+title = "Quanto è sicura la Libreria di quello che mostra"
+what = "Alcune informazioni si leggono dai pesi del file, altre sono solo quello che lo strumento di addestramento ci ha scritto."
+effect = "Certi: il formato (kohya o PEFT), i rank, gli alpha, la parte text encoder, una generazione scritta da questa app. Probabili: il nome reale, il nome dell'addestramento e l'epoca, le impostazioni dichiarate, i tag delle didascalie e le parole trigger proposte (tag presenti in quasi tutte le didascalie che compaiono anche nel nome del file, dell'addestramento o di una cartella del dataset): uno strumento può scrivere qualsiasi cosa, e il nome di output si è già visto sbagliato. Da verificare su Anima: una generazione che il file non dichiara è la più piccola che contiene i suoi blocchi, e una LoRA fatta per un modello più grande che tocca solo i blocchi bassi sembra più piccola. Il tipo è tuo: l'app non lo indovina mai."
+reliability = "da_verificare"
+
+[[card]]
+key = "library.limit.moved-files"
+kind = "limit"
+title = "I tuoi dati seguono un file spostato"
+what = "La prima volta che scrivi qualcosa su un addestramento (o su un file), l'app conserva lo SHA-256, la dimensione e la data di uno dei suoi file."
+effect = "Se sposti o rinomini la cartella o il file, la scansione successiva lo ritrova dal contenuto e i tuoi dati lo seguono; per questo si leggono solo i file della stessa dimensione, con l'avanzamento, e Ctrl+C ferma la lettura. I dati il cui file è sparito (un disco non collegato, un addestramento cancellato) aspettano che torni o che tu li dimentichi. Una copia identica del file (un backup) ha lo stesso contenuto: se manca l'originale, i dati possono passare alla copia."
+reliability = "certo"
+
+[[card]]
+key = "library.limit.app-files"
+kind = "limit"
+title = "File creati da questa app"
+what = "Una LoRA scritta da questa app (rimappata, ridimensionata, unita, corretta) conserva il nome di addestramento della sorgente, ma non è un'epoca in più."
+effect = "È una voce a sé, con il nome del suo file e il segno fatta da questa app; il timbro o la ricetta sono nel file. Così una copia rimappata nella cartella di un addestramento non diventa mai l'epoca che la Libreria mostra."
+reliability = "certo"
+
+[[card]]
+key = "library.limit.names"
+kind = "limit"
+title = "File che non si possono elencare"
+what = "Un file con caratteri invisibili o di controllo nel nome (lasciati spesso da un'estrazione sbagliata) non può stare nella Libreria, e un file che non è una LoRA viene elencato con il suo problema."
+effect = "La scansione nomina i file saltati e continua con gli altri. Rinomina un file così con caratteri normali e scansiona di nuovo; un file danneggiato o un checkpoint mostra perché non è una LoRA."
+reliability = "certo"
+
+[[card]]
+key = "library.limit.folders"
+kind = "limit"
+title = "Cartelle della Libreria LoRA"
+what = "Le cartelle in cui tieni le LoRA: i tuoi addestramenti, la cartella loras di Krita o di ComfyUI, una cartella di download."
+effect = "Le sottocartelle e le cartelle a cui rimandano i collegamenti sono comprese; un file raggiungibile in due modi è elencato una volta. Una modifica è salvata subito. Dopo la prima cartella la Libreria si scansiona da sola; poi premi Scansiona nella pagina Libreria quando aggiungi o cambi dei file. Togliere una cartella non tocca nessun file: i suoi addestramenti escono dalla Libreria e i tuoi dati restano in attesa. Aggiungi ogni posto in cui tieni le LoRA che usi."
+reliability = "certo"
+
+[[card]]
+key = "library.limit.type"
+kind = "limit"
+title = "Tipo"
+what = "A cosa serve la LoRA: un personaggio, uno stile, un concetto, un dettaglio, o altro."
+effect = "Serve solo a ordinare e filtrare la Libreria; non cambia nulla nel file. L'app non lo indovina mai dai pesi: lo scegli tu (oppure lo prendi una volta da un file di etichette con il comando import-labels). Quando vuoi trovare, per esempio, tutti i tuoi stili in una volta."
+reliability = "certo"
+
+[[card]]
+key = "library.limit.triggers"
+kind = "limit"
+title = "Parole trigger"
+what = "Le parole che richiamano la LoRA in un prompt. Quelle proposte sono tag presenti in quasi tutte le didascalie che compaiono anche nel nome del file, dell'addestramento o di una cartella del dataset."
+effect = "Le parole proposte sono un'ipotesi: nessun file dice quale parola intendeva l'autore, e una LoRA può non averne. Le parole che scrivi le sostituiscono per tutto l'addestramento; Usa le parole proposte torna a quelle. Un campo vuoto con le parole proposte spente vuol dire: nessuna parola trigger. Quando le parole proposte sono sbagliate o mancano, o l'autore ne indica altre."
+reliability = "probabile"
+
+[[card]]
+key = "library.limit.tags-note"
+kind = "limit"
+title = "I tuoi tag e la nota"
+what = "Tag tuoi (separati da virgole) e una nota libera, per trovare e ricordare una LoRA."
+effect = "Restano solo nella Libreria; la ricerca della pagina li trova. Fino a 64 tag di 200 caratteri, e una nota di 4000 caratteri con gli a capo. Per qualsiasi cosa vuoi ritrovare: un progetto, un'atmosfera, con che forza usarla."
+reliability = "certo"
+
+[[card]]
+key = "library.limit.only-this-file"
+kind = "limit"
+title = "Solo questo file"
+what = "Di solito i tuoi dati vanno su tutto l'addestramento: tutte le epoche li condividono. Con Solo questo file vanno solo sull'epoca selezionata."
+effect = "I valori del file prevalgono su quelli dell'addestramento, campo per campo; un campo vuoto prende il valore dell'addestramento. Se il file viene spostato o rinominato, i suoi dati lo seguono come quelli di un addestramento. Per una nota su una sola epoca (per esempio la migliore, o una sovra-addestrata)."
+reliability = "certo"
+
+[[card]]
+key = "library.limit.chosen"
+kind = "limit"
+title = "Epoca scelta"
+what = "L'epoca che hai scelto per un addestramento. Senza una scelta la Libreria mostra l'ultima epoca."
+effect = "La Libreria mostra l'epoca scelta nella tabella e la usa quando passa l'addestramento alle altre pagine. La scelta è tenuta per nome del file: se il file manca, si mostra l'ultima epoca finché non torna. Quando un'epoca precedente funziona meglio dell'ultima."
+reliability = "certo"
+
+[[card]]
+key = "library.limit.waiting"
+kind = "limit"
+title = "Dati in attesa"
+what = "I tuoi dati su un addestramento o un file che la scansione non ha trovato: la cartella è stata spostata, rinominata o cancellata, o il suo disco non è collegato."
+effect = "Restano: la scansione successiva li ridà quando ritrova il file dal suo contenuto (SHA-256), anche con un altro nome o in un'altra cartella. Dimentica li cancella per sempre; i dati il cui file c'è non vengono mai toccati. Dimenticali solo quando l'addestramento non c'è davvero più; prima collega il disco e scansiona."
+reliability = "certo"
+
+[[card]]
+key = "library.limit.send"
+kind = "limit"
+title = "Analizza, Prova nell'Anteprima, Aggiungi a Compatibilità"
+what = "Passano l'epoca selezionata a un'altra pagina: Analisi la riceve come file da analizzare; Anteprima e Compatibilità la aggiungono al loro elenco di LoRA, alla forza predefinita (un file già presente non viene aggiunto due volte)."
+effect = "Non parte nulla: la pagina si apre già compilata e premi tu il suo pulsante. L'Anteprima usa prima le parole trigger che hai scritto nella Libreria; senza quelle propone quelle del file. Una pagina che sta lavorando non viene cambiata: aspetta che finisca, o annulla. Scegli più LoRA una dopo l'altra per provarle insieme."
+reliability = "certo"
+
+[[card]]
+key = "library.limit.trash"
+kind = "limit"
+title = "Sposta nel cestino, Tieni solo questa epoca"
+what = "Spostano nel cestino del sistema dei file di epoche dell'addestramento: l'epoca selezionata, oppure tutte le altre."
+effect = "Non viene cancellato nulla: la domanda elenca i file e la loro dimensione, e puoi ripristinarli dal cestino (lo spazio si libera quando svuoti il cestino). L'epoca scelta non viene mai spostata. Un file con dati propri (Solo questo file) è segnalato: i suoi dati restano in attesa, e tornano se ripristini il file e scansioni. Vengono spostati solo file della Libreria. Un file usato per fare file di questa app è segnalato prima (vedi File usati per fare file di questa app). Quando il sistema non ha un cestino per quei file (per esempio su alcuni dischi esterni o di rete) non viene spostato nulla e la pagina lo dice."
+reliability = "certo"
+
+[[card]]
+key = "library.limit.pictures"
+kind = "limit"
+title = "Immagini di una LoRA"
+what = "La scheda Immagini mostra le immagini che la Scansione ha trovato per l'epoca selezionata (o, con Tutte le epoche, per l'intero addestramento). Le cerca in tre posti e le legge soltanto: lì non viene scritto nulla e non viene scaricato nulla."
+effect = "Accanto al file: un'immagine con il nome del file della LoRA (acl.png, acl.preview.png; anche .jpg e .webp), certo. Campione: le immagini che lo strumento di addestramento (kohya sd-scripts) ha salvato nella cartella sample dell'addestramento, associate all'epoca dal nome del file (e000002 = epoca 2), certo; un campione fatto per passi, o di un'epoca il cui file non c'è più, appartiene all'intero addestramento. Fatta da questa app o da Anima LoRA Studio: un'immagine i cui metadati nominano la LoRA; certo quando l'immagine e la Libreria conoscono entrambe lo SHA-256 del file e coincide, probabile quando l'abbinamento è solo per nome del file (un altro file può avere lo stesso nome; le immagini di Anima LoRA Studio non hanno mai lo SHA-256). Le immagini sono cercate nella cartella delle immagini di questa app (fino a 4 cartelle più in basso) e nelle cartelle sample. Fai clic su un'immagine per vedere prompt, seed e affidabilità; doppio clic per aprirla con il visualizzatore del sistema. Un'immagine aggiunta dopo l'ultima scansione compare dopo la prossima Scansione."
+reliability = "certo"
+
+[[card]]
+key = "library.limit.civitai"
+kind = "limit"
+title = "Civitai"
+what = "La Libreria può chiedere a Civitai quale modello e quale versione hanno un file LoRA, tramite il suo SHA-256: nome, autore, modello base, parole trigger, tag e link alla pagina. È spenta finché non scegli i siti (Impostazioni, oppure anima-merger library civitai-site). Viene inviato solo lo SHA-256 dei file che cerchi, ai siti che hai scelto; non viene scaricato nulla, e la ricerca parte solo quando la chiedi, mai durante la Scansione."
+effect = "Quando Civitai ha il file, è lo stesso file (certo): i dati sono quelli pubblicati dal suo autore, e le parole trigger vengono mostrate, non scritte nelle tue. civitai.com e civitai.red mostrano modelli diversi: civitai.com può nasconderne alcuni, non solo quelli per adulti. La scelta «civitai.com, poi civitai.red» chiede prima a civitai.com, poi a civitai.red per i file che civitai.com non ha; il tuo SHA-256 arriva allora a entrambi i siti (della stessa società). Un \"non trovato\" viene ricordato per ogni sito, così un file non viene richiesto di nuovo finché non lo chiedi tu (Chiedi di nuovo nella scheda Civitai); scegliere poi un altro sito lo interroga. Un modello base diverso da Anima significa che la LoRA è stata fatta per un altro modello: su Anima può non funzionare (probabile). La ricerca su tutta la Libreria invia una richiesta al secondo; se una richiesta non riesce (nessuna connessione, troppe richieste) la ricerca si ferma e tiene le risposte ricevute. Se il sistema usa un proxy (impostazioni proxy dell'ambiente), le richieste passano da lì. Un sito che rifiuta la richiesta (può nascondere il modello) viene saltato e si passa al sito successivo della tua scelta. Quando la risposta di Civitai non dà uno SHA-256 da confrontare, l'abbinamento è mostrato come probabile."
+reliability = "certo"
+
+[[card]]
+key = "library.limit.trash-sources"
+kind = "limit"
+title = "File usati per fare file di questa app"
+what = "Prima che Sposta nel cestino o Tieni solo questa epoca facciano la domanda, si legge lo Storico: un file che è servito da sorgente a un'operazione finita (un merge, una LoRA applicata o unita, un'estrazione) è segnalato nella domanda, con i file fatti da lui che ci sono ancora."
+effect = "È solo un avviso: puoi spostare il file lo stesso, e rimetterlo dal cestino. Finché è nel cestino, Carica nella pagina e Riprendi dello Storico non lo trovano, e le ricette che lo nominano non si possono rifare. Un file si riconosce dal suo SHA-256 quando lo conoscono sia la Libreria sia lo Storico (certo, anche se il file è stato spostato o rinominato); altrimenti dallo stesso percorso (probabile: un altro file potrebbe aver preso quel percorso nel frattempo). Le operazioni i cui file non ci sono più si contano a parte."
+details = "Lo SHA-256 di un file della Libreria è noto quando qualche passo l'ha calcolato (una ricerca su Civitai, un abbinamento con un'immagine); lo Storico lo conosce dalla ricetta del file fatto. Quando premi il pulsante non si calcola nessun hash, così la domanda arriva subito. Se lo Storico non si legge, la domanda lo dice. I file fatti fuori da questa app non sono noti, a meno che tu non li abbia aggiunti allo Storico con Aggiungi file."
+reliability = "probabile"

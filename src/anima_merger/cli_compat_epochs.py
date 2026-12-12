@@ -38,6 +38,7 @@ from anima_merger.core.compat_epochs_prepare import prepare_epochs
 from anima_merger.core.compat_epochs_request import EpochsRequest
 from anima_merger.core.compat_epochs_types import EpochsReport
 from anima_merger.core.compat_errors import NoModulesMeasured
+from anima_merger.core.jobs import CancelFn, ProgressFn
 from anima_merger.core.lora_delta_weight import effective_weight
 
 
@@ -67,10 +68,12 @@ def _training_name(request: EpochsRequest, from_folder: str | None) -> str | Non
     return None if shared is None else shown_name(shared)
 
 
-def _request(args: argparse.Namespace) -> tuple[EpochsRequest, str | None]:
-    """The request with the block weights read for the generation the epochs end in."""
-    options: EpochOptions = getattr(args, EPOCH_OPTIONS_DEST)
-    found = _find(args.epochs)
+def epochs_request(
+    paths: Sequence[Path], options: EpochOptions, base: Path | None
+) -> tuple[EpochsRequest, str | None]:
+    """The request with the block weights read for the generation the epochs end in, and the
+    name of the training when it is known. Shared with the Compatibility page."""
+    found = _find(paths)
     groups = tuple(
         LoraGroup(path, options.strength, options.weights, options.source_blocks)
         for path in found.paths
@@ -81,7 +84,7 @@ def _request(args: argparse.Namespace) -> tuple[EpochsRequest, str | None]:
         weighted_entry(n, entry, group, first)
         for n, (entry, group) in enumerate(zip(entries, groups, strict=True), start=1)
     )
-    request = EpochsRequest(weighted, base_header(args.base))
+    request = EpochsRequest(weighted, base_header(base))
     return request, _training_name(request, found.training)
 
 
@@ -105,7 +108,7 @@ def _options_zero_the_dit(request: EpochsRequest) -> bool:
     return bool(weights) and not any(weights)
 
 
-def _weights_change_something(request: EpochsRequest) -> bool:
+def weights_change_something(request: EpochsRequest) -> bool:
     """True when the block weights are not 1 for every module of the DiT."""
     return any(weight != 1.0 for weight in _dit_weights(request, with_strength=False))
 
@@ -124,15 +127,26 @@ def _zeroing_problem(options: EpochOptions) -> str:
     )
 
 
-def _measure(request: EpochsRequest, options: EpochOptions) -> EpochsReport:
+def measure_epochs(
+    request: EpochsRequest,
+    options: EpochOptions,
+    *,
+    progress: ProgressFn | None = None,
+    cancel: CancelFn | None = None,
+) -> EpochsReport:
     """Measure; when the core finds no module of the DiT and the options are why (they set every
-    one to zero), say that instead of blaming the files."""
+    one to zero), say that instead of blaming the files. Shared with the Compatibility page."""
     try:
-        return compare_epochs(request, progress=byte_progress(sys.stderr, "epochs"))
+        return compare_epochs(request, progress=progress, cancel=cancel)
     except NoModulesMeasured as exc:
         if not _options_zero_the_dit(request):
             raise
         raise LoraInputError(_zeroing_problem(options)) from exc
+
+
+def _measure(request: EpochsRequest, options: EpochOptions) -> EpochsReport:
+    try:
+        return measure_epochs(request, options, progress=byte_progress(sys.stderr, "epochs"))
     finally:
         clear_progress(sys.stderr)
 
@@ -154,9 +168,10 @@ def _write_files(report: EpochsReport, json_dest: Path | None, csv_dest: Path | 
 def _compare(args: argparse.Namespace) -> int:
     json_dest = None if args.json is None else check_json_destination(args.json)
     csv_dest = None if args.csv is None else check_csv_destination(args.csv)
-    request, training = _request(args)
-    report = _measure(request, getattr(args, EPOCH_OPTIONS_DEST))
-    print_lines(epochs_lines(report, training, weighted=_weights_change_something(request)))
+    options: EpochOptions = getattr(args, EPOCH_OPTIONS_DEST)
+    request, training = epochs_request(args.epochs, options, args.base)
+    report = _measure(request, options)
+    print_lines(epochs_lines(report, training, weighted=weights_change_something(request)))
     print_lines(_write_files(report, json_dest, csv_dest))
     return 0
 

@@ -17,6 +17,7 @@ from anima_merger.runtime.data_dir import (
     settings_file,
 )
 from anima_merger.runtime.data_dir_access import check_data_dir_access
+from anima_merger.runtime.images_dir import pictures_dir
 from anima_merger.runtime.paths import RuntimePaths
 from anima_merger.runtime.settings import Settings, load_settings
 
@@ -37,6 +38,8 @@ def load_context() -> Context:
     settings = load_settings(settings_file(_PLATFORM, os.environ, Path.home()))
     default = default_data_dir(_PLATFORM, os.environ, Path.home())
     paths = RuntimePaths(
-        check_data_dir(chosen_data_dir(os.environ, settings.data_dir, default)), _PLATFORM
+        check_data_dir(chosen_data_dir(os.environ, settings.data_dir, default)),
+        _PLATFORM,
+        pictures_dir(_PLATFORM, os.environ, Path.home()),
     )
     return Context(settings, paths, check_data_dir_access(paths))

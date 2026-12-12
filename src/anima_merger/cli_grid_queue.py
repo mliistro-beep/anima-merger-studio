@@ -250,7 +250,7 @@ def run_queue(
     try:
         lines = read_queue_files(args.queue)
     except QueueError as exc:
-        print_error(str(exc))
+        print_error(str(exc), error=exc)
         return EXIT_USAGE
     planned = plan_queue(lines, args, hooks)
     warnings = [
@@ -261,7 +261,7 @@ def run_queue(
     print_lines([safe_text(text) for text in warnings], stderr=True)
     print_lines(_overview(planned))
     for problem in planned.problems:
-        print_error(problem)
+        print_error(problem, group="preview")  # a file, the memory or a value of the run
     if args.check:
         count = len(planned.problems)
         noun = _noun(count, "problem", "problems")

@@ -1,0 +1,322 @@
+# Spiegazioni delle opzioni di `generate` e della pagina Anteprima, modalità Immagine.
+# Affidabilità: certo / probabile / da_verificare (da verificare su Anima); l'etichetta di una
+# scheda è quella della sua affermazione più debole. Le stesse schede, con le stesse chiavi, sono
+# in en/generate.toml.
+
+[[card]]
+key = "generate.model"
+kind = "option"
+title = "Checkpoint"
+what = "Il checkpoint Anima che fa l'immagine (.safetensors, solo letto)."
+effect = "Il numero di blocchi (28, 40 o 52) si legge dal file, e ogni LoRA deve essere fatta per la stessa generazione. Text encoder e VAE non sono nel checkpoint: sono i due modelli di Runtime e modelli."
+when = "Scegli il checkpoint che vuoi vedere, per esempio quello che hai appena unito o in cui hai applicato delle LoRA."
+details = "Sono accettati solo i nomi che finiscono in .safetensors minuscolo: un file che finisce in .SAFETENSORS va rinominato, perché sd-scripts aprirebbe gli altri nomi con il caricatore pickle. Un nome come x-00001-of-00002.safetensors è rifiutato, anche come primo modello di un merge temporaneo, perché sd-scripts lo prenderebbe per una parte di un modello diviso e caricherebbe anche gli altri file: rinomina il file."
+reliability = "certo"
+
+[[card]]
+key = "generate.merge"
+kind = "option"
+title = "Merge temporaneo"
+what = "Al posto di un checkpoint, due o più checkpoint uniti in memoria mentre il modello si carica; il modello unito non viene salvato."
+effect = "Permette di vedere un merge senza prima scrivere un file da 4 GB o più. Costa circa 16 secondi in più e circa 6 GB di RAM invece di 5 GB con due checkpoint da 28 blocchi, misurato una volta (probabile). Nella pagina Anteprima arriva dalla pagina Merge (Prova nell'Anteprima) e si vede al posto del campo Checkpoint, con Usa un checkpoint per tornare indietro; nel terminale due checkpoint prendono il posto del modello."
+when = "Usalo per provare un merge, poi salva quello che ti piace con la pagina Merge."
+details = "Se la RAM libera basta per l'immagine ma non per il merge, non parte niente e il messaggio lo dice: salva il merge con la pagina Merge, poi scegli il file salvato come checkpoint. Nell'unica prova reale l'immagine del merge temporaneo è uguale, pixel per pixel, a quella fatta dal file salvato (probabile: una prova, due checkpoint da 28 blocchi); se il merge non si potesse applicare, la corsa si ferma con un errore invece di fare un'immagine del solo primo modello (certo). Se la memoria della scheda grafica finisce e si prova un profilo più leggero, il merge si rifà da capo. Nel PNG il modello è 'temporary merge of A + B', e il JSON dell'app contiene i nomi dei file delle sorgenti con il loro SHA-256 (salvo che le impronte siano saltate), il metodo e i pesi: quanto basta per rifare il merge."
+reliability = "probabile"
+
+[[card]]
+key = "generate.method"
+kind = "option"
+title = "Metodo del merge temporaneo"
+what = "Come si combinano i checkpoint del merge temporaneo: il metodo scelto nella pagina Merge."
+effect = "Vedi la scheda del metodo nella pagina Merge: l'effetto è lo stesso, perché il merge è lo stesso codice."
+when = "Solo con un merge temporaneo."
+reliability = "da_verificare"
+
+[[card]]
+key = "generate.weights"
+kind = "option"
+title = "Pesi del merge temporaneo"
+what = "I pesi per blocco del merge temporaneo, come impostati nella pagina Merge."
+effect = "Come i pesi della pagina Merge. Qui sono i pesi del merge, non di una LoRA: una LoRA dell'anteprima accetta solo una forza."
+when = "Solo con un merge temporaneo."
+reliability = "da_verificare"
+
+[[card]]
+key = "generate.preset"
+kind = "option"
+title = "Preset del merge temporaneo"
+what = "Un insieme pronto di pesi per blocco per il merge temporaneo, come nella pagina Merge."
+effect = "Come i preset della pagina Merge."
+when = "Solo con un merge temporaneo, al posto dei pesi per blocco o dei pesi casuali."
+reliability = "da_verificare"
+
+[[card]]
+key = "generate.random-seed"
+kind = "option"
+title = "Pesi casuali del merge temporaneo"
+what = "Pesi per blocco estratti a caso per il merge temporaneo da questo seed, come nella pagina Merge."
+effect = "Lo stesso seed dà gli stessi pesi. Non è il seed dell'immagine: quello è il campo Seed."
+when = "Solo con un merge temporaneo, al posto dei pesi per blocco o di un preset."
+reliability = "certo"
+
+[[card]]
+key = "generate.low"
+kind = "option"
+title = "Peso casuale minimo"
+what = "Il peso più piccolo che i pesi casuali possono estrarre per il merge temporaneo."
+effect = "Come nella pagina Merge."
+when = "Solo con un merge temporaneo con pesi casuali."
+reliability = "certo"
+
+[[card]]
+key = "generate.high"
+kind = "option"
+title = "Peso casuale massimo"
+what = "Il peso più grande che i pesi casuali possono estrarre per il merge temporaneo."
+effect = "Come nella pagina Merge."
+when = "Solo con un merge temporaneo con pesi casuali."
+reliability = "certo"
+
+[[card]]
+key = "generate.new-blocks"
+kind = "option"
+title = "Blocchi in più del merge temporaneo"
+what = "Cosa ricevono i blocchi che ha solo il modello A, quando i checkpoint del merge temporaneo hanno un numero di blocchi diverso."
+effect = "Come nella pagina Merge."
+when = "Solo con un merge temporaneo di checkpoint di generazioni diverse."
+reliability = "da_verificare"
+
+[[card]]
+key = "generate.prompt"
+kind = "option"
+title = "Prompt"
+what = "Cosa deve mostrare l'immagine, fino a 4000 caratteri."
+effect = "Anima legge bene i prompt a tag (per esempio: 1girl, smile, outdoors). Il prompt inviato davvero è mostrato sotto i campi: prima vengono le parole trigger delle LoRA, e il modello del prompt, se ne hai scritto uno, gli sta intorno."
+when = "Sempre. Tieni all'inizio le parole più importanti."
+reliability = "probabile"
+
+[[card]]
+key = "generate.negative"
+kind = "option"
+title = "Prompt negativo"
+what = "Cosa tenere fuori dall'immagine (facoltativo), fino a 4000 caratteri."
+effect = "L'immagine viene spinta lontano da queste parole quanto dice il CFG; con un CFG di 1 il prompt negativo non conta (probabile)."
+when = "Aggiungi quello che continua a comparire e non vuoi, per esempio: lowres, blurry."
+reliability = "probabile"
+
+[[card]]
+key = "generate.lora"
+kind = "option"
+title = "LoRA"
+what = "Una LoRA applicata al checkpoint mentre si fa l'immagine; il file è solo letto e il checkpoint non cambia. La pagina ne accetta fino a 8, il comando fino a 16."
+effect = "La LoRA si applica come in ComfyUI e Krita: solo la parte del modello delle immagini, con la scala alpha / rank del file. Una LoRA in formato PEFT è accettata. Deve essere fatta per la stessa generazione del checkpoint: una per meno blocchi è rifiutata e Controlla dà la riga di remap pronta per farne una copia per questo checkpoint; una per più blocchi è rifiutata."
+when = "Aggiungi le LoRA che vuoi vedere insieme; il loro ordine non cambia l'immagine."
+reliability = "certo"
+
+[[card]]
+key = "generate.strength"
+kind = "option"
+title = "Forza"
+what = "Quanto forte si applica la LoRA: 1 com'è fatta, 0 per niente, da -10 a 10; vuoto vale 1."
+effect = "Valori più bassi attenuano la LoRA, valori sopra 1 la spingono di più e possono rovinare l'immagine; un valore negativo la sottrae."
+when = "Abbassala quando una LoRA si prende l'immagine o due LoRA si fanno la guerra."
+reliability = "certo"
+
+[[card]]
+key = "generate.width"
+kind = "option"
+title = "Larghezza"
+what = "La larghezza dell'immagine in pixel: un multiplo di 32 da 256 a 4096 (modalità Avanzata, con la dimensione Personalizzata)."
+effect = "Immagini più grandi costano più tempo e memoria; l'immagine non viene mai rimpicciolita per starci. Lontano da un megapixel Anima compone peggio (probabile)."
+when = "Usa una delle dimensioni pronte, salvo che ti serva un'altra forma."
+reliability = "probabile"
+
+[[card]]
+key = "generate.height"
+kind = "option"
+title = "Altezza"
+what = "L'altezza dell'immagine in pixel: un multiplo di 32 da 256 a 4096 (modalità Avanzata, con la dimensione Personalizzata)."
+effect = "Come per la larghezza: più grande costa più tempo e memoria, e lontano da un megapixel Anima compone peggio (probabile)."
+when = "Usa una delle dimensioni pronte, salvo che ti serva un'altra forma."
+reliability = "probabile"
+
+[[card]]
+key = "generate.steps"
+kind = "option"
+title = "Passi"
+what = "Quante volte l'immagine viene rifinita, da 1 a 200; vuoto vale 30."
+effect = "Più passi costano tempo in proporzione e danno sempre meno dopo circa 30 (probabile)."
+when = "Abbassali per prove veloci, alzali un poco per un'immagine finale."
+reliability = "probabile"
+
+[[card]]
+key = "generate.cfg"
+kind = "option"
+title = "CFG"
+what = "Quanto l'immagine segue il prompt rispetto al prompt negativo, da 0 a 30; vuoto vale 6.5."
+effect = "Valori più alti seguono di più il prompt e possono bruciare i colori; a 1 il prompt negativo non conta e l'immagine richiede metà del tempo (probabile)."
+when = "Alzalo quando il prompt viene ignorato, abbassalo quando i colori sono troppo forti."
+reliability = "probabile"
+
+[[card]]
+key = "generate.seed"
+kind = "option"
+title = "Seed"
+what = "Il rumore di partenza dell'immagine: un numero intero da 0 a 4294967295; vuoto vale 42. Seed casuale ne mette uno nuovo nel campo."
+effect = "Lo stesso seed con le stesse scelte e gli stessi file dà la stessa immagine sullo stesso computer con lo stesso profilo di memoria (probabile); un altro seed dà un'altra immagine. Il rumore è quello di ComfyUI: con lo stesso modello, testo, dimensioni, passi, CFG, sampler e flow shift (in ComfyUI lo scheduler simple) si ottiene la stessa immagine di ComfyUI e Krita, con piccole differenze nei dettagli; con ER-SDE un dettaglio può cambiare in modo visibile, per esempio l'espressione, mentre Euler è il più vicino (probabile: misurato una volta per sampler, a 25 e 30 passi, su una scheda NVIDIA). Le immagini ER-SDE fatte con una versione dell'app precedente a questo rumore vengono diverse con lo stesso seed; quelle Euler cambiano poco."
+when = "Tieni il seed quando confronti una modifica (una forza, una LoRA, un merge); cambialo per vedere altre immagini."
+reliability = "probabile"
+
+[[card]]
+key = "generate.sampler"
+kind = "option"
+title = "Sampler"
+what = "Come si toglie il rumore a ogni passo."
+effect = "Con lo stesso seed l'immagine cambia un poco da un sampler all'altro."
+when = "Tieni quello predefinito. Per confrontarti con ComfyUI o Krita usa lo stesso sampler nei due programmi."
+reliability = "probabile"
+
+[[card.values]]
+name = "er_sde"
+reliability = "probabile"
+text = "Il predefinito: aggiunge un po' di rumore a ogni passo e di solito dà più dettaglio. Il rumore si estrae sulla scheda video, come in ComfyUI: su una scheda di altro tipo lo stesso seed può dare un'altra immagine."
+
+[[card.values]]
+name = "euler"
+reliability = "probabile"
+text = "Il più semplice: non aggiunge rumore durante i passi, quindi dipende meno dalla scheda video; immagini un po' più morbide."
+
+[[card]]
+key = "generate.flow-shift"
+kind = "option"
+title = "Flow shift"
+what = "Come il rumore si distribuisce sui passi, sopra 0 e fino a 20; vuoto vale 3, il valore con cui si usa Anima."
+effect = "Il suo effetto sulle immagini di Anima non è stato misurato."
+when = "Cambialo solo per sperimentare."
+reliability = "da_verificare"
+
+[[card]]
+key = "generate.out"
+kind = "option"
+title = "File dell'immagine"
+what = "Il PNG da scrivere (modalità Avanzata). Vuoto: l'app lo chiama MODEL_sSEED_DATE-TIME.png nella cartella delle immagini delle impostazioni, altrimenti in quella predefinita (Anima Merger Studio tra le tue immagini)."
+effect = "Il file deve essere nuovo: non si scrive mai sopra un file che esiste. L'immagine si scrive prima in un file .partial e si rinomina quando è completa; un'esecuzione annullata toglie la sua immagine non finita."
+when = "Lascialo vuoto, salvo che tu voglia un nome tuo. Con un nome tuo, dopo l'immagine il pulsante Ancora con un altro seed resta spento: il file a quel punto esiste, e ogni nuova immagine ha bisogno di un nome nuovo."
+details = "Se il nome scelto dall'app c'è già, si aggiunge -2, -3 e così via prima di .png. Se mentre l'immagine si fa compare un file con il suo nome, l'immagine finita non viene cancellata né scritta sopra quel file: resta come NOME.png.partial e il messaggio dice dove; per tenerla rinominala con un nome .png."
+reliability = "certo"
+
+[[card]]
+key = "generate.no-hash"
+kind = "option"
+title = "Non calcolare le impronte"
+what = "Salta lo SHA-256 del checkpoint e delle LoRA, scritto nei metadati dell'immagine."
+effect = "L'immagine parte prima, perché i file non vengono letti un'altra volta, e i suoi metadati non hanno impronte. L'immagine in sé è la stessa."
+when = "Usalo per tante prove veloci; lascialo spento per un'immagine che tieni."
+reliability = "certo"
+
+[[card]]
+key = "generate.check"
+kind = "option"
+title = "Controlla"
+what = "Mostra cosa verrebbe usato e si ferma: il checkpoint e i suoi blocchi, ogni LoRA, il text encoder e il VAE, la dimensione e i valori, e il profilo di memoria per la memoria libera adesso."
+effect = "Nessuna impronta, nessun file scritto, nulla avviato. La memoria è quella libera adesso: un altro programma può prenderla prima che tu avvii. Se manca qualcosa dice cosa fare."
+when = "Prima della prima immagine, o quando un'immagine non riesce."
+reliability = "certo"
+
+[[card]]
+key = "generate.limit.lora-list"
+kind = "limit"
+title = "LoRA dell'anteprima"
+what = "La pagina accetta fino a 8 LoRA (il comando fino a 16): bastano per un'anteprima, e la lista resta leggibile."
+effect = "Ogni riga ha il file, la forza e le sue parole trigger. I pesi per blocco e la generazione di una LoRA qui non si usano: un'anteprima applica ogni LoRA intera, alla sua forza."
+reliability = "certo"
+
+[[card]]
+key = "generate.limit.triggers"
+kind = "limit"
+title = "Parole trigger"
+what = "Le parole che richiamano una LoRA, messe prima del prompt (facoltative). Quando scegli una LoRA, il campo propone i trigger probabili dei suoi metadati di addestramento, se ne ha."
+effect = "Una parola proposta è un tag presente in quasi tutte le didascalie che compare anche nel nome del file o di una cartella di addestramento: un'ipotesi, perché nessun file dice quale tag intendeva l'autore, e una LoRA può non averne. Cambiala o cancellala come vuoi; la stessa parola in due LoRA si invia una volta. Le parole che scrivi sono ricordate con la pagina, non con il file."
+reliability = "probabile"
+
+[[card]]
+key = "generate.limit.prompt-template"
+kind = "limit"
+title = "Modelli del prompt"
+what = "Un testo intorno al prompt, come gli stili di Krita: {PROMPT} è dove va il prompt, per esempio masterpiece, {PROMPT}, best quality. Il negativo ha il suo modello (modalità Avanzata, facoltativo)."
+effect = "Il prompt inviato è il modello con le parole trigger e il prompt al posto di {PROMPT}; un modello senza {PROMPT} prende il prompt in fondo. Le parti vuote non lasciano virgole doppie. Quello che si invia è mostrato sotto i campi."
+reliability = "certo"
+
+[[card]]
+key = "generate.limit.size-format"
+kind = "limit"
+title = "Dimensione dell'immagine"
+what = "Tre dimensioni pronte di circa un megapixel, multipli di 32: quadrata 1024 x 1024 (la predefinita), orizzontale 1216 x 832 e verticale 832 x 1216. Personalizzata prende la larghezza e l'altezza della modalità Avanzata."
+effect = "Queste dimensioni tengono Anima dove si usa di più, così la composizione è buona. Le dimensioni con cui Anima è stato addestrato non sono pubblicate, quindi è un'ipotesi dall'uso comune dei modelli di questa taglia."
+reliability = "probabile"
+
+[[card]]
+key = "generate.limit.token-limit"
+kind = "limit"
+title = "Lunghezza del prompt per il text encoder"
+what = "Il text encoder legge al massimo 512 token del prompt (un token è una parola o un pezzo di parola) e taglia il resto."
+effect = "Quello che va oltre il limite non ha effetto sull'immagine. La pagina non ha un tokenizer, quindi mostra una stima di circa 3 caratteri per token e avvisa quando il prompt è vicino al limite; i prompt a tag con molte virgole usano più token. Il conteggio esatto qui non si conosce."
+reliability = "probabile"
+
+[[card]]
+key = "generate.limit.text-encoder-part"
+kind = "limit"
+title = "LoRA con una parte text encoder"
+what = "Alcune LoRA cambiano anche il text encoder. L'anteprima applica solo la loro parte del modello delle immagini, come il caricatore solo modello di ComfyUI."
+effect = "Per una LoRA così l'immagine può differire un poco da una fatta in Krita o ComfyUI con la LoRA intera; la riga lo dice sotto il file. Nella raccolta su cui è stato misurato, 1 LoRA su 293 aveva una parte così."
+reliability = "probabile"
+
+[[card]]
+key = "generate.limit.remembered"
+kind = "limit"
+title = "Cosa ricorda la pagina"
+what = "Le scelte della pagina restano per la prossima volta che l'app parte: checkpoint, prompt, modelli, LoRA con forza e parole trigger, dimensione, seed e valori."
+effect = "Il file dell'immagine non si ricorda, perché deve essere un file nuovo ogni volta. L'immagine stessa tiene tutti i valori nei suoi metadati."
+reliability = "certo"
+
+[[card]]
+key = "generate.limit.from-png"
+kind = "limit"
+title = "Impostazioni lette da un'immagine"
+what = "Usa nell'Anteprima (Storico e scheda Immagini della Libreria) riempie la modalità Immagine con le impostazioni che un PNG contiene: prompt e negativo, checkpoint o merge temporaneo, LoRA con la loro forza, dimensioni, passi, CFG, flow shift, seed e sampler. Non parte niente."
+effect = "Un'immagine fatta da questa app contiene le sue impostazioni (certo). Una fatta con A1111 o Forge contiene un testo 'parameters' che si legge come lo scrivono quei programmi (probabile: un altro programma può scriverlo in modo diverso). Un valore che l'immagine non contiene, o che una generazione non accetta, resta quello della pagina, e la nota dice quale. Un modello non trovato lascia vuoto il suo campo; un merge temporaneo si rifà solo se si trovano tutti i suoi modelli. I modelli di prompt si svuotano e le LoRA non ricevono parole chiave, perché il prompt dell'immagine le contiene già. Le scale dei blocchi delle LoRA non si portano."
+details = "I modelli si cercano per SHA-256 (certo) o per nome (probabile) nella Libreria LoRA, accanto all'immagine e nelle cartelle dei modelli che la pagina usa adesso. Se la pagina ha un prompt, un prompt negativo o un modello di prompt scritti da te, o LoRA che uscirebbero dall'elenco, prima chiede. Mentre una generazione è in corso il suo modulo non cambia: usa di nuovo l'immagine quando finisce. Le stesse impostazioni non danno sempre la stessa immagine con un altro programma o un'altra versione: sampler e rumore possono essere diversi."
+reliability = "probabile"
+
+[[card]]
+key = "generate.limit.memory"
+kind = "limit"
+title = "Come si caricano i modelli: i profili di memoria"
+what = "Subito prima dell'immagine l'app legge la memoria libera della scheda grafica e la RAM e sceglie come caricare i modelli: standard è il più veloce; block_swap tiene blocchi del modello nella RAM e decodifica l'immagine a riquadri; low_vram mette anche il text encoder sul processore."
+effect = "Se la memoria della scheda grafica finisce durante l'immagine, l'app riprova con il profilo più leggero, alla stessa dimensione. I profili leggeri usano più RAM: se la RAM non basta non vengono provati, perché restare senza RAM blocca il computer invece di dare un errore, e il messaggio dice se liberare la scheda grafica o la RAM. Chiudi i programmi che usano la scheda, come Krita o ComfyUI."
+details = "Le stime di memoria sono misurate con 28 blocchi (certo), in proporzione per 40 blocchi con una sola misura a sostegno (probabile), e mai misurate per 52 blocchi (da verificare su Anima). Controlla mostra il profilo che verrebbe scelto adesso; la stima non è una promessa, perché un altro programma può prendere memoria prima della corsa. Lo stesso seed con gli stessi valori dà la stessa immagine sullo stesso computer con lo stesso profilo; un altro profilo può cambiare i dettagli."
+reliability = "da_verificare"
+
+[[card]]
+key = "generate.limit.speed"
+kind = "limit"
+title = "Scheda grafica e tempo di un'immagine"
+what = "L'immagine si fa sulla scheda grafica scelta nelle Impostazioni, altrimenti sulla prima. Senza una scheda usabile (manca il driver NVIDIA o non elenca quella scheda) l'app avvisa: l'immagine verrebbe fatta sul processore, in ore (certo che la scheda manchi; le ore sono probabili)."
+effect = "Con una RTX 3060 da 12 GB, a 1024 x 1024 e 30 passi, nelle prove un'immagine ha preso da 85 a 152 secondi, compreso lo SHA-256 dei file; la più lenta è stata con Anima-2.9B (40 blocchi). Un'altra scheda, un profilo più leggero o un disco più lento cambiano i tempi. Se la scheda manca, controlla il driver e la scheda grafica delle Impostazioni."
+reliability = "probabile"
+
+[[card]]
+key = "generate.limit.metadata"
+kind = "limit"
+title = "Cosa contiene il PNG"
+what = "I valori usati, nel formato che leggono Civitai e i visualizzatori di immagini, e un JSON dell'app per rifare l'immagine, con lo SHA-256 del checkpoint e di ogni LoRA salvo che le impronte siano saltate."
+effect = "Sono salvati solo i nomi dei file, mai le cartelle: un'immagine condivisa non mostra dove tieni i tuoi file. Lo SHA-256 si calcola subito prima dell'immagine, rileggendo i file una volta; se un file cambia tra l'impronta e il caricamento, l'impronta è quella di prima."
+reliability = "certo"
+
+[[card]]
+key = "generate.limit.exit-codes"
+kind = "limit"
+title = "Nel terminale: come finisce il comando"
+what = "0 l'immagine è scritta (con il controllo: si potrebbe fare); 1 un file, un modello o la destinazione non vanno, il runtime manca, la memoria non basta o la generazione è fallita; 2 riga di comando sbagliata o valore fuori dai limiti; 130 annullato; 141 il programma che legge l'uscita, per esempio head, l'ha chiusa prima."
+effect = "Ctrl+C, un terminale chiuso o un kill fermano lo script e quello che ha avviato, tolgono l'immagine a metà e liberano la scheda grafica; un'immagine già completa resta e il messaggio lo dice. Un prompt che comincia con un trattino si scrive con un uguale subito dopo il nome della sua opzione, così non viene letto come un'opzione."
+reliability = "certo"

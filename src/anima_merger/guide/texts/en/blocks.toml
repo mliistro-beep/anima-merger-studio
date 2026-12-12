@@ -1,0 +1,209 @@
+# Explanations of the options of `blocks` and of the Preview page, Blocks mode. Reliability:
+# certo / probabile / da_verificare (to verify on Anima); the label of a card is the one of its
+# weakest claim. The same cards, with the same keys, exist in it/blocks.toml.
+
+[[card]]
+key = "blocks.model"
+kind = "option"
+title = "Checkpoint"
+what = "The Anima checkpoint of every image of the analysis (.safetensors, only read): the same field as in the Image mode."
+effect = "The LoRA analysed must be made for its generation, as in the Image mode."
+when = "Choose the checkpoint you use the LoRA with."
+reliability = "certo"
+
+[[card]]
+key = "blocks.prompt"
+kind = "option"
+title = "Prompt"
+what = "What the image should show, up to 4000 characters. The same in every image of the analysis."
+effect = "Which blocks matter depends on the prompt: a block that shapes faces does little in an image without a face."
+when = "Write a prompt where the LoRA shows its effect, then try one or two others."
+reliability = "probabile"
+
+[[card]]
+key = "blocks.negative"
+kind = "option"
+title = "Negative prompt"
+what = "What to keep out of the image (optional), up to 4000 characters. The same in every image of the analysis."
+effect = "The same in every image."
+when = "As in the Image mode."
+reliability = "probabile"
+
+[[card]]
+key = "blocks.lora"
+kind = "option"
+title = "LoRA"
+what = "The LoRAs of the form: the one chosen in LoRA analysed is studied, the others stay applied in every image, also the one with the LoRA analysed off."
+effect = "At most 8 on the page, 16 in the terminal, where the first LoRA is the one analysed."
+when = "Keep only the LoRAs you always use with it, so that the images look as you use them."
+reliability = "certo"
+
+[[card]]
+key = "blocks.strength"
+kind = "option"
+title = "Strength of a LoRA"
+what = "How strongly each LoRA is applied, as in the Image mode. The reference image uses the LoRA analysed at its strength."
+effect = "The LoRA analysed cannot be at 0: it would not be applied and every image would be the same."
+when = "Give the LoRA analysed the strength you use it at."
+reliability = "certo"
+
+[[card]]
+key = "blocks.width"
+kind = "option"
+title = "Width"
+what = "The width of the image in pixels: a multiple of 32 from 256 to 4096 (Advanced mode, with the Custom size). The same in every image of the analysis."
+effect = "Larger images take longer: the time grows with the pixels (probabile)."
+when = "Keep the size of the Image mode."
+reliability = "probabile"
+
+[[card]]
+key = "blocks.height"
+kind = "option"
+title = "Height"
+what = "The height of the image in pixels: a multiple of 32 from 256 to 4096 (Advanced mode, with the Custom size). The same in every image of the analysis."
+effect = "Larger images take longer: the time grows with the pixels (probabile)."
+when = "Keep the size of the Image mode."
+reliability = "probabile"
+
+[[card]]
+key = "blocks.steps"
+kind = "option"
+title = "Steps"
+what = "How many times the image is refined, from 1 to 200; empty means 30. The same in every image of the analysis."
+effect = "Fewer steps make the analysis faster, but the images must still look finished to be compared."
+when = "As in the Image mode; try fewer steps, such as 20, to make the analysis faster, and check that the images still look finished."
+reliability = "probabile"
+
+[[card]]
+key = "blocks.cfg"
+kind = "option"
+title = "CFG"
+what = "How closely the image follows the prompt against the negative prompt, from 0 to 30; empty means 6.5. The same in every image of the analysis."
+effect = "The same in every image."
+when = "As in the Image mode."
+reliability = "probabile"
+
+[[card]]
+key = "blocks.seed"
+kind = "option"
+title = "Seed"
+what = "The starting noise of the image: a whole number from 0 to 4294967295; empty means 42. Random seed puts a new one in the field. The same in every image of the analysis."
+effect = "The result is for this seed: another seed can rank the groups differently."
+when = "Run the analysis with two or three seeds before you trust the ranking."
+reliability = "probabile"
+
+[[card]]
+key = "blocks.sampler"
+kind = "option"
+title = "Sampler"
+what = "How the noise is taken away at each step. The same in every image of the analysis."
+effect = "The same in every image."
+when = "As in the Image mode."
+reliability = "probabile"
+
+[[card]]
+key = "blocks.flow-shift"
+kind = "option"
+title = "Flow shift"
+what = "How the noise is spread over the steps, above 0 and up to 20; empty means 3, the value Anima is used with. The same in every image of the analysis."
+effect = "The same in every image."
+when = "As in the Image mode."
+reliability = "da_verificare"
+
+[[card]]
+key = "blocks.no-hash"
+kind = "option"
+title = "Do not compute the hashes"
+what = "Skips the SHA-256 of the checkpoint and of the LoRAs, written in the metadata of each image."
+effect = "The analysis starts sooner and its images hold no hashes. The images are the same."
+when = "Use it for quick analyses."
+reliability = "certo"
+
+[[card]]
+key = "blocks.check"
+kind = "option"
+title = "Check"
+what = "Shows the groups of blocks, the number of images, the model loads, an estimate of the time, the folder and the memory profile, then stops."
+effect = "Nothing is hashed, written or started. The estimate is not a promise."
+when = "Before the analysis, to see the groups and how long it may take."
+reliability = "certo"
+
+[[card]]
+key = "blocks.value"
+kind = "option"
+title = "Value"
+what = "What the blocks of each group are multiplied by, from -10 to 10: 0 removes them (the default), 0.5 halves them, a negative value subtracts them. 1 would change nothing and is refused."
+effect = "It multiplies the lora_up weights of those blocks, which is like a strength of their own for them in the way sd-scripts applies a LoRA (probabile; the match with other programs is da verificare su Anima)."
+when = "Keep 0 to see what each group does; try 0.5 to see a softer change."
+reliability = "da_verificare"
+
+[[card]]
+key = "blocks.groups"
+kind = "option"
+title = "Groups"
+what = "In how many runs of consecutive blocks the blocks the LoRA has weights in are split, as even as possible, one image each (default 4, at most 98)."
+effect = "More groups say more precisely where the LoRA works, but each group is one more image, and each image loads the model again."
+when = "Start with 4; then split the group that matters most with a list of blocks in Advanced mode."
+reliability = "certo"
+
+[[card]]
+key = "blocks.blocks"
+kind = "option"
+title = "Blocks to try"
+what = "Instead of the groups (Advanced mode): your own blocks, as blocks and ranges such as 0-10,18-27; each item makes one image."
+effect = "Blocks of an item the LoRA has no weights in are left out; an item with none of them, or past the last block, is refused before anything starts. Only the main blocks of the transformer are scaled: the other parts of the LoRA stay at full strength."
+when = "After a first analysis with groups, to look closer at the group that mattered."
+reliability = "certo"
+
+[[card]]
+key = "blocks.out"
+kind = "option"
+title = "Folder of the analysis"
+what = "The folder of the analysis. The page makes a new one each time: blocks_MODEL_DATE-TIME in the folder of the images of the settings, else in the default one (Anima Merger Studio among your pictures). In the terminal you choose it."
+effect = "It holds the images, a difference image for each, blocks.csv with the scores and the sheet. Nothing is ever written over a file that exists."
+when = "Open it with Open the folder after the analysis."
+reliability = "certo"
+
+[[card]]
+key = "blocks.limit.analysed"
+kind = "limit"
+title = "LoRA analysed"
+what = "The LoRA of the list whose blocks are studied. The page puts it first in the command, since the command studies the first LoRA; the others stay applied in every image."
+effect = "The analysis makes a reference image (the LoRA as it is), one image for each group of blocks changed to the value, and one with the LoRA off. Comparing them shows where the LoRA does its work. Add the LoRA to the list first: the Blocks mode needs one."
+details = "If the change of a group cannot be applied (a chosen block in which the LoRA has no weights, no lora_up, or the LoRA not read exactly once), the analysis stops with an error: it never gives the unchanged image in the place of the changed one. The same LoRA given twice, also by another path or a link, is refused before the start."
+reliability = "certo"
+
+[[card]]
+key = "blocks.limit.cells"
+kind = "limit"
+title = "Number of images"
+what = "The groups, or the items of the list, plus the reference and the LoRA off: at most 100 images."
+effect = "Each image loads the model again, since the LoRA is fused into the weights while it loads, so an analysis takes longer than a grid with as many images. Check gives an estimate. With many images, try 4 groups first."
+reliability = "certo"
+
+[[card]]
+key = "blocks.limit.ranking"
+kind = "limit"
+title = "Which blocks matter"
+what = "The groups ranked by the share of the effect: how much changing those blocks changes the image, against how much removing the whole LoRA does (100% is as much). Pixels changed is the part of the image where a colour differs by more than 8 of 255."
+effect = "The arithmetic is certain, but it is one seed and one prompt, and a difference of pixels is not how good an image looks: it is a guide (probabile). Which blocks carry style and which content on Anima is da verificare su Anima. When the LoRA off is the same as the reference, the share is not known. Repeat with another seed or prompt before you decide."
+details = "The shares need not add up to 100%, since the blocks work together, and with a value other than 0 a share can be above 100%. The score compares pixels, so it also weighs movements: another pose or moved hair give a high share even when the style is the same. When the image with the LoRA off is almost the reference (a mean difference under 0.05 of 255), the LoRA changed almost nothing with this prompt and seed, and the groups are not ranked: try a higher strength, another prompt or another seed."
+reliability = "da_verificare"
+
+[[card]]
+key = "blocks.limit.sheet"
+kind = "limit"
+title = "The sheet"
+what = "When every image is made, the sheet sheet.jpg shows them in a row, each with its difference from the reference under it (black is no difference, white a large one) and its scores; a row of more than 4 images is wrapped."
+effect = "The letters are small and plain, the built-in font of Pillow: open the folder for the full images (probabile that you want them to judge details). Look for the groups whose images change most."
+details = "The difference images diff_NN.png are grey: black is no difference, white a difference of 64 or more, amplified 4 times so that small changes show too. blocks.csv holds the scores of each image, to open in a spreadsheet."
+reliability = "probabile"
+
+[[card]]
+key = "blocks.limit.resume"
+kind = "limit"
+title = "Resume the analysis"
+what = "After an analysis that was cancelled or stopped, or whose sheet is missing, Resume queues the same analysis with the same folder: the images already there stay and only the missing ones are made."
+effect = "It works while the page is open: after a restart of the app, the History offers it while images are missing. When it was begun with an older version of the app, which drew another noise, and images are missing, it is not resumed and the message says so: make it all again in a new folder. When every image is there, it only makes the scores and the sheet again, without loading a model."
+details = "Only files made by the app are replaced. A file of yours with one of these names, or an unfinished .partial file that is not ours, stays where it is and the message says so: move or rename it, then start again."
+reliability = "certo"

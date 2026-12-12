@@ -46,12 +46,13 @@ from anima_merger.core.merge_request import MergeRequest, MergeResult, MergeStat
 from anima_merger.core.merge_scan import first_pass, scan_bytes, scan_steps
 from anima_merger.core.merge_snapshot import take_stamps
 from anima_merger.core.merge_tensors import MergeCounts, merged_tensors
+from anima_merger.core.merge_unchanged import unchanged_findings
 from anima_merger.core.output_destination import (
     check_output_destination,
     destination_findings,
     leftover_findings,
 )
-from anima_merger.core.precision import LossTally, Precision, kept_type_warning, precision_warnings
+from anima_merger.core.precision import LossTally, Precision, kept_type_finding, precision_findings
 from anima_merger.core.recipe import Recipe
 from anima_merger.core.remap_merge_map import NEW_BLOCKS_LABELS
 from anima_merger.core.safety import (
@@ -61,6 +62,7 @@ from anima_merger.core.safety import (
     check_merge_weights,
     check_output_complete,
 )
+from anima_merger.core.safety_types import Code, Finding, Reliability, warning
 
 __all__ = ["check_merge", "check_merge_destination", "merge_checkpoints"]
 
@@ -118,7 +120,7 @@ def _planned(
     report = SafetyReport.combine(
         structural,
         complete,
-        SafetyReport(name_findings(plan)),
+        SafetyReport(name_findings(plan) + unchanged_findings(plan, request.method)),
         _around(request, dest, destination=destination),
     )
     return _Prepared(plan, recipe, report)
@@ -149,15 +151,21 @@ def _warning_precision(plan: MergePlan, request: MergeRequest) -> Precision | No
     return Precision.FP8 if stored_fp8 else None
 
 
-def _new_block_warnings(plan: MergePlan, request: MergeRequest) -> tuple[str, ...]:
+def _new_block_findings(plan: MergePlan, request: MergeRequest) -> tuple[Finding, ...]:
     first = plan.models[0].model.block_count
     smaller = any(m.model.block_count < first for m in plan.models[1:])
     if request.new_blocks == "from_source" and smaller:
-        return (NEW_BLOCKS_LABELS["from_source"],)
+        return (
+            warning(
+                Code.MERGE_NEW_BLOCKS_FROM_SOURCE,
+                NEW_BLOCKS_LABELS["from_source"],
+                Reliability.TO_VERIFY,
+            ),
+        )
     return ()
 
 
-def _copied_warnings(plan: MergePlan, request: MergeRequest) -> tuple[str, ...]:
+def _copied_findings(plan: MergePlan, request: MergeRequest) -> tuple[Finding, ...]:
     """With a precision, how many copied float tensors keep another stored type, and why."""
     precision = request.precision
     if precision is None:
@@ -175,7 +183,7 @@ def _copied_warnings(plan: MergePlan, request: MergeRequest) -> tuple[str, ...]:
     if not count:
         return ()
     return (
-        kept_type_warning(
+        kept_type_finding(
             count,
             types,
             precision,
@@ -251,12 +259,12 @@ def _result(
     tally: LossTally,
 ) -> MergeResult:
     """The warnings (report, precision, new blocks), the recipe and the counts of a finished run."""
-    warnings = [finding.message for finding in report.warnings]
+    found = list(report.warnings)
     effective = _warning_precision(plan, request)
     if effective is not None:
-        warnings += precision_warnings(effective, tally)
-    warnings += _copied_warnings(plan, request)
-    warnings += _new_block_warnings(plan, request)
+        found += precision_findings(effective, tally)
+    found += _copied_findings(plan, request)
+    found += _new_block_findings(plan, request)
     stats = MergeStats(
         blended=counts.blended,
         copied=counts.copied,
@@ -264,4 +272,4 @@ def _result(
         kept_unmatched=counts.kept_unmatched,
         reencoded=counts.reencoded,
     )
-    return MergeResult(written, tuple(warnings), recipe, stats)
+    return MergeResult(written, tuple(found), recipe, stats)

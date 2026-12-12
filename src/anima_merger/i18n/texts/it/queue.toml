@@ -1,0 +1,214 @@
+# Testi italiani della pagina Coda, dei suoi lavori e del registro.
+# La chiave `source` è il testo inglese nel codice: non cambiarla qui.
+
+[[text]]
+source = "Waiting"
+text = "In attesa"
+
+[[text]]
+source = "Running"
+text = "In corso"
+
+[[text]]
+source = "Finished"
+text = "Terminato"
+
+[[text]]
+source = "Failed"
+text = "Non riuscito"
+
+[[text]]
+source = "Cancelled"
+text = "Annullato"
+
+[[text]]
+source = "Cancelling"
+text = "Annullamento in corso"
+
+[[text]]
+source = "This job is waiting for the one before it to end."
+text = "Questo lavoro aspetta che finisca quello che lo precede."
+
+[[text]]
+source = "This job finished. If it wrote a file, the log says where."
+text = "Questo lavoro è terminato. Se ha scritto un file, il registro dice dove."
+
+[[text]]
+source = "This job was cancelled. Nothing was kept of a file it was writing: the command removes its partial file."
+text = "Questo lavoro è stato annullato. Del file che stava scrivendo non è stato conservato nulla: il comando elimina il suo file parziale."
+
+[[text]]
+source = "The job is being stopped; it ends in a moment."
+text = "Il lavoro si sta fermando: finisce tra un momento."
+
+[[text]]
+source = "The job could not run to its end."
+text = "Il lavoro non è riuscito ad arrivare alla fine."
+
+[[text]]
+source = "The job could not run to its end. {details}"
+text = "Il lavoro non è riuscito ad arrivare alla fine. {details}"
+
+[[text]]
+source = "The job failed (exit code {exit_code}). The last lines the command wrote are at the end of the log: read them, fix what they say and try again."
+text = "Il lavoro non è riuscito (codice di uscita {exit_code}). Le ultime righe scritte dal comando sono in fondo al registro: leggile, correggi quello che dicono e riprova."
+
+[[text]]
+source = "Stop this job. A running job stops in a moment and leaves no half-written file; a waiting job is simply taken off the queue."
+text = "Ferma questo lavoro. Un lavoro in corso si ferma in un attimo e non lascia file scritti a metà; un lavoro in attesa viene semplicemente tolto dalla coda."
+
+[[text]]
+source = "Select a job that is waiting or running to cancel it."
+text = "Seleziona un lavoro in attesa o in corso per annullarlo."
+
+[[text]]
+source = "Take the jobs that are finished, failed or cancelled off the list."
+text = "Toglie dall'elenco i lavori terminati, non riusciti o annullati."
+
+[[text]]
+source = "No job has ended yet, so there is nothing to remove."
+text = "Nessun lavoro è ancora terminato, quindi non c'è niente da rimuovere."
+
+[[text]]
+source = "Copy the same command for a terminal, to run this job by hand."
+text = "Copia lo stesso comando per un terminale, per eseguire questo lavoro a mano."
+
+[[text]]
+source = "Select a job to copy its command."
+text = "Seleziona un lavoro per copiare il suo comando."
+
+[[text]]
+source = "The command cannot be copied safely: it has characters a terminal could misread, or this system has no shell to write it for."
+text = "Il comando non si può copiare in modo sicuro: contiene caratteri che un terminale potrebbe leggere male, oppure questo sistema non ha una shell per cui scriverlo."
+
+[[text]]
+source = "No jobs yet. The jobs you start from the operation pages appear here."
+text = "Ancora nessun lavoro. I lavori che avvii dalle pagine delle operazioni compaiono qui."
+
+[[text]]
+source = "#"
+text = "#"
+
+[[text]]
+source = "Job"
+text = "Lavoro"
+
+[[text]]
+source = "Status"
+text = "Stato"
+
+[[text]]
+source = "Progress"
+text = "Avanzamento"
+
+[[text]]
+source = "Details"
+text = "Dettagli"
+
+[[text]]
+source = "Log of the selected job"
+text = "Registro del lavoro selezionato"
+
+[[text]]
+source = "Cancel"
+text = "Annulla"
+
+[[text]]
+source = "Remove finished"
+text = "Rimuovi i lavori conclusi"
+
+[[text]]
+source = "Copy command"
+text = "Copia il comando"
+
+[[text]]
+source = "Progress of job {job_id}"
+text = "Avanzamento del lavoro {job_id}"
+
+[[text]]
+source = "Copy"
+text = "Copia"
+
+[[text]]
+source = "Copy {title}"
+text = "Copia: {title}"
+
+[[text]]
+source = "Copy the whole log to the clipboard."
+text = "Copia tutto il registro negli appunti."
+
+[[text]]
+source = "analyze"
+text = "analisi"
+
+[[text]]
+source = "bake"
+text = "bake"
+
+[[text]]
+source = "check"
+text = "controllo"
+
+[[text]]
+source = "compare"
+text = "confronto"
+
+[[text]]
+source = "compat"
+text = "compatibilità"
+
+[[text]]
+source = "convert"
+text = "conversione"
+
+[[text]]
+source = "epochs"
+text = "epoche"
+
+[[text]]
+source = "extract"
+text = "estrazione"
+
+[[text]]
+source = "fix"
+text = "correzione"
+
+[[text]]
+source = "hash"
+text = "impronte"
+
+[[text]]
+source = "Hashing"
+text = "Calcolo delle impronte"
+
+[[text]]
+source = "map"
+text = "mappa"
+
+[[text]]
+source = "merge"
+text = "merge"
+
+[[text]]
+source = "remap"
+text = "rimappatura"
+
+[[text]]
+source = "resize"
+text = "ridimensionamento"
+
+[[text]]
+source = "scan"
+text = "scansione"
+
+[[text]]
+source = "step"
+text = "passo"
+
+[[text]]
+source = "Checking {name}"
+text = "Controllo di {name}"
+
+[[text]]
+source = "Downloading {name}"
+text = "Download di {name}"

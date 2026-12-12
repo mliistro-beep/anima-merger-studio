@@ -299,26 +299,130 @@ l'utente può incontrare va spiegato in modo pratico. Qui si annota quello che o
 da spiegare, finché i testi non vengono scritti in `guide/` (M4). Una voce si spunta quando il
 testo esiste in italiano e in inglese.
 
-- [ ] **M0.2, file non leggibili**: cosa significa quando un file viene rifiutato (non è un
+- [x] **M4.4c, la pagina Converti**: (1) un file e un'operazione: precisione, formato della LoRA, prefisso delle
+  chiavi, rimappatura a una generazione più grande; le operazioni e i valori che il file non può prendere sono spenti
+  con il motivo (fp8 solo per i checkpoint, PEFT non per una LoRA con il text encoder, il valore che il file ha già,
+  la rimappatura solo per una LoRA e solo verso più blocchi). (2) Un valore che il file scelto non può prendere resta
+  selezionato e la lista dice perché e cosa scegliere: la pagina non cambia nulla da sola. (3) "Made for" in
+  Avanzata: "Automatic" usa il timbro di una rimappatura fatta dall'app, se c'è, altrimenti la generazione più
+  piccola che contiene i blocchi (una stima, da verificare su Anima); il selettore dice "already remapped to N
+  blocks". (4) Niente Check e niente ricetta: Start, comando, file scritto e quello che il comando ha stampato.
+  (5) Da riscrivere per la GUI in M4.10: le schede `convert.*` e `remap.*` usano le parole della riga di comando.
+- [x] **M4.4b, la pagina Bake LoRA**: (1) **Semplice / Avanzata**: in Semplice si scelgono il checkpoint, le LoRA
+  con la loro forza (vuota = 1) e il file di uscita; i pesi per blocco e la generazione ("Made for") di ogni LoRA,
+  la precisione, il prefisso, niente hash e la cartella del text encoder sono in Avanzata; una nota dice quali
+  opzioni nascoste non sono al valore predefinito. (2) **L'elenco delle LoRA**: una riga per LoRA, applicate
+  nell'ordine dell'elenco ("Up", "Down", "Remove", "Add LoRA"), al massimo 25 (oltre: incorporare in due passaggi);
+  la stessa LoRA due volte è permessa, con una nota. (3) Prima di partire la pagina dice che cosa manca o non va:
+  checkpoint, riga senza file, forza non numerica, pesi che non valgono per il checkpoint, una LoRA per più blocchi
+  del checkpoint, una generazione scelta più piccola dei blocchi del file o più grande del checkpoint, cartella del
+  text encoder che non esiste, uscita che esiste già. (4) **Check**, **Start**, comando equivalente, file scritto e
+  file del text encoder (nominati solo se esistono), "Show recipe". (5) **Load recipe** come in Merge: sorgenti
+  cercate per nome, hash confrontati in secondo piano, la generazione torna solo se non era una stima. (6) Ogni
+  campo ha il suo "?" con la scheda `bake.*` (nuova `bake.limit.lora-list`).
+- [x] **M4.4a, la pagina Merge**: (1) **Semplice / Avanzata**: in Semplice si scelgono i modelli (A il più grande, spiegato),
+  uno di tre metodi descritti a parole ("Blend", "Automatic: Model Stock", "Automatic: cosine"), un preset a parole con la
+  sua forza (valore alto) e il file di uscita; tutto il resto (modo di dare i pesi, pesi per blocco, seme casuale,
+  valore basso, precisione, prefisso, nuovi blocchi, niente hash, gli altri tre metodi) è in Avanzata; cambiare modo non
+  cancella nulla. Se i pesi non sono un preset (scritti a mano o caricati da una ricetta) la pagina Semplice lo dice e
+  offre "Use a preset instead". (2) Prima di partire la pagina elenca in parole semplici che cosa manca o non va (modelli,
+  numero di modelli per il metodo, modello più grande per primo, uscita che esiste già: i modelli non si
+  sovrascrivono mai, pesi, seme, valori), e finché c'è un problema Check e Start restano spenti. (3) **Check** esegue
+  `merge --check` come lavoro: mostra stima, problemi e spazio su disco, non scrive nulla. (4) **Start** mette il
+  lavoro in coda, mostra il comando equivalente (copiabile solo se è sicuro incollarlo in un terminale) e, a fine
+  lavoro, il percorso scritto e "Show recipe". (5) **Load recipe** legge la ricetta di un modello fatto dall'app
+  (solo l'intestazione) e riempie il modulo: i modelli sono cercati per nome accanto al file e nelle cartelle dei
+  modelli già scelti, e restano solo trovati per nome (gli hash non sono confrontati); i pesi tornano come testo
+  esatto; il seme è mostrato ma non rifà i pesi (si usa il testo); un file senza ricetta, con una ricetta di un'altra
+  operazione o rovinata dice che cosa fare. (6) Ogni campo ha il suo "?" con la scheda `merge.*`.
+- [x] **M4.3b, i widget comuni**: (1) il pulsante **"?"** accanto a un campo apre la scheda di spiegazione: che cosa
+  fa, effetto tipico, quando usarlo, i valori con la loro etichetta e l'affidabilità (certo / probabile / da
+  verificare su Anima), nella lingua scelta in Impostazioni; se la scheda manca la finestra lo dice in parole
+  semplici. (2) La **scelta del modello** accetta solo file `.safetensors` (gli altri formati si rifiutano perché
+  possono eseguire codice) e sotto il campo dice che cos'è: checkpoint o LoRA, generazione, numero di blocchi,
+  formato; per una LoRA il numero di blocchi è "almeno" (il file non dice per quale generazione è stata
+  addestrata, etichetta probabile); un file rovinato, di un altro modello o del tipo sbagliato dice che cosa
+  fare. Legge solo l'intestazione, mai i pesi. (3) I **pesi per blocco**: una casella per ogni blocco e gruppo
+  (28, 40 o 52 blocchi dal modello scelto), preset con valore basso e alto (solo la posizione dei blocchi conta,
+  non si sa che cosa fa ogni blocco su Anima: da verificare su Anima), e il testo compatto come
+  `--weights` (`global=0.5, blocks.0-13=0.2`); i pesi per componente (`mlp=0.8`) si scrivono solo nel testo;
+  un testo non valido mostra il messaggio e tiene gli ultimi pesi buoni; copia, incolla e file; se cambia il
+  modello e il testo non vale più, i pesi tornano neutri con un avviso. (4) La **mappa del calore nella finestra**:
+  come quella del terminale (scala fissa o aperta, `··` = nessun dato, colori leggibili da chi non distingue
+  rosso e verde), con il valore esatto, il blocco e la parte al passaggio del mouse. (5) **Semplice / Avanzata**:
+  la casella "Advanced mode" nasconde le opzioni da esperti; cambiare modo non cancella quello che hai scritto, e
+  il modo si ricorda alla riapertura. (6) Nella Coda un lavoro nuovo si seleziona da solo per mostrare il suo log.
+- [x] **M4.3a, la mappa del calore (`--heatmap`)**: su `analyze`, `compare` e `compat` la mappa si aggiunge in
+  fondo al rapporto normale. Mostra una misura per blocco del transformer (numerati da 0): per un checkpoint la
+  norma dei pesi, per una LoRA la quota di energia dell'aggiornamento (totale e per parte: self_attn,
+  cross_attn, mlp, adaln, solo quelle che la LoRA ha), per `compare` la distanza relativa tra A e B, per
+  `compat` due mappe della coppia peggiore (o di ogni coppia con `--all-pairs`): chi ha più energia in ogni
+  blocco (colori in due direzioni, blu e arancione, "più nella LoRA 1" / "più nella LoRA 2") e la
+  sovrapposizione oltre il caso, solo nei blocchi dove entrambe le LoRA pesano davvero. Come leggerla: più
+  chiaro o più alto vuol dire più grande (vale per la scala a una sola misura, che si fa più chiara a ogni
+  livello; la scala del confronto, blu e arancione, no: è più chiara solo al centro); la scala sotto la mappa
+  dice da quale valore a quale e di che tipo è: "0 to the largest value" (aperta: da 0 al valore più grande
+  trovato, per norme, distanze e quote di energia, che non hanno un massimo noto) oppure "fixed scale 0 to 1"
+  (fissa: per una misura con un intervallo noto, come la sovrapposizione oltre il caso di `compat`, così un
+  valore piccolo resta un blocco piccolo e non riempie la scala); `··` è un blocco senza dato (non misurato,
+  non è lo zero). Colori o caratteri: su un terminale che li ha si vedono i colori (scelti per essere leggibili
+  anche da chi non distingue rosso e verde), e sopra il colore resta il carattere del livello (e A/B nel
+  confronto), in nero o bianco a seconda dello sfondo, così copia e incolla, schermate e sfondi chiari non
+  perdono l'informazione; altrimenti, o con output su file o pipe, o con `--events`, si vedono i caratteri `▁▂▃▄▅▆▇█` (▁ è zero, █ è il
+  massimo) e per il confronto `A▂`..`A█` e `B▂`..`B█` (chi ha di più) e `==` (uguali). Con `NO_COLOR` impostato
+  i colori sono spenti sempre. La mappa va a capo alla larghezza del terminale (`COLUMNS` se è un numero positivo, altrimenti la
+  larghezza del terminale); i nomi delle righe più lunghi di un terzo della larghezza sono accorciati con "…". Affidabilità:
+  i numeri sono certo (misurati sui pesi); la lettura "qui c'è lo stile" o "qui le LoRA litigano" è al massimo
+  da verificare su Anima, perché la mappa dice dove sono i pesi, non che cosa fanno alle immagini. Senza pesi
+  letti (`--header-only`), per una variante di LoRA o per un checkpoint rifiutato la mappa non si disegna e una
+  riga dice perché. `--heatmap` non vale con `compat --epochs`. Le schede di `guide/` per questa opzione si
+  scrivono insieme a quelle di `analyze`, `compare` e `compat` (ancora in PENDING_COMMANDS).
+- [x] **M4.2b, aprire l'app**: `anima-merger` senza argomenti apre la finestra quando il computer ha uno
+  schermo (anche con `ssh -X`: basta che DISPLAY sia impostato), altrimenti stampa l'aiuto; `anima-merger --help`
+  stampa sempre l'aiuto; `anima-merger gui` apre sempre la finestra. Una QT_QPA_PLATFORM scelta a mano conta come
+  schermo. Se DISPLAY è impostato ma non più valido (per esempio dopo la fine di una sessione), Qt stesso
+  scrive "could not connect to display" e chiude il programma prima che Python possa intervenire: non si può
+  intercettare, quindi il rimedio è scrivere `unset DISPLAY` (si torna all'aiuto) o riaprire la sessione
+  grafica; gli errori che Python vede diventano il codice di uscita 1 con questo consiglio. Ctrl+C nel terminale
+  da cui è partita l'app la chiude in modo pulito e ferma i lavori. La finestra ricorda dimensione, posizione e
+  ultima pagina in `window.ini`, accanto al file delle impostazioni. Le pagine non ancora fatte lo dicono.
+  Etichetta: certo.
+- [x] **M4.2b, pagina Coda**: i lavori lunghi (merge, conversioni, anteprime) vanno in coda e girano uno alla
+  volta; stati (in attesa, in corso, finito, fallito, annullato); la barra mostra gli elementi o i byte;
+  Annulla ferma il lavoro e non lascia file a metà (certo, è il comportamento della riga di comando);
+  chiudere la finestra con lavori in corso li annulla, dopo una domanda; se un lavoro non si ferma in tempo la
+  finestra resta aperta e dice di aspettare e riprovare (poi, se non si ferma mai, chiudere il processo
+  dal task manager); Copia comando dà la riga da incollare
+  nel terminale (non offerta se contiene caratteri che il terminale potrebbe leggere male); se un lavoro
+  scrive troppo in fretta, il log mostra le righe più recenti e dice quante ne ha saltate.
+- [x] **M4.2b, pagina Impostazioni**: cartella dati (dove l'app tiene ambiente Python, modelli e file generati:
+  oltre 10 GB, un disco con spazio; il cambio vale al prossimo avvio, quando l'app installa lì quello che
+  serve; la variabile ANIMA_MERGER_DATA_DIR, se c'è, vince), cartella delle immagini, scheda grafica (solo per
+  le anteprime), modelli collegati (stati: pronto, da ricontrollare, file non trovato, non collegato, e cosa
+  fare per ciascuno), file di impostazioni illeggibile o scritto da un'app più nuova (non viene mai
+  sostituito: correggerlo a mano o rinominarlo, poi Ricarica).
+- [x] **M4.2b, lingua delle spiegazioni**: italiano o inglese; "Automatica" segue la lingua del sistema
+  (italiano se è italiana, inglese negli altri casi); vale per le schede di spiegazione accanto alle opzioni.
+- [x] **M0.2, file non leggibili**: cosa significa quando un file viene rifiutato (non è un
   safetensors valido, è troncato o corrotto, ha un header troppo grande, non è un file normale,
   contiene nomi di tensori non sicuri) e cosa fare (riscaricarlo, controllare la fonte, segnalarlo
   all'autore). I messaggi tecnici di `SafetensorsHeaderError` vanno tradotti in testo comprensibile.
-- [ ] **M0.2, limiti**: perché esistono i limiti di sicurezza (header 16 MiB, 200.000 tensori,
+- [x] **M0.2, limiti**: perché esistono i limiti di sicurezza (header 16 MiB, 200.000 tensori,
   rank 8) e che i modelli normali ne restano molto lontani.
-- [ ] **M0.2, metadati**: che i metadati sono testo scritto da chi ha creato il file, mostrato così
+- [x] **M0.2, metadati**: che i metadati sono testo scritto da chi ha creato il file, mostrato così
   com'è, e non vanno presi come informazioni verificate.
-- [ ] **M0.4, generazioni di Anima**: Anima esiste con 28 blocchi (Anima 2B: base, aesthetic,
+- [x] **M0.4, generazioni di Anima**: Anima esiste con 28 blocchi (Anima 2B: base, aesthetic,
   turbo), 40 (Anima-2.9B) e 52 (Anima-3.8B); il numero di blocchi si legge dal file, non dal nome;
   generazioni diverse non si mescolano alla cieca. Etichetta: certo per 28/40/52; "probabile" il
   legame tra le versioni (il 52 costruito sul 40).
-- [ ] **M0.4, blocchi e componenti**: il modello è una pila di blocchi più parti fisse
+- [x] **M0.4, blocchi e componenti**: il modello è una pila di blocchi più parti fisse
   (x_embedder, t_embedder, llm_adapter, final_layer); ogni blocco ha self_attn, cross_attn
   (attenzione al testo), MLP e modulazioni adaLN; ordine dei cursori: x_embedder, t_embedder,
   llm_adapter, blocchi 0..N-1, final_layer. Effetto di ciascuno sull'immagine: "da verificare su
   Anima" finché la mappa dei blocchi (M0.8) e F7 non lo confermano.
-- [ ] **M0.4, generazioni supportate**: dalla M0.7 i checkpoint a 28, 40 e 52 blocchi sono
+- [x] **M0.4, generazioni supportate**: dalla M0.7 i checkpoint a 28, 40 e 52 blocchi sono
   utilizzabili; un numero di blocchi diverso non corrisponde a nessuna generazione nota.
-- [ ] **M0.4, cosa fare per ogni errore di riconoscimento**: "non è un checkpoint Anima" (Flux,
+- [x] **M0.4, cosa fare per ogni errore di riconoscimento**: "non è un checkpoint Anima" (Flux,
   Z-Image, SDXL, Cosmos senza llm_adapter) → scegliere un checkpoint Anima; "è una LoRA" → aprirla
   nelle pagine LoRA; "prefissi diversi" → file danneggiato o assemblato a mano, riscaricarlo o
   risalvarlo; "incompleto o alterato" (tensori mancanti o in più, blocchi con buchi) → riscaricarlo
@@ -328,24 +432,24 @@ testo esiste in italiano e in inglese.
   "molti tensori non tornano" → il messaggio indica il tensore da cui sono state lette le
   dimensioni (per esempio x_embedder): se è quello sbagliato controllare prima quello, altrimenti
   riscaricare; "prefissi diversi" anche quando solo una parte dei blocchi usa l'altro prefisso.
-- [ ] **M0.4, prefissi `net.` e `model.diffusion_model.`**: due modi di scrivere gli stessi nomi;
+- [x] **M0.4, prefissi `net.` e `model.diffusion_model.`**: due modi di scrivere gli stessi nomi;
   vanno bene entrambi, ma uno solo per file; il prefisso di uscita è una scelta di formato
   (default `net.`).
-- [ ] **M0.4, chiavi sempre conservate**: `llm_adapter` (ComfyUI riconosce Anima da quelle chiavi,
+- [x] **M0.4, chiavi sempre conservate**: `llm_adapter` (ComfyUI riconosce Anima da quelle chiavi,
   senza il file non si apre) e `pos_embedder` (solo 40 e 52 blocchi: tabelle di posizione, si
   copiano e non si mescolano). Etichetta: certo.
-- [ ] **M0.4, Semantic Connector (Anima-3.8B v1.1)**: cos'è (un modulo in più, 190 tensori,
+- [x] **M0.4, Semantic Connector (Anima-3.8B v1.1)**: cos'è (un modulo in più, 190 tensori,
   che collega il modello al text encoder Qwen3.5 4B e lavora a ogni passo di generazione), perché
   non si mescola né si rimappa (non ha corrispondenti negli altri modelli), cosa serve per usarlo
   (Qwen3.5 4B e nodi dedicati; quasi certamente non funziona in Krita). Etichetta: certo per la
   struttura, "probabile" per la compatibilità con Krita.
-- [ ] **M0.4, dtype**: il programma non lo impone (i file reali sono BF16, alcuni file di comunità
+- [x] **M0.4, dtype**: il programma non lo impone (i file reali sono BF16, alcuni file di comunità
   mescolano F32 nelle normalizzazioni); viene solo riportato; la precisione di uscita è una scelta
   dell'utente.
-- [ ] **M0.5, formati di LoRA**: kohya (sd-scripts, nomi `lora_unet_...`) e PEFT (ai-toolkit, nomi
+- [x] **M0.5, formati di LoRA**: kohya (sd-scripts, nomi `lora_unet_...`) e PEFT (ai-toolkit, nomi
   `diffusion_model....`) contengono la stessa cosa scritta in due modi; il programma li legge
   entrambi e li tratta allo stesso modo. Etichetta: certo.
-- [ ] **M0.5, alpha e forza effettiva**: la forza di una LoRA è alpha / rank (per esempio rank 32
+- [x] **M0.5, alpha e forza effettiva**: la forza di una LoRA è alpha / rank (per esempio rank 32
   e alpha 16 danno 0,5) moltiplicata per il peso scelto dall'utente. Il programma fa come ComfyUI
   (e quindi Krita), così il risultato di un merge o di un bake è quello che si vede lì: se il file
   ha il tensore alpha si usa quello (anche 0, che vuol dire forza 0); se non ce l'ha la forza è 1.
@@ -354,15 +458,15 @@ testo esiste in italiano e in inglese.
   potrebbe sembrare più forte di come era in addestramento; abbassare il peso se serve). Mostrare
   da dove viene l'alpha. Etichetta: certo (codice di ComfyUI letto); "probabile" che la forza
   dell'addestramento sia quella dei metadati.
-- [ ] **M0.5, set di moduli**: quasi tutte le LoRA toccano solo attenzione e MLP (10 moduli per
+- [x] **M0.5, set di moduli**: quasi tutte le LoRA toccano solo attenzione e MLP (10 moduli per
   blocco); alcune anche le modulazioni adaLN (16 per blocco). Sulle prime i cursori adaLN non hanno
   effetto e la UI li disattiva. Etichetta: certo.
-- [ ] **M0.5, parte text encoder**: alcune LoRA modificano anche il Qwen3 (moduli `lora_te_...`);
+- [x] **M0.5, parte text encoder**: alcune LoRA modificano anche il Qwen3 (moduli `lora_te_...`);
   quella parte non può entrare nel checkpoint del DiT: si può cuocere in una copia del Qwen3,
   scartare con un avviso o salvare a parte. Non è verificato che ComfyUI e Krita la applichino per
   Anima (lo script di inferenza di sd-scripts la ignora). Etichetta: certo per la struttura,
   "da verificare su Anima" per i loader.
-- [ ] **M0.5, cosa fare per ogni errore di lettura di una LoRA**: "chiavi che non corrispondono"
+- [x] **M0.5, cosa fare per ogni errore di lettura di una LoRA**: "chiavi che non corrispondono"
   → la LoRA non è per Anima (Flux, SDXL...) o per un altro text encoder: usarne una fatta per
   Anima; "non entra in questa generazione" (blocchi oltre quelli del profilo) → usare una LoRA
   fatta per questa generazione; "tipo non supportato" (LoHa, LoKr, DoRA, OFT,
@@ -370,14 +474,14 @@ testo esiste in italiano e in inglese.
   danneggiato o modificato a mano, riscaricarlo o usarlo come l'ha salvato lo strumento di
   addestramento; "forme incoerenti" → file danneggiato o per un altro modello; "alpha non valido"
   (negativo, non numerico, illeggibile) → riscaricare il file o correggere l'alpha nei metadati.
-- [ ] **M0.6, il comando `anima-merger inspect`**: dice cos'è ogni file di modello di una o più
+- [x] **M0.6, il comando `anima-merger inspect`**: dice cos'è ogni file di modello di una o più
   cartelle; legge solo gli header (veloce, quasi niente memoria) e non modifica nulla, tranne il
   CSV richiesto. Opzioni: `--csv FILE` (tabella per il foglio di calcolo, scritta solo a
   censimento finito), `--overwrite` (sostituisce un CSV esistente; senza, il file esistente è
   rifiutato subito e lasciato com'è; vale solo con `--csv`), `--no-recursive` (solo le cartelle
   indicate, non le sottocartelle), `--summary-only` (solo il riepilogo: i problemi dei singoli
   file restano nel CSV). Etichetta: certo.
-- [ ] **M0.6, tipi e gruppi**: checkpoint e LoRA utilizzabili; text encoder (il Qwen3 0.6B di
+- [x] **M0.6, tipi e gruppi**: checkpoint e LoRA utilizzabili; text encoder (il Qwen3 0.6B di
   Anima, non si mescola); checkpoint `checkpoint-28`, `-40`, `-52` e `-52-semantic-connector`;
   LoRA con blocchi oltre il 27 `kohya-40` e simili, cioè "almeno N blocchi"; blocco oltre il 51:
   generazione sconosciuta, probabilmente non è una LoRA per Anima; non Anima (Flux, SDXL, Z-Image, altri text
@@ -385,22 +489,22 @@ testo esiste in italiano e in inglese.
   illeggibili (il messaggio dice cosa fare). Suffissi dei gruppi LoRA: `adaln` (allena anche le
   modulazioni dei blocchi), `te` (ha una parte text encoder), `extra` (moduli fuori dai blocchi).
   Etichetta: certo; "probabile" la generazione attribuita a una LoRA per più blocchi.
-- [ ] **M0.6, colonne della riga e del CSV**: gruppo, dimensione (potenze di 1000: 1 GB =
+- [x] **M0.6, colonne della riga e del CSV**: gruppo, dimensione (potenze di 1000: 1 GB =
   1.000.000.000 byte), dettaglio (blocchi, variante; per le LoRA formato, rank, scala = alpha /
   rank, cioè il fattore per cui viene moltiplicata la modifica), percorso. Nel CSV una cella vuota
   vuol dire "non si applica a questo tipo di file"; virgola come separatore e punto per i decimali.
   Etichetta: certo.
-- [ ] **M0.6, avvisi sull'alpha**: "i metadati dicono alpha X, ma il file applica la scala Y":
+- [x] **M0.6, avvisi sull'alpha**: "i metadati dicono alpha X, ma il file applica la scala Y":
   ComfyUI e Krita applicano Y, quindi la LoRA ha quella forza; strumenti che si fidano dei
   metadati mostrerebbero un altro valore. "Alpha dei metadati illeggibile": ignorato, la forza
   viene dai tensori. Etichetta: certo.
-- [ ] **M0.6, cosa non viene letto**: link a cartelle non seguiti (creano cicli e doppioni; i file
+- [x] **M0.6, cosa non viene letto**: link a cartelle non seguiti (creano cicli e doppioni; i file
   si leggono dalla cartella originale), link a file mancanti; file `.ckpt`, `.pt`, `.pth`, `.bin`
   mai aperti per sicurezza (possono eseguire codice: usare la versione `.safetensors`); download a
   metà (`.safetensors.part0`) non elencati; cartelle illeggibili elencate nel riepilogo
   (controllare i permessi); lo stesso file raggiunto da più link contato una volta; estensioni
   riconosciute anche in maiuscolo. Etichetta: certo.
-- [ ] **M0.6, CSV**: l'apostrofo all'inizio di una cella è messo apposta perché il foglio di
+- [x] **M0.6, CSV**: l'apostrofo all'inizio di una cella è messo apposta perché il foglio di
   calcolo non esegua come formula un nome o un messaggio che inizia con `=`, `+`, `-` o `@`; non fa
   parte del nome. Nomi con byte non validi appaiono come `\xNN` (nel terminale `\udcNN`). Il file
   viene scritto in un file visibile `<nome>.<casuale>.partial` nella stessa cartella e rinominato
@@ -408,91 +512,91 @@ testo esiste in italiano e in inglese.
   `.csv`, cartella inesistente, destinazione che è un link, una cartella, un file speciale o uno
   dei file analizzati, file già esistente, disco pieno o permessi (cosa fare per ciascuno).
   Etichetta: certo.
-- [ ] **M0.6, codici d'uscita e annullamento**: 0 censimento completato (anche con file non Anima
+- [x] **M0.6, codici d'uscita e annullamento**: 0 censimento completato (anche con file non Anima
   o rifiutati), 1 percorso o CSV non validi o CSV non scrivibile, 2 riga di comando sbagliata, 130
   annullato con Ctrl+C (il messaggio dice se il CSV era già stato scritto), 141 il programma che
   leggeva l'output l'ha chiuso prima (per esempio `| head`: non è un errore del censimento). Nomi
   con caratteri di controllo mostrati come `\x1b` e simili, perché un nome costruito apposta non
   possa manovrare il terminale. Etichetta: certo.
-- [ ] **M0.8a, errori nella lettura dei pesi**: "valori NaN o infiniti" → il file è danneggiato
+- [x] **M0.8a, errori nella lettura dei pesi**: "valori NaN o infiniti" → il file è danneggiato
   (download interrotto o salvataggio sbagliato), riscaricarlo o risalvarlo; "dtype non letto"
   (interi...) → il file non contiene pesi in un formato che l'app usa, probabilmente non è
   un modello o è una variante quantizzata; "oltre il limite di dimensione" → un tensore molto
   più grande di qualsiasi tensore di Anima, il file non è quello che sembra; "memoria
   insufficiente" → chiudere altri programmi e riprovare; "il file è cambiato" → era ancora in
   copia o download, aspettare e riprovare. Etichetta: certo.
-- [ ] **M0.8c, file delle etichette**: CSV UTF-8 con intestazione `path,type,note`, una riga per
+- [x] **M0.8c, file delle etichette**: CSV UTF-8 con intestazione `path,type,note`, una riga per
   cartella di addestramento con il percorso completo (virgolette se contiene una virgola); tipo
   tra character, style, concept, detail, other; nota facoltativa (per esempio `artist`) che
   compare solo nella tabella per file e non forma gruppi. Ogni LoRA prende l'etichetta della
   cartella elencata più vicina sopra di lui; senza cartella elencata è "unlabeled". Gli errori
   dicono la riga da correggere. Etichetta: certo.
-- [ ] **M0.8c, unità e gruppi**: ogni addestramento (cartella) conta una volta, qualunque sia il
+- [x] **M0.8c, unità e gruppi**: ogni addestramento (cartella) conta una volta, qualunque sia il
   numero di epoche salvate: le epoche si mediano casella per casella. Gruppi per tipo, per
   formato (formato del file più le parti presenti: adaLN, moduli extra, text encoder, per esempio
   `kohya+adaln+te`) e per rank massimo. Una LoRA che non cambia nulla nel DiT resta fuori dai
   gruppi ed è contata a parte. Etichetta: certo.
-- [ ] **M0.8c, statistiche**: per ogni casella, blocco, componente e per i moduli extra: numero di
+- [x] **M0.8c, statistiche**: per ogni casella, blocco, componente e per i moduli extra: numero di
   addestramenti (n), media, mediana, 25° e 75° percentile (interpolazione lineare, come numpy).
   Con pochi addestramenti (n = 1, 2 o 3) i numeri sono indicativi, non conclusivi. Un posto senza
   moduli conta 0. Etichetta: certo per il metodo, "da verificare su Anima" per il significato.
-- [ ] **M0.8c, file info e hash**: JSON con data e ora (UTC), versioni di app, Python, torch, numpy
+- [x] **M0.8c, file info e hash**: JSON con data e ora (UTC), versioni di app, Python, torch, numpy
   e pydantic, SHA-256 del file etichette, cartelle analizzate, conteggi (mappate, saltate per
   motivo, nulle, addestramenti per gruppo) e se sono stati calcolati gli hash: tenerlo accanto
   alle tabelle per poter ripetere il giro. Hash SHA-256 di ogni LoRA facoltativi: lenti su una
   collezione grande (circa 1 minuto per 300 file), ma provano quali file esatti sono stati
   analizzati. Le tabelle si scrivono in un file `.partial` visibile e si rinominano solo a fine
   lavoro; un file esistente si sostituisce solo con il permesso. Etichetta: certo.
-- [ ] **M0.8d, comando `blockmap`**: cosa fa (quanto ogni LoRA modifica il modello, per blocco e per
+- [x] **M0.8d, comando `blockmap`**: cosa fa (quanto ogni LoRA modifica il modello, per blocco e per
   parte) e come leggere il riassunto: mediane per gruppo, `n` = cartelle di addestramento, le
   mediane non sommano a 100%, i gruppi piccoli sono solo indicativi. Etichetta: probabile; i numeri
   dicono dove la LoRA cambia il modello, non cosa si vedrà nell'immagine.
-- [ ] **M0.8d, opzioni**: `--labels` (senza, tutto è `unlabeled` e contano solo i gruppi per formato
+- [x] **M0.8d, opzioni**: `--labels` (senza, tutto è `unlabeled` e contano solo i gruppi per formato
   e rank); `--out` (la cartella deve esistere, niente viene sovrascritto, `info.json` scritto per
   ultimo indica un set completo); `--hash` (più lento, serve `--out`, prova quali file esatti sono
   stati usati); `--no-recursive` (solo le cartelle indicate). Etichetta: certo.
-- [ ] **M0.8d, risultati senza mappa**: i file saltati sono risultati, non errori (uscita 0), ciascuno
+- [x] **M0.8d, risultati senza mappa**: i file saltati sono risultati, non errori (uscita 0), ciascuno
   con motivo e cosa fare; LoRA nulle (non cambiano nulla nel DiT, fuori dai gruppi); nessuna LoRA
   mappata (uscita 0, tabelle vuote scritte); link a cartelle non seguiti, file pickle ignorati,
   cartelle illeggibili elencate. Etichetta: certo.
-- [ ] **M0.8d, errori e uscite**: cartella `--out` assente o file già presente (scegliere un'altra
+- [x] **M0.8d, errori e uscite**: cartella `--out` assente o file già presente (scegliere un'altra
   cartella o spostare i vecchi); file etichette non valido (il messaggio dice la riga); hash fallito
   (controllare il file o togliere `--hash`, nessuna tabella scritta); scrittura fallita a metà o
   Ctrl+C (il messaggio elenca i file già scritti, il set è incompleto senza `info.json`). Codici
   0, 1, 2, 130, 141 e avanzamento `map 12/301`, `hash 5/301` su terminale. Etichetta: certo.
-- [ ] **M0.8e, limite di rank e memoria**: una LoRA con rank oltre 4096 viene rifiutata, in `inspect` e
+- [x] **M0.8e, limite di rank e memoria**: una LoRA con rank oltre 4096 viene rifiutata, in `inspect` e
   in `blockmap`, perché il calcolo richiederebbe troppa memoria; le LoRA normali restano molto sotto
   (qui al massimo 64). Cosa fare: il file è danneggiato o non è una LoRA normale, riscaricarlo o
   usarne un altro. Se la memoria finisce durante il calcolo, il file viene saltato e il giro continua:
   chiudere altri programmi e riprovare. Etichetta: certo.
-- [ ] **M0.8e, riga delle etichette**: `Labels: N LoRA labeled, M not labeled` e l'elenco delle righe
+- [x] **M0.8e, riga delle etichette**: `Labels: N LoRA labeled, M not labeled` e l'elenco delle righe
   che non hanno trovato LoRA. Non è un errore: il file può citare cartelle non analizzate. Se nessuna
   LoRA riceve un'etichetta, controllare i percorsi. Una riga è inutilizzata anche quando una riga più
   vicina ai file ha preso tutte le LoRA della cartella. Etichetta: certo.
-- [ ] **M0.8e, come leggere le tabelle**: il gruppo `rank` usa il rank massimo del DiT (`dit_rank_max`),
+- [x] **M0.8e, come leggere le tabelle**: il gruppo `rank` usa il rank massimo del DiT (`dit_rank_max`),
   mentre `rank_min` e `rank_max` valgono per tutto il file; "top blocks" salta i blocchi a zero e può
   mostrarne meno di 3; i nomi con caratteri particolari appaiono con sequenze come `\xff`; una nota che
   inizia con `=`, `+`, `-` o `@` riceve un apostrofo per non diventare una formula nel foglio di calcolo.
   Etichetta: certo.
-- [ ] **M0.8e, limiti della mappa**: i numeri misurano la grandezza della modifica, non l'effetto
+- [x] **M0.8e, limiti della mappa**: i numeri misurano la grandezza della modifica, non l'effetto
   visibile; con un solo trainer parte delle differenze può venire dal trainer; `--hash` rilegge i file
   dopo la mappa, quindi un file sostituito nel frattempo avrebbe un hash diverso; le tabelle contengono
   i percorsi completi, quindi rivelano nome utente e cartelle se condivise. Etichetta: probabile per il
   significato dei numeri, certo per il resto.
-- [ ] **M0.7, generazione di una LoRA**: il file non la dichiara, quindi si indica solo il minimo
+- [x] **M0.7, generazione di una LoRA**: il file non la dichiara, quindi si indica solo il minimo
   ("at least 40 blocks"): una LoRA fatta per 40 blocchi che tocca solo i primi 28 sembra a 28, e una
   con il blocco 30 potrebbe essere per 52. `blockmap` mappa solo le LoRA a 28 blocchi e salta le altre
   col motivo; una LoRA per più blocchi non distinguibile finirebbe sui numeri di blocco sbagliati: se
   si sa che è stata addestrata su 2.9B o 3.8B, va lasciata fuori. Etichetta: probabile.
-- [ ] **M0.7, Semantic Connector**: Anima-3.8B v1.1 richiede anche il text encoder Qwen3.5 4B e nodi
+- [x] **M0.7, Semantic Connector**: Anima-3.8B v1.1 richiede anche il text encoder Qwen3.5 4B e nodi
   dedicati per ComfyUI o Forge; il connector resta com'è nel file, non si unisce né si rimappa.
   Etichetta: certo.
-- [ ] **M0.7, compatibilità tra generazioni**: i vecchi blocchi di 2.9B e 3.8B sono identici al modello
+- [x] **M0.7, compatibilità tra generazioni**: i vecchi blocchi di 2.9B e 3.8B sono identici al modello
   base, ma `llm_adapter` di 2.9B è diverso; v1.1 ha cambiato 35 blocchi su 52, 18 dei 28 originali.
   Una LoRA a 28 blocchi rimappata si adatta probabilmente meglio a 2.9B e 3.8B che a v1.1: certo il
   confronto dei pesi, da verificare su Anima l'effetto sulle immagini. Una LoRA o un modello non si
   rimappano mai verso meno blocchi: usare un modello di quella generazione o più grande.
-- [ ] **M2.2, bake (LoRA dentro il checkpoint)**: cosa fa (la LoRA diventa parte del modello: non serve più caricarla,
+- [x] **M2.2, bake (LoRA dentro il checkpoint)**: cosa fa (la LoRA diventa parte del modello: non serve più caricarla,
   ma non si può più togliere né regolare: tenere l'originale); quando conviene (un modello da condividere, o una
   combinazione di LoRA fissata). Forza negativa: toglie l'effetto di quella LoRA invece di aggiungerlo, per esempio lo
   stile che una LoRA di personaggio si porta dietro (certo il calcolo, da verificare sulle immagini). Pesi per LoRA:
@@ -510,7 +614,7 @@ testo esiste in italiano e in inglese.
   la LoRA caricata (ComfyUI somma in fp16 su GPU, il bake in fp32). La ricetta registra checkpoint, LoRA, forze, pesi
   e generazione, si legge con `anima-merger recipe`. Codici di uscita come `merge`; con Ctrl+C non resta niente; se si
   interrompe dopo che il checkpoint è stato scritto, il checkpoint e i file text encoder restano e il messaggio lo dice.
-- [ ] **M2.3a, merge di LoRA**: cosa fa (più LoRA diventano una sola, ciascuna con forza anche negativa e pesi per
+- [x] **M2.3a, merge di LoRA**: cosa fa (più LoRA diventano una sola, ciascuna con forza anche negativa e pesi per
   blocco; con una sola LoRA serve a cambiarle forza, invertirla o azzerare dei blocchi). `concat` (default): affianca i
   rank, non perde niente, il file pesa circa quanto la somma delle LoRA e si comporta come caricarle insieme alle stesse
   forze (certo sui pesi; in Krita, prova di M2.10, il soggetto resta stabile). `svd` a un rank scelto: riduce la somma a quel rank e perde
@@ -530,7 +634,7 @@ testo esiste in italiano e in inglese.
   risultati. Errori: rank oltre 4096 in `concat` (usare `svd` o fondere meno LoRA), moduli di dimensioni diverse (LoRA
   fatte per modelli diversi), niente da fondere (forze o blocchi tutti a 0), formato PEFT con parte text encoder,
   metadati troppo grandi (usare `merged` o `minimal`).
-- [ ] **M2.3b, comando `lora-merge`**: le opzioni di ogni LoRA vanno dopo il suo `--lora` come in `bake` (forza
+- [x] **M2.3b, comando `lora-merge`**: le opzioni di ogni LoRA vanno dopo il suo `--lora` come in `bake` (forza
   default 1; i pesi si scrivono per la generazione in cui finisce il merge, la più grande tra le LoRA, e l'errore lo
   dice quando i pesi erano scritti per la generazione più piccola); `--mode concat|svd`, `--rank N` solo con svd (un
   `--rank` senza `--mode svd`, o svd senza rank, è un errore d'uso, codice 2); `--no-te` toglie la parte text encoder
@@ -541,7 +645,7 @@ testo esiste in italiano e in inglese.
   tengono meno (certa la misura, l'effetto sulle immagini da verificare). Un valore oltre il float32 di solito viene
   da una forza o da pesi enormi, solo altrimenti da un file danneggiato. Codici di uscita come `bake`; con Ctrl+C non
   resta niente.
-- [ ] **M2.4a, resize di una LoRA**: cosa fa (porta una LoRA a un rank più piccolo, per avere un file più leggero; il
+- [x] **M2.4a, resize di una LoRA**: cosa fa (porta una LoRA a un rank più piccolo, per avere un file più leggero; il
   rank chiesto fa da massimo e un modulo non sale mai sopra il suo rank). Per ogni modulo tiene la migliore
   approssimazione possibile a quel rank (certo). Regole: `fixed` (lo stesso rank per tutti; un modulo vuoto resta a
   quel rank), `sv_ratio X` (tiene i valori singolari più grandi del massimo diviso X), `sv_cumulative X` (la quota X
@@ -553,7 +657,7 @@ testo esiste in italiano e in inglese.
   `acl` `fixed` 16 tiene l'88% e `sv_fro` 0,95 il 91% con un file un po' più piccolo, perché mette il rank dove
   serve. Al rank pieno il resize restituisce la LoRA (certo). Metadati di default quelli della LoRA di partenza,
   senza hash, rank e alpha.
-- [ ] **M2.4b, comando `lora-resize` e regole in `lora-merge`**: `--rank N` (da 1 a 4096) con `fixed`, il default;
+- [x] **M2.4b, comando `lora-resize` e regole in `lora-merge`**: `--rank N` (da 1 a 4096) con `fixed`, il default;
   con `--rank-method` dinamico serve `--rank-param` e `--rank` diventa il massimo (senza, il rank più alto del file).
   Gli errori d'uso dicono cosa aggiungere (codice 2). `--check` legge tutti i fattori (il tempo cresce con il file:
   circa 2 s per una LoRA di 92 MB, probabile) e non crea la LoRA; con `--csv FILE` scrive una riga per modulo (rank
@@ -565,7 +669,7 @@ testo esiste in italiano e in inglese.
   si può scrivere dopo la LoRA, la LoRA resta e il messaggio dice come rifare la tabella. In `lora-merge`
   `--rank-method` e `--rank-param` valgono solo con `--mode svd`, `--rank` resta obbligatorio e fa da massimo, e
   `--check` non legge i fattori, quindi rank e dimensione sono i più grandi possibili.
-- [ ] **M2.5a, estrazione di una LoRA**: cosa fa (da una base A e da un modello addestrato B ricava una LoRA che,
+- [x] **M2.5a, estrazione di una LoRA**: cosa fa (da una base A e da un modello addestrato B ricava una LoRA che,
   applicata ad A, avvicina B: per ogni modulo la differenza B − A ridotta a un rank). Di default i 10 moduli di
   attenzione e MLP di ogni blocco; adaLN e `llm_adapter` su richiesta. Rank fisso 32 di default, oppure `sv_ratio` o
   `sv_fro` (l'energia si misura sulla differenza intera); `sv_cumulative` e `sv_knee` non si possono usare qui:
@@ -579,7 +683,7 @@ testo esiste in italiano e in inglese.
   cambiato rispetto al peso di A. Con il rank fisso la ricetta non registra l'energia (è nel riepilogo). Al rank
   pieno l'estrazione seguita dal bake restituisce B (certo). Una LoRA cotta in un checkpoint bf16 si ritrova a meno
   dell'arrotondamento bf16 del bake, che pesa di più nei moduli dove la LoRA cambia poco il peso.
-- [ ] **M2.5b, comando `extract`**: `--base` e `--tuned` hanno un nome apposta, perché scambiati danno la LoRA
+- [x] **M2.5b, comando `extract`**: `--base` e `--tuned` hanno un nome apposta, perché scambiati danno la LoRA
   opposta (il riepilogo dice la direzione). `--rank` vale 32 e con `sv_ratio` o `sv_fro` fa da massimo: se non lo si
   alza, la regola non può superare 32 (il riepilogo lo ricorda). `sv_cumulative` e `sv_knee` sono rifiutati subito,
   con il consiglio di estrarre a un rank alto e usare `lora-resize`. `--include adaln,llm_adapter` aggiunge quei moduli;
@@ -588,7 +692,7 @@ testo esiste in italiano e in inglese.
   `--no-hash` evita una lettura in più; memoria sotto 1 GB (probabile). Il risultato dice anche i 5 blocchi più e
   meno cambiati rispetto alla base; il CSV ha una riga per modulo con blocco, rank, energia e cambiamento. Se il
   CSV non si può scrivere la LoRA resta, e per avere la tabella bisogna rifare l'estrazione con un nuovo nome.
-- [ ] **M2.6a, analisi di una LoRA**: cosa dice (formato, generazione e come è stata decisa, gruppi di moduli, rank e
+- [x] **M2.6a, analisi di una LoRA**: cosa dice (formato, generazione e come è stata decisa, gruppi di moduli, rank e
   alpha di ogni modulo, dim e alpha dichiarati confrontati con quelli veri, segno Turbo da nome e metadati,
   probabile). Dai pesi: quanto pesa ogni modulo, blocco e componente (la heatmap; certa la misura, cosa faccia ogni
   blocco su Anima è da verificare) e il rank effettivo, cioè quanti rank servono per tenere il 90% e il 95% della
@@ -598,14 +702,14 @@ testo esiste in italiano e in inglese.
   immagini, "probabile trigger" se compaiono anche nel nome di output, del file o della cartella (probabile: un tag
   sempre presente può essere solo una descrizione comune, come `photo`). LoHa e LoKr: solo i dati degli header.
   La parte text encoder è contata a parte.
-- [ ] **M2.6b, `analyze` su una LoRA**: lo stesso comando dei checkpoint, che riconosce da solo il tipo di file. Per
+- [x] **M2.6b, `analyze` su una LoRA**: lo stesso comando dei checkpoint, che riconosce da solo il tipo di file. Per
   una LoRA stampa file, moduli, avvisi, pesi (una riga per blocco con una barra: la mappa dei blocchi nel terminale,
   dove la barra più lunga è il blocco più forte), rank effettivo, moduli nulli, impostazioni di addestramento, tag e
   trigger candidate; `--json` e `--csv` salvano tutto (il JSON non contiene il percorso completo del file, così si
   può condividere). `--source-blocks N` vale solo per le LoRA. Un tag presente in ogni immagine può essere solo una
   descrizione comune come `photo` (probabile). Il rank effettivo va letto per gruppo: nella LoRA Turbo i blocchi
   hanno mediana 19, gli adaLN 1-2.
-- [ ] **M2.10, cosa hanno detto le prove reali** (da riportare nelle spiegazioni dei comandi interessati):
+- [x] **M2.10, cosa hanno detto le prove reali** (da riportare nelle spiegazioni dei comandi interessati):
   un checkpoint con la LoRA fusa (`bake`) e lo stesso checkpoint con la LoRA caricata danno immagini vicine ma non
   identiche; nelle prove il fuso ha dato risultati uguali o migliori (probabile: tre LoRA, un solo modello).
   Salvare il fuso in fp32 non cambia le immagini in ComfyUI e Krita, che caricano Anima in bf16: raddoppia solo il
@@ -620,7 +724,7 @@ testo esiste in italiano e in inglese.
   verificare su Anima, una sola coppia). Le LoRA a 28 blocchi si usano sul modello a 40 blocchi dopo `remap`; i
   ControlNet LLLite fatti per 28 blocchi no (tranne inpaint): l'errore `depth_embed slices missing` viene da quei
   file e l'app non li converte (certo per i file provati).
-- [ ] **M2.9a, rimedio ai conflitti tra due LoRA** (core; il comando `compat-fix` arriva con M2.9b): cosa fa (una
+- [x] **M2.9a, rimedio ai conflitti tra due LoRA** (core; il comando `compat-fix` arriva con M2.9b): cosa fa (una
   LoRA, il riferimento, resta com'è; all'altra viene tolta la parte che ha in comune con il riferimento, e il
   risultato è una LoRA nuova: i file di partenza non vengono mai toccati). Un solo rimedio, la proiezione
   (NP-LoRA, arXiv 2511.11051). Opzioni: `side`, il lato da correggere: `output` (default) cambia solo le matrici
@@ -648,7 +752,7 @@ testo esiste in italiano e in inglese.
   viene scritto); memoria esaurita; algebra fallita; stesso file o stesso contenuto; errori di lettura del file
   (fermano il lavoro, niente viene scritto). La ricetta (schema 5) registra le due LoRA con gli hash, lato,
   quantità, direzioni e blocchi; `recipe` la legge.
-- [ ] **M2.9b, comando `compat-fix`**: `anima-merger compat-fix --keep A --fix B --out FILE`. `--keep` è la LoRA
+- [x] **M2.9b, comando `compat-fix`**: `anima-merger compat-fix --keep A --fix B --out FILE`. `--keep` è la LoRA
   che resta com'è (il riferimento), `--fix` quella che viene riscritta come file nuovo; i file di partenza non
   vengono mai toccati. Opzioni del rimedio (spiegate nella voce M2.9a): `--side output|input`, `--amount` da 0 a
   1, `--directions all|N`, `--blocks` (elenco con virgole e intervalli inclusi, per esempio `0-13,20`; gli altri
@@ -676,7 +780,7 @@ testo esiste in italiano e in inglese.
   LoRA diverse 0,08). Etichetta: da verificare su Anima (i numeri scendono per costruzione, le immagini vanno
   provate). Se un nome di file ha caratteri insoliti la riga pronta non viene mostrata e una nota dice di
   scrivere i nomi a mano; un nome che comincia con `-` è scritto `./nome`.
-- [ ] **M2.8b, comando `compat --epochs`**: una cartella con le epoche di un addestramento, oppure da 2 a 30 file;
+- [x] **M2.8b, comando `compat --epochs`**: una cartella con le epoche di un addestramento, oppure da 2 a 30 file;
   è alternativo a `--lora` (insieme sono rifiutati: `--lora` confronta LoRA diverse, `--epochs` le epoche di una
   sola). `--strength`, `--weights` e `--source-blocks` si danno una volta e valgono per tutte le epoche; `--base`
   aggiunge la colonna "vs base" (numero senza giudizio, circa 14 s). Il testo: intestazione (addestramento, come
@@ -697,7 +801,7 @@ testo esiste in italiano e in inglese.
   diversi l'intestazione non parla di "epoche di una LoRA" ma di file che forse non lo sono. Per tutti i comandi:
   un percorso che è una cartella, un dispositivo o una pipe ora dice "non è un file regolare" invece di parlare
   di `.ckpt`.
-- [ ] **M2.8a, confronto tra le epoche di una LoRA** (core; il comando arriva con M2.8b): cosa dice (come cambia
+- [x] **M2.8a, confronto tra le epoche di una LoRA** (core; il comando arriva con M2.8b): cosa dice (come cambia
   una LoRA da un'epoca all'altra e quali epoche vale la pena provare, dai soli pesi e in pochi secondi, senza
   generare immagini). Servono da 2 a 30 file dello stesso addestramento, da una cartella o da un elenco, tutti con
   la stessa forza e gli stessi pesi per blocco (una forza diversa sembrerebbe crescita). L'ordine viene da
@@ -725,7 +829,7 @@ testo esiste in italiano e in inglese.
   due file con stessa epoca e stessi step, file di generazioni o con moduli diversi, cartella con più
   addestramenti o con più di 200 file (passare i file a mano), nessun modulo del DiT misurabile, solo moduli del
   text encoder.
-- [ ] **M2.7a, compatibilità tra LoRA**: cosa dice (prima di caricare insieme da 2 a 8 LoRA, in generazione o in un
+- [x] **M2.7a, compatibilità tra LoRA**: cosa dice (prima di caricare insieme da 2 a 8 LoRA, in generazione o in un
   merge, dove e come rischiano di scontrarsi, dai soli pesi e in pochi secondi). Il coseno dice se due LoRA spingono
   nella stessa direzione (vicino a 1: l'effetto si somma, i tratti si bruciano) o opposta (vicino a −1: si
   annullano); la sovrapposizione dice se usano le stesse direzioni del modello (vicino a 1: una tende a dominare),
@@ -739,7 +843,7 @@ testo esiste in italiano e in inglese.
   verificare). Suggerimenti: abbassare la LoRA che richiede il cambio più piccolo, limitare una LoRA ai blocchi dove
   non si sovrappone (solo se le resta almeno il 40% della sua energia), usare trigger distinte; sono probabili, da
   provare con un'immagine. LoRA fatte per modelli di dimensioni diverse non si possono confrontare (errore).
-- [ ] **M2.7b, comando `compat`**: da 2 a 8 `--lora`, con forza e pesi come in `lora-merge`. Il testo mostra il
+- [x] **M2.7b, comando `compat`**: da 2 a 8 `--lora`, con forza e pesi come in `lora-merge`. Il testo mostra il
   semaforo con i motivi, una riga per LoRA, la tabella delle coppie e la mappa per blocco della coppia peggiore (una
   barra di `+` se spingono nella stessa direzione, di `-` se opposta; `.` dove una LoRA pesa poco e il blocco non è
   giudicato). I suggerimenti hanno una riga pronta da incollare (`--strength 0.51`, `--weights "..."`), da usare dopo
@@ -748,19 +852,19 @@ testo esiste in italiano e in inglese.
   una sola. `--base` richiede circa 20 s su un disco veloce con il file in cache, di più su un disco lento
   (probabile). `--json` e `--csv` non contengono percorsi completi. Qualunque colore del semaforo è un risultato
   (codice 0).
-- [ ] **M1.9, analisi e confronto**: `analyze` (metadati, generazione, parametri, chiavi, integrità: i problemi trovati
+- [x] **M1.9, analisi e confronto**: `analyze` (metadati, generazione, parametri, chiavi, integrità: i problemi trovati
   non sono errori del comando, codice 0; `--header-only` salta i pesi e non controlla nulla) e `compare` (distanza per
   blocco e componente; i numeri sono certi, ma una distanza piccola non prova che le immagini si somiglino: da
   verificare; blocchi e resto tenuti separati perché un tensore enorme di `llm_adapter` domina un totale unico).
   Distanze calcolate in float32. Metadati di altri programmi mostrati come dichiarati, non verificati. Una LoRA va a
   `inspect` e `blockmap`: l'analisi delle LoRA arriva con M2. Avviso Turbo sulle LoRA: nome e pochi metadati, probabile.
-- [ ] **M1.8b, comandi**: `merge`, `convert`, `remap`, `recipe`, con `--help` che spiega ogni opzione. `merge --check`
+- [x] **M1.8b, comandi**: `merge`, `convert`, `remap`, `recipe`, con `--help` che spiega ogni opzione. `merge --check`
   controlla senza scrivere, compresa la cartella di destinazione (la scrittura vera resta l'unica prova).
   `weighted_sum`, `add_difference` e `slerp` vogliono pesi espliciti; i metodi automatici partono da 1. Prima di
   lavorare il comando stampa i pesi come li ha capiti: controllarli. L'affidabilità stampata riguarda il calcolo,
   non l'aspetto delle immagini. Codice di uscita 141: il file può essere già scritto, guardare prima di
   rilanciare. Le opzioni vanno scritte per intero. Preset: `flat` usa solo `--high`; `--low` sopra `--high` rifiutato.
-- [ ] **M1.8a, merge e ricette**: cosa fa un merge per blocco; il modello più grande è A; i blocchi nuovi tengono
+- [x] **M1.8a, merge e ricette**: cosa fa un merge per blocco; il modello più grande è A; i blocchi nuovi tengono
   i valori di A, o con `from_source` prendono dal blocco d'origine (da verificare su Anima); `pos_embedder` e
   Semantic Connector si copiano da A, anche con una precisione scelta, con avviso. La ricetta nei metadati: metodo,
   pesi, nomi dei file (mai i percorsi) e hash; i metadati di A non vengono copiati: è un modello nuovo. Un nome con
@@ -769,7 +873,7 @@ testo esiste in italiano e in inglese.
   non viene pubblicato nulla (controllo di identità e data, non un nuovo hash). Avviso Turbo su un file derivato:
   guarda solo le sorgenti dirette. Nel cosine l'intervallo comprende anche i tensori a peso 0: azzerare un blocco
   non cambia gli altri. Caricamento in ComfyUI: certo per i file provati, effetto sulle immagini da verificare.
-- [ ] **M1.7, rimappatura**: una LoRA si porta a una generazione più grande: cambiano solo i numeri dei
+- [x] **M1.7, rimappatura**: una LoRA si porta a una generazione più grande: cambiano solo i numeri dei
   blocchi, i pesi restano identici. Certo: i blocchi vecchi di 2.9B e 3.8B sono uguali al modello base, tranne
   una parte di `llm_adapter`; da verificare su Anima: l'effetto sulle immagini, e su v1.1 si adatta peggio. La
   generazione di partenza non si legge dal file: si assume la minima che contiene i blocchi, con avviso, e si
@@ -779,7 +883,7 @@ testo esiste in italiano e in inglese.
   Non si rimappa all'indietro. Un checkpoint da solo non si porta a più blocchi: i blocchi nuovi sarebbero
   copie, e mancano i `pos_embedder`; usare un merge con il modello più grande come A. Prefisso `net.` e
   `model.diffusion_model.`: stesso modello, cambiano i nomi. Gli altri metadati non vengono aggiornati.
-- [ ] **M1.6, metodi di merge**: weighted sum (miscela: certo come calcolo), add difference (trasferisce ciò
+- [x] **M1.6, metodi di merge**: weighted sum (miscela: certo come calcolo), add difference (trasferisce ciò
   che B ha aggiunto a C; d'uso comune su altri modelli, da verificare su Anima), SLERP (interpolazione
   sferica: su modelli vicini è quasi uguale al weighted sum), Model Stock (automatico, 3 modelli o più
   derivati da A; serve che siano davvero imparentati), cosine A e B (automatici: i tensori più simili
@@ -787,7 +891,7 @@ testo esiste in italiano e in inglese.
   Con i metodi automatici il peso dice quanto del risultato automatico applicare: 0 è sempre A. Errori:
   valori non finiti (sorgente danneggiata o peso troppo grande), SLERP tra tensori di grandezza troppo
   diversa: usare il weighted sum. Tutti: effetto sulle immagini da verificare su Anima.
-- [ ] **M1.5, pesi per blocco**: i livelli (globale, gruppi, blocchi ed extra, componenti, singoli tensori);
+- [x] **M1.5, pesi per blocco**: i livelli (globale, gruppi, blocchi ed extra, componenti, singoli tensori);
   blocco e componente si moltiplicano (0,6 x 0,5 = 0,3), un peso su un tensore vince su tutto; `pos_embedder`
   e Semantic Connector si copiano da A e non hanno un peso; limite di +-10, anche sul prodotto; in un merge
   fuori da 0-1 c'è solo un avviso. La stringa: lista nell'ordine dei cursori o per nome; numeri col punto,
@@ -795,34 +899,34 @@ testo esiste in italiano e in inglese.
   pesi per 28 blocchi non valgono su 40 o 52 (conversione con M1.7). Preset dai nomi neutri: dicono dove
   agiscono, non cosa cambiano; regolano `llm_adapter` a parte dalla cross-attention (da verificare su Anima).
   Pesi casuali: stesso seed, stessi pesi; seed negativo rifiutato. Etichetta: certo sul calcolo.
-- [ ] **M1.5, controlli di sicurezza**: errori e avvisi prima di ogni operazione. Errori: forme diverse, LoRA
+- [x] **M1.5, controlli di sicurezza**: errori e avvisi prima di ogni operazione. Errori: forme diverse, LoRA
   per una generazione più grande, modello A più piccolo di B, uscita a cui manca un tensore. Avvisi: generazioni
   diverse (la corrispondenza è nota, l'effetto è da verificare), LoRA che verrà rimappata, fattore adaLN su una
   LoRA che non ne ha, text encoder che non entra nel DiT, stesso file due volte, alpha nei metadati in
   disaccordo, Semantic Connector presente in uno solo dei modelli, Turbo (probabile: si riconosce da nome o
   metadati, un Turbo rinominato sfugge; una miscela può citarlo anche senza esserlo). I controlli non sono
   esaustivi: provare sempre un'immagine di prova.
-- [ ] **M1.4, precisione**: fp32 pesa il doppio di bf16 e fp16 senza migliorare un modello già in bf16;
-  bf16 e fp16 su `anima_baseV10` perdono meno dello 0,0001% (7945 valori su 2,09 miliardi diventano
-  zero in fp16). fp8 riduce il file alla metà di bf16 ma azzera circa il 10% dei valori con un errore
+- [x] **M1.4, precisione**: fp32 pesa il doppio di bf16 e fp16 senza migliorare un modello già in bf16;
+  bf16 e fp16 su `anima_baseV10` cambiano pochissimo (in fp16 diventano zero 7945 valori su 2,09
+  miliardi, meno dello 0,0004%; corretto in M4.10d4d1, prima diceva 0,0001%). fp8 riduce il file alla metà di bf16 ma azzera circa il 10% dei valori con un errore
   del 2,7%: permesso solo per i checkpoint, con avviso; sulle LoRA è rifiutato (14% azzerati, errore
   6,5%): usare fp16 o bf16. Misure certe sui pesi, effetto sulle immagini da verificare su Anima. Errori:
   valore troppo grande per il formato scelto; file fp8 scaled di ComfyUI rifiutato (senza applicare
   le scale i pesi sarebbero sbagliati; il rilevamento è un controllo di buona fede, non una garanzia);
   NaN o infiniti: file danneggiato; il text encoder e i modelli non Anima non si convertono.
-- [ ] **M1.4, kohya e PEFT**: cosa cambia: solo i nomi, tranne verso PEFT, dove la scala viene incorporata
+- [x] **M1.4, kohya e PEFT**: cosa cambia: solo i nomi, tranne verso PEFT, dove la scala viene incorporata
   nei pesi, così l'effetto resta lo stesso con ogni programma (differenza misurata fino allo 0,02% per
   gli arrotondamenti). Tornando indietro l'effetto è uguale, i byte no. Una LoRA con text encoder non
   si converte in PEFT. Dopo la conversione spariscono gli hash nei metadati che non sarebbero più
   veri. Etichetta: certo sui pesi; il caricamento in ComfyUI è da verificare (M1.8).
-- [ ] **M1.3, salvataggio dei modelli**: il file viene scritto un tensore alla volta, quindi non serve
+- [x] **M1.3, salvataggio dei modelli**: il file viene scritto un tensore alla volta, quindi non serve
   memoria pari al modello. Un file esistente non viene mai sostituito: scegliere un altro nome; i
   modelli di partenza non possono essere la destinazione. Se lo spazio libero non basta, il lavoro
   viene rifiutato subito con spazio richiesto e disponibile; un disco che si riempie comunque a metà
   dà un errore e non lascia il file. Se qualcuno sostituisce il file temporaneo durante il lavoro,
   il risultato non viene pubblicato: controllare chi può scrivere nella cartella. I metadati vengono
   copiati così come sono. Etichetta: certo.
-- [ ] **M1.1, scrittura sicura**: durante il lavoro accanto alla destinazione compare
+- [x] **M1.1, scrittura sicura**: durante il lavoro accanto alla destinazione compare
   `<nome>.<casuale>.partial`, visibile di proposito e grande quanto il file finale: alla fine
   diventa il risultato, e dopo un'interruzione o un blocco del sistema può restare e occupare spazio.
   Si può cancellare solo se nessun lavoro sulla stessa destinazione è in corso; il programma non lo
@@ -831,7 +935,7 @@ testo esiste in italiano e in inglese.
   disco pieno o errore di scrittura; file scritto ma cartella non sincronizzata: il file c'è, ma
   dopo un blocco del sistema potrebbe non essere integro, quindi va controllato. Etichetta: certo.
 
-- [ ] **M3.1, dove stanno i dati e le impostazioni**: l'app tiene tutto ciò che installa e produce in
+- [x] **M3.1, dove stanno i dati e le impostazioni**: l'app tiene tutto ciò che installa e produce in
   una sola cartella dati: `~/.local/share/anima-merger-studio` su Linux (o sotto `XDG_DATA_HOME`),
   `AppData/Local/anima-merger-studio` su Windows, `Library/Application Support/anima-merger-studio` su
   macOS. Dentro: `venv/` e `sd-scripts/` (il runtime per le anteprime, diversi GB; cancellarli costringe a
@@ -852,7 +956,7 @@ testo esiste in italiano e in inglese.
   legge ma non ci scrive: sostituirlo con un file vero. Su macOS le impostazioni stanno nella cartella dati
   predefinita: cancellarla per reinstallare cancella anche le impostazioni. Etichetta: certo.
 
-- [ ] **M3.2, cosa installa l'app e quando lo rifà**: per le anteprime l'app prepara da sola, nella cartella
+- [x] **M3.2, cosa installa l'app e quando lo rifà**: per le anteprime l'app prepara da sola, nella cartella
   dati, un ambiente Python separato (`venv/`), il codice di generazione sd-scripts a una versione fissata,
   torch con le librerie che servono (diversi GB, il passo più lungo) e una copia di sé stessa; alla fine
   controlla che torch veda la scheda video. Servono già sul sistema Python 3.12 o più recente con il
@@ -868,7 +972,7 @@ testo esiste in italiano e in inglese.
   anteprime no, e l'installazione risulta completa. Etichetta: certo per i passi e la ripresa (provati sul
   planner); da verificare su Anima per i tempi e lo spazio reali, che si misurano in M3.3.
 
-- [ ] **M3.3a, il comando `setup`**: `anima-merger setup` installa ciò che manca del runtime delle
+- [x] **M3.3a, il comando `setup`**: `anima-merger setup` installa ciò che manca del runtime delle
   anteprime e mostra ogni riga dei programmi che esegue; le stesse righe finiscono in un file di log nella
   cartella dati (`logs/setup-<data>.log`), da allegare se si chiede aiuto. `setup --check` non installa
   niente: dice dove sono il file delle impostazioni e la cartella dati, quali passi mancano, quali strumenti
@@ -891,7 +995,7 @@ testo esiste in italiano e in inglese.
   funzionano; solo le anteprime no). Etichetta: certo per il comportamento del comando; da verificare su
   Anima per l'installazione completa, che si prova in M3.3b.
 
-- [ ] **M3.3b, avvio dell'app, controllo del computer e sicurezza della cartella dati**: `python3
+- [x] **M3.3b, avvio dell'app, controllo del computer e sicurezza della cartella dati**: `python3
   launcher.py` avvia l'app da qualsiasi cartella: al primo avvio installa ciò che manca (come `setup`), poi
   la fa partire; agli avvii successivi parte subito. Serve Python 3.12 o più recente: con uno più vecchio
   il launcher lo dice e spiega cosa installare. Prima di installare l'app guarda il computer: se sul disco
@@ -907,7 +1011,7 @@ testo esiste in italiano e in inglese.
   di rete la cartella aperta è rifiutata, perché lì altri possono scrivere davvero. Su Windows e macOS
   l'installazione automatica non è provata e l'app lo dice. Etichetta: certo su Linux con NVIDIA (provato
   con un'installazione reale); da verificare su Anima per gli altri sistemi.
-- [ ] **M3.4a, i modelli per le anteprime**: oltre al checkpoint su cui si lavora, un'anteprima ha bisogno
+- [x] **M3.4a, i modelli per le anteprime**: oltre al checkpoint su cui si lavora, un'anteprima ha bisogno
   di due file sempre uguali, il text encoder Qwen3 0.6B (1,2 GB) e il VAE (254 MB). Chi usa già ComfyUI,
   Krita AI Diffusion o Anima LoRA Studio li ha: `anima-merger models` mostra lo stato dei due modelli e i
   file trovati nelle cartelle solite, con il comando pronto da copiare per collegarli. `models link NOME
@@ -925,7 +1029,7 @@ testo esiste in italiano e in inglese.
   `verify` successivo. I modelli a 40 e 52 blocchi che vogliono un altro text encoder (Qwen3.5 4B) non sono
   ancora previsti: si decide in M3.5. Lo scaricamento dei due file per chi non li ha è in M3.4b.
   Etichetta: certo.
-- [ ] **M3.4b, scaricare i modelli per le anteprime**: l'app non scarica mai niente da sola, né durante
+- [x] **M3.4b, scaricare i modelli per le anteprime**: l'app non scarica mai niente da sola, né durante
   l'installazione né per un'anteprima. Chi non ha il text encoder o il VAE può chiederli con
   `anima-merger models download NOME` (`text_encoder`, 1,2 GB, o `vae`, 254 MB): il file arriva da
   huggingface.co (repository `circlestone-labs/Anima`, connessione https verificata) nella cartella
@@ -944,7 +1048,7 @@ testo esiste in italiano e in inglese.
   non è provato. Etichetta: certo per la verifica del file; lo scaricamento reale da Hugging Face non è
   ancora stato provato (provato solo con un server locale; indirizzo, dimensione e impronta confermati
   dalle intestazioni del sito).
-- [ ] **M3.5a, come viene generata un'immagine** (le parti senza GPU; il comando arriva con M3.5b):
+- [x] **M3.5a, come viene generata un'immagine** (le parti senza GPU; il comando arriva con M3.5b):
   - Valori predefiniti: 1024x1024, 30 step, CFG 6,5, sampler ER-SDE, seed 42, flow shift 3. I lati devono
     essere multipli di 32, tra 256 e 4096. Lo stesso seed con gli stessi valori e gli stessi file dà la
     stessa immagine. Etichetta: certo.
@@ -971,7 +1075,7 @@ testo esiste in italiano e in inglese.
     visualizzatori di immagini, più un JSON dell'app per rifare l'immagine. Sono salvati solo i nomi dei
     file, mai le cartelle: un'immagine condivisa non mostra dove tieni i tuoi file. Etichetta: certo.
   - Un'immagine già presente con lo stesso nome non viene mai sostituita. Etichetta: certo.
-- [ ] **M3.5b, il comando `generate`**: `anima-merger generate --model CKPT --prompt TESTO` fa
+- [x] **M3.5b, il comando `generate`**: `anima-merger generate --model CKPT --prompt TESTO` fa
   un'immagine con un checkpoint e, se si vuole, con delle LoRA, e la salva come PNG.
   - Cosa serve prima: il runtime installato (`anima-merger setup`) e i due modelli fissi pronti
     (`anima-merger models`). Se manca qualcosa il comando si ferma subito e dice quale comando lanciare.
@@ -1027,7 +1131,7 @@ testo esiste in italiano e in inglese.
     destinazione non vanno, runtime mancante, memoria insufficiente o generazione fallita; 2 riga di
     comando sbagliata o valore fuori dai limiti; 130 annullato; 141 il programma che legge l'uscita
     (per esempio `head`) l'ha chiusa prima. Etichetta: certo.
-- [ ] **M3.6, merge temporaneo e genera subito**: `anima-merger generate --merge A B [C] --prompt ...`
+- [x] **M3.6, merge temporaneo e genera subito**: `anima-merger generate --merge A B [C] --prompt ...`
   al posto di `--model` unisce i checkpoint in memoria, un tensore alla volta mentre il modello si
   carica, e fa l'immagine con il risultato.
   - Quando usarlo: per provare un merge, un metodo o i pesi di un blocco senza scrivere prima un file
@@ -1067,7 +1171,7 @@ testo esiste in italiano e in inglese.
     `merge_A_sSEED_DATA-ORA.png`. Etichetta: certo.
   - Interruzione: Ctrl+C anche durante il merge funziona come in M3.5b (uscita 130, niente lasciato).
     Etichetta: certo.
-- [ ] **M3.7a, griglie di immagini**: `anima-merger grid` fa la stessa immagine più volte cambiando
+- [x] **M3.7a, griglie di immagini**: `anima-merger grid` fa la stessa immagine più volte cambiando
   una, due o tre cose (gli assi `--x`, `--y`, `--z`, scritti `NOME=valore1,valore2,...`), per
   confrontare i risultati fianco a fianco. Ogni cella è un PNG con i propri metadati completi, che
   bastano per rifarla con `generate`. Etichetta: certo.
@@ -1105,7 +1209,7 @@ testo esiste in italiano e in inglese.
   - Interruzione: Ctrl+C lascia le celle già scritte (uscita 130) e toglie i file incompleti di questa
     corsa. Uscita 1 se qualche cella non è stata fatta: il messaggio dice quante e come riprendere.
     Etichetta: certo.
-- [ ] **M3.7b, foglio riassuntivo e coda di griglie**.
+- [x] **M3.7b, foglio riassuntivo e coda di griglie**.
   - Foglio: alla fine di una griglia si crea `sheet.jpg` nella sua cartella, con le celle ridotte a
     512 px, x sulle colonne e y sulle righe, le etichette `nome = valore` e in testa i valori comuni
     (modello, passi, sampler, dimensione). Con `--z` c'è un foglio per ogni valore di z
@@ -1131,7 +1235,7 @@ testo esiste in italiano e in inglese.
     lasciato da un processo che non esiste più viene sostituito da solo. Etichetta: certo.
   - Uscita più compatta: una riga per cella (`Cell 3/9 written: cell_03-01.png`), poi la cartella e
     i fogli scritti.
-- [ ] **M3.8a, `blocks`: quali blocchi di una LoRA contano davvero**.
+- [x] **M3.8a, `blocks`: quali blocchi di una LoRA contano davvero**.
   - Cosa fa: con lo stesso seme e lo stesso prompt genera un'immagine di riferimento (la LoRA alla sua
     forza su tutti i blocchi), una per ogni gruppo di blocchi in cui la LoRA è ridotta a un valore, e
     una con la LoRA spenta. Se togliendo un gruppo l'immagine cambia quasi come togliendo tutta la
@@ -1169,7 +1273,7 @@ testo esiste in italiano e in inglese.
   - Etichette e metadati: le celle si chiamano `ref`, `blocks 0-6 @0`, ..., `off`; il valore è scritto
     nel modo più corto che si rilegge uguale. Ogni PNG ha la scala per blocco nelle impostazioni
     (`block_scale`) e nella riga `parameters` (certo).
-- [ ] **M3.8b, punteggi, immagini di differenza e classifica di `blocks`**.
+- [x] **M3.8b, punteggi, immagini di differenza e classifica di `blocks`**.
   - Punteggi per cella (certo per il calcolo, probabile come guida): ogni cella è confrontata con
     `ref`, pixel per pixel sui tre canali, da 0 a 255. La differenza media dice quanto cambia
     l'immagine (0 = identica). La percentuale di pixel cambiati conta i pixel dove un canale cambia di
@@ -1209,7 +1313,7 @@ testo esiste in italiano e in inglese.
     rifarla); celle di dimensioni diverse (usa la stessa larghezza e altezza per tutta l'analisi);
     memoria insufficiente per leggere una cella (chiudi altri programmi o usa celle più piccole);
     Pillow manca (`anima-merger setup`).
-- [ ] **M3.8c, asse `scale` di `grid`: regolare un gruppo di blocchi di una LoRA**.
+- [x] **M3.8c, asse `scale` di `grid`: regolare un gruppo di blocchi di una LoRA**.
   - Cosa fa: nella griglia cambia la forza di alcuni blocchi di una LoRA, un valore per colonna (o
     riga). 0 li toglie, 0,5 li dimezza, 1 li lascia come sono, un valore negativo li sottrae; da -10
     a 10. Serve a regolare un gruppo già trovato con `blocks`, per esempio
@@ -1236,7 +1340,7 @@ testo esiste in italiano e in inglese.
     sulla LoRA scalata; numeri scritti con spazi, `_` o cifre non ASCII (certo).
   - Equivalenza (probabile): scalare i blocchi equivale a una forza propria per quei blocchi nel modo
     in cui sd-scripts applica la LoRA; il confronto con altri programmi è da verificare su Anima.
-- [ ] **M3.9, `explore`: lancia i dadi sui pesi di un merge**.
+- [x] **M3.9, `explore`: lancia i dadi sui pesi di un merge**.
   - Cosa fa (certo): dai i checkpoint (`--merge A B`), un prompt e quanti tentativi (`--count`, 8 di
     default, da 1 a 100). Il comando fa altrettanti merge temporanei, ognuno con un peso casuale per
     ogni blocco tra `--low` e `--high`, e un'immagine ciascuno, con lo stesso prompt e lo stesso seed
@@ -1271,6 +1375,11 @@ testo esiste in italiano e in inglese.
   - Errori (certo): `--weights`, `--preset` e `--random-seed` fissano i pesi, e qui li estrae il
     comando: per pesi tuoi usa `generate --merge` o `grid`. Servono almeno due modelli; il metodo può
     chiederne di più (`add_difference` ne vuole 3).
+- [x] **M4.2a, `--events` (opzione globale)**: serve soprattutto all'app, che lancia i comandi come
+  processo figlio e ne legge gli eventi (righe di testo, avanzamento, codice di uscita) in JSON, uno per riga.
+  Chi la usa da terminale (`anima-merger --events convert ...`) vede JSON invece del testo: va prima del
+  comando, non cambia cosa fa il comando e serve a programmi, non a chi legge (certo). Nella guida basta
+  una riga nella pagina Coda ("comando equivalente") e il testo di `--help`.
 
 ## M1. Core e CLI (Fase 1, circa 4-6 giorni)
 
@@ -2514,7 +2623,1894 @@ di riscaricarli, lo scaricamento è l'ultima scelta; M3.3 e M3.4 hanno anche la 
   italiano e inglese.
 - Criterio di uscita: tutte le operazioni utilizzabili dalla GUI con spiegazioni; nessun parametro
   senza scheda; test E2E con pytest-qt.
-- Stato: da iniziare.
+
+Componenti di M4 (suddivisione approvata il 2026-11-16, ramo `feat/m4-gui`): M4.0 ricognizione; M4.1
+`guide/` come dati (senza Qt, serve anche alla TUI); M4.2 ossatura (dipendenze, `MainWindow`, barra laterale,
+stile, Impostazioni, esecutore dei job senza Qt e worker Qt, pagina Coda); M4.3 widget comuni (scelta del
+modello, pesi per blocco, scheda di spiegazione, Semplice/Avanzata); in M4.3 anche la mappa del calore per blocco
+(idea dell'utente del 2026-11-16): modulo dei dati senza Qt (valori per blocco e per parte, livelli, legenda,
+etichetta: la misura sui pesi è certa, la lettura "qui c'è lo stile" al massimo probabile; modo singolo e modo
+confronto con colori in due direzioni), widget Qt disegnato a mano con il valore al passaggio del mouse e
+colori leggibili da chi non distingue rosso e verde, versione da terminale (`--heatmap` su `analyze`,
+`compare` e `compat`: colori o caratteri `▁▂▃▄▅▆▇█`), riusata poi dalla TUI; M4.4 pagine F1, F2, F8 con le ricette;
+M4.5 F3, F4; M4.6 F5, F6 con heatmap e rimedi; M4.7 F7 Anteprima e finestra di setup; M4.8 Libreria LoRA
+(pacchetto `library/`, poi la pagina; lì si decide Civitai, questione aperta 9); M4.9 Storico (`history/`);
+M4.10 avvisi automatici, E2E di ogni pagina, prove reali e chiusura. Decisioni: la TUI resta dopo la 0.1, ma
+M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e M4.2 per primi.
+
+- M4.0 fatto il 2026-11-16: ricognizione, nessun codice nell'app.
+  - Versioni: PySide6 6.12.0 e pytest-qt 4.5.0, le stesse che girano in Lora Studio con Python 3.14.4 (lì
+    anche Textual 8.2.8, per la TUI futura). Fissate in `pyproject.toml`: PySide6 tra le dipendenze
+    dell'app, pytest-qt in `dev`; installate nel `.venv`, una finestra offscreen si apre, i 7981 test si
+    raccolgono e un sottoinsieme passa con il plugin di pytest-qt caricato.
+  - Da fare in M4.2: il runtime installa l'app con `--no-deps` e il launcher avvia l'app dal venv del
+    runtime, quindi PySide6 va aggiunto ai requisiti del runtime (passo dei pacchetti, marker nuovo).
+  - Da Lora Studio si copiano, adattati con i loro test: i widget `path_picker`, `log_view`, `image_grid`,
+    `progress_panel`, `queue_list`, il visore di immagini; lo schema di `system/background_task.py` (QThread,
+    avanzamento, annullamento, un solo esito); `settings/field_specs.py` (campi come dati, errori di pydantic
+    in messaggi). Non si copia lo schema delle sue `workflow/` sessioni, che importano Qt (anche la sua TUI).
+  - Trovato: la CLI ha 108 file e circa 14.300 righe, e dentro ci sono controlli, piani, pulizia dei
+    `.partial`, ripresa e messaggi legati ad `argparse` e a `print` (per esempio
+    `cli_grid.run_planned(args: Namespace, ...)`); il core (circa 29.000 righe) e `preview/` (5.600) da soli
+    non bastano alla GUI.
+  - Decisione (2026-11-16, opzione C tra tre): i job lunghi (merge, bake, estrazione, resize, conversione,
+    rimappatura, anteprime) la GUI li esegue lanciando la CLI come processo, con un'opzione nuova `--events`
+    che stampa righe JSON (avanzamento, avvisi, file scritti, esito); le letture veloci (intestazioni,
+    analisi, libreria, storico) chiamano il core in un thread. Motivi: un solo percorso di codice già provato
+    sui modelli reali; un processo per job libera la memoria e un crash non chiude la finestra; annullare è il
+    SIGINT già gestito (codice 130); ogni pagina può mostrare il comando equivalente; la TUI riusa lo stesso
+    esecutore. Scartate: A, estrarre uno strato di servizi dalla CLI (giorni di rifattorizzazione con rischio
+    di regressioni); B, tutto come processo (anche le letture veloci, inutilmente lente).
+  - Testi per `guide/`: 81 voci "Spiegazioni per l'utente" qui sopra e 14 file `cli_*_help.py` (circa 2.000
+    righe) con i testi per opzione e le etichette di affidabilità.
+- M4.1 fatto il 2026-11-16: pacchetto `guide/` senza Qt (`card.py` schema pydantic, `loader.py`,
+  `errors.py`), testi TOML in `guide/texts/{it,en}/<comando>.toml` letti con `importlib.resources` e dichiarati
+  come dati del pacchetto. Voci pilota (tutte le opzioni lunghe) di `merge`, `bake`, `convert`, `remap`; gli
+  altri comandi sono in `PENDING_COMMANDS` di `tests/unit/test_guide_coverage.py`, da svuotare in M4.10. Le voci
+  "Spiegazioni per l'utente" non sono ancora spuntate (sono servite solo come fonte).
+  Correzioni dopo la revisione (2026-11-16): l'etichetta di una voce è la sua affermazione più debole
+  (`weakest`, applicata a tutte le voci); mappa unica tra etichette della guida e `Reliability` del core
+  (`guide/labels.py`) con il testo per lingua; campo `values` (nome, etichetta, testo) per metodi, preset,
+  precisioni e blocchi nuovi; `when` solo per le opzioni; voci per gli argomenti posizionali
+  (`<comando>.<dest>`) e per il limite "il modello più grande per primo"; errori di schema con la chiave della
+  voce; file illeggibile o cartella dei testi vuota con messaggi propri; API `option_card`, `cards_of(kind)`,
+  `label`; test di deriva con codice (METHODS, PRESETS, FP8_MAX, limiti) e tra italiano e inglese (cifre e
+  opzioni); `build_parsers()` pubblico in `cli.py`; test del glob dei dati del pacchetto.
+  - Fatto anche: `PySide6==6.12.0` in `EXTRA_PACKAGES` del runtime (il commit di M4.0 aveva rotto
+    `test_the_app_dependencies_are_installed_with_the_requirements`: era stato lanciato solo un sottoinsieme
+    dei test); al prossimo `setup` il passo dei pacchetti si rifà. Prima della prima installazione reale:
+    verificare PySide6 6.12.0 su PyPI e `pip check` nel venv del runtime.
+  - Controlli: 8114 test unit, coverage 100%; ruff, format, mypy (820 file) e bandit puliti.
+- M4.2a fatto il 2026-11-16: base senza Qt dei job in background.
+  - `--events` globale (prima del comando): `cli_events.py` (`EventSink`, `run_with_events`) scrive su stdout un
+    oggetto JSON per riga (`v`:1, `type`): `line` (`stream` out/err, `text`), `progress` (`phase`, `done`,
+    `total`, `unit` items/bytes; al massimo circa 10 al secondo, sempre l'ultimo, anche senza terminale e senza
+    `\r`) ed `exit` (`code`, sempre l'ultima riga, anche per uso errato, `--help`/`--version`, 130, errore e
+    pipe chiusa). Il sink è impostato una volta in `main`; le stampe passano da `write_text` (cli.py) e da
+    `print_lines`/`print_error`, i progressi da `progress_for`/`byte_progress`/`clear_progress`, il testo di
+    argparse da `SafeArgumentParser._print_message`. Senza `--events` l'output è identico a prima.
+    `cli_blockmap.py` non stampa più direttamente (tolto il permesso T20 in `pyproject.toml`).
+  - `core/child_output.py`: parte comune estratta da `bootstrap/runner.py` (`LineSplitter`, `clean_line`,
+    `OutputPump` con più pipe, `stop_process`, `signal_process`); il comportamento del setup non cambia.
+  - `jobs/`: `events.py` (eventi tipizzati e `parse_stdout_line`, mai un'eccezione), `spec.py` (`JobSpec`,
+    `job_command`, `equivalent_command`), `runner.py` (`run_job`, `run_command`, `JobResult`: SIGINT al gruppo,
+    poi SIGTERM e SIGKILL dopo `grace_s`; un solo esito finished/failed/cancelled), `queue.py` (`JobQueue`,
+    istantanee immutabili), `drive.py` (`run_next`). Test: `tests/unit/test_cli_events.py`, `test_jobs_*.py`.
+  - Correzioni dopo la revisione (stato sempre "da rivedere"): stdout del figlio letto senza pulizia con
+    limite alto per riga (`LINE_TOO_LONG` oltre), pulizia solo dopo la decodifica JSON (`events.py`) e su
+    stderr; `EventSink` taglia testo (2000) e fase (200) prima di codificare e ha un timer che scrive il
+    progresso trattenuto dopo circa 0,1 s; `JobQueue` con lock; `JobSpec` accetta solo comandi noti
+    (`KNOWN_COMMANDS`, tenuto allineato da un test) e `job_args` costruisce gli argomenti (percorsi assoluti,
+    `--opzione=valore`, posizionali dopo `--`); `equivalent_command` sicuro da mostrare e `copyable_command`
+    (None se non è testo semplice o non è POSIX); figlio con `-I -X utf8`; SIGINT come codice -2 conta come
+    annullato; `stop_process` legge l'output mentre aspetta e non fa il SIGKILL finale al gruppo di un figlio
+    già atteso (salvo uscita trattenuta); `drain_s` parametro; eventi dopo il primo `exit` ignorati (gli
+    eventi sono solo per mostrare: l'esito viene dal codice di uscita). Non fatto: limite di frequenza nella
+    GUI (S5, a M4.2b). `os.waitid` dove manca ripiega su `poll()`.
+  - Il worker Qt e la pagina Coda restano a M4.2b.
+  - Controlli: 8311 test unit, coverage 100%; ruff, format, mypy (837 file) e bandit puliti.
+  - Prova reale (limite di 13 GB di RAM): `convert --precision fp16` di `anima_baseV10` (4,2 GB) con `run_job` e
+    `job_args`. Annullato dopo 8 s: 50 eventi di avanzamento in byte, poi "Conversion cancelled; nothing was
+    written.", `exit` 130, esito `cancelled`, nessun file né `.partial` rimasto. Completo: 31 s, 202 eventi di
+    avanzamento, avviso sui valori troppo piccoli per fp16 e "Written", esito `finished`, codice 0. Script in
+    `~/.cache/anima-merger-dev/m42a/`, file di prova cancellato.
+- M4.2b fatto il 2026-11-16 (ossatura della GUI).
+  - Avvio: `anima-merger gui`; `anima-merger` senza argomenti apre la finestra se c'è uno schermo
+    (`display.py`: Linux con DISPLAY o WAYLAND_DISPLAY non vuoti, Windows e macOS sempre), altrimenti stampa
+    l'aiuto come prima (exit 2). `main.py` (QApplication, Fusion, nomi `AnimaMergerStudio` /
+    `anima-merger-studio`, icona disegnata dal testo "AM") è importato solo quando il comando gira: un test di
+    importazione verifica che la CLI non carichi PySide6 e che solo `ui/` e `main.py` importino Qt. Il launcher
+    non cambia: senza argomenti avvia `python -m anima_merger` dal venv, che apre la finestra (test aggiunto).
+  - `ui/`: `main_window.py` (barra laterale con le 12 pagine di PLAN.md sez. 5, `QSettings` per dimensione,
+    posizione e ultima pagina; un valore non valido torna alla prima pagina; alla chiusura con lavori in corso
+    chiede conferma, poi annulla e aspetta il processo), `pages.py`, `placeholder_page.py` (pagine non ancora
+    costruite), `queue_page.py`, `settings_page.py`, `job_worker.py`, `app_icon.py`, `widgets/log_view.py` e
+    `widgets/path_picker.py` (adattati da Lora Studio, che non ha intestazione di licenza).
+  - `job_worker.py`: un `QThread` per lavoro (`drive.run_next`), un solo esito per lavoro dopo che il thread si è
+    fermato (schema di `BackgroundTask`); `shutdown()` annulla tutto e aspetta. Coalescenza (S5 della revisione
+    di M4.2a): il thread mette gli eventi in `jobs/coalesce.py` (`EventCoalescer`, senza Qt, limitato a 2000 righe
+    per lavoro tra due letture, le più vecchie scartate con una riga che dice quante) e un timer da 100 ms nel
+    thread della finestra emette al massimo 10 aggiornamenti al secondo; il log di un lavoro tiene 5000 righe.
+    Parole e numeri della pagina Coda sono in `jobs/display.py` (byte in potenze di 1000, barra in millesimi).
+  - Pagina Coda: tabella (etichetta, stato, barra con "1,2 GB / 4,2 GB" o "12 / 50"), log del lavoro scelto,
+    Annulla, Rimuovi finiti, Copia comando (disattivato con spiegazione se `copyable_command` dà None). Nessuna
+    UI di debug: i lavori si aggiungono solo dai test, con un figlio finto passato da `run_command`.
+  - Pagina Impostazioni: cartella dati, cartella immagini, scheda grafica (0-63 o Automatica), lingua delle
+    spiegazioni, modelli collegati in sola lettura con stato; usa `load_settings`/`save_settings` e
+    `check_data_dir`. Logica senza Qt in `runtime/settings_edit.py` (`edit_settings`, `linked_model_rows`,
+    `describe_data_dir`): errori in parole semplici (nome del campo, cosa fare), il file non si tocca se un valore
+    non è valido, un file illeggibile disattiva il modulo e non viene mai sostituito.
+  - Nuova impostazione `explanation_language` (`it`/`en`/assente): campo con default `None` in `Settings`, quindi
+    un file scritto prima resta valido così com'è e la versione dello schema resta 1; `None` segue la lingua del
+    sistema (`runtime/language.py`, `it_*` diventa `it`, il resto `en`). Un'app più vecchia che legge un file con
+    il campo lo rifiuta (`extra="forbid"`): accettabile prima della 0.1.
+  - `pyproject.toml`: marker `e2e`; `ui/` e `main.py` fuori dalla misura della copertura (come da CLAUDE.md).
+  - Test: unit `test_display.py`, `test_runtime_language.py`, `test_runtime_settings_edit.py`,
+    `test_jobs_display.py`, `test_jobs_coalesce.py`, `test_cli_gui.py` (più import e launcher); e2e in
+    `tests/e2e/` (91 test, circa 5 s, senza finestre né processi rimasti): finestra con 12 pagine e segnaposto,
+    cambio pagina e memoria, lavoro finto fino alla fine, annullamento dal pulsante con verifica che il figlio
+    sia sparito, fiume di output che non blocca il ciclo degli eventi (lo scarto massimo tra due tick da 10 ms è
+    stato circa 60 ms, 28 aggiornamenti in 2,8 s per 300.000 eventi), Impostazioni con cartella di
+    configurazione temporanea, chiusura con lavoro in corso. Tutto punta a `tmp_path` (HOME, XDG, `ANIMA_MERGER_DATA_DIR`).
+  - Prova reale: `python -m anima_merger` e `gui` con QT_QPA_PLATFORM=offscreen restano aperti (uscita 124 del
+    timeout), senza DISPLAY stampa l'aiuto (2).
+  - Correzioni dopo la revisione (2026-11-16): chiusura che non chiude se il lavoro non si ferma (stato "Stopping
+    jobs..." con cursore di attesa, poi avviso); arresto dei lavori anche su `aboutToQuit` e su Ctrl+C
+    (`ui/interrupt.py`); Salva rilegge il file e applica le modifiche al file fresco (`save_edits`, un
+    `models link` fatto nel frattempo non si perde, un file illeggibile non viene toccato); cartella dati
+    cambiata: stessi controlli di `setup --data-dir` (`check_data_dir` e `check_data_dir_access`), salvata solo
+    dopo, avvisi mostrati, rifiutata la cartella delle impostazioni (un collegamento è accettato come in
+    `setup`, decisione dell'utente del 2026-11-16), nessun controllo se non è
+    cambiata; ogni QLabel è testo semplice (`ui/widgets/labels.py`); file delle impostazioni con modo 0o600 e
+    avviso se la sua cartella è scrivibile da altri; QSettings in `window.ini`; barra con solo "%p%" e parole
+    nella colonna Dettagli; `EventBatch.progress` tolto; `submit()` dopo `shutdown()` solleva `WorkerClosed`;
+    registro delle pagine in `ui/pages.py` (chiave, titolo, descrizione, fabbrica): una pagina nuova non tocca
+    `main_window.py`.
+  - Compatibilità: un'app più vecchia rifiuta un file delle impostazioni che contiene `explanation_language`
+    (`extra="forbid"`); accettabile prima della 0.1.
+  - Aperti: la conferma alla chiusura è una scelta mia (il compito chiedeva solo l'arresto pulito); nessun test
+    con una finestra reale su uno schermo; i testi sono in inglese fino a M5.
+  - Prove reali il 2026-11-16 (da remoto, quindi senza schermo: finestra vera con `QT_QPA_PLATFORM=offscreen`,
+    limite di 13 GB di RAM). PySide6 6.12.0 verificato su PyPI (ultima versione, pubblicata dal "Qt for Python
+    Team", repository su code.qt.io). `setup` sul runtime di prova `m33`: rifatto il passo dei pacchetti in 16 s
+    (cache di pip), PySide6 6.12.0 con Essentials, Addons, Pdf, WebEngine e shiboken6; torch 2.15.0,
+    torchvision 0.29.2, numpy 2.5.4, pillow 13.0.0 e pydantic 2.14.3 invariati; `pip check` pulito.
+    - Con il Python del runtime: `create_window` con le impostazioni di prova, un `convert --precision fp16` di
+      `anima_baseV10` messo in coda: riga "Running", 13%, "convert: 558.9 MB / 4.2 GB"; annullato, esito
+      `cancelled` con 130 e nessun file; poi completo, `finished` con 0 in 39 s; finestra chiusa senza job né
+      processi rimasti. Pagina Impostazioni: cartella dati dalla variabile, lingua "Automatic (now: Italiano)",
+      i due modelli collegati "Ready". Screenshot in `~/.cache/anima-merger-dev/m42b/`.
+    - Da migliorare: un job aggiunto non viene selezionato, quindi log vuoto e Cancel disattivato finché non
+      si clicca la riga (proposta: selezionarlo da solo).
+    - Da provare su uno schermo vero: apertura da `python3 launcher.py`, la finestra a schermo, Ctrl+C dal
+      terminale.
+- M4.3a fatto il 2026-11-16: pacchetto `heatmap/` senza Qt né torch (modello dei dati con
+  livelli, legenda e modi singolo e confronto; costruttori dai risultati già calcolati di `analyze` per
+  checkpoint e LoRA, `compare` e `compat`; resa da terminale con colori truecolor o a 256, caratteri
+  `▁▂▃▄▅▆▇█` come ripiego, `NO_COLOR` e non-tty rispettati, a capo alla larghezza) e opzione `--heatmap` su
+  `analyze`, `compare` e `compat` (`cli_heatmap.py`, `cli_heatmap_option.py`); con `--events` solo caratteri,
+  mai codici ANSI. Test: `test_heatmap_*.py`, `test_cli_heatmap.py`.
+  Correzioni dopo la prima revisione: scala fissa per le misure con intervallo noto (sovrapposizione 0..1) e
+  aperta per le altre (le quote di energia sommano 100 su tutti i blocchi: con 0..100 ogni blocco sarebbe al
+  livello più basso); tabelle a mano per i 256 colori (tutti diversi, la sequenziale sempre più chiara);
+  carattere sopra il colore; riga della scala che va a capo; nomi accorciati; raggruppamento unico per la
+  LoRA; un blocco dato due volte è un errore (InvalidHeatmapData); livelli e legenda calcolati una volta; la
+  legenda del modello è fatta di dati, le frasi inglesi le scrive la resa; una mappa che non si può
+  disegnare (qualunque HeatmapError) lascia una riga e non ferma il comando né i file --json/--csv;
+  `COLUMNS` non numerica o negativa ripiega sulla larghezza del terminale; l'aiuto di `--heatmap` dice quando
+  si vedono i caratteri; test che i file --json/--csv sono identici con e senza `--heatmap`. Schede di `guide/`: nessuna, i tre comandi
+  sono ancora in PENDING_COMMANDS; la voce è in "Spiegazioni per l'utente".
+  - Prove reali (2026-11-16, limite di 13 GB di RAM): `analyze --heatmap` di `lsg` e `gcl` e `compat --heatmap`
+    delle due. `lsg`: blocchi 13-17 i più caldi, bordi (0-1, 24-27) i più freddi, MLP più alto negli stessi blocchi
+    centrali, in accordo con `blocks` di M3.10. Confronto: `lsg` ha più energia nei blocchi 0-8, `gcl` nei 15-27,
+    come le quote misurate sui pesi. La prima prova ha mostrato la sovrapposizione (massimo 0,055) disegnata come
+    blocco pieno: da qui la scala fissa 0-1, con cui ora tutti i blocchi sono al livello più basso (lettura
+    corretta: sovrapposizione bassa ovunque; le piccole differenze tra blocchi restano nei numeri del report). A
+    80 colonne la mappa e la riga della scala vanno a capo correttamente. Uscite in `~/.cache/anima-merger-dev/m43a/`.
+- M4.3b fatto il 2026-11-16: widget comuni delle pagine di operazione (M4.4-M4.9).
+  - Logica senza Qt nel pacchetto nuovo `viewmodel/` (copertura 100%): `weights_edit.py` (stato immutabile
+    `WeightsEdit`: caselle e testo compatto in sincronia, con `parse_weights` e `format_weights` del core, nessun
+    secondo parser; testo non valido = messaggio del parser e ultimo stato valido; preset di
+    `weights_presets.py` con valore basso e alto; cambio del numero di blocchi che tiene il testo se ancora valido,
+    altrimenti pesi neutri e avviso), `weights_file.py` (testo dei pesi da e verso un piccolo file `.txt`, scrittura
+    con `write_text_file`), `modes.py` (`UiMode`, registro immutabile `FieldModes`: chiave del campo -> avanzato;
+    un campo non registrato resta visibile), `model_summary.py` (controllo del percorso, solo `.safetensors`, e la
+    frase sotto il campo da `FileReport`). Inoltre `guide/present.py` (una scheda come sezioni di testo, nella
+    lingua scelta, con le etichette di `reliability_text`; una chiave o lingua mancante diventa un messaggio),
+    `heatmap/view.py` (geometria della griglia, colori dei livelli, testo del suggerimento e della legenda),
+    `jobs/selection.py` (quale lavoro selezionare nella Coda) e `runtime/language.py:language_of_settings_file`.
+  - Widget in `ui/widgets/`: `help_card.py` (pulsante "?" e finestra con la scheda; la lingua si legge a ogni
+    clic), `model_picker.py` (percorso + Browse, intestazione letta con `inspect_file`, mai i tensori, in un thread daemon per ogni lettura, risultato raccolto da un timer da 25 ms
+    nel thread della finestra;
+    segnali `block_count_changed`, `cleared`, `summary_changed`; vale l'ultima scelta se due letture si
+    sovrappongono), `block_weights.py` (una casella numerica per blocco e gruppo, 28/40/52, preset, testo,
+    Copia/Incolla e file), `heatmap_view.py` (QPainter: griglia blocchi x parti, numeri, legenda, suggerimento per
+    cella, `··` per nessun dato), `mode_switch.py` (`ModeController`: nasconde i campi avanzati in Semplice, i
+    valori restano). `MainWindow` ha la casella "Advanced mode" in basso a destra, salvata in `window.ini`
+    (`window/mode`); `PageContext` porta `modes` e `language()`. Pagina Coda: un lavoro nuovo si seleziona da solo,
+    ma non si toglie la selezione a chi ha scelto un lavoro in attesa o in corso.
+  - Decisioni: caselle numeriche (passo 0,05, tre decimali, da -10 a 10 come la CLI) invece di cursori, perché un
+    cursore su 20 unità non è preciso e con 56 gruppi occupa troppo; per una LoRA il numero di blocchi emesso è il
+    minimo (`min_blocks`) e la frase dice "at least": il file non dice per quale generazione è stata addestrata;
+    il testo non valido resta mentre si digita e torna all'ultimo valido quando si lascia il campo (il messaggio
+    resta); la mappa non scrive caratteri sopra i colori (la tavolozza è già leggibile senza distinguere rosso e
+    verde, i numeri sono nel suggerimento); `HelpButton` non può essere figlio di sé stesso come finestra (crash di
+    Qt trovato in prova), il dialogo ha come genitore la finestra principale.
+  - Test: unit `test_viewmodel_*.py`, `test_guide_present.py`, `test_heatmap_view.py`, `test_jobs_selection.py`,
+    `test_runtime_language.py`; e2e `test_help_card.py`, `test_model_picker.py`, `test_block_weights.py`,
+    `test_heatmap_view.py`, `test_modes.py` e tre prove nuove in `test_queue_page.py` (nessuna pagina di prova nel
+    registro dell'app: ogni widget è in una finestra di prova del test).
+  - Trovato in prova: segnali emessi da un thread di Qt verso un campo che può sparire (e `QRunnable` con
+    cancellazione automatica) davano un crash casuale della suite e2e (circa 1 volta su 8); ora il thread del
+    pool scrive solo in un oggetto Python e non tocca nulla di Qt, e il campo lo legge con un timer. 16 esecuzioni
+    di fila dell'e2e senza crash. Una finestra di aiuto figlia di un pulsante che è la propria finestra manda in
+    crash Qt (vedi sopra).
+  - Correzioni della revisione (stato sempre da rivedere):
+    - Salva pesi: il nome finale (con `.txt`) si calcola prima di scrivere; se esiste già ed è diverso da quello
+      confermato dal dialogo si chiede (conferma iniettabile, di serie una `QMessageBox`), altrimenti non si
+      sovrascrive mai (`overwrite=False`); senza conferma non si scrive nulla e il messaggio lo dice.
+      Lettura: `os.open` con `O_NONBLOCK` e `fstat` (solo file regolari, una pipe è rifiutata senza attesa),
+      al massimo `_MAX_BYTES + 1` byte, un file più lungo è rifiutato con una frase chiara.
+    - Selettore del modello: ogni eccezione imprevista nella lettura diventa un testo leggibile (nome del
+      tipo + cosa fare), mai "(None)". Niente più `QRunnable`, `QThreadPool` né `_TASKS`: un `threading.Thread`
+      daemon per lettura, al massimo una lettura valida per campo (un percorso nuovo scarta il risultato della
+      vecchia), il thread non tocca oggetti Qt, l'uscita dall'app non aspetta una lettura bloccata;
+      `wait_for_reads` resta per i test. Prova di stress: 50 selettori creati e distrutti con letture in corso.
+    - Semplice/Avanzato: il `ModeController` non forza più nulla a visibile: un widget è visibile solo se la pagina
+      lo vuole e la modalità lo permette; ciò che la pagina ha nascosto resta nascosto in Avanzato, un widget
+      avanzato mostrato in Semplice viene nascosto di nuovo, nessuna finestra nuova per widget senza genitore,
+      le voci cadono su `destroyed`. Limite di Qt: un `hide()` su un widget già nascosto dalla modalità non si
+      vede, quindi la pagina usa `set_wanted()` in quel caso.
+    - Testo dei pesi non valido: il messaggio compare quando si lascia il campo (non a ogni tasto), il testo
+      valido continua ad aggiornare le caselle subito; quando il testo è sostituito, il messaggio dice che è stato
+      sostituito dagli ultimi pesi validi.
+    - Mappa di calore: i quadratini della legenda si restringono per stare nella larghezza (nessuno se non c'è un
+      pixel a testa), su un widget basso la legenda sparisce invece di sovrapporsi alla griglia, geometria in
+      cache per (dimensione, carattere, mappa); il suggerimento passa per `html.escape` e va a Qt come testo ricco,
+      quindi `<b>x</b>` si legge com'è.
+    - `job_to_select` dà `None` se il lavoro selezionato non è più nell'elenco e non c'è un lavoro nuovo;
+      `language_of_settings_file` tollera anche `OSError`; `HelpButton` controlla con `shiboken6.isValid` il
+      dialogo salvato; la prova di chiusura durante la lettura verifica lo stato (campo distrutto, thread
+      finito).
+    - Crash casuale trovato nella verifica finale: oggetti Qt in rifiuti ciclici di test precedenti (e2e
+      `test_main_window.py` prima di `test_model_picker.py`) venivano liberati dal garbage collector in un thread
+      di lettura, e Shiboken rinvia la cancellazione al thread principale (`runDeletionInMainThread`) quando Qt può
+      averli già distrutti. Nei test e2e un fixture automatico fa `gc.collect()` nel thread principale dopo ogni
+      prova. Nell'app resta possibile in teoria (vedi Aperti).
+  - Aperti: l'app non ha una difesa equivalente contro rifiuti ciclici con oggetti Qt raccolti da un thread di
+    lettura (nelle finestre di lunga durata sono rari; probabile causa anche del crash 1 su 8 della prima
+    versione); la mappa non è ancora in nessuna pagina (arriva con M4.6); nessuna prova su uno
+    schermo vero.
+  - Difesa nell'app contro il crash dei cicli liberati nei thread (aggiunta dopo le correzioni): `ui/gc_guard.py`,
+    avviata da `start_gui`. Mentre la finestra è aperta la raccolta automatica del GC è spenta e la fa un timer
+    del thread principale: la generazione giovane a ogni secondo, le altre secondo le loro soglie. Così un ciclo
+    con oggetti Qt non viene mai liberato in un thread di lettura. Una prima versione raccoglieva solo quando il
+    contatore superava la soglia nel momento del controllo: il test ha mostrato che un ciclo poteva restare in
+    memoria (il contatore riscende quando gli oggetti vengono liberati), da qui la raccolta giovane a ogni
+    scatto. Test in `tests/e2e/test_gc_guard.py`; dopo `run_gui` il GC automatico è di nuovo attivo.
+  - Prova reale offscreen (2026-11-17): scelta del modello su `anima_baseV10` ("Checkpoint, Anima 2B, 28 blocks,
+    BF16"), pesi adattati a 28 blocchi più `x_embedder`, `t_embedder`, `llm_adapter` e `final_layer`, mappa del
+    calore di `lsg` con i blocchi 14-17 più caldi. Rifiniture fatte dopo lo screenshot, con test: celle su pixel
+    interi con un bordo di un pixel (blocchi uguali vicini non si fondono più, sparita una riga bianca da
+    arrotondamento), numeri dei blocchi centrati, nome della riga non più tagliato per le metriche frazionarie
+    del font, caselle dei pesi con il punto decimale come la stringa e la CLI (anche con il sistema in italiano).
+    Screenshot in `~/.cache/anima-merger-dev/m43b-real/`.
+- M4.4a fatto il 2026-11-17: pagina Merge (F1) della GUI.
+  - Logica senza Qt in `viewmodel/` (copertura 100%): `merge_form.py` (modulo immutabile `MergeForm`, argomenti
+    esatti di `merge` e `merge --check` con `jobs.spec.job_args`; `WeightsChoice` condivisa con la validazione),
+    `merge_validation.py` (messaggi prima di partire; l'uscita è controllata con `core.output_destination`, lo
+    stesso controllo di `--check`), `merge_choices.py` (parole dei metodi, ruoli, preset; i tre metodi di Semplice),
+    `merge_recipe.py` (ricetta -> modulo, solo intestazione, e il testo di `recipe`), `merge_result.py` (percorso
+    scritto dalla riga `Written:`, frasi di fine lavoro). Test che gli argomenti sono accettati dal parser vero di
+    `merge` (`cli.build_parsers()` + `check_merge_args`) per ogni metodo, modo di dare i pesi, precisione e opzione.
+  - Interfaccia: `ui/merge_page.py` (sottile: pulsanti, lavori, risultati), `ui/merge_fields.py` (i campi, righe con
+    "?", registrate nel controllo dei modi, `set_wanted` per i campi che dipendono da altri), `ui/background_call.py`
+    (chiamata in un thread daemon, risultato letto da un timer, come il selettore del modello), `ui/recipe_dialog.py`;
+    `PathPicker` ha la modalità `save` (nessuna domanda "sostituire?": i modelli non si sovrascrivono).
+  - Decisioni: in Semplice la forza del preset (valore alto) è visibile, altrimenti un blend al 50% non si potrebbe
+    fare; `cosine_a` è il "cosine" di Semplice (`cosine_b` solo in Avanzata); il campo C segue il metodo (2 o 3
+    modelli) e un C nascosto non entra nel comando; un metodo scelto in Avanzata resta nell'elenco di Semplice; il
+    valore basso è omesso per un preset che lo ignora (`flat`); il seme di una ricetta non diventa "pesi casuali"
+    perché i limiti non sono nella ricetta, quindi i pesi tornano come testo; Check e Start restano spenti mentre un
+    lavoro della pagina è in corso.
+  - Test: unit `test_viewmodel_merge_*.py`; e2e `test_merge_page.py` (modi, validazione, check e start con un
+    figlio finto che registra gli argomenti, ricetta da file sintetici fatti con il vero `merge`, aiuto).
+  - Aperti: la pagina tiene al massimo tre modelli (Model Stock con più di tre modelli si fa dalla riga di comando);
+    nessuna prova su uno schermo vero né con modelli reali.
+  - Correzioni dopo la revisione (stato sempre "da rivedere"):
+    - Selettore del modello: appena il testo del campo cambia, il numero di blocchi diventa sconosciuto (`None`,
+      segnale `cleared`) e Start resta spento fino alla fine della nuova lettura; un avviso (`set_warning`) sotto il
+      campo sparisce con il percorso. Un solo aiuto per il lavoro in secondo piano (`ui/background_call.py`: thread
+      daemon, oggetto semplice, timer nel thread della finestra, `BaseException` come risultato, `forget`,
+      `wait_for_calls`), usato dal selettore e dalla pagina; `wait_for_calls` è chiamata alla chiusura della finestra
+      (attesa limitata, 2 s) e allo smontaggio della fixture e2e.
+    - Parti riusabili per le prossime pagine (Bake, Convert): `ui/job_tracker.py` (avvio dei lavori, righe, fine,
+      stato occupato, `set_run_state` con i tooltip), `ui/debounced_check.py` (controllo del modulo dopo 250 ms,
+      fuori dal thread della GUI, la risposta vale solo se il modulo non è cambiato), `ui/widgets/problem_list.py`,
+      `command_view.py` (comando copiabile) e `styles.py` (stile degli errori).
+    - Modalità Semplice: una nota (`viewmodel/merge_hidden.py`) elenca le opzioni Avanzate nascoste che non sono al
+      valore predefinito (pesi non da preset, valore basso con un preset, precisione, prefisso, nuovi blocchi, nessun
+      hash); i valori non vengono azzerati. Il valore alto resta visibile in Semplice (decisione dell'utente).
+    - Limiti: valore basso e alto spenti con il motivo in una riga quando non c'è un preset
+      (`viewmodel/merge_bounds.py`), valore basso spento per un preset che lo ignora; i controlli non leggono il
+      valore basso ignorato.
+    - File scritto: è l'`--out` assoluto inviato con il lavoro (`merge_target`), confermato con `.is_file()` alla
+      fine; la riga `Written:` serve solo se non c'è un percorso inviato.
+    - Frasi in parole semplici dei metodi e di "nessun preset" in `guide/` (schede `merge.limit.method-*` e
+      `merge.limit.no-preset`, italiano e inglese), lette con `guide/present.card_words` nella lingua delle
+      impostazioni; `merge_choices` tiene solo etichette e intervalli di modelli.
+    - Ricetta: le sorgenti si cercano prima nelle cartelle dei modelli già scelti, poi accanto alla ricetta; i
+      collegamenti simbolici sono saltati e un `OSError` nella ricerca non ferma il caricamento; l'hash di ogni
+      sorgente trovata si calcola in secondo piano e un file con lo stesso nome ma un altro hash dà un avviso accanto
+      al campo e nel messaggio ("same name, different file"); un numero di blocchi diverso da quello della ricetta è
+      detto nel messaggio invece di convertire in silenzio il testo dei pesi; il seme della ricetta è detto "non usato
+      se non scegli pesi casuali"; il modulo è spento mentre la ricetta si legge; "Show recipe" è spento mentre la sua
+      lettura è in corso.
+    - Un seme vuoto con pesi casuali non è un errore per i metodi che non vogliono pesi.
+    - Test: il parser vero legge indietro preset, valore basso e alto (anche `1e-05`), seme e pesi; i test e2e
+      scrivono a mano le tuple di argomenti attese; nuovi `test_merge_page_review.py` e `test_page_parts.py`.
+  - Controlli finali: 9190 test unit, coverage 100%; 279 test e2e per 3 volte di fila (circa 70 s a giro, per
+    le attese della validazione ritardata); ruff, format, mypy (944 file) e bandit puliti.
+  - Prova reale offscreen (2026-11-17, limite di 13 GB di RAM, Python del `.venv`, runtime di prova `m33` per i
+    job): pagina Merge con `anima_baseV10` (A) e `westernMixAnimaV30_v30` (B), Blend, preset `flat`, valore
+    superiore 0.5, in modalità Semplice. I due modelli letti ("28 blocks, BF16" e "F16"), descrizione del metodo
+    in italiano dalla guida con l'etichetta "certo". Senza file di uscita Check e Start restano spenti e la pagina
+    dice cosa manca. Check: "The check passed. Nothing was written." Start: merge finito in 59 s, "File written".
+    La ricetta del file scritto: `weighted_sum`, A e B con i loro SHA-256, tutti i blocchi a 0.5. File di prova
+    cancellato; screenshot in `~/.cache/anima-merger-dev/m44a/`.
+  - Nota: `set_form` (caricamento di una ricetta) non tocca il file di uscita, di proposito: l'uscita è sempre un
+    file nuovo scelto dall'utente.
+- M4.4b fatto il 2026-11-17: pagina Bake LoRA (F2) della GUI. La pagina Converti (F8) diventa M4.4c (piano
+  approvato: un commit per pagina; Converti senza Check e senza ricetta, perché `convert` e `remap` non hanno
+  `--check` e non scrivono una ricetta).
+  - Logica senza Qt in `viewmodel/` (copertura 100%): `bake_form.py` (modulo immutabile `BakeForm` con le righe
+    `BakeLoraRow`; ogni LoRA diventa `--lora=` seguito solo dalle sue opzioni non predefinite, nell'ordine
+    dell'elenco; forza, pesi e generazione restano testo finché il comando non si costruisce; al massimo 25 LoRA;
+    la forza accetta solo numeri scritti con il punto, `1_0` è rifiutato), `bake_validation.py` (checkpoint, LoRA
+    vuote o non utilizzabili, forza, pesi letti con la disposizione del checkpoint, generazione: una LoRA per più
+    blocchi del checkpoint è rifiutata e una generazione scelta a mano più piccola dei blocchi del file pure, come
+    fa il core; cartella del text encoder; uscita; la stessa LoRA due volte è solo una nota), `bake_recipe.py`,
+    `bake_hidden.py`, `bake_result.py` (un file del text encoder è nominato solo se esiste davvero). Comune alle due
+    pagine: `form_checks.py` (`FormProblem`, controlli di file, uscita e precisione). Test che gli argomenti sono
+    accettati e riletti dal parser vero di `bake` (1 e 25 LoRA, forze negative e `1e-05`, ogni precisione e opzione).
+  - Interfaccia: `ui/bake_page.py`, `ui/bake_fields.py`, `ui/widgets/lora_list.py` (una riga per LoRA con file,
+    forza, pulsante "Weights..." che apre l'editor dei pesi per blocco con la disposizione del checkpoint,
+    generazione "Made for", e Up / Down / Remove; "Add LoRA" fino a 25). Semplice: checkpoint, LoRA con la sola
+    forza, uscita; Avanzata: pesi e generazione di ogni LoRA, precisione, prefisso, niente hash, cartella del text
+    encoder. Estratte dalla pagina Merge e usate da entrambe: `ui/form_gate.py` (validazione ritardata, problemi,
+    motivo dei pulsanti spenti) e `ui/recipe_session.py` (caricamento della ricetta, confronto degli hash in
+    secondo piano, note; i calcoli di una ricetta precedente sono dimenticati e liberati), `ui/page_texts.py`.
+    Il comportamento di Merge non cambia (i suoi test passano senza modifiche).
+  - Guida: nuova scheda `bake.limit.lora-list` (italiano e inglese, certo); le altre schede `bake.*` esistevano.
+  - Revisione (python-reviewer e code-reviewer): un HIGH (generazione scelta a mano più piccola dei blocchi del
+    file accettata dalla pagina e rifiutata dal core) e i MEDIUM e LOW (codice duplicato con Merge, scheda
+    italiana con i nomi dei pulsanti, forza con `_`, test delle risposte tardive degli hash, percorsi dei file del
+    text encoder, finestra dei pesi distrutta alla chiusura) corretti su decisione dell'utente.
+  - Controlli finali: 9340 test unit, coverage 100%; 315 test e2e per 3 volte di fila (circa 97 s a giro); ruff,
+    format, mypy (963 file) e bandit puliti.
+  - Prova reale offscreen (2026-11-17, limite di 13 GB di RAM, runtime di prova `m33`), modalità Avanzata:
+    `anima_baseV10` con `80FantaStyleAnimaV2LYCO` (forza 0.8, ha la parte del text encoder) e
+    `abd_abbydowse_anima_test1` (forza 0.6, pesi `global=1, blocks.0-9=0.5`), precisione bf16, cartella del text
+    encoder. Check in 2 s ("The check passed. Nothing was written."), bake in 51 s, file scritto e
+    `80FantaStyleAnimaV2LYCO-te.safetensors` nella cartella scelta. `recipe` del file: hash SHA-256 dei tre
+    sorgenti, forze, pesi e bf16 giusti. "Load recipe" con i file già scelti: checkpoint e LoRA ritrovati, forze e
+    pesi tornati, hash uguali (nessun avviso); con il modulo vuoto le sorgenti non si trovano (sono cercate nelle
+    cartelle dei file già scelti e accanto alla ricetta, come in Merge) e la pagina dice di sceglierle a mano. File
+    di prova cancellati; screenshot in `~/.cache/anima-merger-dev/m44b/`.
+  - Aperti: nessuna prova su uno schermo vero; una LoRA con solo la parte del text encoder non ha blocchi e resta
+    "cannot be used yet" nella pagina.
+- M4.4c fatto il 2026-11-17: pagina Converti (F8) della GUI; con questa M4.4 è completa.
+  - Una pagina, un file, quattro operazioni: precisione (`convert --precision`), formato della LoRA (`convert
+    --format`), prefisso delle chiavi (`convert --prefix`), rimappatura a 40 o 52 blocchi (`remap --blocks`, in
+    Avanzata anche "Made for", cioè `--source-blocks`). Niente Check e niente ricetta (decisione dell'utente:
+    `convert` e `remap` non hanno `--check` e non scrivono una ricetta); Start, comando equivalente, file scritto e
+    quello che il comando ha stampato (avvisi compresi, ed errori del core quando il lavoro fallisce).
+  - Logica senza Qt in `viewmodel/` (copertura 100%): `convert_form.py` (modulo immutabile, i valori di ogni
+    operazione restano quando si cambia operazione e solo quelli dell'operazione scelta vanno nel comando),
+    `convert_choices.py` (operazioni e valori permessi per il file, con il motivo), `convert_validation.py`,
+    `convert_hidden.py`, `convert_result.py`. `model_summary.py` ha `FileFacts` (tipo di file, blocchi, prefisso,
+    tipi dei tensori, formato della LoRA, parte del text encoder, timbro della rimappatura); il timbro è letto da
+    `core/inspect/classify.py` (`LoraDetail.remap_stamp_to`). Test che gli argomenti sono accettati dai parser veri
+    di `convert` e `remap` per ogni operazione e valore.
+  - Interfaccia: `ui/convert_page.py`, `ui/convert_fields.py`, `ui/widgets/choice_combo.py` (voci spente con il
+    motivo nel suggerimento); `ModelPicker` ha `facts()` e il segnale `facts_changed`, `HelpButton.set_key` (il "?"
+    del file e dell'uscita segue l'operazione). Merge e Bake non cambiano.
+  - Regole della pagina, uguali a quelle del core: fp8 solo per i checkpoint; PEFT non per una LoRA con la parte del
+    text encoder; il formato o il prefisso che il file ha già sono esclusi; la rimappatura solo per una LoRA e solo
+    verso una generazione più grande della sorgente, che con "Automatic" è il timbro di una rimappatura precedente
+    (se c'è) oppure la generazione più piccola che contiene i blocchi del file; "Made for" scelto a mano più piccolo
+    dei blocchi del file è rifiutato. In più la pagina esclude la precisione in cui il file è già tutto (il core
+    farebbe solo una copia); un file con tensori di tipi diversi (per esempio F32 e un F64) la permette.
+  - Decisione (revisione, approvata dall'utente): la pagina non cambia mai un valore da sola. Un valore che il file
+    scelto non può prendere resta selezionato, spento, e la lista dei problemi dice perché e cosa scegliere; un
+    valore di un'operazione non scelta non blocca Start.
+  - Guida: nuova scheda `convert.limit.operation` (italiano e inglese, da verificare su Anima perché descrive anche
+    fp8 e la resa di una LoRA rimappata). Le schede `convert.*` e `remap.*` esistenti parlano la lingua della riga di comando ("dai una sola tra
+    `--precision`, `--format`, `--prefix`"): la revisione per la GUI di tutte le schede è rimandata a M4.10
+    (decisione dell'utente).
+  - Revisione (python-reviewer e code-reviewer): nessun CRITICAL o HIGH; corretti i MEDIUM e LOW (valori cambiati
+    in silenzio, timbro della rimappatura ignorato, tipi F64 e F8_E5M2, errore del core nel risultato, parole
+    uniche per la generazione, pulsanti "?" in un dizionario tipizzato). Accettato come caso raro: kohya -> PEFT di
+    una LoRA con fattori in F64 o F8 e scala diversa da 1 è rifiutato solo dal comando (il messaggio del core dice
+    di convertire prima la precisione). Dopo la prova reale: intestazione della lista "Before you can start:" (la
+    pagina non ha Check) e un doppio punto nel messaggio del prefisso.
+  - Controlli finali: 9405 test unit, coverage 100%; 343 test e2e per 3 volte di fila; ruff, format, mypy (976 file)
+    e bandit puliti.
+  - Prova reale offscreen (2026-11-17, limite di 13 GB di RAM, runtime di prova `m33`): rifiutati prima di partire,
+    con il motivo, bf16 su `anima_baseV10` (già bf16), il prefisso `net.` sullo stesso file e fp8 su una LoRA.
+    `anima_baseV10` in fp16 in 31 s (avviso: 7945 valori su 2,09 miliardi arrotondati a zero), prefisso
+    `model.diffusion_model.` in 19 s, `abd_abbydowse_anima_test1` in PEFT in 2 s (avviso: scala moltiplicata nelle
+    matrici up di 280 moduli), la stessa LoRA rimappata a 40 in 2 s; la LoRA rimappata, con "Automatic": il
+    selettore dice "already remapped to 40 blocks by this app", 40 è rifiutato e 52 funziona (sorgente presa dal
+    timbro 28 -> 40). File di prova cancellati; screenshot in `~/.cache/anima-merger-dev/m44c/`.
+  - Aperti: nessuna prova su uno schermo vero (fatta il 2026-11-18, vedi sotto).
+- Prova su uno schermo vero il 2026-11-18, fatta dall'utente con `python3 launcher.py` sul runtime di prova `m33`
+  aggiornato con `setup --reinstall-app`, limite di 13 GB di RAM: apertura della finestra e aspetto delle pagine ok;
+  merge di due checkpoint riuscito, con il file generato usato in Krita senza problemi; Check di Bake LoRA passato;
+  valore impossibile in Convert segnalato; avanzamento, log e annullamento di un job ok; chiusura con un job attivo
+  e Ctrl+C dal terminale ok. Controllato dopo le prove: nessun processo dell'app rimasto, nessun file `.partial`
+  nelle ultime 24 ore, cartella `work` vuota.
+  - Aperti: interfaccia in inglese e schede di spiegazione in italiano nella stessa finestra (risolto da M4.4d). Il
+    runtime non si aggiorna da solo se il codice cambia a parità di versione: durante lo sviluppo serve
+    `setup --reinstall-app` lanciato da `.venv/bin/anima-merger`.
+- M4.4d, prima parte, fatta il 2026-11-18: finestra bilingue, anticipata da M5 per decisione dell'utente.
+  - Decisioni dell'utente: catalogo proprio senza Qt invece di `QTranslator` (`viewmodel/` non può dipendere da Qt);
+    log, errori e avvisi di core e CLI restano in inglese per ora; il cambio di lingua vale dal riavvio dell'app, con
+    un avviso in Impostazioni. Per M4.5: Resize LoRA come pagina propria, `--csv` di resize ed extract nei campi
+    Advanced, schede guida scritte con ogni pagina.
+  - Pacchetto `i18n/` (`t`, `tn`, `N_`), testi italiani in `i18n/texts/it/` (183 voci), `ui/language_setup.py`. Tradotti
+    finestra principale, barra laterale, Coda (fasi note comprese) e Impostazioni con i loro errori. Una sola opzione
+    "Lingua" per interfaccia e spiegazioni; la chiave `explanation_language` del file delle impostazioni non cambia.
+  - Il launcher gira con il Python di sistema senza pydantic: `catalogue.py` si carica solo per una lingua diversa
+    dall'inglese. Provato con il Python 3.14 di sistema.
+  - Controlli: 9477 test unit, coverage 100%; 362 e2e per 3 volte; ruff, format, mypy e bandit puliti.
+  - Aperti: 28 file ancora da convertire (seconda parte: pagine Merge, Bake LoRA, Converti).
+- M4.4d, seconda parte, fatta il 2026-11-18: pagine Merge, Bake LoRA e Converti in italiano e in inglese; con questa
+  M4.4d è completa.
+  - Convertiti `ui/`, `viewmodel/` e i testi di `jobs/` che arrivano alla finestra; 328 voci nuove in
+    `i18n/texts/it/{merge,bake,convert,forms}.toml`, 7 con il plurale. Le frasi composte da pezzi sono diventate frasi
+    intere (`file_problems`, `parse_bound`, `parse_generation`). `viewmodel/listing.py` scrive gli elenchi ("28, 40 o 52").
+  - I comandi inviati alla CLI sono identici nelle due lingue: `test_viewmodel_args_language.py` e gli e2e confrontano
+    gli argomenti di Controlla e Avvia. Il test di guardia copre ora tutti i file di `ui/`, `viewmodel/` e `jobs/`, senza
+    elenco di eccezioni, compresi i messaggi di `FormProblem` e degli errori dei moduli.
+  - Decisione: nella frase sul prefisso già in uso non c'è un punto dopo il nome, perché ogni prefisso finisce con un
+    punto (`net.`): aggiungerlo scriverebbe "net..".
+  - Controlli: 9517 test unit, coverage 100%; 374 e2e per 3 volte; ruff, format, mypy e bandit puliti.
+  - Prova reale il 2026-11-18 (da remoto, quindi `QT_QPA_PLATFORM=offscreen`, limite di 13 GB di RAM): finestra in
+    italiano con `anima_baseV10`, `anima_aestheticV11` e `80FantaStyleAnimaV2LYCO`; le intestazioni vengono lette, i
+    problemi e i rifiuti sono in italiano. Nessun lavoro avviato. Catture in `~/.cache/anima-merger-dev/m44d/out/`.
+  - Aperti: nessuna prova della finestra italiana su uno schermo vero. Restano in inglese i log, l'esito di Controlla
+    e gli errori che arrivano da core e CLI (pesi, ricette, file), oltre ai valori tecnici come `keep`, `fp16` e
+    `weighted_sum`. La mappa a calore ha testi in inglese nel pacchetto `heatmap/`: da tradurre in M4.6, quando entra in
+    una pagina.
+- M4.5a fatto il 2026-11-18: pagina Merge LoRA (`lora-merge`) della GUI, in italiano e in inglese.
+  - Modalità semplice: LoRA con la forza, modo `concat` o `svd`, rank (solo `svd`), file di uscita. Avanzata: pesi per
+    blocco e generazione di ogni LoRA, metodo e numero del rank, niente text encoder, metadati, formato, precisione,
+    niente impronte. Controlla, Avvia, Carica la ricetta e Mostra la ricetta come in Bake LoRA.
+  - Basta una sola LoRA, come nel comando (serve per cambiarne la forza o azzerare dei blocchi). I pesi per blocco di
+    ogni riga si scrivono per la generazione finale, la più grande tra le LoRA, come fa il core.
+  - Schede guida `lora-merge.*` in italiano e in inglese. Controlla non misura quanto perde `svd`: lo dice solo il
+    risultato a lavoro finito, e le schede lo spiegano.
+  - Una LoRA con solo la parte text encoder ora si può usare anche in Bake LoRA, come nei due comandi.
+  - Controlli: 9622 test unit, coverage 100%; 416 e2e per 3 volte; ruff, format, mypy e bandit puliti.
+  - Prove reali il 2026-11-18 (da remoto, quindi `QT_QPA_PLATFORM=offscreen`, finestra in italiano, limite di 13 GB di
+    RAM) con `80FantaStyleAnimaV2LYCO` (forza 0.8) e `abd_abbydowse_anima_test1` (forza 0.6, `global=1, blocks.0-9=0.5`):
+    `concat` in 3 s, 125 MB, rank da 8 a 40; `svd` a rank 32 in 4 s, 102 MB, energia conservata 97,31%; ricetta
+    ricaricata con forze e pesi giusti; una LoRA da 28 blocchi con `blb_remap40`: il merge finisce a 40 blocchi e Controlla
+    passa; tutte le forze a 0: Avvia resta spento con il motivo. Uscite e catture in `~/.cache/anima-merger-dev/m45a/out/`.
+  - Aperti: nessuna immagine generata con le LoRA unite; nessuna prova su uno schermo vero. Misurare la perdita di `svd`
+    già in Controlla è un'idea per un passo separato.
+- Codice comune delle pagine, fatto il 2026-11-18: `ui/operation_page.py` raccoglie ciò che Bake LoRA e Merge LoRA
+  avevano in doppio (pulsanti, risultati, controllo del modulo, lavori, ricetta); le due pagine scendono da circa 300 a
+  circa 130 righe. Comportamento invariato: nessun test modificato, 9622 test unit con coverage 100%, 416 e2e per 3
+  volte, ruff, format, mypy e bandit puliti.
+- M4.5b fatto il 2026-11-18: pagina Resize LoRA (`lora-resize`) della GUI, in italiano e in inglese, dopo Merge LoRA.
+  - Modalità semplice: la LoRA, il rank, il file di uscita. Avanzata: metodo e numero del rank, "Fatta per", niente text
+    encoder, metadati, formato, precisione, niente impronta, tabella CSV. Controlla, Avvia, Carica la ricetta e Mostra la
+    ricetta come nelle altre pagine.
+  - Il rank serve solo con `fixed`; con gli altri metodi è il massimo, e vuoto vale il rank più alto del file. Un rank
+    sopra quello del file non è un errore: il modulo tiene il proprio.
+  - Controlla legge i fattori, quindi è più lento che nelle altre pagine e dice quanta energia resta; non scrive niente.
+    La tabella CSV la scrive solo Avvia (decisione dell'utente dopo la revisione: prima la scriveva anche Controlla, e il
+    nome risultava poi occupato).
+  - Corretto il crash di `lora-resize` con una LoRA con solo text encoder, una regola, `--no-te` e senza `--rank`: ora è un
+    errore chiaro. Le frasi con cui Merge e Bake LoRA rifiutano una ricetta nominano anche il ridimensionamento.
+  - Schede guida `lora-resize.*` in italiano e in inglese.
+  - Controlli: 9778 test unit, coverage 100%; 464 e2e per 3 volte; ruff, format, mypy e bandit puliti.
+  - Prove reali il 2026-11-18 (da remoto, quindi `QT_QPA_PLATFORM=offscreen`, finestra in italiano, limite di 13 GB di
+    RAM) con `abd_abbydowse_anima_test1` (rank 32, 92 MB): rank fisso 16 in 4 s, 46 MB, 88,5% dell'energia, tabella CSV
+    scritta da Avvia e non dai due Controlla precedenti; `sv_fro` 0.95 senza rank in 4 s, 44 MB, rank da 1 a 25, 90,9%
+    dell'energia; ricetta ricaricata con rank e metodo giusti; ricetta di un merge rifiutata con il motivo; con
+    `80FantaStyleAnimaV2LYCO` PEFT rifiutato finché il text encoder non è escluso. Uscite in
+    `~/.cache/anima-merger-dev/m45b/out/`.
+  - Aperti: nessuna immagine generata con le LoRA ridimensionate; nessuna prova su uno schermo vero. Dopo un Avvia riuscito
+    il modulo non ricontrolla da solo che il file di uscita ora esiste (come nelle altre pagine): un secondo Avvia viene
+    rifiutato dal comando. "the file already exists" arriva dal core e resta in inglese.
+- M4.5c fatto il 2026-11-19: pagina Estrai LoRA (`extract`) della GUI, in italiano e in inglese, dopo Resize LoRA;
+  con questa M4.5 è completa.
+  - Modalità semplice: checkpoint base, checkpoint addestrato, rank (vuoto vale 32), file di uscita. Avanzata: metodo e
+    numero del rank, gruppi adaLN e llm_adapter, formato, precisione, niente impronte, tabella CSV. Controlla, Avvia,
+    Carica la ricetta e Mostra la ricetta come nelle altre pagine.
+  - I due campi accettano solo checkpoint. Il modulo rifiuta lo stesso file due volte e due generazioni diverse. Una
+    riga fissa sotto i checkpoint dice che scambiarli dà la LoRA opposta e che nessun controllo se ne accorge.
+  - `sv_cumulative` e `sv_knee` restano nell'elenco ma spenti, con il motivo: estrarre a rank alto e poi usare Resize
+    LoRA. Controlla legge solo le intestazioni (circa 2 s); l'energia tenuta la dice l'esito di Avvia, letto dalla riga
+    del comando, con la virgola decimale in italiano. La tabella CSV la manda solo Avvia (il comando la rifiuta con
+    `--check`).
+  - Una ricetta con base e addestrato dello stesso nome lascia vuoto l'addestrato e lo dice.
+  - Schede guida `extract.*` in italiano e in inglese, con due schede di limite: l'ordine dei checkpoint e "un
+    fine-tune non è sempre una LoRA".
+  - Corretto in tutte le pagine: `~` all'inizio di un percorso ora è la cartella home (prima diventava una cartella
+    `~` dentro la cartella corrente e il file di uscita veniva rifiutato). Il campo mostra il percorso completo.
+  - Corretto il test `test_the_script_without_arguments_prints_help_and_exits_2`: con `QT_QPA_PLATFORM` impostato il
+    comando senza argomenti apre la finestra; il test ora gira senza le variabili dello schermo.
+  - Prova reale il 2026-11-19 (`QT_QPA_PLATFORM=offscreen`, finestra in italiano, limite di 8 GB di RAM):
+    `anima_baseV10` contro `m22/A.safetensors` (blb applicata alla base in bf16) a rank 32: Controlla in 2 s, Avvia in
+    151 s, LoRA di 92 MB, energia tenuta 98,6%, tabella scritta solo da Avvia; nessun `.partial` rimasto. Stesso file
+    due volte e `sv_fro` senza numero segnalati; ricetta ricaricata; ricetta di un ridimensionamento rifiutata; base
+    contro aesthetic, solo Controlla, in 2 s. Uscite in `~/.cache/anima-merger-dev/m45c/out/`.
+  - Prova su schermo vero dell'utente il 2026-11-19: finestra a posto; un file di uscita scritto con `~` veniva
+    rifiutato (corretto, poi riprovato dall'utente: funziona).
+  - Aperti: nessuna immagine generata con la LoRA estratta. Il testo di Controlla e i log arrivano dal comando e
+    restano in inglese.
+- M4.6a fatto il 2026-11-19: pagina Analisi (`analysis`) della GUI, in italiano e in inglese.
+  - Due modalità: un file (checkpoint o LoRA, riconosciuto dall'intestazione) e il confronto di due checkpoint.
+    Avanzata: "Solo l'intestazione" e "Fatta per" (solo LoRA). Il rapporto è il testo della CLI, in inglese (strada
+    (a), decisione dell'utente); sotto, la mappa a calore tradotta con il suo "?". "Salva JSON..." e "Salva CSV..."
+    scrivono il risultato già calcolato, con gli stessi file della CLI, mai sopra un file esistente.
+  - Come deciso in M4.0 la lettura chiama il core in un thread (non come processo), con barra di avanzamento e Annulla
+    (`ProgressBox`: avanzamento e richiesta di stop condivisi con il thread). Cambiare un file ferma la lettura e
+    toglie il risultato; cambiare pagina no, così un confronto lungo continua (scostamento dal piano, detto
+    all'utente).
+  - Tradotti i testi della mappa a calore per checkpoint, LoRA e confronto (titoli, unità, letture, note, legenda,
+    suggerimenti); la CLI resta in inglese. Quelli di `compat` si traducono con la sua pagina (M4.6b).
+  - Schede guida `analyze.*` e `compare.*` in italiano e in inglese.
+  - Prova reale il 2026-11-19 (`QT_QPA_PLATFORM=offscreen`, finestra in italiano, limite di 8 GB di RAM): westernMix
+    in 23 s con la mappa delle norme e il JSON salvato; la LoRA `abd_abbydowse_anima_test1` in 1 s con la mappa
+    dell'energia (4 righe) e il CSV; un secondo salvataggio con lo stesso nome rifiutato; "Solo l'intestazione" senza
+    mappa e con il motivo; "Fatta per" su un checkpoint rifiutato prima di avviare; il file Flux fp8 scaled rifiutato
+    con il motivo; base contro aesthetic in 31 s (0,56% nei blocchi) e un secondo confronto annullato. Uscite in
+    `~/.cache/anima-merger-dev/m46a/out/`.
+  - Trovato durante la prova: uno script che aspetta con `QTest.qWait` tiene il GIL e il thread di lavoro va 20 volte
+    più piano (477 s invece di 23); con `processEvents` e una pausa, come `tests/e2e/helpers.wait_until`, i tempi sono
+    quelli della CLI. Riguarda gli script di prova, non l'app.
+  - Prova su schermo vero dell'utente il 2026-11-19: funziona. Due difetti corretti: il nome scelto nella finestra
+    di salvataggio senza estensione ora prende quella del filtro (`viewmodel/path_text.with_filter_ending`, anche
+    per i campi del file di uscita delle altre pagine: `.safetensors`, `.csv`); le etichette certo / probabile / da
+    verificare su Anima nel rapporto inglese sembravano parole a caso: restano in italiano (decisione dell'utente,
+    strada (a)) e il titolo del risultato lo dice.
+  - Revisione del codice, correzioni approvate: un errore del sistema o imprevisto dice cosa ha interrotto (analisi,
+    confronto, salvataggio) con i consigli della CLI tradotti (`viewmodel/analysis_failure.py`), non più "la lettura
+    della ricetta"; Analizza resta spento finché il file è in lettura (prima la fine della lettura annullava l'analisi
+    appena avviata); "mappa a calore" ovunque in italiano; i nomi che cominciano con un punto restano come sono.
+    Differenza voluta dalla CLI: se l'intestazione dice LoRA, l'analisi trova un checkpoint e "Fatta per" è impostato,
+    la CLI ignora `--source-blocks` e analizza il checkpoint, la pagina si ferma e chiede di rimettere "Automatica"
+    (non ignora un'opzione in silenzio). Lasciati: le note della mappa restano nella lingua del momento dell'analisi;
+    un "Salvato" che arriva dopo aver cambiato un campo.
+  - Aperto: i messaggi del core (per esempio "the file already exists") restano in inglese.
+- M4.6b fatto il 2026-11-19: pagina Compatibilità (`compatibility`), modalità "LoRA usate insieme", in italiano e in
+  inglese. Piano approvato dall'utente: M4.6 in tre passi (b LoRA insieme, c epoche di una LoRA, d pagina a sé
+  "Correggi conflitto" per `compat-fix`); i suggerimenti con un valore aprono il Merge LoRA (strada (a)).
+  - Da 2 a 8 LoRA con la lista del Merge LoRA (forza; pesi per blocco e "Fatta per" in Avanzata) e il checkpoint base
+    facoltativo. Il controllo è una lettura: gira in un thread come l'Analisi, con avanzamento e Annulla; cambiare un
+    campo lo ferma e toglie il risultato.
+  - Risultato: luce complessiva tradotta (verde, gialla, rossa: concordano con "luce"), suggerimenti con l'etichetta,
+    rapporto della CLI in inglese, le due mappe della coppia scelta (prima la peggiore), Salva JSON / CSV.
+  - "Usa nel Merge LoRA" per una forza più bassa o dei pesi per blocco: apre il Merge LoRA con le LoRA misurate e il
+    valore applicato, lasciando le altre scelte di quella pagina (`MainWindow.use_in_lora_merge`). Un suggerimento
+    senza valore (forza da abbassare senza un numero, parole chiave distinte, correzione del conflitto) non ha pulsante.
+  - Codice comune nuovo: `viewmodel/lora_target_checks.py` (controlli di generazione e pesi, usati anche dal Merge
+    LoRA) e `ui/widgets/save_bar.py` (salvataggio, usato anche dall'Analisi). Tradotti i testi di `build_compat`.
+  - Schede guida `compat.*` in italiano e in inglese, con la scheda dei due usi proposti dall'utente (due LoRA dello
+    stesso soggetto o stile; una LoRA unita contro le sue sorgenti).
+  - Prova reale il 2026-11-19 (`QT_QPA_PLATFORM=offscreen`, finestra in italiano, limite di 8 GB di RAM): acl contro ngl
+    (stesso soggetto) verde, coseno +0.083, in 2 s, JSON salvato; acl finale contro la sua epoca 6 rossa (coseno
+    +0.984, forza 1.94), "Usa nel Merge LoRA" apre il Merge LoRA con l'epoca 6 a forza 0.51; la LoRA unita di M4.5a
+    contro abd rossa (coseno +0.844) e contro FantaStyle rossa (coseno +0.497, con la riga di `compat-fix`); acl + ngl
+    con anima_baseV10 in 16 s; tre LoRA (acl, ngl, abd) verdi con tre coppie nella lista e il CSV; un secondo
+    controllo annullato. Uscite in `~/.cache/anima-merger-dev/m46b/out/`.
+  - Prova su schermo vero dell'utente il 2026-11-19: funziona.
+  - Revisione del codice, correzioni approvate: "Usa nel Merge LoRA" non fa niente, e lo dice, mentre il Merge LoRA
+    legge una ricetta (la ricetta rimetterebbe le sue LoRA); chiede conferma prima di togliere dalla lista del Merge LoRA
+    dei file che il controllo non ha, e il suggerimento sul pulsante dice che la lista viene sostituita; un salvataggio
+    che finisce dopo un nuovo risultato non scrive "Salvato" sotto di esso (`widgets/save_bar`, vale anche per
+    l'Analisi); un test per i pesi per blocco di un suggerimento su una riga con il suo `global`; due frasi italiane
+    delle schede più scorrevoli.
+  - Chiuso con M4.6d: la riga pronta di `compat-fix` nel rapporto è diventata il pulsante "Correggi conflitto".
+- M4.6c fatto il 2026-11-19: modalità "Epoche di una LoRA" della pagina Compatibilità, in italiano e in inglese. Decisioni
+  dell'utente: mappa a calore delle epoche sì; l'epoca finale a forza più bassa mostra solo il valore (strada (a), nessun
+  pulsante); lista dei file con solo Aggiungi e Rimuovi (l'ordine lo dicono i file); "Fatta per" unico per tutte le epoche.
+  - Due pulsanti in alto: "LoRA usate insieme" ed "Epoche di una LoRA"; si vedono solo i campi della modalità scelta e
+    cambiare modalità toglie il risultato.
+  - Le epoche sono una cartella (fino a 200 file) o alcuni file (da 2 a 30); forza, pesi per blocco e generazione si danno
+    una volta per tutte. Le intestazioni si leggono in background a ogni cambio (`look_at_epochs`, come il comando) e una
+    riga dice quante epoche, di quale addestramento e su quanti blocchi; una cartella sbagliata, una forza 0 o dei pesi
+    che non vanno sono detti prima di partire.
+  - Il confronto è una lettura in un thread, con avanzamento e Annulla. Risultato: titolo tradotto (quante epoche, il
+    criterio d'ordine, segni e candidate), le candidate con l'etichetta e la forza da usare, i segni, la mappa a calore
+    (nuova: una riga per epoca con la quota di energia per blocco), il rapporto della CLI in inglese, Salva JSON / CSV.
+  - `cli_compat_epochs.epochs_request` e `measure_epochs` resi pubblici e usati sia dalla CLI sia dalla pagina.
+  - Schede guida nuove: modalità, dove sono le epoche, opzioni delle epoche, risultato, mappa; aggiornate `compat.epochs`,
+    `compat.json`, `compat.csv`.
+  - Prova reale il 2026-11-19 (`QT_QPA_PLATFORM=offscreen`, finestra in italiano, limite di 8 GB di RAM): la cartella di
+    acl (epoche 6-10) in 4,4 s, nessun segno, candidata l'epoca 7 (coseno 0.996 con la finale), JSON salvato; la cartella
+    di ngl con anima_baseV10 in 20 s, candidata l'epoca 5; tre file di abd a forza 0.6 in 2,9 s, candidata l'epoca 8, CSV
+    salvato; `~/LoRA/Anima` (nessun file proprio) e una forza 0 rifiutate prima di partire con il motivo; un confronto
+    annullato. Trovato e corretto durante la prova: l'annullamento diceva "Il controllo" anche per le epoche.
+  - Prova su schermo vero il 2026-11-20: funziona.
+  - Revisione del codice, correzioni approvate: un errore imprevisto nella lettura delle epoche è detto con parole chiare
+    (prima la pagina restava su "in lettura"); i campi della modalità nascosta non annullano più il lavoro di quella
+    mostrata; dei pesi per blocco che mettono a zero ogni blocco cambiato dalle epoche sono rifiutati nel modulo (prima
+    arrivava il messaggio della CLI con `--weights`); una cartella con un problema si rilegge quando si torna sulla pagina
+    o sulla modalità; un confronto fallito dice "Il confronto non si è potuto fare"; "per lei" diventa "per questa
+    epoca"; un cambio durante un lavoro dice che è stato annullato (prima il titolo restava vuoto, anche per le LoRA).
+- M4.6d fatto il 2026-11-20: pagina Correggi conflitto
+  (`compat-fix`), in italiano e in inglese. Piano approvato dall'utente con tre decisioni: il JSON si scrive solo con
+  Avvia, mai con Controlla; un pulsante "Controlla di nuovo la coppia" nel risultato; la modalità Semplice mostra solo
+  riferimento, LoRA da correggere, quantità e file di uscita.
+  - Pagina di lavoro come Resize LoRA: Controlla (`--check`, legge i fattori, non scrive niente), Avvia (lavoro in coda
+    con `--events`), Carica ricetta (schema 5; una ricetta di un'altra operazione viene rifiutata dicendo di aprire la
+    pagina che ha creato il file). Avanzata: lato, direzioni, blocchi da correggere, generazione di ciascuna LoRA,
+    precisione, metadati, impronta, rapporto JSON.
+  - Controlli del modulo prima di partire: lo stesso file due volte (anche tramite un link), due generazioni diverse
+    (decise come il core), una generazione sotto i blocchi del file, quantità, direzioni e blocchi letti con le regole
+    del parser del comando, blocchi che la generazione non ha, il JSON (nuovo, non il file di uscita) e l'uscita.
+  - Passaggi tra le pagine: il suggerimento `fix_conflict` della Compatibilità ha il pulsante "Correggi conflitto", che
+    apre la pagina con riferimento (`other`) e LoRA da correggere (`lora`) e la loro generazione; forze e pesi non
+    vengono portati e una riga, con la sua scheda, dice che la correzione lavora a forza 1; chiede prima di sostituire
+    altri file e non fa niente mentre la pagina legge una ricetta. "Controlla di nuovo la coppia" apre la Compatibilità,
+    modalità LoRA insieme, con il riferimento e la nuova LoRA (chiede prima di togliere altri file dalla lista).
+  - Codice comune nuovo: due hook di `OperationPage` (`_result_extras`, `_written_changed`) per un pulsante sotto il
+    risultato. Trovato con gli e2e: il campo Quantità partiva vuoto invece che con 1 (corretto).
+  - Schede guida `compat-fix.*` in italiano e in inglese per ogni opzione, più due schede di limite (perché le forze non
+    vengono portate; cosa fa "Controlla di nuovo la coppia"); `compat-fix` spostato tra i comandi con le schede scritte.
+  - Prova reale il 2026-11-20 (`QT_QPA_PLATFORM=offscreen`, finestra in italiano, limite di 8 GB di RAM, uscite in
+    `~/.cache/anima-merger-dev/m46d/out/`): il merge concat della M4.5a contro FantaStyle rosso (coseno +0.51 nei
+    blocchi 11-12 e 14) con il pulsante "Correggi conflitto", che apre la pagina con concat come riferimento e FantaStyle
+    da correggere e la riga sulla forza 1; Controlla in 4 s senza scrivere il JSON, Avvia in 4 s con LoRA e JSON, poi
+    "Controlla di nuovo la coppia" chiede prima di togliere FantaStyle dalla lista e la coppia rimisurata è verde. Di
+    FantaStyle resta lo 0,0%, con l'avviso sotto il 40%: è atteso, perché il concat contiene FantaStyle. abd come
+    riferimento e concat da correggere, riempiti a mano: Controlla in 6 s, Avvia in 6 s, resta il 23,7% (il concat
+    contiene abd, avviso), coppia rimisurata verde. Lo stesso file due volte e un'uscita che esiste già rifiutati
+    prima di partire; la ricetta del file corretto ricaricata (concat non trovato accanto: detto). Trovato durante la
+    prova: in offscreen la domanda di "Controlla di nuovo la coppia" blocca lo script (finestra modale), come voluto.
+  - Prova su schermo vero dell'utente il 2026-11-20: funziona.
+  - Revisione del codice, correzioni approvate: un problema del solo campo JSON ferma Avvia ma non Controlla, che non
+    scrive il rapporto (hook `_check_blocker` di `OperationPage`, `FormGate.problems`), e il messaggio lo dice; il
+    modulo di "Controlla di nuovo la coppia" si tiene solo quando la coda ha preso il lavoro (prima un Avvia rifiutato
+    a coda chiusa accoppiava il nuovo riferimento con il file vecchio); una generazione che la lista non ha diventa
+    Automatica nel passaggio dalla Compatibilità; le schede dicono che una copia con lo stesso contenuto la rifiuta
+    Avvia con le impronte, non il modulo, e non con "Non calcolare l'impronta"; test nuovi per la generazione della
+    nuova LoRA rimisurata e per 1024, 40% e 0.33 delle schede letti dal codice.
+- Piano di M4.7 approvato il 2026-11-20 (pagina Anteprima F7 e finestra Runtime e modelli), in cinque consegne con un
+  commit ciascuna: a) finestra Runtime e modelli; b) Anteprima, modalità Immagine (`generate`); c) modalità Griglia
+  (`grid`); d) modalità Blocchi (`blocks`) ed Esplora (`explore`); e) passaggi da Merge (merge temporaneo), dal
+  risultato di Correggi conflitto e da Compatibilità. Decisioni dell'utente: 1) la GUI non esegue `setup` (l'app si
+  reinstallerebbe nell'ambiente da cui gira): mostra lo stato e dice di riavviare con il launcher o di eseguire
+  `anima-merger setup`; 2) text encoder e VAE si scelgono dal disco come in Anima LoRA Studio, con il controllo della
+  dimensione e dello SHA-256, e Scarica compare solo per un modello non collegato, con una domanda prima (nessuna prova
+  reale di scaricamento da Hugging Face senza il suo via); i checkpoint base non entrano nel catalogo in M4.7; 3) una
+  sola pagina Anteprima con quattro modalità; 4) ogni griglia è un lavoro della coda dell'app (i file `--queue` restano
+  nel terminale); 5) ricaricare le impostazioni da un PNG generato resta allo Storico (M4.9).
+- M4.7a fatto il 2026-11-20: finestra Runtime e modelli, in italiano e in inglese (da rivedere).
+  - Si apre dal pulsante "Runtime e modelli..." delle Impostazioni (`PageContext.open_runtime`,
+    `MainWindow.open_runtime_dialog`); non è modale e viene creata una volta sola, così un lavoro partito da lì tiene il
+    suo posto se la finestra si chiude e si riapre. La lettura (cartella dati e sua origine, schede grafiche, spazio
+    libero, passi mancanti e verifica della GPU, modelli e file trovati) gira fuori dal thread della finestra
+    (`viewmodel/runtime_state.py`, `read_runtime`). Con passi mancanti la finestra dice di riavviare con
+    `python3 launcher.py` o di eseguire `anima-merger setup` (pulsante "Copia il comando").
+  - Text encoder e VAE (`viewmodel/runtime_models.py`, `ui/runtime_model_box.py`): Scegli file e "Usa questo" sui file
+    trovati da `model_search` (Krita, ComfyUI, Lora Studio, `models/` dell'app) rifiutano subito un file del tipo o della
+    dimensione sbagliati (`runtime.model_check.check_model_candidate`, estratto da `verify_model_file`), poi eseguono
+    `models link` nella coda: SHA-256 con avanzamento e Annulla nella finestra, file collegato dov'è. Verifica esegue
+    `models verify`; Scollega cambia solo le impostazioni; Scarica (solo senza collegamento) chiede con nome,
+    dimensione, indirizzo e cartella, poi esegue `models download`. Dopo ogni lavoro la finestra rilegge tutto e la
+    tabella delle Impostazioni si aggiorna (`SettingsPage.refresh_models`); i consigli della tabella indicano ora la
+    finestra invece dei comandi.
+  - `bootstrap.plan.running_app_source` sostituisce le due copie di `_app_source` di `cli_setup` e `cli_generate_plan`.
+  - Schede della guida `setup` (check, data-dir, reinstall-app, limite "perché la finestra non installa") e `models`
+    (action con i quattro valori, limiti sul controllo dell'impronta e sullo scaricamento); `setup` e `models` passano
+    tra i comandi con le schede scritte; i numeri 12 GB e le dimensioni del catalogo sono controllati dal codice.
+    Testi italiani in `i18n/texts/it/runtime.toml`.
+  - Test: unit `test_viewmodel_runtime_models.py`, `test_viewmodel_runtime_state.py`, due test del controllo rapido in
+    `test_runtime_model_check.py`; e2e `test_runtime_dialog.py` (17): collegamento e verifica veri, con la CLI vera in un
+    processo figlio e un catalogo di due file piccoli; lo scaricamento è un figlio finto che non va in rete.
+  - Prova reale il 2026-11-20 (limite di 8 GB di RAM, impostazioni di prova in `~/.cache/anima-merger-dev/m47a/config`,
+    runtime di prova `m33`): runtime completo e verifica della GPU passata; i due file di Krita trovati e proposti; il
+    VAE scelto come text encoder rifiutato subito per la dimensione, senza lavoro; text encoder collegato in 2,5 s e
+    VAE in 0,8 s con l'avanzamento in byte; tabella delle Impostazioni "Pronto" per tutti e due; Verifica in 2,3 s;
+    Scollega del VAE con il file rimasto al suo posto e di nuovo proposto. I file di Krita sono stati solo letti.
+  - Prova a schermo dell'utente il 2026-11-21: tutto a posto.
+  - Correzioni dopo la revisione (stato sempre "da rivedere"): `model_search.real_path` (prima `_real` di
+    `runtime_models`) segue i collegamenti senza eccezioni, e `find_candidates` la usa: un `resolve()` che falliva durante
+    la ricerca (disco di rete staccato, cartella sparita) rendeva illeggibile tutta la finestra e anche i comandi
+    `models` e `generate`; la finestra si rilegge quando le Impostazioni vengono salvate, così la domanda di Scarica
+    nomina la cartella dati nuova; la domanda di Scarica è testo semplice (la cartella è un nome scelto dall'utente).
+    Sei test e2e nuovi (17 in tutto): Annulla di un collegamento in attesa dietro un altro lavoro, un lavoro che tiene il
+    suo posto con la finestra chiusa e riaperta, la chiusura dell'app che ferma un lavoro della finestra, nessun lavoro
+    nuovo ad app in chiusura, la rilettura dopo il salvataggio, la domanda in testo semplice.
+  - Rimandati (decisione dell'utente il 2026-11-21): 1) la spunta globale "Modalità avanzata" in fondo alla finestra
+    principale compare anche nelle Impostazioni, dove non cambia nulla: da nascondere o disattivare nelle pagine senza
+    opzioni avanzate; 2) un errore di una sola parte della lettura (ricerca dei modelli, schede grafiche) svuota tutta
+    la finestra: ogni sezione dovrebbe dire il proprio errore e lasciare Scegli file attivo; 3) `choice_problem` legge
+    la dimensione del file scelto nel thread della finestra (una sola `stat`, da commentare o spostare); 4) chiudendo
+    l'app durante un lavoro della finestra parte una lettura che non serve più; 5) un lavoro della finestra in coda
+    dietro un lavoro di un'altra pagina non dice che sta aspettando; lo stesso per Controlla della pagina Anteprima,
+    che in più non ha Annulla nella pagina (solo nella pagina Coda): da sistemare insieme (review M4.7b, punto 8).
+- Piano di M4.7b approvato il 2026-11-21: pagina Anteprima, modalità Immagine (`generate`). Decisioni dell'utente:
+  1) sorgente solo `--model`; il merge temporaneo arriva in M4.7e dalla pagina Merge come riepilogo non modificabile
+  (niente secondo modulo del merge); 2) tre formati pronti attorno a 1 MP, multipli di 32: quadrato 1024x1024
+  (predefinito), orizzontale 1216x832, verticale 832x1216 (larghezza e altezza libere solo in Avanzata), "probabile"
+  perché i bucket di addestramento di Anima non sono pubblicati; 3) il modulo si ricorda tra un avvio e l'altro
+  (QSettings: prompt, negativo, modelli del prompt, seed, righe LoRA con forza e trigger); 4) modello del prompt e del
+  negativo facoltativi nella forma `testo {PROMPT} testo` (senza `{PROMPT}` il prompt va in fondo), e un campo Trigger
+  per riga LoRA, proposto dai probabili trigger dei metadati (`core/lora_tags`) e modificabile; prompt finale =
+  modello con `{PROMPT}` sostituito da "trigger, prompt" (parti vuote saltate), mostrato in sola lettura con una
+  stima dei token e un avviso vicino ai 512 token che lo script legge; al massimo 8 LoRA nella pagina (16 nella CLI);
+  5) le LoRA si applicano come in ComfyUI e Krita (solo la parte del modello, scala alpha/rank): nessuna scelta
+  "stile A1111 / ComfyUI"; la riga avvisa quando una LoRA ha una parte text encoder che non viene applicata.
+  - Semplice: checkpoint, prompt, negativo, LoRA (forza, trigger), seed con "Seed casuale", formato. Avanzata: passi,
+    CFG, sampler, flow shift, larghezza e altezza libere, file di uscita, "Non calcolare l'impronta", modelli del prompt.
+  - Controlla = `generate --check` (profilo di memoria, cosa manca, pulsante "Runtime e modelli..." quando manca il
+    runtime o un modello); Avvia = lavoro della coda con avanzamento e Annulla; risultato con l'immagine, Apri
+    l'immagine, Apri la cartella e "Rigenera con un altro seed".
+  - Il PNG registra solo il prompt finale; i trigger per file LoRA salvati per sempre sono della Libreria (M4.8).
+  - Dopo M4.7: forza separata per la parte text encoder delle LoRA (come `strength_clip` di ComfyUI), applicata davvero
+    (oggi riguarda 1 LoRA su 293 della raccolta, `80FantaStyleAnimaV2LYCO`); verificare come la applica Krita.
+- M4.7b fatto il 2026-11-21: pagina Anteprima, modalità Immagine, in italiano e in inglese.
+  - Pagina `preview` (`ui/preview_page.py`, `ui/preview_fields.py`) al posto del segnaposto. In alto dice se mancano il
+    runtime o i modelli (`viewmodel/preview_ready.py`, letto fuori dal thread della finestra quando la pagina si mostra
+    e dopo ogni lavoro della finestra Runtime e modelli) con il pulsante "Runtime e modelli...". Controlla esegue
+    `generate --check`; Avvia mette l'immagine in coda con l'avanzamento e Annulla nella pagina
+    (`widgets/job_progress.py`, condiviso con la finestra Runtime e modelli); a fine lavoro l'immagine
+    (`widgets/image_view.py`) con Apri l'immagine, Apri la cartella e "Ancora con un altro seed".
+  - Logica senza Qt: `preview_form` (argomenti di `generate`, valori predefiniti letti da `GenerationRequest`),
+    `preview_prompt` (modello `testo {PROMPT} testo`, trigger prima del prompt, stima dei token), `preview_formats`,
+    `preview_validation`, `preview_triggers` (trigger probabili dei metadati), `preview_memory` (il modulo in QSettings
+    come JSON controllato con pydantic, senza il file dell'immagine), `preview_hidden`, `preview_result`. La lista
+    LoRA ha in più "solo forza", il campo Trigger e la nota sul file (parte text encoder non applicata).
+  - `MAX_TEXT_TOKENS` (512) passa in `preview/request.py` e lo usano sia lo script sia la pagina;
+    `cli_generate_output.check_image_destination` (prima `_given_output`) controlla anche il file della pagina;
+    `JobTracker.submit` restituisce l'id del lavoro; `PageContext.store` porta il QSettings della finestra.
+  - 30 schede della guida `generate` (23 opzioni e 7 limiti della pagina); `generate` passa tra i comandi con le schede
+    scritte; numeri delle schede controllati dal codice (8 e 16 LoRA, 512 token, 3 caratteri per token, seed massimo,
+    i tre formati, `{PROMPT}`). Testi italiani in `i18n/texts/it/preview.toml`.
+  - Test: unit `test_viewmodel_preview_{formats,prompt,form,validation,result,ready,triggers,memory,hidden}.py` (copertura
+    100%); e2e `test_preview_page.py` (16) con un figlio finto di `generate` che scrive un PNG vero di 1x1.
+  - Prova reale il 2026-11-21 (limite di 13 GB di RAM, impostazioni di prova `m47a`, runtime di prova `m33`, uscita in
+    `~/.cache/anima-merger-dev/m47b`): la pagina vera guidata senza schermo con il lavoro vero; nessun avviso in alto
+    (runtime e modelli pronti); trigger `acl` proposto dai metadati della LoRA reale `acl_angelicacolombi` (epoca 9,
+    forza 0.8); prompt inviato con il modello `masterpiece, {PROMPT}, best quality`; Controlla in 1,4 s (profilo
+    standard, 5300 MiB di GPU stimati); Avvia in 105 s con l'avanzamento nella pagina (impronta, poi i 30 passi);
+    immagine 1024x1024 coerente con il prompt, mostrata nella pagina. Log in `real_run.log`.
+  - Test a schermo dell'utente superato il 2026-11-26; suite e2e intera: 590 passati, 1 saltato (Pillow).
+  - Review (ecc:python-reviewer) il 2026-11-26, nessun problema critico o grave; corretti su decisione dell'utente:
+    1) "Ancora con un altro seed" segue le stesse regole di Avvia ed è spento quando nel modulo c'è un File
+    dell'immagine (dopo la prima immagine il file esiste), con il motivo nel suggerimento e nella scheda
+    `generate.out`; 2) una riga LoRA ricordata o caricata tiene le sue parole trigger come sono, anche vuote: si
+    propongono solo per un file scelto dopo; 3) cambiando il file di una riga, le parole proposte dall'app per il file
+    di prima lasciano il posto a quelle del nuovo file, quelle scritte a mano restano; 4) un errore nella lettura
+    delle parole trigger si dice sotto la riga ("scrivile tu"); 5) un `OSError` nella lettura di runtime e modelli
+    diventa un messaggio chiaro; 6) Avvia passa sempre `--out`: il nome lo sceglie la pagina con lo stesso codice di
+    `generate` (`viewmodel/preview_output.py`, `resolve_output`, cartella creata se manca), così l'immagine si trova
+    senza rileggere la riga `Image written:` (resa sicura da mostrare, quindi diversa dal percorso vero se questo ha
+    caratteri di controllo o invisibili); 7) l'immagine di prima si nasconde quando parte la successiva. Test nuovi:
+    unit `test_viewmodel_preview_output.py`, e2e (23 in `test_preview_page.py`) per Ancora, parole trigger, errori di
+    lettura e una memoria del modulo rovinata.
+  - Prova reale dopo le correzioni il 2026-11-26 (stesse impostazioni e stesso limite, uscita nella cartella
+    `generated` del runtime di prova, log in `~/.cache/anima-merger-dev/m47b-after/real_run.log`): modulo ricordato
+    con il trigger `acl`; Avvia senza File dell'immagine passa il `--out` scelto dalla pagina
+    (`anima_baseV10_s1234_<data-ora>.png`) e mostra l'immagine (94 s), identica pixel per pixel a quella del
+    2026-11-21 con lo stesso seed; Ancora fa una seconda immagine con un seed nuovo e un nome nuovo (81 s);
+    l'immagine di prima si nasconde a ogni avvio.
+  - Rimandato (review M4.7b, punto 9): `ImageView` riscala l'immagine in modo morbido a ogni ridimensionamento e
+    ignora il `devicePixelRatio` (immagine morbida su schermi HiDPI, scatti con PNG molto grandi): scalare con un
+    timer o in modo veloce durante il trascinamento, e leggere con `QImageReader.setScaledSize`.
+- Piano di M4.7c approvato il 2026-11-26: pagina Anteprima, modalità Griglia (`grid`), con la stessa parte base del
+  modulo dell'Immagine e fino a tre assi X, Y, Z. Decisioni dell'utente: 1) una fila di quattro pulsanti di modalità in
+  cima (Immagine, Griglia, Blocchi, Esplora; gli ultimi due spenti fino a M4.7d con il motivo), la parte base resta
+  cambiando modalità; 2) assi in Semplice: seed, passi, CFG, sampler, prompt (cerca e sostituisci), forza della LoRA N;
+  in Avanzata anche flow shift, modello (lista di checkpoint scelti con il selettore) e scala di alcuni blocchi (campo
+  dei blocchi e scelta della LoRA); gli assi del merge arrivano con M4.7e; 3) pulsante "N seed casuali" e numero di
+  celle aggiornato mentre si scrive, con il limite di 100; 4) la cartella della griglia la sceglie la pagina con
+  `resolve_grid_folder`, come l'immagine in M4.7b; 5) "Riprendi la griglia" dopo una griglia fermata o annullata, con
+  la stessa cartella, finché la pagina è aperta (dopo un riavvio: Storico, M4.9); 6) il risultato è il foglio
+  (`sheet.jpg`, uno per valore di Z, da scegliere) con Apri il foglio e Apri la cartella, senza visore delle celle;
+  7) assi e valori ricordati in QSettings con una chiave propria, senza la cartella.
+- M4.7c fatto il 2026-11-26: pagina Anteprima, modalità Griglia, in italiano e in inglese.
+  - Fila di pulsanti di modalità in cima (`ui/widgets/preview_mode_bar.py`): Immagine e Griglia; Blocchi ed Esplora
+    spenti con il motivo. Cambiando modalità la parte base del modulo resta; in Griglia la riga "File dell'immagine" si
+    nasconde (`PreviewFields.show_image_file`). Modalità, modulo e assi ricordati in QSettings (`preview/mode`,
+    `preview/grid-form`, `viewmodel/preview_grid_memory.py`).
+  - Assi X, Y, Z (`ui/preview_grid_fields.py`): nome, valori separati da virgole (spazi e virgola finale perdonati),
+    pulsante "Seed casuali" con il numero (fino a 20), asse checkpoint con i file scelti dalla finestra dei file
+    (`widgets/file_list.py`, un percorso con una virgola resta intero), riga dei blocchi e della LoRA per l'asse scala,
+    numero di immagini aggiornato con il limite di 100. Nomi offerti: seed, passi, CFG, sampler, prompt (cerca e
+    sostituisci), forza di ogni LoRA; in Avanzata anche flow shift, checkpoint e scala.
+  - Logica senza Qt: `preview_grid_form` (controlli di ogni valore con messaggi della pagina, poi
+    `preview.grid_axes.check_axes` così com'è), `preview_grid_validation` (la parte base senza il file dell'immagine,
+    gli assi, i file dell'asse checkpoint), `preview_grid_result` (fogli trovati per nome con `sheet_names`,
+    `can_resume`, frasi), `preview_output.grid_folder` (cartella nuova con `resolve_grid_folder`, cartella delle
+    immagini creata se manca). `preview_form.base_options` è la parte comune di `generate` e `grid`.
+  - Controlla = `grid --check` senza cartella; Avvia = lavoro della coda con la cartella scelta dalla pagina,
+    avanzamento e Annulla; a fine lavoro il foglio (uno per valore di Z, da scegliere nella lista) con Apri il foglio
+    e Apri la cartella; "Riprendi la griglia" dopo una griglia annullata, fermata o senza foglio rimette in coda lo
+    stesso lavoro con la stessa cartella (`ui/preview_grid_run.py`), finché la pagina è aperta.
+  - 34 schede della guida `grid` (29 opzioni e 5 limiti), `grid` passa tra i comandi con le schede scritte; numeri
+    controllati dal codice (100 immagini, 20 seed casuali, 512 pixel del foglio, 40 s del merge, 8 e 16 LoRA). Testi
+    italiani in `i18n/texts/it/grid.toml`.
+  - Test: unit `test_viewmodel_preview_grid_{form,validation,result,memory}.py` e `test_viewmodel_preview_output.py`
+    (copertura 100%); e2e `test_preview_grid.py` (14) con un figlio finto di `grid` (celle, fogli, ripresa dopo un
+    errore a metà).
+  - Prova reale il 2026-11-26 (limite di 13 GB, impostazioni `m47a`, runtime `m33`, log in
+    `~/.cache/anima-merger-dev/m47c/real_run.log`): griglia 2x2 seed 1234,42 per forza della LoRA `acl` 0.6,1 a 20
+    passi; Controlla in 1,5 s (2 caricamenti, stima 3 min); Avvia, prima cella dopo 96 s, Annulla: la cella scritta
+    resta e compare Riprendi; Riprendi con gli stessi argomenti in 141 s fa le 3 celle mancanti e il foglio, mostrato
+    nella pagina con le etichette giuste.
+  - Review (ecc:python-reviewer) il 2026-11-26, nessun problema critico; corretti su decisione dell'utente: 1) un
+    checkpoint dell'asse con una virgola nel percorso è rifiutato con un messaggio (`grid` legge ogni virgola come
+    fine di un valore; prima la pagina lo accettava e il lavoro falliva), scheda `grid.x` aggiornata; 2) assi oltre i
+    limiti della memoria (valori lunghissimi, più di 100 file) non vengono salvati invece di fermare la pagina con un
+    errore; 3) un Controlla dopo una griglia non nasconde più il foglio e Riprendi; 4) cambiando modalità, a pagina
+    ferma, si svuotano frase, righe e comando dell'altra modalità; 5) una griglia fermata prima di creare la sua
+    cartella non promette Riprendi ("premi di nuovo Avvia"); 6) Riprendi è spento, con il motivo, mentre un lavoro
+    della pagina gira o mancano runtime o modelli; 7) un nome d'asse sconosciuto nei dati ricordati viene scartato;
+    8) la scheda di X dice che la scala 1 non costa caricamenti. Test nuovi unit ed e2e (19 in `test_preview_grid.py`).
+  - Prova reale ripetuta dopo le correzioni il 2026-11-26 (log in `~/.cache/anima-merger-dev/m47c-after/real_run.log`):
+    stesso esito; Riprendi attivo con runtime e modelli pronti, 3 celle mancanti e foglio in 140 s.
+  - Rimandato (review M4.7c, punto L2): con un asse checkpoint il campo Checkpoint va comunque riempito (lo vuole
+    `grid`), ma la pagina non lo dice; aggiungere una riga sotto l'asse.
+- Piano di M4.7d approvato il 2026-11-26: modalità Blocchi (`blocks`) ed Esplora (`explore`) della pagina Anteprima,
+  come la Griglia (lavoro della coda, cartella scelta dalla pagina con il prefisso del comando, avanzamento e Annulla,
+  foglio, Riprendi). Blocchi: in Semplice numero di gruppi (4) e valore (0); in Avanzata una lista di blocchi al posto
+  dei gruppi; risultato con il foglio e una tabella da `blocks.csv` ordinata per quota dell'effetto. Decisioni
+  dell'utente: 1) due consegne, M4.7d1 Blocchi e M4.7d2 Esplora, un commit ciascuna; 2) menu "LoRA analizzata", che la
+  pagina mette per prima nel comando; 3) Esplora con una sua lista di checkpoint da unire (finestra dei file) al posto
+  del campo Checkpoint, metodo, pesi minimo e massimo, tentativi (8) e seed di esplorazione mostrato e ricordato;
+  4) "Salva questo merge" su una cella scelta apre la pagina Merge compilata (modelli, metodo, `--random-seed`,
+  minimo, massimo).
+- M4.7d1 fatto il 2026-11-26: pagina Anteprima, modalità Blocchi, in italiano e in inglese.
+  - Pulsante Blocchi attivo nella barra delle modalità. Opzioni (`ui/preview_blocks_fields.py`): "LoRA analizzata"
+    (la pagina la mette per prima nel comando, le altre restano applicate), gruppi (4), valore (0), in Avanzata la
+    lista di blocchi al posto dei gruppi, numero di immagini con il riferimento e la LoRA spenta. Ricordate in
+    QSettings (`preview/blocks-form`).
+  - Codice comune delle modalità con il foglio: `ui/preview_sheet_run.py` (`SheetMode`, `SheetRun`, prima
+    `preview_grid_run.py`), `ui/preview_sheet_result.py` (`SheetResultBox`, prima `preview_grid_result.py`, con la
+    tabella della classifica), `ui/preview_sheet_modes.py`; la pagina tiene un registro delle modalità.
+  - Logica senza Qt: `preview_blocks_form` (controlli della LoRA analizzata, della forza 0, del valore, 1 compreso,
+    dei gruppi fino a 98 e della lista), `preview_blocks_validation`, `preview_blocks_result` (`blocks.csv` letto come
+    dato esterno: dimensione, intestazione, numeri finiti e non negativi; gruppi in ordine di quota),
+    `preview_output.grid_folder` con il prefisso del comando.
+  - 23 schede della guida `blocks` (18 opzioni e 5 limiti), `blocks` passa tra i comandi con le schede scritte.
+  - Test: unit `test_viewmodel_preview_blocks_{form,validation,result}.py`; e2e `test_preview_blocks.py` (8) con un
+    figlio finto di `blocks`.
+  - Prova reale il 2026-11-26 (limite di 13 GB, log in `~/.cache/anima-merger-dev/m47d1/real_run.log`): LoRA `acl` a
+    0.8 su `anima_baseV10`, 3 gruppi, 20 passi: Controlla in 1,5 s (5 caricamenti, stima 4 min 10 s), Avvia in 243 s;
+    foglio mostrato e tabella con i gruppi 0-9 (107%), 10-18 (105%), 19-27 (47%).
+  - Review (ecc:python-reviewer) il 2026-11-26, nessun problema critico; corretti su decisione dell'utente: 1) in
+    Semplice la lista di blocchi nascosta non si usa (prima prendeva il posto dei gruppi senza vedersi); 2) un campo
+    enorme in `blocks.csv` (errore di `csv`) diventa il messaggio "tabella non valida"; 3) la LoRA analizzata segue
+    il file e non il posto nella lista (ricordata anche in QSettings): se il file esce dalla lista nessuna è scelta e
+    la pagina blocca Avvia dicendolo; 4) errore mypy in un test; 5) se `blocks.csv` manca la pagina lo dice; 6) il
+    menu "LoRA analizzata" si rifà solo quando cambiano i file; 7) test nuovi e scheda "Passi" senza l'affermazione
+    "20 bastano spesso".
+  - Guasto trovato con la suite completa (2026-11-27): `test_queue_page.py` andava in timeout solo dopo molti test
+    e2e (riprodotto con i file dal 12 al 27, non da solo). Il lavoro risultava finito, ma `JobWorker` non lo chiudeva:
+    il segnale `finished` del thread era collegato a una lambda e la chiamata andava persa, quindi niente `outcome` e
+    pagina "occupata". Corretto in `ui/job_worker.py` (decisione dell'utente): `finished` collegato a un metodo del
+    worker, e il timer che gira durante il lavoro chiude un thread finito il cui segnale non è arrivato. Test nuovo
+    `tests/e2e/test_job_worker.py` (fallisce senza la correzione); la sequenza che riproduceva il guasto passa.
+- M4.7d2 fatto il 2026-11-27: pagina Anteprima, modalità Esplora, in italiano e in inglese.
+  - Pulsante Esplora attivo (ora le quattro modalità sono tutte fatte). In Esplora il campo Checkpoint si nasconde: i
+    checkpoint da unire si scelgono in una lista propria (al massimo 3, quanti ne tiene la pagina Merge), con metodo
+    (quelli della pagina Merge), peso più basso e più alto, tentativi (8), seed di esplorazione ("Nuovo seed"; un campo
+    vuoto riceve un seed all'avvio, che resta nel campo) e in Avanzata i blocchi nuovi. Opzioni ricordate in QSettings
+    (`preview/explore-form`).
+  - A fine esplorazione il foglio e la lista delle immagini con il loro seed dei pesi (`weight_seeds`, gli stessi di
+    `explore`); "Salva questo merge" apre la pagina Merge con modelli, metodo, pesi casuali con quel seed, limiti e
+    blocchi nuovi della corsa (`merge_form_for`; le altre scelte restano, e se la pagina Merge ha altri modelli l'app
+    chiede prima di sostituirli). Nulla si scrive finché non si preme Avvia nella pagina Merge.
+  - `job_args` accetta `path_lists` (un'opzione seguita da più file assoluti), per `--merge A B`; `common_options` è
+    la base senza checkpoint; `validate_form(..., with_checkpoint=False)`.
+  - 28 schede della guida `explore` (24 opzioni e 4 limiti), `explore` passa tra i comandi con le schede scritte; ora
+    `PENDING_COMMANDS` ha solo `gui`, `inspect`, `blockmap` e `recipe`.
+  - Test: unit `test_viewmodel_preview_explore_{form,more}.py`, `test_jobs_spec.py`; e2e `test_preview_explore.py` (7)
+    con un figlio finto di `explore`.
+  - Prova reale il 2026-11-27 (limite di 13 GB, log in `~/.cache/anima-merger-dev/m47d2/real_run.log`): `anima_baseV10`
+    con `anima_aestheticV11`, weighted_sum, 2 tentativi a 20 passi: Controlla in 1,5 s (2 caricamenti, stima 3 min),
+    Avvia in 193 s con il seed di esplorazione messo dalla pagina; foglio mostrato e immagini `wseed 665064` e
+    `wseed 476648`, gli stessi seed di `explore.txt`; "Salva questo merge" sulla seconda apre la pagina Merge con i due
+    modelli, weighted_sum, pesi casuali con seed 476648, limiti 0 e 1.
+  - Review (ecc:python-reviewer) il 2026-11-27, nessun problema critico o grave; corretti su decisione dell'utente:
+    1) "Salva questo merge" chiede prima di sostituire quando la pagina Merge aveva altri modelli (confrontati in
+    ordine e con i percorsi normalizzati, così uno scambio di ruoli conta) o altri pesi (metodo, modo, seed, limiti,
+    blocchi nuovi), e la domanda e la scheda dicono che cambiano modelli, metodo e pesi mentre precisione e file
+    restano; 2) i limiti dei pesi passano come scritti (0.00001 resta 0.00001); 3) i blocchi nuovi scelti in Avanzata
+    restano ricordati anche se poi si modifica in Semplice (il lavoro usa comunque il predefinito); 4) lo stesso
+    checkpoint due volte nella lista è rifiutato subito. Test nuovi unit ed e2e (11 in `test_preview_explore.py`).
+- Piano di M4.7e approvato il 2026-11-27: passaggi verso l'Anteprima. 1) Dalla pagina Merge, "Prova nell'Anteprima":
+  il merge del modulo (modelli, metodo, pesi manuali, preset o casuali, limiti, blocchi nuovi; non precisione e file)
+  diventa un merge temporaneo, mostrato al posto del campo Checkpoint come riepilogo in sola lettura con "Usa un
+  checkpoint"; `generate` e `grid` ricevono `--merge A B` e le opzioni del merge; in Griglia (Avanzata) gli assi del
+  merge: peso globale, metodo, preset. 2) Dalla Compatibilità, "Prova nell'Anteprima" per la coppia misurata (le due
+  LoRA con le loro forze, modalità Immagine). 3) Da Correggi conflitto, dopo una correzione finita, la LoRA di
+  riferimento e quella nuova. Per 2 e 3 l'app chiede prima di sostituire altre LoRA. Decisioni dell'utente: 1) due
+  consegne, M4.7e1 merge temporaneo e assi del merge, M4.7e2 passaggi delle LoRA; 2) il merge temporaneo non si
+  ricorda tra un avvio e l'altro; 3) in Blocchi con un merge temporaneo Avvia si spegne con il motivo (tornare a un
+  checkpoint o salvare il merge); 4) Esplora resta con la sua lista.
+- M4.7e1 fatto il 2026-11-27: merge temporaneo dalla pagina Merge, in italiano e in inglese (da rivedere).
+  - Pulsante "Prova nell'Anteprima" nella pagina Merge (scheda `merge.limit.preview`): controlla il modulo (tutto
+    tranne il file d'uscita) e passa all'Anteprima un `TemporaryMerge` (`viewmodel/preview_merge.py`: modelli, metodo,
+    pesi letti con `weights_choice` della pagina Merge, blocchi nuovi; non precisione e file). Un modulo con problemi
+    lo dice sotto il pulsante e la pagina resta.
+  - Nell'Anteprima il riepilogo del merge prende il posto del campo Checkpoint, con "Usa un checkpoint"; Immagine e
+    Griglia passano `--merge A B` e le opzioni del merge (`source_parts`), con i file chiamati `merge_A`; Blocchi lo
+    rifiuta con il motivo e, se il merge arriva mentre è aperta Blocchi o Esplora, la pagina passa a Immagine. Il
+    merge non si ricorda tra un avvio e l'altro. In Griglia (Avanzata) gli assi del merge: peso, metodo, preset, al
+    posto dell'asse checkpoint, con i controlli di metodi e preset.
+  - Schede aggiornate (`generate.merge`, `grid.merge`, `grid.x`) e nuova `merge.limit.preview`.
+  - Test: unit `test_viewmodel_preview_merge.py`, `test_viewmodel_preview_with_merge.py`; e2e `test_preview_merge.py` (5, poi 8).
+  - Prova reale il 2026-11-27 (limite di 13 GB, log in `~/.cache/anima-merger-dev/m47e1/real_run.log`): pagina Merge
+    con `anima_baseV10` + `anima_aestheticV11`, preset flat a 0.5; "Prova nell'Anteprima" apre l'Anteprima con il
+    riepilogo del merge; Avvia passa `--merge` con `--method`, `--preset`, `--high` e il file
+    `merge_anima_baseV10_s1234_<data-ora>.png`, immagine pronta e mostrata in 118 s.
+  - Correzioni dopo la revisione (stato sempre "da rivedere"):
+    - Griglia: un asse metodo vuole metodi che accettano i modelli del merge e, se il merge non dà pesi e non c'è
+      un asse peso o preset, metodi che non ne hanno bisogno (come `cli_grid_parser._check_methods`); le regole
+      degli assi peso e preset con i pesi della pagina Merge sono dette con le parole della pagina (asse peso solo
+      senza pesi, asse preset solo al posto di un preset); il limite dell'asse peso è `MAX_WEIGHT` dei pesi.
+      Scheda `grid.x` aggiornata.
+    - Il `TemporaryMerge` tiene i blocchi del modello A (`block_count`, dal selettore della pagina Merge): le LoRA
+      dell'Anteprima si confrontano con quelli, e una LoRA per più blocchi è rifiutata con il motivo.
+    - "Prova nell'Anteprima" non si ferma per la precisione (oltre che per il file d'uscita): l'anteprima non salva.
+    - `preview_form.refuse_merge` usata da `base_options` e `blocks_options`; Esplora ignora il merge della pagina
+      (`validate_explore` lo toglie), e la memoria della griglia non riporta gli assi peso, metodo e preset.
+    - Test: `test_viewmodel_preview_merge_axes.py`, `test_viewmodel_preview_merge_parser.py` (gli argomenti della
+      pagina letti dal vero parser di `generate` e `grid`, con i loro controlli) e 3 e2e in più (8).
+  - Seconda revisione, corretta il 2026-12-02 (stato sempre "da rivedere"; test scritti prima):
+    - L'asse peso prende il posto dei pesi della pagina Merge (che non passano al comando) e la pagina lo dice sotto
+      il conto delle immagini; prima era rifiutato, quindi non si poteva usare con Blend, slerp e add_difference.
+      Asse peso e asse preset insieme sono rifiutati (la richiesta non ammette due modi di dare i pesi).
+    - Con un asse preset il valore inferiore scritto nella pagina Merge, che `flat` non usa, vale per i preset
+      dell'asse che lo usano, con una riga che lo dice; se non va bene (sopra quello superiore) è rifiutato prima.
+    - Un asse rimasto dall'altra sorgente (checkpoint con un merge; peso, metodo o preset senza) è rifiutato con le
+      parole della pagina. Le regole degli assi del merge sono in `viewmodel/preview_grid_merge.py`.
+    - Schede `merge.limit.preview` e `grid.x` corrette; il messaggio sotto "Prova nell'Anteprima" sparisce quando il
+      modulo cambia; il riepilogo accorcia i pesi scritti a mano.
+    - Prova reale headless del 2026-12-03 (RTX 3060, limite 13 GB, merge di base V10 e aesthetic V11, 1024x1024, 20
+      passi), dalla pagina Merge alla griglia: asse peso 0 e 0,7 in 190 s, asse preset `flat` e `ramp_up` con valore
+      inferiore 0,2 in 204 s. Le note della pagina c'erano e i metadati delle immagini hanno i pesi attesi.
+- Piano dettagliato di M4.7e2 approvato il 2026-12-03 con le decisioni: A) i pesi per blocco e la generazione scelta a
+  mano non passano all'Anteprima, che lo dice; B) le parole chiave si propongono per le LoRA nuove nella lista, quelle
+  di un file già presente restano; C) da Correggi conflitto passano solo il riferimento e la LoRA nuova.
+- M4.7e2 fatto il 2026-12-03: passaggi delle LoRA all'Anteprima, in italiano e in inglese (da rivedere).
+  - "Prova nell'Anteprima" accanto alla coppia scelta in Compatibilità (forze del controllo) e accanto a "Controlla di
+    nuovo la coppia" in Correggi conflitto (forza 1): l'Anteprima si apre in modalità Immagine con le due LoRA, chiede
+    prima di togliere altri file, tiene le altre scelte e non avvia niente. Una riga dice cosa non passa, finché i due
+    file restano nella lista. Regole in `viewmodel/preview_handoff.py`; `LoraList.set_rows(..., propose=...)` cerca le parole
+    chiave di una riga che arriva già con il file. Schede `compat.limit.preview` e `compat-fix.limit.preview`.
+  - Review corretta il 2026-12-03 (test scritti prima): parole chiave ancora in ricerca riproposte se il passaggio si
+    ripete; la LoRA corretta prende le parole dell'originale; domanda anche per le righe ripetute; la riga nomina la
+    pagina e i file. Prova reale ripetuta dopo le correzioni.
+  - Prova reale headless del 2026-12-03 (due LoRA di stile, paesaggio, base V10, 20 passi): coppia di Compatibilità in
+    110 s, correzione e riferimento in 75 s, con domanda, forze e note attese. Limite già esistente: le parole chiave si
+    cercano anche dal nome del file, quindi `LobosStyleAnima` non ne dà e la sua correzione `lobos_fixed` dà `lobos`.
+  - Test a schermo dell'utente il 2026-12-03: tutto a posto.
+  - Pulizia del 2026-12-03 in `~/.cache/anima-merger-dev/` (approvata dall'utente): eliminati `m33` (runtime e cartella
+    dati di prova), `m47e1`, `m47e2`, `dl`, `whl` e i `.safetensors` di `m45a`, `m45b`, `m45c` e `m46d`; le voci sopra
+    che li citano descrivono file che non ci sono più. Le immagini di `m33/data/generated` sono in `m33-generated`.
+- M4.7f approvato il 2026-12-03 (cartella delle immagini più chiara) con le decisioni: A) cartella predefinita
+  `Immagini/Anima Merger Studio`; B) passo a parte dopo M4.7e2.
+  - `runtime/images_dir.py`: cartella delle immagini del sistema (`user-dirs.dirs` su Linux, `Pictures` altrove), scelta
+    della cartella e posti a rischio (cache, file temporanei). Senza una cartella delle immagini resta `generated`.
+    Vale anche per `generate`, `grid`, `blocks` ed `explore` dal terminale; `generated` non si sposta e non si cancella.
+  - Impostazioni: cartella in uso, spazio occupato (contato fuori dal thread della finestra, al massimo 50000 voci),
+    avviso per cache e file temporanei, cartella vecchia con i file rimasti. Anteprima: riga "Le immagini vanno in" con
+    "Apri la cartella" e "Cambia...", in tutte le modalità. Testi in `viewmodel/images_folder.py`, widget in
+    `ui/widgets/images_folder.py`; scheda `setup.limit.images-folder` e schede `*.out` corrette.
+  - Prova reale del 2026-12-03 dal terminale (`generate` senza `--out`): cartella creata e immagine 1024x1024 scritta in
+    `Immagini/Anima Merger Studio` in 1 min 44 s. Review fatta (10 punti; approvati 1-9, il 10 rimandato).
+  - Pulsante accanto a Seed in Anteprima: "Seed casuale" (la pagina Merge usa ora la sorgente "Seed of random weights").
+  - Correzioni della review: aiuti da terminale, letture del disco fuori dal thread della finestra (dopo 200 ms dall'ultimo
+    tasto), "Apri la cartella" spento se la cartella non c'è e messaggio se non si apre, cache e temporanei raggiunti da
+    collegamenti e `/run/user`, controllo della cartella da creare prima dell'avvio, avviso sul campo vuoto, spiegazioni
+    dei pulsanti, `user-dirs.dirs` letto come una shell. Con `ANIMA_MERGER_DATA_DIR` le immagini restano in `generated`.
+  - Rimandato: cartella Immagini spostata su Windows (OneDrive) e macOS, non provabile qui; la scheda lo dice.
+  - Dal primo test a schermo (un percorso scritto ma non salvato sembrava attivo): riga "Non ancora salvata" nelle
+    Impostazioni e nell'Anteprima, salvataggio immediato della sola cartella con Sfoglia o Invio, rifiuto di una cartella
+    che non si può creare o scrivere. Per provare dal launcher: prima `anima-merger setup --reinstall-app`.
+  - Secondo test a schermo dell'utente riuscito. Review finale (10 punti): corretti 1-9. Rimandato: Salva, Invio e Sfoglia
+    controllano la cartella nel thread della finestra (può bloccarsi su un disco di rete che non risponde).
+  - Stato: fatto. Le immagini di `m33-generated` sono state eliminate.
+- Rumore come ComfyUI (approvato il 2026-12-03, portato da Anima LoRA Studio `3de3f8a`): rumore iniziale float32, rumore dei
+  passi ER-SDE dal generatore sul dispositivo (`comfy_noise_generator`), primo sigma di ComfyUI. `preview/noise_version.py`
+  in `grid.json` e nei metadati PNG; una griglia incompleta con un altro rumore non si riprende.
+  - Prova reale (RTX 3060, anima_malestyle_base, 1024x1024, 25 passi, CFG 6,5, seed 12345), differenza media su 255 dalle
+    immagini di riferimento di ComfyUI: ER-SDE 10,99 (67,45 con il rumore vecchio, immagine di LoRA Studio), Euler 13,25; dopo lo schedule ER-SDE 8,75, Euler 13,33.
+  - Dalla review: schedule `simple` di ComfyUI (uguale a prima per 20, 25, 40, 50 passi; diverso fino a 0,0018 per 28 e 30),
+    primo sigma esatto per ogni flow shift, `flow_shift` obbligatorio in `er_sde`.
+  - Confronto a 30 passi (2026-12-04, server di Krita, stessi parametri): ER-SDE 11,01, Euler 6,90. Stessa composizione;
+    con ER-SDE cambiano dettagli visibili (sorriso a bocca aperta invece che chiusa, cravatta assente, colore degli occhi).
+- Prompt: una virgola all'inizio del testo non si raddoppia più dopo le parole chiave (`compose_prompt`).
+- M4.8 Libreria LoRA approvata il 2026-12-04, quattro passi con un commit ciascuno:
+  - M4.8a: pacchetto `library/` senza Qt e comando `anima-merger library scan|list|show|set`. Cartelle della Libreria
+    nelle Impostazioni; scansione del solo header, nuova lettura solo dei file con dimensione o data cambiate. Per ogni
+    LoRA: nome reale (`ss_output_name`, `modelspec.title`; probabile), trigger proposti, tag del dataset, generazione,
+    formato, rank e alpha, parte text encoder, impostazioni di addestramento. Campi nuovi letti (dal LoRA Metadata
+    Viewer): `ss_network_args` (algo, conv_dim, conv_alpha, dora_wd), `ss_ip_noise_gamma`, `ss_clip_skip`,
+    `ss_bucket_info`, `ss_new_vae_hash`, `modelspec.prediction_type`. Tipo, trigger, tag e note scritti dall'utente non
+    vengono mai sovrascritti dalla scansione.
+  - M4.8b: pagina Libreria LoRA (tabella, ricerca, filtri per tipo, generazione, formato e cartella; dettaglio con le
+    schede Generale, Addestramento e Tag; passaggio ad Anteprima, Analisi e Compatibilità). L'Anteprima usa i trigger
+    della Libreria prima di quelli indovinati.
+  - M4.8c: anteprime, cioè le immagini accanto al file (`nome.preview.png` e simili) e le immagini generate dall'app che
+    hanno usato la LoRA (per hash nei metadati PNG).
+  - M4.8d: Civitai per SHA-256 (questione aperta 9), spento finché l'utente non lo attiva; SHA-256 come job della coda,
+    risposta salvata nell'indice, solo il link (nessuna immagine scaricata). Alcune funzioni di Civitai possono
+    richiedere una chiave API: se serve, l'utente la inserisce nelle Impostazioni e va nel portachiavi di sistema, mai
+    in chiaro (da aggiornare allora `CLAUDE.md`, che dice che l'app non ha segreti). L'utente ha una chiave per le prove.
+  - Decisioni: 1) indice in JSON (pydantic, scrittura atomica); 2) LoRA identificata dal percorso, dati dell'utente
+    riagganciati per SHA-256 dopo uno spostamento; 3) tipo scelto dall'utente, import una tantum da `lora-labels.csv`
+    (cartelle `@` = stile, nota "artista"), non dedotto dai pesi; 4) prova reale su Civitai con un solo hash permessa;
+    5) ordine a, b, c, d.
+  - Decisioni di dettaglio di M4.8a (2026-12-04): epoche raggruppate per addestramento (stessa cartella e stesso
+    `ss_output_name`), dati dell'utente sull'addestramento con eccezioni per una singola epoca; collegamenti seguiti ma
+    ogni file reale mostrato una volta; dati di file spariti tenuti in sospeso finché l'utente non li fa dimenticare.
+    A) epoca scelta dall'utente per ogni addestramento, mostrata al posto dell'ultima e usata nei passaggi ad altre
+    pagine; B) in M4.8b "Sposta nel cestino" delle epoche dalla GUI (`QFile.moveToTrash`, mai cancellazione
+    definitiva, conferma con elenco e spazio; l'epoca scelta non si sposta); con M4.9 avviso se il file è sorgente di
+    un file creato dall'app.
+  - M4.8a implementato il 2026-12-04 (da rivedere): pacchetto `library/` (model, facts, walk, runs, scan, moves,
+    edit, labels_import, search, index_file), campo `library_dirs` nelle Impostazioni, comando `anima-merger library`
+    (`folders`, `scan`, `list`, `show`, `set`, `forget`, `import-labels`), testi d'aiuto con le etichette di
+    affidabilità, messaggi d'errore tradotti in `i18n/texts/it/library.toml`. Il core legge anche `ss_network_args`
+    (algo, conv_dim, conv_alpha, dora_wd), `ss_bucket_info` (riassunto in una riga), `ss_clip_skip`,
+    `ss_ip_noise_gamma`, `ss_new_vae_hash`, `modelspec.title`, `modelspec.prediction_type`.
+    - Prova reale (2026-12-04, cartelle `~/LoRA/Anima` e `_anima` di Krita, dati di prova in
+      `~/.cache/anima-merger-dev/m48a`): 401 file reali (i collegamenti di `TEST` contati una volta), prima scansione
+      63 s con 290 MB di memoria, indice di 3,5 MB; seconda scansione 2 s (nessun file riletto); import di
+      `lora-labels.csv` 20 s (81 addestramenti tipizzati, hash dei file mostrati).
+    - Dalla prova reale: le copie rimappate dall'app (`@manara_remap40.safetensors`) hanno lo stesso
+      `ss_output_name` e la stessa epoca della sorgente e diventavano il file mostrato dell'addestramento. Ora un file
+      con chiavi `anima_merger.*` è una voce a sé con il nome del file, segnata "fatta da questa app"
+      (`READER_VERSION` 2: la scansione successiva rilegge tutto, 93 s).
+    - Spiegazioni: schede della guida `guide/texts/{it,en}/library.toml` (`library.action` con le sette azioni,
+      limiti `reliability`, `moved-files`, `app-files`, `names`) e aiuto del comando; la pagina (M4.8b) userà le
+      stesse schede.
+    - Review (`ecc:python-reviewer`, 2026-12-04), corretti:
+      - un nome di file con caratteri di controllo non ferma più la scansione: il file viene saltato e nominato;
+      - `ss_bucket_info` e `ss_network_args` annidati oltre il limite di Python non sono leggibili invece di
+        sollevare `RecursionError`;
+      - `save_index` rilegge il JSON come lo leggerà `load_index` e rifiuta un indice oltre i limiti, invece di
+        salvare un file che poi verrebbe rifiutato a ogni avvio;
+      - l'ancora tiene anche la data: un'epoca riscritta con la stessa dimensione viene ancorata di nuovo (anche i
+        record dei singoli file);
+      - la ricerca dei file spostati mostra l'avanzamento, si ferma con Ctrl+C (anche in `rebase_scan`) e la
+        scansione risulta interrotta;
+      - `import-labels` si ferma con Ctrl+C e salva i tipi già dati;
+      - `forget` vuole un posto o `--all`;
+      - l'epoca scelta resta anche se il suo file manca;
+      - con cartelle principali in ordine alfabetico, un file raggiunto solo tramite collegamenti ha sempre lo
+        stesso percorso;
+      - parole chiave e tag ripetuti vengono tenuti una sola volta.
+    - Non corretti, di proposito:
+      - una nota del CSV non valida non può arrivare a `UserData`, perché il lettore delle etichette la limita
+        già a 200 caratteri senza caratteri di controllo;
+      - un alpha NaN rende già il file non leggibile nel core;
+      - nessun lock tra processi: l'indice viene riletto subito prima di salvare.
+  - M4.8a commit `7c0822a` (2026-12-04).
+  - Piano di M4.8b approvato il 2026-12-04, due commit:
+    - M4.8b1, la pagina:
+      - barra con ricerca, filtri (tipo, generazione, formato, cartella), Scansiona e conteggi;
+      - tabella con una riga per addestramento;
+      - dettaglio con le schede Generale, Addestramento e Tag, con le etichette di affidabilità;
+      - dati dell'utente (tipo, parole trigger, tag, nota, epoca scelta, "Solo questo file") con Salva;
+      - dati in attesa con Dimentica (con conferma);
+      - pagina vuota che porta alle Impostazioni;
+      - schede della guida.
+      Scansione come job della Coda (`library scan --events`); lettura e salvataggio dell'indice in un thread,
+      rileggendolo prima di scrivere.
+    - M4.8b2:
+      - passaggi ad Anteprima (origine "Libreria"), Analisi (passaggio nuovo) e Compatibilità;
+      - l'Anteprima usa prima le parole trigger della Libreria;
+      - "Sposta nel cestino" delle epoche (`QFile.moveToTrash`, conferma con elenco e spazio, epoca scelta protetta,
+        file con dati propri segnalati, nessun cestino = nessuna azione);
+      - test del cestino solo su copie.
+    - Decisioni:
+      1) cartelle nelle Impostazioni, con un pulsante dalla pagina;
+      2) nessuna scansione automatica, tranne la prima dopo la prima cartella; la pagina mostra l'ultima scansione e
+         "cartelle cambiate";
+      3) una riga per addestramento, epoche nel dettaglio;
+      4) import di `lora-labels.csv` solo da CLI;
+      5) l'avviso "sorgente di un file creato dall'app" arriva con M4.9.
+  - M4.8b1 implementato il 2026-12-04, commit `1cb54df`:
+    - indice versione 2: `scanned_folders` e `scanned_at_ns`, scritti da una scansione non annullata e tenuti da
+      `rebase_scan`; un indice versione 1 viene letto e riscritto come 2;
+    - viewmodel senza Qt: `library_state` (lettura, righe di stato, "cartelle cambiate", prima scansione),
+      `library_table` (colonne, filtri, righe), `library_detail` (schede Generale, Addestramento, Tag, epoche),
+      `library_edit` (modulo dei dati, salvataggio, epoca scelta, dati in attesa), `library_folders` (cartelle e job
+      di scansione), `job_reason` (motivo di un job fallito, condiviso con la finestra Runtime);
+    - interfaccia: `ui/library_page.py`, `library_detail_view.py`, `library_user_box.py`, `library_waiting.py`,
+      `ui/widgets/library_folders.py` (riquadro cartelle nelle Impostazioni); pulsante Cartelle... che apre le
+      Impostazioni; la prima cartella avvia la prima scansione;
+    - il modulo non perde quello che l'utente ha scritto: chiede prima di cambiare addestramento, epoca (con "Solo
+      questo file") o "Solo questo file"; una nuova lettura della Libreria lo tiene; durante una scansione non si
+      scrive nulla (messaggio che dice di aspettare); una lettura partita prima di una scrittura viene rifatta;
+    - schede della guida `library.limit.folders`, `type`, `triggers`, `tags-note`, `only-this-file`, `chosen`,
+      `waiting` (en e it); testi italiani in `i18n/texts/it/library_page.toml`; nella Libreria "Trigger words" =
+      "Parole trigger", come nell'Anteprima;
+    - test: viewmodel al 100%, 16 test e2e (`tests/e2e/test_library_page.py`);
+    - prova reale (2026-12-04, offscreen, dati in `~/.cache/anima-merger-dev/m48b`): `~/LoRA/Anima` e
+      `loras/_anima` di Krita, 401 file in 100 addestramenti, prima scansione circa 90 s; schermate in italiano ok;
+    - revisione (python-reviewer): corretti i punti alti (modulo perso in più casi, scritture in concorrenza con la
+      scansione) e medi (lettura vecchia sopra una scrittura, evidenziazione della riga, messaggi d'errore senza
+      consiglio, scansione annullata prima di partire). Restano aperti: nessun avviso per una cartella molto ampia
+      (`/` o la home); nessun lock tra processi tra il comando da terminale e la finestra.
+  - M4.8b2 implementato il 2026-12-04, commit `3513217`:
+    - dal dettaglio della Libreria: Analizza (la pagina Analisi riceve il file, non parte), Prova nell'Anteprima e
+      Aggiungi a Compatibilità (la LoRA viene aggiunta all'elenco, non lo sostituisce: in una Libreria si scelgono
+      più LoRA una dopo l'altra; un file già presente non si ripete; elenco pieno = messaggio con cosa fare; una
+      pagina Analisi o Compatibilità che lavora non viene cambiata). Scelta mia rispetto al piano ("origine
+      Libreria" del passaggio): aggiungere invece di sostituire;
+    - l'elenco LoRA dell'Anteprima cerca prima le parole trigger scritte nella Libreria (anche "nessuna", scelta
+      dell'utente), poi quelle proposte dal file; una nota dice quando vengono dalla Libreria o quando la Libreria
+      non si legge;
+    - Sposta nel cestino... e Tieni solo questa epoca... (`QFile.moveToTrash`): domanda con l'elenco dei file, la
+      dimensione, i file con dati propri e l'avviso quando l'addestramento resta senza epoche; l'epoca scelta non si
+      sposta mai; i file vengono ricontrollati sull'indice riletto; nessun cestino = nessuna azione e un messaggio;
+      se l'indice non si scrive dopo lo spostamento la pagina lo dice e chiede una scansione;
+    - pagina divisa: `library_filters`, `library_scan`, `library_actions`, `library_send`;
+    - schede della guida `library.limit.send` e `library.limit.trash`;
+    - prova reale (2026-12-04) su una copia di `abd_abbydowse_anima_test1` (5 epoche) in
+      `~/.cache/anima-merger-dev/m48b2`, home di prova: Tieni solo questa epoca ha spostato 4 file (367.5 MB) nel
+      cestino di prova; parole trigger salvate passate all'Anteprima con la nota; Analizza ok; la cartella vera
+      non è stata toccata;
+    - revisione (python-reviewer): corretti una lettura vecchia dopo il cestino, una scansione avviata durante una
+      scrittura, la ricerca per collegamenti (solo i file con lo stesso nome), l'errore di scrittura dell'indice
+      dopo lo spostamento, il ricontrollo sull'indice riletto, la Libreria illeggibile nell'Anteprima. Restano
+      aperti: un collegamento dentro una cartella della Libreria che porta fuori fa spostare il file vero (è un
+      file che la Libreria mostra); le parole proposte dall'app di una riga diventano "scritte" quando l'elenco
+      dell'Anteprima viene ricostruito (come già nei passaggi da Compatibilità).
+  - Piano di M4.8c approvato il 2026-12-04 (un commit): immagini di una LoRA da tre fonti, solo lette (accanto al
+    file `nome.preview.png`/`nome.png|jpg|jpeg|webp`, certo; campioni di sd-scripts in `sample/`
+    `{nome}_e{epoca}_{nn}_{data}_{seed}.png` associati all'epoca, certo; immagini generate da questa app e da Lora
+    Studio, per SHA-256 quando noto = certo, altrimenti per nome del file = probabile); testi dei PNG letti durante la
+    Scansione e tenuti nell'indice; scheda Immagini nel dettaglio (miniature dell'epoca o di tutte, clic = prompt,
+    seed e fonte, doppio clic = visualizzatore); `library show` elenca le immagini. Decisioni: 1) solo nella scheda,
+    niente colonna di miniature; 2) ricerca durante la Scansione; 3) abbinamento per nome mostrato come probabile;
+    4) "Usa queste impostazioni nell'Anteprima" rimandato allo Storico (M4.9).
+  - M4.8c implementato il 2026-12-04, commit `88fe10b`:
+    - `library/png_text.py` (testi tEXt/zTXt/iTXt prima dei dati immagine, limiti per file non fidati),
+      `library/picture_facts.py` (campione di sd-scripts dal nome, immagine di questa app o di Lora Studio dai
+      metadati, immagine accanto), `library/pictures_scan.py` (cartelle dei file, loro `sample`, cartella immagini
+      dell'app fino a 4 livelli; riuso per dimensione e data), `library/pictures_match.py` (abbinamento all'epoca);
+      indice versione 3 con `pictures`;
+    - `library scan` cerca le immagini dopo i file (non se la scansione è stata fermata) e dice quante;
+      `library show` le elenca con l'affidabilità (`*` = del file mostrato);
+    - scheda Immagini nel dettaglio: miniature caricate una alla volta, Tutte le epoche, clic = dettagli (prompt,
+      seed, affidabilità, percorso), doppio clic = visualizzatore del sistema, messaggio se il file non c'è più;
+      scheda della guida `library.limit.pictures`;
+    - prova reale (2026-12-04, sola lettura, indice in `~/.cache/anima-merger-dev/m48c`): `~/LoRA/Anima` e Krita
+      `loras/_anima`, 401 file, 100 addestramenti; 179 immagini (150 campioni, 28 di Anima LoRA Studio, 1 di questa
+      app, nessuna accanto ai file Anima); seconda scansione 2,1 s; nessun file scritto nelle cartelle vere
+      (controllo con `find -newer`); scheda Immagini vista con 25 immagini di `bn7_dani_skye_backup`.
+    - revisione (python-reviewer): corretti un JSON annidato all'infinito che faceva fallire la scansione
+      (RecursionError), cartelle, pipe e dispositivi con nome `.png` (mai aperti), il riuso di un'immagine che ha
+      cambiato ruolo, le miniature di immagini enormi (oltre 24 Mpx o 64 MB niente miniatura), la scheda rifatta due
+      volte a ogni selezione, un tetto di 4 MB di testo per file e solo le chiavi usate, i nomi confrontati nella
+      stessa forma, `acl.preview.safetensors`, e il messaggio quando si ferma solo la ricerca delle immagini.
+      Restano aperti: i PNG senza LoRA vengono riletti a ogni scansione (pochi byte ciascuno, ma non sono tenuti in
+      memoria nell'indice); `pictures_of_run` scorre tutte le immagini a ogni selezione (veloce con le 179 reali);
+      gli eventi di avanzamento sono uno per immagine.
+  - Piano di M4.8d approvato il 2026-12-04, con una richiesta dell'utente: si sceglie tra civitai.com e
+    civitai.red, perché alcuni modelli sono nascosti su .com anche per motivi minori, non solo per materiale 18+.
+    Scelta nelle Impostazioni (spento, solo .com, solo .red, entrambi: prima .com poi .red; "entrambi" proposto
+    quando si accende), "non trovato" ricordato per sito, link al sito dove è stato trovato. d1 nucleo e terminale,
+    d2 finestra, d3 chiave API solo se serve. Ricerca solo dal pulsante, epoca scelta (o tutte con "Cerca tutte"),
+    trigger di Civitai copiati solo con un pulsante, terminale che segue l'impostazione della finestra.
+  - Prova reale dell'API (2026-12-04, con l'hash di una LoRA pubblica, non dei file dell'utente):
+    `api/v1/model-versions/by-hash/<sha256>` risponde uguale su civitai.com e civitai.red, senza chiave e senza
+    redirect; un hash che non c'è dà HTTP 404 con `{"error":"Model not found"}`; autore e tag arrivano solo da
+    `api/v1/models/<id>` (circa 0,2 MB per un modello con 43 versioni); il modello base delle LoRA di Anima si
+    chiama `Anima`. La chiave API non serve: d3 non si fa, `CLAUDE.md` ("nessun segreto") resta vero.
+  - M4.8d1 implementato il 2026-12-04, commit `c196d71`:
+    - `library/civitai_client.py` (solo GET https verso civitai.com e civitai.red e i loro sottodomini, porta
+      standard, redirect solo tra questi siti, nessun gestore per file locali o FTP, risposta al massimo 8 MB e
+      JSON, nessuna chiave né cookie; i messaggi mostrano il sito, mai lo SHA-256), `library/civitai_parse.py`
+      (risposte non fidate: id interi, risposta su un altro file rifiutata, testi puliti e accorciati, parole
+      trigger divise sulle virgole; descrizione HTML, immagini e indirizzo di download mai letti),
+      `library/civitai_lookup.py` (siti nell'ordine scelto, risposte tenute riusate salvo `--refresh`, modello
+      chiesto una volta, una richiesta al secondo, ricerca fermata alla prima richiesta fallita tenendo le
+      risposte, risultato posato sull'indice com'è al momento del salvataggio); indice versione 4 con `civitai`;
+      impostazione `civitai_sites` (`off` predefinito);
+    - `library civitai FILE | --all [--refresh] [--site com|red|both]` (`--all`: tutte le LoRA leggibili, non
+      quelle fatte da questa app; Ctrl+C ferma e tiene le risposte), `library civitai-site [off|com|red|both]`;
+      `library show` mostra cosa ha detto Civitai (nome, versione, tipo, autore, modello base con avviso se non è
+      Anima, trigger, tag, link) o "non trovato" con i siti e la data;
+    - scheda della guida `library.limit.civitai` (it, en); messaggi di errore tradotti;
+    - prova reale (2026-12-04) del client e della ricerca veri con l'hash della LoRA pubblica, indice in memoria:
+      trovata su civitai.red da sola e su civitai.com con "entrambi" (red non chiesto), autore e tag dalla seconda
+      richiesta, avviso "Pony, not Anima", circa 2 s per due richieste.
+    - revisione (python-reviewer, nessun problema di sicurezza trovato): corretti due copie dello stesso file
+      (stesso SHA-256) che rendevano l'indice impossibile da salvare a fine ricerca (ora chiesto una volta,
+      risposte senza doppioni), un sito che rifiuta (HTTP 401/403, modello nascosto) che fermava tutta la ricerca
+      invece di passare al sito successivo (ora `CivitaiRefused`: si va avanti, la risposta non viene ricordata),
+      autore e tag mancanti per un errore sulla seconda richiesta (ora non ferma la ricerca e vengono richiesti
+      alla ricerca successiva, `model_checked`), "certo" anche quando la risposta non dava SHA-256 da confrontare
+      (ora "probabile", `verified`), un testo non valido trasformato in errore della risposta, un tempo massimo
+      di 120 s per tutta la risposta (oltre ai 30 s per lettura), la risposta chiusa quando un redirect porta
+      fuori da Civitai, l'avanzamento anche per i file saltati, `--site` spiegato (non accende Civitai) e il proxy
+      del sistema nominato nella guida. Restano: un sottodominio di civitai.com o civitai.red è accettato come il
+      sito stesso; oltre 50.000 risposte si tengono le più recenti anche se sono "non trovato".
+  - M4.8d2 implementato il 2026-12-04, commit 3b691e6:
+    - Impostazioni: casella "Cerca le LoRA della Libreria su Civitai" (spenta) e scelta del sito ("civitai.com, poi
+      civitai.red" proposto, solo .com, solo .red), salvate subito come le cartelle (`ui/widgets/civitai_sites.py`,
+      `viewmodel/library_civitai.set_civitai_sites`); la pagina Libreria prende la scelta subito;
+    - scheda Civitai nel dettaglio (`ui/library_civitai_tab.py`, `viewmodel/library_civitai.civitai_view`): sito,
+      modello, versione, tipo, autore, modello base, trigger, tag e data con l'affidabilità (certo, probabile se la
+      risposta non dava SHA-256), avviso se il modello base non è Anima, "non trovato" con i siti, "spento" con dove
+      accenderlo; pulsanti Cerca, Chiedi di nuovo, Cerca tutta la Libreria (anche senza epoca selezionata), Apri la
+      pagina (link costruito dagli id), Usa queste parole trigger (chiede conferma, avvisa se nel modulo c'è
+      testo non salvato);
+    - la ricerca è un job della Coda (`library civitai`), con avanzamento e Annulla nella pagina (`LibraryScan`
+      diventato `LibraryJob`, usato per scansione e Civitai); scansione e ricerca non partono insieme;
+    - schermate in italiano viste (scheda Civitai con la risposta della LoRA pubblica, Impostazioni).
+    - revisione (python-reviewer, nessun problema critico): corretti "Cerca tutta la Libreria" spento senza epoca
+      selezionata, il testo non salvato nel modulo che sopravviveva a "Usa queste parole trigger", la scelta di
+      Civitai rimasta nel modulo quando il salvataggio non riesce, la scelta presa dalla pagina solo dopo la
+      rilettura, e l'italiano di alcune note e della guida.
+    - la riga di Civitai faceva crescere la pagina Impostazioni oltre la dimensione minima della finestra (test
+      della finestra a 700x500): la pagina Impostazioni ora sta in un'area scorrevole, come le pagine delle
+      operazioni.
+- Stato: M4 chiusa il 2026-12-12 (M4.0-M4.10, chiusura in M4.10g qui sotto). Ramo `feat/m4-gui`, unione in `main`
+  con una pull request su GitHub (M4.10g5).
+
+- Decisione dell'utente (2026-12-04): lo scaricamento da Civitai si farà più avanti, ma va fatto. Comprende il file,
+  la registrazione della descrizione e delle parole trigger di Civitai nella Libreria, la chiave API (nelle
+  Impostazioni e nel portachiavi di sistema, mai in chat; su civitai.red serve per scaricare) e la cartella dove
+  salvare (mai le cartelle di LoRA dell'utente). Prova del 2026-12-04: la ricerca per hash risponde senza chiave
+  su .com e .red anche per LoRA per adulti; il caso "visibile solo su .red" non è ancora provato.
+
+- Piano di M4.9 Storico approvato il 2026-12-04: a) `history/` e `anima-merger history`, registro con una voce per
+  ogni operazione finita, fallita o annullata (tipo, sorgenti con hash, file scritti, durata, esito), scritto dal
+  comando stesso; b) pagina Storico (elenco, ricerca, filtri, dettaglio; Carica nella pagina, Apri la cartella,
+  Riprendi la griglia, Togli dallo Storico senza toccare i file); c) apertura di un `.safetensors` o di un PNG da
+  fuori, con ricetta o impostazioni caricate nella pagina o nell'Anteprima, anche dalla scheda Immagini della
+  Libreria; d) avviso nella Libreria prima di mettere nel cestino una sorgente di un file creato dall'app (per hash).
+  Decisioni: 1) "Aggiungi file..." per i file precedenti, nessuna scansione automatica; 2) anteprime e griglie nello
+  Storico, una voce ciascuna con miniatura; 3) per ora solo il testo `parameters` di A1111/Forge, SuperMerger e
+  ComfyUI dopo la 0.1; 4) si tengono le ultime 10.000 voci; 5) percorsi completi nel registro, nella cartella dati
+  dell'app, mai nei file condivisi.
+  - Dettaglio di M4.9a approvato il 2026-12-04 (a e b come proposti: hash delle sorgenti solo dalla ricetta del file
+    scritto, senza ricalcolo; comandi di analisi registrati sempre).
+  - M4.9a implementato il 2026-12-04 (da rivedere):
+    - `core/run_notes.py` raccoglie i file scritti e gli errori di un'esecuzione: `write_atomic`, i file di `blocks`,
+      i fogli delle griglie e gli eventi `IMAGE`, `SHEET`, `DIFF`, `CSV` dello script di generazione chiamano
+      `note_written`, `cli.print_error` chiama `note_error`;
+    - `cli._main` fa passare i comandi registrati (`cli_history_help.RECORDED_COMMANDS`: merge, bake, lora-merge,
+      lora-resize, extract, convert, remap, compat, compat-fix, analyze, compare, blockmap, generate, grid, blocks,
+      explore; non `--check`, non i comandi che mostrano o preparano) da `cli_history_record.run_recorded`, che
+      aggiunge una voce comunque finisca: finito (0), annullato (130), fallito (altri codici, anche un'eccezione
+      inattesa, che poi prosegue). Se il registro non si scrive esce solo un avviso, il codice d'uscita non cambia;
+    - pacchetto `history/`: `model` (voce pydantic congelata con limiti su lunghezze e numeri), `record` (voce dai
+      dati dell'esecuzione: sorgenti = file `.safetensors` esistenti negli argomenti, SHA-256 dalla ricetta dei file
+      scritti; testi con byte non UTF-8 mostrati come `\xNN`), `journal` (`history.jsonl`, una riga per voce o per
+      rimozione, solo in aggiunta, privato 0600, mai attraverso un collegamento; oltre 11.000 righe si riscrive con
+      le ultime 10.000; righe rovinate o di versioni più nuove saltate e contate), `search` (filtri, testo, id o
+      inizio univoco di almeno 4 cifre);
+    - comando `anima-merger history [list | search TEXT | show ID]`; `recipe` non è registrato perché mostra soltanto
+      (nel piano era nell'elenco per errore);
+    - `tests/conftest.py` punta `ANIMA_MERGER_DATA_DIR` a una cartella di prova per ogni test;
+    - spiegazioni: l'help di `history` dice cosa si registra e cosa no, quanto è sicuro ogni dato (certo: comando,
+      esito, tempi, file scritti; SHA-256 certo solo se c'è la ricetta, altrimenti "non noto"), dove sta il file, il
+      limite di 10.000 voci e che lo Storico non tocca mai i file. Testi italiani dei messaggi in
+      `i18n/texts/it/history.toml`; scheda della guida `history.action` (con i valori list, search, show) in
+      `guide/texts/{en,it}/history.toml`. Restano per M4.9b le schede dei limiti della pagina Storico.
+  - Revisione di M4.9a del 2026-12-04 (nessun problema critico, 2 gravi, 5 medi, 4 minori), corretti:
+    - una sorgente prende lo SHA-256 della ricetta solo se il nome del file la distingue (due sorgenti con lo
+      stesso nome in cartelle diverse, o due hash per un nome: "non noto"; un hash sbagliato è peggio di nessuno);
+    - nessun errore della registrazione (anche inatteso, o la cartella di lavoro cancellata) cambia il codice
+      d'uscita o nasconde l'errore del comando; `note_written` non solleva mai; `sys.exit` dentro un comando è
+      registrato con il suo codice; la cartella di lavoro si legge all'inizio dell'esecuzione;
+    - `history.jsonl.lock` (`history/journal_lock.py`, flock, non su Windows come il blocco di `setup`) attorno a
+      ogni aggiunta e riscrittura: due processi insieme non perdono voci né rimozioni;
+    - la riscrittura conserva così come sono le righe di versioni più nuove, scatta anche oltre 64 MB (tiene al
+      più 48 MB), conta le righe a blocchi senza caricare il file; se fallisce dopo l'aggiunta l'avviso dice che
+      la voce è registrata ma il file non si è accorciato;
+    - un registro esistente leggibile da altri torna privato (0600); `history list/show` non crea la cartella
+      dati, la registrazione la crea privata (0700);
+    - `command_tokens` tiene tutta la riga quando non comincia con opzioni globali e il comando.
+    Verificato senza modifiche: i comandi registrati non scrivono file interni con `write_atomic` (indice
+    della Libreria, impostazioni e marcatori li scrivono solo `library` e `setup`). Lasciato: in lettura non si
+    controlla che esito e codice d'uscita di una riga scritta a mano siano coerenti (il testo è già mostrato in
+    modo sicuro).
+  - Seconda revisione del 2026-12-04 (solo problemi minori, corretti): un registro di un altro utente che non si
+    può rendere privato dà l'errore dello Storico invece di un `PermissionError`; dopo la riscrittura il registro
+    ha al più 10.000 righe in tutto, comprese quelle di versioni più nuove, così l'aggiunta successiva non lo
+    riscrive di nuovo; la scheda della guida dice che si tengono meno di 10.000 voci solo se sono molto grandi
+    (il file resta sotto circa 48 MB).
+  - M4.9a committed il 2026-12-04 (d4eaec0).
+  - Dettaglio di M4.9b approvato il 2026-12-04: b1 pagina Storico (elenco, ricerca, filtri, dettaglio, miniatura,
+    Apri la cartella, Copia il comando, Togli dallo Storico); b2 Carica nella pagina (merge, bake, lora-merge,
+    lora-resize, extract, compat-fix, con `load_recipe` del `.safetensors` scritto, senza conferma come
+    "Carica ricetta...") e Riprendi la griglia (grid, blocks, explore: la stessa riga rimessa in Coda dopo una
+    conferma con le celle mancanti). "Aggiungi file..." passa a M4.9c.
+  - M4.9b1 implementato il 2026-12-04, rivisto il 2026-12-06:
+    - pagina Storico (`ui/history_page.py`): voci dalla più recente con inizio, esito, comando, durata, primo
+      file scritto o errore; ricerca (riga di comando, percorsi, hash, errore) e filtri per esito e comando;
+      righe illeggibili o di versioni più nuove contate sotto l'elenco; il registro si legge fuori dal thread
+      della finestra quando la pagina si apre, quando finisce un lavoro della Coda e con Aggiorna, senza mai
+      creare file o cartelle;
+    - dettaglio della voce (`viewmodel/history_detail.py`, guarda il disco fuori dal thread): riga di comando,
+      cartella, tempi, esito ed errore, file scritti con dimensione e "(non c'è più)", modelli letti con SHA-256
+      o "non noto", miniatura del primo PNG scritto che c'è ancora (letta fuori dal thread, con i limiti di
+      `ui/widgets/thumbnail.py`, ora condivisi con la scheda Immagini della Libreria);
+    - Apri la cartella (del primo file scritto che c'è ancora, altrimenti quella di lavoro), Copia il comando
+      (solo se è sicuro incollarlo in un terminale, altrimenti il pulsante è spento e il suggerimento dice
+      perché), Togli dallo Storico (più voci, una sola domanda, i file non vengono toccati);
+    - `history/location.py`: la posizione del registro è calcolata nello stesso modo dalla riga di comando e
+      dalla finestra;
+    - spiegazioni: schede `history.limit.files` (lo Storico non controlla i file; cosa vuol dire lo SHA-256 e
+      quando è "non noto") e `history.limit.remove` (si tolgono solo le voci), in italiano e inglese; testi
+      italiani della pagina in `i18n/texts/it/history_page.toml`;
+    - correzioni della revisione: quando l'elenco si rilegge (Aggiorna, fine di un lavoro, filtri) restano
+      selezionate tutte le voci scelte, non solo l'ultima; se togliere le voci si ferma a metà (disco pieno)
+      l'elenco si rilegge e poi mostra l'errore, così non mostra voci già tolte; un errore senza testo dice
+      almeno il suo tipo; dopo una lettura fallita il filtro dei comandi si svuota.
+  - M4.9b2 implementato e rivisto il 2026-12-08:
+    - Carica nella pagina (`viewmodel/history_resume.py`, `ui/history_send.py`): per merge, bake, lora-merge,
+      lora-resize, extract e compat-fix il primo `.safetensors` scritto che c'è ancora va nella pagina
+      dell'operazione con il suo `load_recipe`, senza domanda; se la pagina sta già leggendo una ricetta non
+      cambia niente e il messaggio dice di aspettare; se nessun modello scritto c'è più il pulsante è spento
+      e il suggerimento dice perché;
+    - Riprendi la griglia / l'analisi / l'esplorazione: la cartella è quella di `--out` (relativa alla cartella
+      di lavoro registrata) o quella delle immagini scritte; si legge `grid.json` (con limite di dimensione,
+      solo nomi di file semplici) e si contano le celle mancanti; dopo una domanda con "N delle M immagini" la
+      stessa riga torna in Coda (con `--out` e il seed di esplorazione aggiunti se mancavano) e si mostra la
+      Coda; spento con il motivo quando la cartella non è nota, `grid.json` manca o è rovinato, non manca
+      nessuna immagine, o è una coda di griglie (`--queue`, da riprendere dal terminale);
+    - `JobSpec.cwd`/`JobSnapshot.cwd`: un lavoro può girare nella cartella da cui era partito (righe scritte
+      nel terminale con percorsi relativi); se la cartella non c'è più il messaggio lo dice;
+    - spiegazioni: scheda `history.limit.again` (italiano e inglese); le schede `grid/blocks/explore.limit.resume`
+      ora dicono che dopo un riavvio la ripresa la offre lo Storico.
+    - revisione del 2026-12-08 (nessun problema critico, 2 gravi, 4 medi), corretti: `--out` letto come lo
+      legge il comando (vale l'ultimo; un valore vuoto o che è un'altra opzione rende la cartella non nota);
+      seed di esplorazione di `grid.json` fuori dall'intervallo del comando e più di 100 celle rifiutati prima
+      della domanda; dopo Riprendi il pulsante si spegne finché non si mostra un'altra voce (niente doppioni in
+      Coda). Non cambiati: una riga che esegue un comando diverso da quello della voce è già rifiutata dalla
+      lettura del registro (`HistoryEntry`, ora con un test); le celle si contano come il comando (`lexists`),
+      perché un conteggio diverso prometterebbe immagini che il comando non rifà.
+  - M4.9b2 committed il 2026-12-08 (3e759d4).
+  - Dettaglio di M4.9c approvato il 2026-12-08: c1 lettura senza Qt e `history add`; c2 finestra ("Aggiungi
+    file...", segno "aggiunta" e filtro, "Usa nell'Anteprima" nello Storico e nella scheda Immagini della Libreria,
+    schede `history.limit.added` e `preview.limit.from-png`). Decisioni: 1) "Aggiungi file..." aggiunge voci segnate
+    "aggiunta"; 2) l'Anteprima sostituisce il modulo Immagine, chiedendo solo se si perderebbero LoRA o un prompt
+    scritto; 3) checkpoint o LoRA non trovati: si carica il resto, campo vuoto con una nota; 4) un merge temporaneo
+    di un nostro PNG si ricostruisce se si trovano tutte le sorgenti, altrimenti lo si dice e il checkpoint resta
+    vuoto.
+  - M4.9c1 implementato e rivisto il 2026-12-08:
+    - voce `origin` ("run" o "aggiunta"); le voci aggiunte si scrivono con `"v": 2`, così un'app precedente le
+      conta come "di una versione più nuova" e le tiene quando accorcia il registro; quelle eseguite restano
+      `"v": 1` senza il campo;
+    - `preview/png_settings.py`, `png_parameters.py`, `png_settings_model.py`: impostazioni di un PNG, quelle di
+      questa app (JSON, certo) o il testo `parameters` di A1111/Forge (probabile: prompt e negativo senza i tag,
+      passi, CFG, seed, dimensioni multiple di 32, sampler se è uno dei nostri, `<lora:nome:forza>`, Model e i
+      loro hash brevi); ogni valore fuori dai limiti della generazione resta fuori con una nota; caratteri di
+      controllo tolti;
+    - `library/named_files.py`: un modello o una LoRA nominati si cercano per SHA-256 o hash breve (certo) fra i
+      file noti della Libreria, poi per nome (probabile) fra quelli e nelle cartelle date; un file con lo stesso
+      nome e un hash diverso non si prende;
+    - `history/add_file.py` e `anima-merger history add FILE...`: un `.safetensors` con ricetta dell'app diventa
+      la voce della sua operazione, un PNG con impostazioni una voce `generate`; sorgenti trovate come sopra (nella
+      Libreria e accanto al file), le altre lasciate fuori; ora del file, durata non nota; un file già nello
+      Storico (stesso percorso e dimensione) non si aggiunge due volte; un file rifiutato dice perché (codice 1)
+      e non ferma gli altri; `history list` e `show` dicono "aggiunta";
+    - spiegazioni: valore `add` della scheda `history.action` (italiano e inglese), aiuto del comando; testi
+      italiani in `i18n/texts/it/history.toml` e `png_settings.toml`. Le schede della finestra arrivano con c2.
+    - revisione (nessun problema critico, 1 grave, 3 medi corretti): una sorgente trovata solo per nome non
+      riceve lo SHA-256 che la ricetta nomina (lo riceve solo un file noto con lo stesso hash, anche da hash
+      breve); un testo `parameters` senza la riga dei valori (`Steps: ...`) è solo una didascalia e viene
+      rifiutato; lo stesso file dato attraverso un collegamento non si aggiunge due volte; l'errore della
+      Libreria si mostra senza caratteri di controllo. Non cambiati: valori A1111 con virgole fuori dalle
+      virgolette (si leggono solo le chiavi note), `file_name` cercati in tutta la ricetta (sono solo nomi di
+      sorgenti).
+  - M4.9c1 committed il 2026-12-08 (094a580).
+  - M4.9c2 committed il 2026-12-09:
+    - pagina Storico: "Aggiungi file..." (sceglie `.safetensors` e PNG, li aggiunge fuori dal thread con
+      `viewmodel/history_add.py`, crea la cartella dati privata se manca; dice quanti file sono stati aggiunti,
+      quanti c'erano già e perché gli altri sono stati rifiutati; il pulsante sta nella riga in basso, accanto
+      a "Togli dallo Storico", perché in alto la finestra non scendeva più a 700 pixel); filtro Origine (ogni
+      origine / eseguite / aggiunte); la colonna Durata dice "aggiunta"; il dettaglio di una voce
+      aggiunta dice che non si è eseguito nessun comando e Copia il comando è spento;
+    - "Usa nell'Anteprima" nel dettaglio dello Storico (voci con un'immagine ancora presente) e nella scheda
+      Immagini della Libreria: la pagina Anteprima legge il PNG e cerca i modelli fuori dal thread
+      (`viewmodel/preview_picture.py`: Libreria, cartella dell'immagine, cartelle dei modelli della pagina),
+      chiede prima se si perderebbero un prompt scritto o LoRA dell'elenco, poi sostituisce il modulo
+      Immagine: i valori detti dall'immagine sostituiscono quelli della pagina, gli altri restano; modelli di
+      prompt svuotati e LoRA senza parole chiave (il prompt dell'immagine le contiene già); un modello non
+      trovato lascia il campo vuoto e la nota lo nomina; un merge temporaneo si rifà solo se tutte le sorgenti
+      si trovano; le scale dei blocchi delle LoRA non si portano (nota);
+    - spiegazioni: schede `history.limit.added` e `generate.limit.from-png` (probabile), italiano e inglese;
+      la seconda vive in `generate.toml` come le altre schede della pagina Anteprima (nel dettaglio approvato
+      si chiamava `preview.limit.from-png`); testi italiani in `history_page.toml` e `png_settings.toml`.
+    - revisione del 2026-12-09 (nessun problema critico o grave, 3 medi e 3 minori): "Usa nell'Anteprima"
+      non tocca la pagina mentre una generazione è in corso (lo dice e resta sulla pagina di partenza; se
+      la generazione parte durante la lettura, la nota lo dice e il modulo resta); la domanda ora copre
+      anche prompt negativo e modelli di prompt scritti; un errore non previsto nella lettura del PNG dice
+      in parole semplici che il file potrebbe essere rovinato; un errore del registro durante "Aggiungi
+      file..." dice che i file scelti prima del problema potrebbero essere stati aggiunti. Non cambiato:
+      un modello dell'immagine non trovato lascia il campo vuoto, come da decisione 3 approvata.
+  - Dettaglio di M4.9d approvato il 2026-12-09 (decisioni: 1) confronto per SHA-256 quando entrambi lo conoscono,
+    altrimenti per percorso, senza calcolare hash al momento del cestino; 2) solo un avviso nella domanda, nessun
+    blocco; 3) le operazioni i cui file fatti non ci sono più si contano a parte, senza nomi; 4) l'avviso vive solo
+    nel cestino della Libreria, con una funzione riusabile).
+  - M4.9d committed il 2026-12-09:
+    - `history/dependents.py` (senza Qt): `uses_of` trova le operazioni finite che hanno usato un file come
+      sorgente, per SHA-256 (certo, anche se il file è stato spostato o rinominato; due hash diversi sono due file
+      diversi anche allo stesso percorso) o per percorso quando un hash manca (probabile); per ogni file i file
+      fatti che ci sono ancora (i più recenti prima, senza quelli che vanno nello stesso cestino) e il numero di
+      operazioni senza più file;
+    - `viewmodel/library_trash_sources.py`: lettura dello Storico (`read_uses`) e righe della domanda
+      (`uses_lines`: al più 5 file e 5 nomi per file, poi "e altri N"; lo Storico illeggibile è detto e si può
+      cestinare lo stesso); `trash_question` accetta queste righe;
+    - pagina Libreria: dopo Sposta nel cestino / Tieni solo questa epoca lo Storico si legge fuori dal thread, i
+      due pulsanti sono spenti durante la lettura, poi arriva la domanda;
+    - spiegazioni: scheda `library.limit.trash-sources` (probabile), italiano e inglese, con il suo pulsante
+      accanto a quello del cestino; la scheda `library.limit.trash` la richiama; testi italiani in
+      `library_page.toml`.
+    - revisione del 2026-12-09 (nessun problema critico o grave, 2 medi e alcuni minori), corretti: mentre lo
+      Storico si legge un salvataggio dei dati è rifiutato con un messaggio (prima la domanda del cestino poteva
+      sparire senza dire nulla); se la Libreria cambia durante la lettura non si chiede nulla e la pagina lo dice;
+      la riga dei messaggi dice "Lettura dello Storico..." mentre i pulsanti sono spenti; ogni file fatto si
+      controlla una volta sola. Non cambiato: una riga con corrispondenze certe e probabili è segnata
+      "probabile" (la più debole, come dice la scheda); i percorsi si confrontano così come sono registrati.
+- M4.10 (avvisi automatici, schede nella lingua della GUI, E2E di ogni pagina, prove reali, chiusura di M4): piano
+  approvato il 2026-12-09, parti a-g. Decisioni: 1) il testo delle schede parla dei campi della GUI e il nome
+  dell'opzione della riga di comando compare da solo su una riga a parte; 2) schede anche per i comandi senza
+  pagina (`inspect`, `blockmap`, `recipe`, `gui`); 3) una scheda di errore per gruppo di eccezioni, con un test che
+  ogni classe stia in un gruppo; 4) a fine M4.10 proporre il push di `feat/m4-gui` e l'unione in `main`; 5) (dopo
+  M4.10a) temi della guida accanto ai comandi: `anima`, `app`, `checks`, `errors`.
+  - M4.10a fatto il 2026-12-09 (nessun codice): inventario delle 91 voci aperte di "Spiegazioni per l'utente"
+    (in `~/.cache/anima-merger-dev/m410a/inventory.md`): 42 coperte da schede esistenti (da rileggere e spuntare in
+    M4.10d), 8 da riscrivere per la GUI (42 schede che parlano con le `--opzioni`), 35 da scrivere (`inspect`,
+    `blockmap`, `recipe`, primo avvio, Coda, Impostazioni, lingua, "?", Semplice/Avanzata, `--events`, concetti di
+    Anima), 1 agli avvisi (M4.10b), 5 agli errori (M4.10c). Le pagine Impostazioni e Coda non hanno pulsanti "?".
+  - Dettaglio di M4.10b approvato il 2026-12-09: b1 temi e schede dei 27 codici generali; b2 i 27 codici di
+    compatibilità, epoche e rimedio; b3 un codice per gli avvisi che oggi sono solo testo (13 tipi di risultato
+    con `warnings: tuple[str, ...]`); b4 evento `finding` in `--events`, `JobSnapshot.findings`, lista degli
+    avvisi con "?" nelle pagine. Decisioni: tipo della scheda = livello del codice, etichetta = la più debole dei
+    suoi usi (nella riga si mostra quella del singolo avviso); avvisi uguali (codice e messaggio) una volta sola.
+  - M4.10b1 (2026-12-09): `guide/topics.py` (`TOPICS`, un tema non ha schede di opzioni), `guide/findings.py`
+    (`finding_key`, `finding_card`, `from_finding_reliability`), `checks.toml` in italiano e inglese con i 27
+    codici generali (7 errori, 20 avvisi). Livello ed etichetta di ogni codice il test li legge dal core
+    (`ast` sulle chiamate `warning`/`error`), quindi non serve una tabella in più nel core; i 4 codici passati
+    in una variabile sono dichiarati nel test. Le schede dei codici di compatibilità, epoche e rimedio restano
+    in `PENDING_CODES` per M4.10b2.
+    - Revisione del 2026-12-09 (python-reviewer: nessun problema critico, 2 gravi, alcuni medi e minori), corretti:
+      le schede italiane nominavano campi con le parole inglesi ("Made for", "Avanzata"): ora usano le etichette
+      della GUI in ogni lingua (campo Fatta per, modalità avanzata, Cartella del text encoder, Precisione di
+      uscita); la scheda del text encoder in Bake diceva "una copia del text encoder" invece del file LoRA a sé
+      nella cartella scelta; spiegati `ss_network_alpha`, `ss_network_dim` e `llm_adapter`; il connector conta solo
+      quello di A. Nel test: si leggono anche `code=` e le chiamate `modulo.warning(...)`, solo il file dichiarato
+      passa un codice in una variabile, i `Finding` si creano solo con le funzioni del core, messaggio chiaro per
+      un codice con più livelli. Costanti dei temi in un solo posto (`topics.py`). Non cambiato: l'avviso sui pesi
+      dice "da 0 a 1" perché oggi lo usa solo il merge di checkpoint (annotato nel file delle schede).
+  - M4.10b2 (2026-12-09): schede dei 27 codici di compatibilità (5), epoche (6) e rimedio ai conflitti (16) in
+    `checks.toml`, italiano e inglese, con le etichette della GUI (pagina Compatibilità, Epoche di una LoRA,
+    Correggi conflitto: Quantità, Lato, Direzioni, Blocchi da correggere, Precisione di uscita). `PENDING_CODES`
+    tolto: ogni `Code` ha la sua scheda, del livello e con l'etichetta che il core gli dà.
+    - Revisione del 2026-12-09 (python-reviewer: nessun problema critico o grave, 2 medi, alcuni minori), corretti:
+      `fix-metadata` nominava una causa impossibile (chiavi diverse tra le due LoRA) e non le frequenze dei tag;
+      `fix-precision-loss` diceva "la LoRA si comporta allo stesso modo", non misurato; "ortogonale" reso meglio in
+      inglese; `compat-same-training` meno netto; `fix-module-problem` con il consiglio di riaddestrare o usare
+      un'altra epoca; Lato e Blocchi da correggere segnati come campi della modalità avanzata.
+  - M4.10b3 (2026-12-09): gli avvisi di un lavoro finito che erano solo testo hanno un codice. Nei 13 tipi
+    (`BakeResult`, `MergeResult`, `LoraMergeResult`, `MetadataResult`, `LoraExtractResult`, `ExtractCheck`,
+    `LoraResizeResult`, `LoraResizeCheck`, `LoraConversionResult`, `PrecisionResult`, `PrefixResult`,
+    `LoraRemapResult`, `SourceChoice`) il campo è `findings: tuple[Finding, ...]` e `warnings` è una proprietà
+    con i soli messaggi, quindi la CLI stampa lo stesso testo e chi legge `warnings` non cambia. 22 codici nuovi
+    (precisione 4, arrotondamento del bake, blocchi nuovi del merge, alpha incorporato, rimappatura 7, energia
+    persa di merge/resize ed estrazione, moduli piccoli del resize, moduli identici dell'estrazione, metadati 4)
+    con le loro schede in italiano e inglese. `FIX_PRECISION_LOSS` e `FIX_METADATA` restano: il rapporto JSON
+    di compat-fix li scrive già, e cambiarli cambierebbe il formato del rapporto. Test: `test_result_findings.py`.
+    - Revisione del 2026-12-09 (python-reviewer: nessun problema critico o grave, 2 medi, alcuni minori), corretti:
+      la scheda dell'energia persa suggeriva concat anche a chi fa un resize; i test controllano ora i codici
+      anche sui risultati veri (tipo tenuto, blocchi nuovi, alpha incorporato, timbro illeggibile, tag troppo
+      lunghi, energia dell'estrazione); fp32 tiene "quasi" ogni valore (un file in F64 può perderne qualcuno);
+      tolta "una parte minima" non detta dal core; italiano più scorrevole; docstring aggiornate.
+  - M4.10b4 (2026-12-09): gli avvisi arrivano alla GUI con la loro scheda. `--events` ha un evento nuovo
+    `finding` (`level`, `code`, `reliability`, `message`), inviato da `cli_op_report.announce` dove la CLI stampa
+    un avviso (merge, bake, merge e resize di LoRA, estrazione, conversione, rimappatura, correggi conflitto,
+    anteprime con merge temporaneo); la riga di testo resta uguale. Il figlio non ripete la stessa coppia (codice,
+    messaggio); `jobs/events.FindingEvent` la convalida (codice `[a-z0-9_]`, messaggio pulito) e la coda la tiene in
+    `JobSnapshot.findings` (al massimo 200, senza doppioni). `viewmodel/finding_rows.py` fa le righe ("Avviso
+    [certo]: ...", chiave della scheda; un codice che questa versione non conosce non ha scheda) e
+    `ui/widgets/finding_list.py` (`FindingList`) le mostra con un "?" che apre la scheda. La lista è nelle 8 pagine
+    dei lavori (Merge, Bake LoRA, Merge LoRA, Estrai LoRA, Resize, Converti, Correggi conflitto, Anteprima: si
+    svuota a ogni nuovo lavoro) e nelle pagine Analisi (solo LoRA: checkpoint e confronto non hanno finding) e
+    Compatibilità (LoRA ed epoche). Test: `test_finding_events.py`, `test_viewmodel_finding_rows.py`,
+    `tests/e2e/test_finding_list.py` e un caso in più nei test e2e di Bake, Converti, Analisi e Compatibilità.
+    - Revisione del 2026-12-09 (python-reviewer: nessun problema critico o grave, 2 medi, alcuni minori). Corretti:
+      le righe vecchie della lista si nascondono subito invece di restare visibili finché Qt non le cancella; l'Anteprima
+      svuota anche la lista quando cambia modalità o riceve le impostazioni di un'immagine; ogni "?" ha come descrizione accessibile il testo della sua
+      riga. Lasciati, con motivo: estrazione e resize annunciano due insiemi diversi (gli avvisi in più del controllo
+      e quelli del rapporto), non un doppione; `RELIABILITY_LABELS` resta in `cli_op_format` (senza Qt, già usato
+      dalla pagina Compatibilità); l'insieme dei doppioni nel figlio non ha un tetto perché lo scrive solo il figlio.
+  - M4.10c1 (2026-12-09): ogni errore dell'app ha un gruppo spiegato da una scheda. Le classi di errore sono circa
+    200 (non le 67 stimate in M4.10a). `guide/error_groups.py` dà a ogni sottoclasse di `AnimaMergerError` il
+    gruppo della classe più specifica nominata nella tabella (per nome, `modulo.Classe`, così la guida non importa
+    il core né le pagine); una sottoclasse nuova prende il gruppo del genitore. 21 gruppi (file illeggibile, file
+    cambiato o danneggiato, non Anima, formato della LoRA, file che non vanno insieme, rimappatura, pesi per
+    blocco, merge, bake, merge e resize di LoRA, estrazione, compatibilità, mappa dei blocchi, correggi conflitto,
+    precisione, ricetta, scrittura, controlli di sicurezza, anteprima, installazione e impostazioni, Libreria e
+    Storico): rispetto ai 19 approvati, "file che non vanno insieme" e "mappa dei blocchi" sono a parte. Senza
+    scheda (`NO_CARD`): gli errori dei moduli, detti sotto il campo; quelli interni dell'app (guida, i18n, lavori,
+    campi); la mappa di calore, il cui motivo è detto al posto della mappa. Schede `errors.error.<gruppo>` in
+    italiano e inglese. Test: `test_error_groups.py` (ogni classe ha un gruppo o è senza scheda, ogni nome è una
+    classe vera, ogni gruppo ha la sua scheda) e le etichette in `test_guide_drift.py`.
+    - Revisione del 2026-12-09 (python-reviewer: nessun problema critico, 1 grave, alcuni medi e minori), corretti:
+      la scheda della scrittura diceva che non si pubblica nulla, ma `PublishedSyncError` arriva a file già
+      pubblicato (ora lo dice, con il consiglio di controllare il file); "non viene scritto nulla" diventa "nessun
+      file di uscita viene pubblicato", perché alcuni errori arrivano a scrittura iniziata; il `.partial` del file
+      danneggiato solo se c'era una scrittura; Libreria e Storico: l'errore non cambia né cancella i file dei
+      modelli; installazione da Runtime e modelli; Amount e Directions con le etichette della GUI. `group_of(classe)`
+      accanto a `error_group(errore)`; il test salta i moduli per segmento del nome e controlla con `ast` le classi
+      di `ui/` e `runtime_scripts/` (così `WorkerClosed`, a finestra che si chiude, è tra quelle senza scheda).
+  - M4.10c2 (2026-12-09): l'errore arriva alla GUI con la scheda del suo gruppo. `print_error(testo, error=exc)`
+    manda in `--events` un evento nuovo `error` (`group`, `message`) quando l'errore ha un gruppo; il testo stampato
+    non cambia. Tutte le chiamate dentro un `except ... as` passano l'eccezione (15 punti, controllati da un test
+    con `ast`). `jobs/events.ErrorEvent` (gruppo `[a-z0-9-]`, messaggio pulito), `JobSnapshot.errors` (al massimo
+    20, senza doppioni). `finding_rows`: `rows_of_job` (avvisi, poi errori), `rows_of_error` per gli errori letti
+    dentro l'app ("Errore: ..." con la scheda; nessuna riga per gli errori senza scheda). La lista degli avvisi
+    mostra l'errore nelle 8 pagine dei lavori, in Analisi e Compatibilità e quando una ricetta non si carica
+    (`RecipeSession.failed`); Libreria e Storico hanno un "?" accanto alla riga dei messaggi, visibile solo con un
+    errore (scheda Libreria e Storico). Test: `test_error_events.py`, `test_viewmodel_finding_rows.py`, e2e in
+    `test_finding_list.py`, Merge, Libreria e Storico.
+    - Revisione del 2026-12-09 (python-reviewer: nessun problema critico o grave, 3 medi, 3 minori), corretti: la riga
+      d'errore di una ricetta si toglie quando se ne carica un'altra; il "?" della Libreria segue sia la riga di
+      stato (lettura fallita) sia quella dei messaggi, e sparisce dopo una lettura riuscita; gli errori tenuti come
+      testo hanno il loro gruppo con `print_error(testo, group=...)`: spazio su disco ("scrittura"), problemi dei
+      piani di anteprima e griglie ("anteprima"), file rifiutato dall'analisi ("non Anima"); il test con `ast` vale
+      anche per `except X:` senza nome e controlla che ogni gruppo dato per nome esista; test più stretti.
+      Lasciato: il messaggio di `ErrorEvent` non ha un `max_length` suo, perché `clean_line` già ne limita la
+      lunghezza. Dopo la suite completa: `cli.py` importa `guide.error_groups` dentro `print_error`, perché il
+      pacchetto `guide` carica pydantic e leggere la riga di comando non deve caricarlo (11 test sugli import).
+  - Dettaglio di M4.10d approvato il 2026-12-10: d1 riga della riga di comando nelle schede e schede riscritte
+    con i campi della GUI; d2 schede di `inspect`, `blockmap`, `recipe`, `gui` (`PENDING_COMMANDS` vuoto); d3 temi
+    `anima` e `app`, "?" nuovi in Impostazioni, Coda, pesi per blocco e scelta del modello; d4 rilettura delle voci
+    coperte, spunta delle 91 voci, CODEMAPS. Decisioni: 1) "Riga di comando: `--opzione`" sotto il titolo, solo
+    nelle schede delle opzioni; 2) le schede dei comandi senza pagina possono parlare della riga di comando; 3) "?"
+    nuovi solo in quei quattro punti, nessuna finestra indice della guida per ora; 4) ordine d1-d4.
+  - M4.10d1 (2026-12-10): `guide/command_line.py` (`command_line_of`, nomi letti dai parser veri) e la riga
+    "Riga di comando: --method" (o "argomento PATH") sotto il titolo della scheda, anche nel testo copiato. 44
+    schede per lingua che parlavano con le `--opzioni` (bake, blocks, compat, convert, explore, generate, grid,
+    history, library, merge, remap) ora nominano i campi della pagina con le loro etichette; un test rifiuta le
+    nostre opzioni nel testo delle schede dei comandi con una pagina (resta `--fp32-unet`, opzione di ComfyUI).
+    Test: `test_guide_command_line.py`, `test_guide_coverage.py`, e2e in `test_help_card.py`.
+    - Revisione del 2026-12-10 (python-reviewer: approvato, nessun problema critico o grave, 3 medi, 6 minori),
+      corretti: `cli.command_parsers()` pubblico al posto di frugare nel parser dalla guida; due argomenti con la
+      stessa chiave di scheda sono un errore, non una sovrascrittura; tolta un'eccezione del test per una scheda
+      che non c'è ancora (arriva con d3); testi italiani più chiari (Riprendi spento, campi di ogni LoRA in Bake).
+      Lasciati: un test che le etichette citate nelle schede esistano nella GUI (serve un elenco per scheda: da
+      valutare in d4); "seme" nella pagina Merge e "Seed" nell'Anteprima seguono le etichette dei due campi.
+  - M4.10d2 (2026-12-10): schede dei comandi senza pagina, in italiano e in inglese: `inspect` (5 argomenti e 6
+    limiti: gruppi, colonne, alpha, che cosa non si legge, CSV, codici di uscita), `blockmap` (5 argomenti e 12
+    limiti: riepilogo, file delle etichette e sua riga, unità, statistiche, tabelle, info.json, file senza mappa,
+    generazione, rank e memoria, che cosa la mappa non dice, errori e codici), `recipe` (il file e che cosa dice una
+    ricetta), `gui` (aprire l'app). `PENDING_COMMANDS` è vuoto: ogni argomento di ogni comando ha la sua scheda.
+    - Revisione del 2026-12-10 (python-reviewer: nessun problema critico o grave, 5 medi, 6 minori; i fatti
+      controllati sul codice), corretti: rank delle LoRA normali «di solito da 4 a 256» (non il massimo della
+      nostra raccolta) e, in blockmap, file così tra i saltati con codice 0; apostrofo (') al posto di «quote» in
+      inglese; variante con Semantic Connector nei gruppi di inspect; limiti del file delle etichette (percorsi
+      assoluti, cartella una volta sola, 10.000 righe, circa 1 MB, nota di 200 caratteri); italiano più chiaro.
+      Tolta una frase non verificata («le pagine accettano solo i gruppi utilizzabili»).
+  - M4.10d3 (2026-12-10): i temi `anima` (5 schede: metadati, generazioni, blocchi e parti fisse, parti tenute
+    sempre, Semantic Connector) e `app` (7 schede: il "?", Semplice/Avanzata, Coda, scheda grafica, file delle
+    impostazioni, lingua, `--events`), in italiano e in inglese, con l'etichetta dell'affermazione più debole.
+    Nuovi "?": Impostazioni (cartella dati, scheda grafica, lingua, file delle impostazioni accanto a Salva e
+    Ricarica), Coda, accanto ad "Advanced mode" (`MainWindow.modes_help`), sotto ogni scelta del modello
+    (generazioni) e nei pesi per blocco (blocchi e parti). `ModelPicker`, `BlockWeightsWidget` e `QueuePage`
+    hanno un argomento `language` (di base `current_language`, come la finestra). Fatti controllati sul codice:
+    `llm_adapter` si unisce con la sua casella e non viene mai tolto, `pos_embedder` si copia dal modello A (non
+    «copiati entrambi», come diceva una prima stesura); la finestra delle schede non ha un pulsante Copia.
+    Test: `tests/e2e/test_topic_help_buttons.py`.
+    - Revisione del 2026-12-10 (python-reviewer: nessun problema critico, 1 grave, 3 medi, 2 minori; fatti
+      controllati sul codice), corretti: i pesi per blocco non hanno caselle adaLN, quindi la scheda dei blocchi
+      dice che un fattore adaLN su una LoRA senza moduli adaLN non cambia nulla e il controllo lo segnala
+      (`LORA_WITHOUT_ADALN`); «ogni checkpoint» (non «ogni file») tiene llm_adapter, e che ComfyUI riconosca Anima
+      da quelle chiavi diventa probabile (nessuna fonte nel codice), quindi la scheda è probabile; Copia comando
+      non c'è nemmeno su Windows; la lingua delle schede cambia dal prossimo avvio; il test non usa più un membro
+      privato.
+  - Controllo delle 91 voci (2026-12-10, un agente in sola lettura): 36 coperte, 55 con fatti mancanti, 2 schede
+    sbagliate. M4.10d4 diviso in d4a (correzioni ed errori di lettura e scrittura), d4b (installazione, cartella
+    dati, setup, modelli), d4c (anteprime), d4d (il resto, codici di uscita, spunta delle 91 voci). Il test che le
+    etichette della GUI citate nelle schede esistano non si fa: le schede nominano i campi nel testo, senza un
+    segno che un test possa riconoscere.
+  - M4.10d4a (2026-12-10): corrette `extract.tuned` (i moduli grandi usano una SVD veloce e casuale che può tenere
+    un po' meno della migliore: circa il 90% sul puro rumore)
+    e `grid.limit.modes` (Blocchi ed Esplora esistono). Aggiunti alle schede degli errori: cause e rimedi dei file
+    illeggibili e i limiti del lettore (16 MiB di intestazione, 200.000 tensori, 8 dimensioni; un checkpoint a 28
+    blocchi ha 685 tensori), i rimedi del riconoscimento (prefissi mescolati, file incompleto, x_embedder), delle
+    LoRA (formati mescolati, alpha), dei tensori (tipo non di peso, dimensione oltre il limite, memoria), e della
+    scrittura (nome oltre 255 byte o entro 25, file temporaneo sostituito).
+    - Revisione del 2026-12-10 (code-reviewer: 1 grave, 2 medi, 4 minori; fatti controllati sul codice), corretti:
+      Blocchi riduce una LoRA un gruppo di blocchi alla volta, non «una LoRA o un modello»; per un alpha
+      danneggiato (il tensore, non i metadati) il rimedio è riscaricare o salvare di nuovo; tolto il 94% (misurato
+      su un solo modulo); il limite di un tensore è 256 MiB; «troncato» vale per l'intestazione (un file troncato
+      nei dati va nella scheda dei file cambiati); tolte due frasi più forti del codice.
+  - M4.10d4b (2026-12-10): nuove schede `setup.limit.data-folder` (posizione per sistema, sottocartelle e quali si
+    cancellano, come spostarla, percorsi completi e radice rifiutata, file delle impostazioni collegato, macOS,
+    errori JSON con riga e colonna), `setup.limit.install` (che cosa si installa, requisiti, ripresa, marcatori,
+    che cosa si rifà, perché il controllo della scheda fallisce), `setup.limit.safety` (proprietario, scrittura da
+    altri e NTFS/exFAT, collegamenti, controllo a ogni avvio, condivisione di rete, lock, variabili ignorate, log,
+    Ctrl+C), `setup.limit.computer` (Python 3.12, 12 GB liberi, NVIDIA e 6 GB, circa 7 minuti, Windows e macOS
+    non provati) e `models.limit.states` (i quattro stati e che cosa fare, con i nomi dei pulsanti; un "?" accanto
+    ai modelli collegati nelle Impostazioni). `models.limit.download` dice anche: file sbagliato cancellato, file
+    con quel nome mai sostituito, identità del sito, impostazioni non salvate, Windows.
+    - Revisione del 2026-12-10 (code-reviewer: nessun grave, 2 medi, 5 minori; fatti controllati sul codice),
+      corretti: una cartella scrivibile da altri è rifiutata sui file system con i permessi e solo avvisata su
+      NTFS/exFAT o tipo sconosciuto; spostare la cartella dati è probabile, non provato (se le anteprime non
+      partono, cancellare venv), quindi la scheda è probabile; riga e colonna del JSON solo nell'app, non nel
+      launcher; cancellato solo il file scaricato con SHA-256 sbagliato; un marcatore rifà il passo e ciò che ne
+      dipende; strumenti segnalati solo quando servono; nessun lock su Windows.
+  - M4.10d4c (2026-12-10), anteprime (voci M3.5a-M3.8c e la parte LLLite di M2.10): nuove schede
+    `generate.limit.memory` (profili standard, block_swap, low_vram, nuovo tentativo più leggero, RAM non
+    provata, stime 28/40/52), `generate.limit.speed` (scheda mancante, 85-152 s su RTX 3060),
+    `generate.limit.metadata` (solo nomi dei file, SHA-256), `generate.limit.exit-codes` (codici, Ctrl+C,
+    prompt con il trattino), `grid.limit.memory` (profilo per l'immagine più pesante, rifatte solo le
+    mancanti) e `grid.limit.exit-codes` (grid, blocks ed explore, coda). Completate: `generate.model`
+    (.safetensors minuscolo, nomi divisi), `generate.merge` (RAM, uguale al file salvato, PNG), `generate.out`
+    (-2, -3, NOME.png.partial), `grid.x` (valori ripetuti), `grid.out` (exFAT), `grid.queue` (formato del file),
+    `grid.limit.sheet` (sheet.jpg non nostro), `grid.scale-blocks` (limiti e rifiuti), `blocks.limit.*`
+    (nessuna immagine invariata, stessa LoRA, quote, spostamenti, soglia 0,05, differenze x4, file non nostri) e
+    `anima.limit.generations` (ControlNet LLLite). I codici d'uscita di generate e grid passano qui da d4d.
+    - Revisione del 2026-12-10 (code-reviewer: nessun grave, 2 medi, 4 minori; fatti controllati sul codice),
+      corretti: i tempi erano diversi nell'aiuto di `generate` (75-110 s, misura vecchia senza impronte) e nella
+      scheda; ora entrambi dicono 85-152 s con le impronte, il più lento con Anima-2.9B; "passi" e non "step"
+      in italiano; il nome da modello diviso è rifiutato solo per il primo modello di un merge temporaneo;
+      SHA-256 nel JSON salvo impronte saltate; i latenti, non le immagini, aspettano nella RAM; lora_up spiegato.
+  - M4.10d4d1 (2026-12-10), pagine, pesi, mappa del calore, merge, bake e precisione (voci M4.4a-c, M4.3a-b, M0.4
+    prefissi, M0.5 alpha, M2.2, M1.8a-b, M1.5 pesi, M1.4 precisione): nuova scheda `app.limit.recipe` (Carica la
+    ricetta: nomi dei file, ricerca per nome, SHA-256 confrontato in secondo piano anche nel Merge, pesi come
+    testo, generazione della LoRA solo se non stimata, errori) con il suo "?" accanto al pulsante in Merge, Bake,
+    Merge LoRA, Ridimensiona, Estrai e Correggi conflitto. Completate: `app.limit.modes` (nota dei valori
+    nascosti), `anima.limit.blocks` (testo non valido, Copia/Incolla/file, pesi neutri al cambio di modello),
+    `convert.limit.operation` (niente Controlla e ricetta, "già rimappata", Fatta per), `convert.prefix` (un
+    prefisso per file), `convert.precision` (cifre di fp32, bf16, fp16, fp8), `bake.lora` (non si toglie, quando
+    conviene, forza negativa: ora da verificare), `bake.strength` (tensore alpha, anche 0), `bake.precision`
+    (12% su blb, fp32), `bake.limit.lora-list` (file del text encoder), `merge.check` (spazio su disco, pulsanti
+    spenti), `merge.limit.no-preset` (Usa invece un preset), `merge.out` (metadati di A, 20 s di impronte),
+    `merge.low` (basso sopra alto), i due metodi coseno (blocco a 0), `merge.weights` (limite sul prodotto,
+    0,1,0,1, llm_adapter) e `analyze.heatmap` (colori, ··, caratteri, NO_COLOR, COLUMNS). La voce di M4.4a
+    diceva che il Merge non confronta gli hash della ricetta: ora li confronta, come le altre pagine.
+    - Revisione del 2026-12-10 (code-reviewer: nessun grave, 2 medi, 4 minori; fatti controllati sul codice),
+      corretti: il confronto delle epoche disegna una sua mappa nella pagina Compatibilità (solo il terminale
+      non la ha); 7945 valori su 2,09 miliardi sono lo 0,0004%, non meno dello 0,0001% (corretta anche la voce
+      M1.4); puntini di sospensione invece di "..."; "più chiaro è più grande" solo nelle mappe di una misura;
+      il seme casuale della ricetta c'è solo nel Merge; i 20 s di impronte dipendono dal disco; "incorporata"
+      come nel resto della scheda.
+  - M4.10d4d2 (2026-12-10), LoRA, analisi, compatibilità, epoche e codici d'uscita (voci M2.2-M2.10): nuove schede
+    `<comando>.limit.exit-codes` per merge, bake, lora-merge, lora-resize, extract, compat e compat-fix (codici,
+    Ctrl+C, 141, tabella o JSON non scritti; per merge le opzioni per intero) ed `extract.limit.result` (5 blocchi più
+    e meno cambiati, circa 2 minuti e meno di 1 GB). Completate: `lora-merge.mode` (concat come caricarle insieme, 5
+    moduli con meno energia, due LoRA dello stesso soggetto), `lora-merge.strength` (oltre il float32),
+    `lora-resize.rank-method` (sv_fro 0,95 può cambiare l'aspetto), `extract.rank` (rank pieno e bake, ricetta del
+    metodo fisso), `extract.csv`, `analyze.file` (rank effettivo per gruppo, moduli nulli, trigger, LoHa/LoKr, text
+    encoder), `compat.limit.suggestions` (soglie, forza contro direzione, 40%, il rimedio sulla seconda LoRA e
+    quando non è proposto), `compat.heatmap` (+ - . nel terminale), `compat.limit.epochs-result` (>0.9999, soglie
+    dei segnali e delle candidate, forza equivalente), `compat.limit.epochs-files` (file non regolare, moduli non
+    misurabili, ora probabile), `compat-fix.fix` (rank oltre 1024, fp16), `compat-fix.amount` (sovraccarico dello
+    stesso soggetto), `bake.lora` (incorporato contro caricato, trigger) e `bake.precision` (fp32 uguale al bit).
+    Con questa parte tutte le 91 voci di "Spiegazioni per l'utente" hanno il loro testo e sono spuntate; CODEMAPS
+    aggiornati.
+    - Revisione del 2026-12-10 (code-reviewer: nessun grave, 2 medi, 3 minori; fatti controllati sul codice e
+      sull'aiuto; a campione 15 voci spuntate, tutte coperte), corretti: nel terminale il . della coppia peggiore
+      sta nella colonna del semaforo, non nella barra; `extract.rank` passa a probabile (bf16 misurato su una
+      coppia); le opzioni per intero valgono per ogni comando; "andato in divergenza"; fp32 uguale al bit è certo
+      per i file confrontati, che i programmi carichino in bf16 è probabile.
+  - M4.10e dettaglio approvato il 2026-12-10: e1 giro di tutte le pagine (14 pagine, due lingue, Semplice e
+    Avanzata, modi interni), e2 buchi trovati da e1 (anche nello stesso commit), e3 passaggi tra pagine mancanti
+    (Libreria Invia a, Storico carica la ricetta, rimandi alle Impostazioni, Compatibilità -> Correggi conflitto ->
+    ricontrolla -> Anteprima). Decisioni: opzioni solo da terminale in un elenco nel test con il motivo; testi non
+    tradotti confrontati con il catalogo; il giro resta nella suite normale.
+  - M4.10e1 (2026-12-10): `tests/e2e/test_every_page.py`. Per ogni pagina, in inglese e italiano, Semplice e
+    Avanzata: ogni "?" nomina una scheda della lingua; ogni scheda di opzione dei comandi della pagina ha un "?" con
+    la stessa chiave esatta, letta anche negli altri modi interni (Anteprima: Griglia, Blocchi, Esplora; Analisi:
+    due checkpoint; Converti: rimappa), tranne `NOT_ON_PAGE` (22 opzioni, ognuna con il motivo: `compat.all-pairs`,
+    i sette campi del merge temporaneo dati nella pagina Merge, per generate e per grid, le tre di explore che estrae i
+    pesi, `grid.queue`, `setup.check`, `setup.reinstall-app`, `models.action`); in italiano nessun testo di
+    etichette, pulsanti, gruppi, suggerimenti, testi grigi dei campi vuoti e voci delle caselle a tendina è ancora
+    la frase inglese di una voce tradotta del catalogo (una voce che mostra il proprio valore, come `all` dei
+    metadati, è un valore). Stesso controllo sulla finestra Runtime e modelli. A ogni elenco di LoRA si aggiunge una
+    riga, perché i suoi "?" esistono solo con una riga. Il giro vede solo i "?" presenti con la pagina vuota: quelli
+    che nascono con i dati (risultati, dettagli di Libreria e Storico, elenchi dei problemi) li controlla
+    `tests/unit/test_ui_card_keys.py`, che legge con `ast` ogni chiave scritta nel codice di `ui/` e vuole una scheda
+    per ognuna (le chiavi composte a runtime con f-string restano fuori). Verificato che il giro fallisce togliendo
+    un'eccezione o mettendo un testo inglese.
+    Buchi trovati e corretti (e2 nello stesso commit): con il controllo esatto delle chiavi, i "?" dei campi comuni
+    dell'Anteprima aprivano sempre la scheda di generate anche in Griglia, Blocchi ed Esplora; ora seguono il modo
+    (`ui/widgets/help_follow.py`: la scheda dello stesso campo del comando del modo, se esiste, altrimenti quella di
+    generate; `HelpButton.base_key`). Il "?" di Salva JSON/CSV dell'Analisi apriva la scheda di analyze anche nel
+    confronto; ora segue il modo (`SaveBar.set_help_keys`). Revisione: nessun HIGH; controllo per chiave esatta
+    invece che per nome, `ast` per i "?" con dati, suggerimenti e testi grigi nel controllo delle traduzioni.
+    Seconda revisione: nessun HIGH o MEDIUM; aggiunti i test della riga di LoRA aggiunta dopo il cambio di modo e del
+    ritorno all'Immagine, e le stringhe che finiscono con un'estensione di file escluse dal controllo delle chiavi.
+    Punto aperto: le schede di grid, blocks ed explore per passi, CFG, seed, misure, sampler e flow shift dicono
+    "come nel modo Immagine" senza ripetere intervallo e valore vuoto, che restano nella scheda di generate.
+  - M4.10e3 (2026-12-10): `tests/e2e/test_journeys.py`. Prima di scrivere ho cercato i passaggi tra pagine già
+    provati: Libreria -> Anteprima, Analisi e Compatibilità (`test_library_actions.py`; Invia a non va a Bake né a
+    Merge LoRA, come diceva il dettaglio), Storico -> Merge (`test_history_again.py`), i rimandi alle Impostazioni
+    (`test_images_folder.py`, `test_library_page.py`), ogni singolo passo tra Compatibilità, Correggi conflitto e
+    Anteprima (`test_compat_fix_page.py`, `test_preview_handoff.py`) hanno già il loro test. Mancavano: lo Storico
+    che carica il modello nella pagina di bake, lora-merge, lora-resize, extract e compat-fix (un test per pagina),
+    e il percorso intero Compatibilità -> Correggi conflitto -> Avvia -> Ricontrolla la coppia -> Compatibilità ->
+    Usa nell'anteprima, con i file giusti a ogni passo (il file scritto, il nuovo controllo fatto sulla coppia nuova,
+    l'ordine delle righe, il modo Immagine) e la pagina Correggi conflitto com'era alla fine. Nel test dello Storico
+    la lettura della ricetta della pagina è sostituita (ogni pagina ha i suoi test di Carica la ricetta): si prova
+    solo la strada dallo Storico alla pagina giusta. Anche Esplora -> Merge ha già i suoi test
+    (`test_preview_explore.py`). Il fuoco sul campo delle Impostazioni dopo un rimando non è provato (offscreen il
+    fuoco non è affidabile). Verificato che i test falliscono con un'attesa sbagliata. Revisione: nessun HIGH; il
+    file scritto e il secondo controllo ora sono verificati, il secondo test era quasi banale ed è entrato nel primo.
+  - M4.10f dettaglio approvato il 2026-12-10: prove a schermo con modelli reali in quattro gruppi (f1 checkpoint,
+    f2 LoRA, f3 Anteprima sulla scheda grafica, f4 Libreria, Storico, Coda, Impostazioni, Runtime e italiano), app
+    avviata con `systemd-run --user --scope -p MemoryMax=10G -p MemorySwapMax=2G ./launcher.py` dopo
+    `setup --reinstall-app`, uscite in `~/.cache/anima-merger-dev/m410f/`. Nessun file a 52 blocchi sul disco: i
+    52 blocchi restano per M5. Un difetto si corregge subito in un commit a parte; le idee vanno nell'elenco sotto
+    e si valutano in M4.10g.
+  - M4.10f1 prova a schermo dell'utente il 2026-12-10 (RTX 3060, 15 GB di RAM, limite 10 GB): Merge di
+    anima_baseV10 e anima_aestheticV11 (67 s), Bake di `@manara` in anima_baseV10 bf16 (48 s), Converti precisione
+    di westernMixAnimaV30 da fp16 a bf16 (53 s), Analisi di un file e confronto tra due checkpoint con la mappa del
+    calore: tutto a posto. In più un'immagine di anteprima da ciascuno dei due file scritti (87 e 86 s) e una con
+    merge temporaneo (127 s). Rimappa su un checkpoint rifiutata con il motivo, come deve (nel dettaglio di f1
+    l'avevo proposta per sbaglio: è solo per le LoRA). Il pulsante Avvia di Converti era spento per l'uscita vuota,
+    e il motivo era scritto sotto i campi. Un difetto: il Merge aveva tutti i pesi a 1.0, proposti dalla pagina
+    (preset flat con il Valore più alto vuoto, che vale 1; lo stesso con l'editor dei pesi per blocco, che partiva
+    da global=1): con weighted_sum il file scritto era una copia di B, senza avviso. Il comando invece rifiuta
+    weighted_sum, add_difference e slerp senza pesi ("un default silenzioso sarebbe un'ipotesi").
+  - M4.10f1 correzione (2026-12-10): 1) avviso dei controlli del merge `merge_gives_a` / `merge_gives_b`
+    (`core/merge_unchanged.py`): tutti i pesi 0 danno A invariato con ogni metodo (anche cosine e Model Stock,
+    A + w * (risultato - A)), tutti 1 danno B invariato con weighted_sum o slerp; non con add_difference a 1 (un
+    merge vero), con i metodi automatici a 1 (il loro risultato pieno) né quando A ha blocchi nuovi tenuti da A;
+    schede `checks.warning.merge-gives-a/b` in inglese e italiano.
+    2) L'editor dei pesi per blocco del Merge parte vuoto (`WeightsEdit.empty`, `may_be_empty`): finché non si
+    scrivono i pesi la pagina dice "needs weights" e Avvia resta spento, come il comando; l'editor delle LoRA resta
+    neutro a 1; nell'editor vuoto una nota dice che le caselle mostrano 1 solo come punto di partenza, e Copia e
+    Salva rifiutano con una frase invece di copiare o scrivere un testo vuoto. 3) Sotto il preset flat una nota: conta solo il Valore più alto, vuoto vuol dire 1 e dà B invariato,
+    scrivi per esempio 0.5.
+    Revisione: nessun HIGH; applicati l'avviso A anche per i metodi automatici, niente avviso B con i blocchi
+    tenuti da A, la nota dell'editor vuoto, Copia e Salva senza pesi, i test di un componente e di un gruppo con
+    un altro peso.
+  - M4.10f2 prova a schermo dell'utente il 2026-12-10, dopo la correzione 87eef96 e `setup --reinstall-app`
+    (copia installata uguale al codice): esito positivo, nessun difetto. Merge LoRA di `@manara` e
+    `frank_feazetta_test2` in concat (1 s) e in SVD a rank 320 (3 s), Ridimensiona di `f2_concat` con sv_fro
+    0.95 (3 s), Estrai da `anima_baseV10` e `f1_bake` (166 s), Compatibilità, e un'immagine dell'anteprima con
+    `anima_baseV10` e la LoRA estratta (101 s). Le uscite sono di nuovo finite nella cartella di una LoRA
+    (`@fank_frazetta2`): conferma l'idea 3 qui sotto; spostate in `~/.cache/anima-merger-dev/m410f/`.
+  - M4.10f, decisione 4 (prima di f3): le schede di Griglia, Blocchi ed Esplora per prompt, negativo,
+    larghezza, altezza, passi, CFG, seed, sampler e flow shift ripetono intervalli e valori vuoti della scheda
+    del modo Immagine (stesso modello `ImageSettings` in `preview/request.py` per i quattro comandi), più
+    "uguale in ogni immagine" del modo; prima dicevano solo "come nel modo Immagine".
+  - M4.10f3 prova a schermo dell'utente il 2026-12-11, dopo `setup --reinstall-app` su 47bce7c: esito
+    positivo, nessun difetto dell'app; tutti i lavori finiti, uscite nella cartella delle immagini. Immagine con
+    `anima_baseV10` e `@manara` a forza 1 (104 s); merge temporaneo `anima_baseV10` + `westernMixAnimaV30`
+    (weighted_sum, flat, Valore alto 0.5) dal pulsante "Prova nell'Anteprima" del Merge (119 s), con l'avviso
+    "B invariato" visto lasciando vuoto il Valore alto; griglia 2x2 sul merge (CFG 5/7 x seed 1/2, 293 s);
+    Blocchi con `@manara` (4 gruppi, valore 0, 382 s); Esplora con 3 tentativi su un merge
+    `anima_malestyle_base` + `anima_baseV10` (311 s); tre immagini su `Anima-2.9B-preview-v1` (40 blocchi,
+    110-117 s ciascuna). Profilo di memoria standard senza ripieghi nella riproduzione da terminale (lo Storico
+    non lo registra).
+    Le immagini del 2.9B con il prompt "oil paint ... dark fantasy oil painting ..." hanno il soggetto in un
+    piccolo quadro al centro e il resto nero. Riprodotto da terminale con lo stesso seed e con euler a CFG 4;
+    invariato anche calcolando il RoPE in float32 come ComfyUI (prova temporanea, codice non cambiato); il file
+    ha le chiavi del 2B a 40 blocchi più i buffer `pos_embedder.*` con gli stessi valori di quelli calcolati. Con
+    un prompt luminoso (campo di fiori, cielo) il 2.9B dà un'immagine piena. L'utente ha visto lo stesso
+    risultato in Krita sul 2.9B con quel prompt, anche con seed casuali e senza pre-prompt né tag di stile o
+    qualità: è un comportamento del modello 2.9B preview con quel prompt, non dell'app (probabile).
+  - M4.10f4 prova a schermo dell'utente il 2026-12-11 (stessa installazione di f3, cambiati solo documenti):
+    esito positivo, nessun difetto. Libreria (scansione, dettaglio, Prova nell'Anteprima, Invia a), Storico
+    (carica nella pagina, riprendi, immagine nell'Anteprima), Impostazioni, finestra Runtime e modelli e un giro
+    in italiano con i "?" a campione: tutto a posto. Coda non riprovata: i lavori brevi finiscono prima di poterne
+    annullare uno, ed era già stata provata dall'utente in prove precedenti. Le cartelle dati e immagini cambiate per errore nelle
+    Impostazioni sono state rimesse ai valori predefiniti (campi `null` in `settings.json`; nessun file era stato
+    scritto nella cartella scelta per errore). In più: rimappatura in Converti di `frank_feazetta_test2` da 28 a
+    40 blocchi (0,4 s) e quattro immagini su `Anima-2.9B-preview-v1` con la LoRA rimappata, da sola e con
+    `Karen2-000006_remap40` (108-122 s ciascuna): risultato ottimo secondo l'utente; conferma sulle immagini
+    l'ipotesi "probabile" che una LoRA di 28 blocchi rimappata funzioni sul 2.9B, già vista in Krita in M1.
+  - M4.10g dettaglio approvato il 2026-12-11: g1 la voce di un test nello Storico vero; g2 le idee 1-4 ora (la
+    cartella di uscita fissa delle Impostazioni, "Invia a: Rimappa" della Libreria e i 52 blocchi vanno in M5);
+    g3 criterio di uscita, milestones, CODEMAPS e `CLAUDE.md`; g4 revisione finale del ramo e controlli; g5 push
+    e merge in `main` con una pull request su GitHub.
+  - M4.10g1 (2026-12-11): la voce più vecchia dello Storico era un `blockmap` di
+    `test_the_progress_line_is_cleared_on_error_and_on_ctrl_c`, scritto il 2026-12-04 alle 19:20 mentre si
+    sviluppava M4.9a; lo stesso commit (d4eaec0, 22:28) ha aggiunto `scratch_data_dir` in `tests/conftest.py`, che
+    manda la cartella dati di ogni test in una cartella temporanea senza monkeypatch (il `monkeypatch.undo()` di quel
+    test non la toglie). I 12 test che tolgono la variabile mettono HOME e XDG in cartelle temporanee o usano
+    percorsi espliciti; gli E2E hanno `isolated_environment`. Nessuna correzione al codice: voce tolta dallo
+    Storico (copia di prima in `~/.cache/anima-merger-dev/history-before-g1.jsonl`).
+  - M4.10g2 idea 1 (2026-12-11): accanto ai pulsanti di ogni pagina che ne ha (Merge, Bake, Merge LoRA,
+    Ridimensiona, Estrai, Correggi conflitto, Converti, Anteprima, Compatibilità, Analisi) una riga dice perché sono
+    spenti: "Prima sistema N cose, elencate qui sopra" quando sono i problemi del modulo, altrimenti il motivo
+    della pagina com'è (un file o una ricetta in lettura, il modulo in controllo), "Un lavoro di questa pagina è
+    in corso" con un lavoro della pagina; nascosta quando i pulsanti si possono usare. Testo da
+    `viewmodel/run_status.py` (senza Qt), etichetta `ui/widgets/run_status.py` (va a capo: un motivo lungo non
+    allarga la finestra), `FormGate.problems_behind` conta i problemi solo quando sono loro il motivo. In
+    Compatibilità e Analisi la riga si nasconde mentre un controllo gira (lo dice la barra di avanzamento). In
+    Correggi conflitto la riga dice il motivo di Avvia: Controlla può restare acceso quando manca solo il file
+    JSON. Scheda `merge.check` aggiornata. Revisione: nessun HIGH rimasto (applicati a capo, riga nascosta durante
+    un controllo, test di `problems_behind`, dello stato occupato e di un altro motivo).
+  - M4.10g2 idea 2 (2026-12-11): in Converti l'elenco "Non disponibile per questo file" non è più sempre aperto:
+    una riga dice "N scelte non sono disponibili per questo file" e il pulsante "Mostra perché" / "Nascondi" apre
+    l'elenco di prima con i motivi (chiuso all'inizio; resta aperto per il file seguente; i motivi restano anche
+    nei suggerimenti delle voci spente). Quello che blocca Avvia resta nell'elenco sopra i pulsanti e nella riga
+    dell'idea 1. Elenco e conteggio da `viewmodel/convert_unavailable.py` (senza Qt: il numero è la lunghezza
+    dell'elenco, non è ricontato dal testo); nome accessibile fisso del pulsante. Scheda `convert.file`
+    aggiornata. Revisione: nessun HIGH; applicati elenco in viewmodel, nome accessibile, test del cambio di modo,
+    del pulsante senza scelte spente e del file tolto.
+  - M4.10g2 idea 3 (2026-12-12): con il campo di uscita vuoto, Sfoglia passava una cartella vuota e la finestra
+    di sistema apriva l'ultima che ricordava (in f1 un checkpoint è finito tra le LoRA). Ora si apre nella
+    cartella del file d'ingresso dello stesso tipo dell'uscita: modello A (Merge), checkpoint (Bake), prima LoRA
+    dell'elenco (Merge LoRA), LoRA da ridimensionare, LoRA da correggere (Correggi conflitto), file da convertire
+    (Converti e Rimappa). Estrai (ingressi checkpoint, uscita LoRA) e Anteprima (cartella delle immagini) restano
+    come prima. Con il campo già pieno si apre lì; senza file, o con la sua cartella sparita, resta l'ultima
+    cartella della finestra. `viewmodel/path_text.browse_start` (anche `~` e una cartella come ingresso),
+    `PathPicker.set_start_reference`; frase nelle sette schede `*.out`. Revisione: nessun HIGH, nessun rischio di
+    scrittura (la cartella è solo proposta, i controlli dell'uscita restano); applicati `~` espanso una volta, la
+    cartella come ingresso, i test dei casi limite e della prima riga vuota di Merge LoRA.
+  - M4.10g2 idea 4 (2026-12-12): la rimappatura si leggeva solo nella tendina Operazione di Converti; la
+    descrizione della pagina esisteva ma compariva solo nelle pagine segnaposto, cioè mai. Ora la voce della
+    barra laterale si chiama "Converti e rimappa" (la chiave `convert` resta: impostazioni e Storico invariati),
+    ogni voce della barra laterale ha come suggerimento la descrizione della sua pagina, e Converti la mostra
+    sotto l'intestazione ("...rimappa una LoRA su una generazione più grande (per esempio da 28 a 40 blocchi, il
+    2.9B)": solo verso l'alto, il core rifiuta il contrario). I testi che citavano "la pagina Converti" (tre
+    messaggi del viewmodel, schede di guida en/it) seguono il nome nuovo; la scheda `convert.limit.operation`
+    dice che la rimappatura si sceglie lì. Rilette le altre 13 descrizioni, mai mostrate finora: corretta quella
+    di Compatibilità (la correzione si fa in Correggi conflitto). Revisione: nessun HIGH; applicati "per esempio"
+    (il core arriva anche a 52 blocchi), la voce costruita prima di aggiungerla, il test in italiano.
+  - Idee da valutare in M4.10g (dalle prove a schermo; tutte fatte in M4.10g2, commit b6f1481, 0245495, 7d17197,
+    5dad3a4):
+    1. Il motivo per cui Avvia è spento ("Prima di poter avviare") sta sotto i campi, lontano dal pulsante: un
+       utente può non collegarli (f1, Converti).
+    2. L'elenco "Non disponibile per questo file" di Converti è lungo e sempre visibile anche quando la scelta
+       fatta è valida: potrebbe restare nei suggerimenti delle voci spente o ridursi a una riga (f1).
+    3. La finestra Sfoglia dell'uscita si apre nell'ultima cartella usata, che nel Bake era quella della LoRA:
+       l'uscita è finita tra le LoRA (un checkpoint lì disturba la Libreria e i test di integrazione). Proporre
+       la cartella del checkpoint, o una cartella di uscita fissa delle Impostazioni (f1, Bake).
+    4. La rimappatura di una LoRA verso il 2.9B non si trova: sta in Converti, alla voce Operazione, e l'utente
+       la cercava come pagina a sé. Nominarla meglio nella descrizione della pagina nel menu, o aggiungere
+       "Invia a: Rimappa" nella Libreria per le LoRA di 28 blocchi (f4).
+  - M4.10g3, chiusura di M4 (2026-12-12). Criterio di uscita verificato punto per punto:
+    - tutte le operazioni utilizzabili dalla GUI con spiegazioni: 14 pagine e la finestra Runtime e modelli coprono 19
+      dei 22 comandi; `inspect`, `blockmap` e `recipe` restano senza pagina (decisione 2 di M4.10) e hanno le loro
+      schede, come `gui`, che apre la finestra; la ricetta si carica dalle pagine ("Carica ricetta"), quello che dice `inspect` compare quando si
+      sceglie un file;
+    - nessun parametro senza scheda: `PENDING_COMMANDS` vuoto da M4.10d2 (`test_guide_coverage.py`), un test "ogni
+      pulsante ? ha la sua scheda" per pagina e il giro di tutte le pagine (`test_every_page.py`); 0 voci aperte su
+      91 in "Spiegazioni per l'utente";
+    - test E2E con pytest-qt: 852 test in 51 file di `tests/e2e`; suite completa con 12436 test passati e 64 saltati, copertura
+      99,76%.
+    - g1 (voce di un test nello Storico): scritta il 2026-12-04 prima dell'isolamento `scratch_data_dir` aggiunto lo
+      stesso giorno; nessuna correzione al codice, voce tolta.
+    - Passano a M5: i 52 blocchi nella GUI; una cartella di uscita fissa nelle Impostazioni (seconda metà
+      dell'idea 3); "Invia a: Rimappa" nella Libreria (seconda metà dell'idea 4); la Coda con lavori brevi da provare
+      a schermo (in f4 finivano prima di poterne annullare uno). Dopo la 0.1 resta la TUI.
+    - Documenti: CODEMAPS con le mappe nuove della GUI (`gui.md`) e degli altri pacchetti (`app.md`); `CLAUDE.md` non
+      descrive più GUI, guida e anteprime come pianificate.
+  - M4.10g4, revisione finale del ramo (2026-12-12): quattro revisioni in sola lettura, una di sicurezza;
+    niente di critico. Non letti per intero:
+    `widgets/lora_list.py`, `compat_fields.py`, `analysis_fields.py`, `runtime_scripts/`. Corretti otto difetti, ognuno
+    con un test che prima falliva o con una riproduzione:
+    - "Mostra la ricetta" si apriva una volta sola: la finestra chiusa veniva eliminata da Qt e la pagina la usava ancora;
+    - Anteprima dimenticava tutto il modulo al riavvio se un campo superava i limiti di ciò che si ricorda (un prompt
+      oltre 4000 caratteri): ora resta l'ultimo testo che ci stava;
+    - una nota scritta da un altro programma durante `library scan` o `library import-labels` andava persa: ogni
+      modifica di `library.json` tiene un blocco (`library.json.lock`, `core/file_lock.py`, lo stesso dello Storico) e la
+      scansione si riporta sull'indice riletto appena prima di salvare;
+    - "Rimuovi i lavori conclusi" premuto nell'istante in cui un lavoro finiva ne perdeva l'esito e la pagina restava occupata;
+    - una tabella CSV già esistente spegneva anche Controlla in Ridimensiona ed Estrai, che non la scrive;
+    - l'epoca scelta si perdeva rinominando insieme i file di un addestramento (`acl-000001` in `hero-000001`);
+    - un seme di migliaia di cifre dava un errore non gestito;
+    - nomi di file con tag HTML interpretati nelle domande di conferma e nei suggerimenti delle tabelle.
+    Le altre segnalazioni, minori, passano a M5 (elenco lì).
 
 ## M5. Rifinitura e release 0.1 (Fase 5, circa 1-2 giorni)
 
@@ -2522,6 +4518,20 @@ di riscaricarli, lo scaricamento è l'ultima scelta; M3.3 e M3.4 hanno anche la 
   GPL-3.0-or-later (decisa il 2026-10-30) con `THIRD_PARTY_NOTICES.md` per le parti di terzi.
 - Criterio di uscita: release 0.1 provata su modelli reali delle tre generazioni; mappa dei
   blocchi confermata o corretta con l'Effective Block Analyzer.
+- Dalla chiusura di M4 (2026-12-12): i 52 blocchi nella GUI; una cartella di uscita fissa nelle Impostazioni;
+  "Invia a: Rimappa" nella Libreria per le LoRA di 28 blocchi; la Coda con lavori brevi da provare a schermo.
+- Dalla revisione finale di M4 (M4.10g4, 2026-12-12), priorità bassa, da riprodurre prima di correggere:
+  - Storico: il dettaglio non si aggiorna dopo Riprendi; righe oltre il limite di lettura scritte ma poi illeggibili;
+    argomenti accorciati nel diario offerti per Copia e Riprendi; ordine diverso dalla colonna Inizio.
+  - Anteprima: la stessa LoRA in due righe, in modalità Blocchi, analizza sempre la prima; i pesi del merge temporaneo
+    non controllati nel modulo; `size_format` sconosciuto nella memoria; titoli di griglia, blocchi ed esplorazione
+    che nominano Riprendi quando non è offerto.
+  - Finestra e lavori: processi forse ancora vivi se l'app è chiusa con SIGTERM o SIGHUP (non verificato); posizione,
+    ultima pagina e modalità non salvate uscendo con Ctrl+C; righe di un lavoro tenute senza limite; timer fermo dopo
+    un arresto scaduto; un numero di byte enorme nell'avanzamento (`human_size`).
+  - Libreria: "Solo questo file" non mostra le parole dell'addestramento; "Look up" e Search entrambi "Cerca" in
+    italiano; `import_labels` quadratico.
+  - Converti non dice i motivi di "Fatta per"; la cartella delle epoche in Compatibilità avvia una lettura a ogni tasto.
 - Limiti noti da correggere prima della release (priorità bassa, annotati il 2026-10-31):
   - M0.6: una LoHa/LoKr che tocca solo blocchi oltre il 27 risulta "non Anima" invece di
     "generazione non supportata" (`count_anima_modules` conta zero moduli perché quei blocchi

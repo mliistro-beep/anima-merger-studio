@@ -1,0 +1,177 @@
+# Spiegazioni delle opzioni di `compat` e della pagina Compatibilità. Affidabilità: certo /
+# probabile / da_verificare (da verificare su Anima); l'etichetta di una voce è quella della sua
+# affermazione più debole. Le stesse voci, con le stesse chiavi, esistono in en/compat.toml.
+
+[[card]]
+key = "compat.lora"
+kind = "option"
+title = "LoRA da controllare"
+what = "Una LoRA che pensi di usare insieme alle altre della lista: in un merge, oppure caricarla insieme alle altre in Krita o ComfyUI. Il controllo prende da 2 a 8 LoRA; ognuna ha la sua Forza, i suoi Pesi per blocco e il suo Fatta per."
+effect = "Ogni coppia viene misurata solo dai pesi, senza generare un'immagine: il coseno (le due LoRA spingono gli stessi pesi nello stesso verso?), la sovrapposizione oltre il caso (usano le stesse direzioni?) e la forza della loro somma, su tutto il modello, per blocco, per parte del blocco e nei moduli che leggono il prompt. Ogni misura ha una luce, verde, gialla o rossa. I numeri sono certi; cosa significa una luce per le immagini è da verificare su Anima, e i limiti delle luci sono una prima taratura. Le LoRA vengono solo lette e non si scrive niente se non salvi il risultato. Ci vogliono pochi secondi per coppia (probabile)."
+when = "Prima di unire delle LoRA o di caricarle insieme: una luce rossa dice dove e perché potrebbero scontrarsi, e i suggerimenti dicono cosa provare."
+reliability = "da_verificare"
+
+[[card]]
+key = "compat.strength"
+kind = "option"
+title = "Forza"
+what = "Quanto forte verrà usata la LoRA della riga (predefinito 1)."
+effect = "Il controllo misura le LoRA come le combinerebbe un merge con queste forze, quindi una forza più bassa rende la somma più piccola. Una forza negativa sottrae la LoRA e trasforma un coseno di +1 in -1. Il numero si scrive con il punto (0.8)."
+when = "Dai le forze che pensi di usare: in un merge, oppure come forze delle LoRA in Krita o ComfyUI."
+reliability = "certo"
+
+[[card]]
+key = "compat.weights"
+kind = "option"
+title = "Pesi per blocco della LoRA"
+what = "Con quale forza ogni blocco del transformer usa la LoRA della riga. Il pulsante Pesi... apre l'editor (modalità avanzata)."
+effect = "Il controllo misura le LoRA con questi pesi applicati, come farebbe un merge. I pesi di ogni LoRA si scrivono per la generazione su cui le LoRA sono misurate (28, 40 o 52 blocchi): la generazione più grande tra loro. Un testo che va bene solo per la generazione della sua LoRA viene rifiutato, e il messaggio dice quale LoRA ha deciso la generazione. Il pulsante aspetta che tutte le LoRA della lista siano state lette."
+when = "Dai i pesi per blocco che pensi di usare. Cosa fa ogni blocco su Anima non è verificato."
+reliability = "da_verificare"
+
+[[card]]
+key = "compat.source-blocks"
+kind = "option"
+title = "Generazione della LoRA"
+what = "Per quale generazione di Anima (28, 40 o 52 blocchi) è stata fatta la LoRA della riga (modalità avanzata, campo Fatta per)."
+effect = "Se lasci Automatica si usa il timbro lasciato dalla rimappatura di questa app; se non c'è, la generazione più piccola che contiene i blocchi del file, che è un'ipotesi e il rapporto lo dice (probabile). Le LoRA sono misurate sulla generazione più grande tra loro; una LoRA fatta per meno blocchi viene spostata lì in memoria con la mappatura della pagina Converti e rimappa: la mappatura è certa, ma quanto bene una LoRA così funzioni sul modello più grande è da verificare su Anima."
+when = "Sceglila se sai per quale generazione è stata fatta una LoRA, soprattutto se tocca solo i primi blocchi."
+reliability = "da_verificare"
+
+[[card]]
+key = "compat.base"
+kind = "option"
+title = "Checkpoint base"
+what = "Facoltativo: il checkpoint di Anima su cui userai le LoRA, della stessa generazione delle LoRA."
+effect = "Con il base il rapporto dice anche quanto è grande la somma degli aggiornamenti rispetto ai pesi che cambia, per esempio 'the sum changes the weights it touches by 1.0%'. Contano solo i tensori che qualche LoRA tocca, non tutto il checkpoint, quindi il numero è più grande della modifica dell'intero modello; non ha ancora una luce. Legge quei tensori del checkpoint: circa 20 secondi su un disco veloce con il file già in cache, di più su un disco lento (probabile). Un checkpoint di un'altra generazione, o senza le forme che le LoRA cambiano, viene rifiutato."
+when = "Indicalo quando vuoi sapere quanto le LoRA insieme cambiano il modello; lascialo vuoto per un controllo più rapido."
+reliability = "probabile"
+
+[[card]]
+key = "compat.all-pairs"
+kind = "option"
+title = "Tutte le coppie"
+what = "Da riga di comando stampa la mappa dei blocchi di ogni coppia, non solo della peggiore."
+effect = "La pagina ha comunque tutte le coppie: il rapporto di testo mappa la coppia peggiore (la luce peggiore, poi quella più lontana dai limiti del rosso), e la lista sopra le mappe a calore mostra le mappe di qualsiasi coppia tu scelga."
+when = "Da riga di comando, usala con 3 o più LoRA quando vuoi vedere ogni coppia blocco per blocco."
+reliability = "certo"
+
+[[card]]
+key = "compat.epochs"
+kind = "option"
+title = "Epoche di una LoRA"
+what = "Le epoche di un addestramento da confrontare: nella pagina la modalità Epoche di una LoRA, una cartella (fino a 200 file) oppure da 2 a 30 file; lo stesso da riga di comando."
+effect = "Risponde, solo dai pesi, a come cambia la LoRA da un'epoca all'altra, quali epoche vale la pena provare in anteprima e se le ultime mostrano un segno di stracottura. Un segno o una candidata è un risultato, non un errore. I numeri sono certi; cosa significano per le immagini è da verificare su Anima."
+when = "Dopo un addestramento, per scegliere le epoche da provare con un'immagine di prova invece di provarle tutte. Indica la cartella in cui l'addestramento ha salvato le epoche, oppure scegline alcune."
+reliability = "da_verificare"
+
+[[card]]
+key = "compat.json"
+kind = "option"
+title = "Salva JSON"
+what = "Salva tutto il rapporto in un file JSON, per un programma o per un confronto successivo: il controllo delle LoRA, oppure il confronto delle epoche (un documento di tipo suo, compat_epochs)."
+effect = "Il file si scrive dal risultato già calcolato: non si rilegge niente. Deve essere un file nuovo che finisce in .json, in una cartella che esiste; non si sovrascrive mai niente. Il documento ha uno schema_version (ora 1), nessuna data e nessun nome di cartella, solo i nomi dei file, quindi si può condividere. Un numero che non è definito vale null."
+when = "Usalo per tenere le misure di una combinazione, o per confrontarle con i tuoi script."
+reliability = "certo"
+
+[[card]]
+key = "compat.csv"
+kind = "option"
+title = "Salva CSV"
+what = "Salva le misure come tabella: per le LoRA una riga per coppia e ambito (totale, blocco, componente, prompt, text encoder), con i numeri e le luci; per le epoche una riga per epoca e ambito (totale, blocco, componente)."
+effect = "La tabella si scrive dal risultato già calcolato. Deve essere un file nuovo che finisce in .csv, in una cartella che esiste; non si sovrascrive mai niente."
+when = "Usalo per ordinare o disegnare le misure in un foglio di calcolo."
+reliability = "certo"
+
+[[card]]
+key = "compat.heatmap"
+kind = "option"
+title = "Mappe a calore della coppia"
+what = "Due mappe della coppia scelta nella lista (prima la coppia peggiore): l'energia di ogni LoRA per blocco e la sovrapposizione oltre il caso per blocco."
+effect = "La prima mappa confronta dove le due LoRA mettono la loro energia: ogni blocco è la quota della prima LoRA meno la quota della seconda, in punti percentuali dell'energia di ciascuna, quindi un blocco positivo è dove la prima è più forte. La seconda mappa è la sovrapposizione oltre il caso, da 0 a 1, solo nei blocchi in cui entrambe le LoRA hanno una quota reale della loro energia: gli altri non vengono giudicati nemmeno dal rapporto e non mostrano dati. Passa il mouse su una cella per leggerne il valore. I numeri sono certi; se una sovrapposizione alta rovini le immagini, e cosa fa ogni blocco su Anima, è da verificare su Anima."
+when = "Guarda i blocchi in cui la sovrapposizione è alta: lì le due LoRA con più probabilità si fanno concorrenza, ed è lì che i pesi per blocco di un suggerimento tengono fuori una delle due."
+details = "Nel terminale la tabella della coppia peggiore ha una barra per blocco: + dove le due LoRA spingono nella stessa direzione, - dove spingono in direzioni opposte. Nella sua colonna del semaforo G, Y e R sono verde, giallo e rosso, e . segna un blocco dove una LoRA ha una quota piccola della sua energia, che non viene giudicato."
+reliability = "da_verificare"
+
+[[card]]
+key = "compat.limit.lora-list"
+kind = "limit"
+title = "La lista delle LoRA, in parole semplici"
+what = "Ogni riga è una LoRA. Aggiungi LoRA mette una riga nuova in fondo; Su e Giù spostano una riga; Rimuovi la toglie. Un controllo prende da 2 a 8 LoRA."
+effect = "Si misura ogni coppia, quindi il lavoro cresce con il quadrato del numero: controlla più LoRA in gruppi più piccoli. Con 3 o più LoRA si giudica anche la somma di tutte. Lo stesso file può essere nella lista due volte: una nota te lo ricorda. La modalità semplice mostra solo il file e la forza di ogni riga; i pesi per blocco e la generazione della LoRA sono nella modalità avanzata. Le LoRA sono misurate sulla generazione più grande tra loro, e una nota sotto la lista lo dice quando sono diverse."
+reliability = "certo"
+
+[[card]]
+key = "compat.limit.suggestions"
+kind = "limit"
+title = "I suggerimenti"
+what = "Cosa provare quando una luce non è verde, ognuno con la sua etichetta di affidabilità."
+effect = "Una forza più bassa (probabile: la somma è misurata, che le immagini migliorino è probabile) e dei pesi per blocco che tengono una LoRA fuori dai blocchi in cui le due si scontrano (da verificare su Anima) hanno il pulsante Usa nel Merge LoRA: apre la pagina Merge LoRA con queste LoRA e quel valore applicato, e lascia le altre scelte come le avevi lasciate. Lo stesso valore va bene come forza della LoRA in Krita o ComfyUI. Delle parole chiave distinte non hanno un valore da usare. Quando due LoRA si scontrano il rapporto dà anche una riga pronta per la correzione del conflitto, che scrive una nuova LoRA. Genera sempre un'immagine di prova con la combinazione prima di fidarti."
+details = "Le soglie del semaforo sono da verificare su Anima: coseno 0,2 e 0,5, sovrapposizione 0,3 e 0,6, forza 1,5 e 2,5; con 3 o più LoRA le soglie della somma crescono con il loro numero, perché anche LoRA indipendenti sommate diventano più forti. Una forza più bassa cura la forza totale, non la direzione: due epoche della stessa LoRA restano rosse per il coseno anche a forza ridotta, quindi usane una sola. Tenere una LoRA fuori da alcuni blocchi è suggerito solo se le resta almeno il 40% della sua energia. Il rimedio corregge sempre la seconda LoRA della coppia (per tenere l'altra, scambiale nella pagina Correggi conflitto); porta con sé la generazione ma non forze e pesi per blocco, che valgono ancora quando usi il risultato; con 3 o più LoRA ogni rimedio corregge una coppia, e le LoRA corrette possono ancora scontrarsi. Non è proposto per LoRA di generazioni diverse, nella modalità delle epoche, o se il coseno supera 0,5 in valore assoluto (quasi la stessa LoRA, come due epoche)."
+reliability = "da_verificare"
+
+[[card]]
+key = "compat.limit.uses"
+kind = "limit"
+title = "Due LoRA dello stesso soggetto, o un merge"
+what = "Due usi oltre a controllare LoRA da caricare insieme: confrontare due LoRA dello stesso soggetto o stile, e controllare una LoRA unita rispetto alle sue sorgenti."
+effect = "Un coseno basso non vuol dire che due LoRA siano di concetti diversi: due LoRA dello stesso soggetto, addestrate su immagini diverse, hanno dato 0.08, verde, mentre due epoche di uno stesso addestramento hanno dato 0.97, rosso (probabile, misurato su poche LoRA reali). Per controllare un merge, metti nella lista la LoRA unita e una delle sue sorgenti: una sorgente che nel merge ha tenuto molto di sé dà un coseno alto con la LoRA unita, una che è andata in gran parte persa uno basso (da verificare su Anima). Le due vengono misurate come se fossero caricate insieme, quindi lì una forza gialla o rossa è normale e non è un problema del merge."
+reliability = "da_verificare"
+
+[[card]]
+key = "compat.limit.modes"
+kind = "limit"
+title = "Le due modalità della pagina"
+what = "LoRA usate insieme controlla da 2 a 8 LoRA diverse che pensi di unire o di caricare insieme. Epoche di una LoRA confronta i file che un addestramento ha salvato, un'epoca dopo l'altra."
+effect = "Si vedono solo i campi della modalità scelta; l'altra modalità tiene quello che hai scritto. Cambiare modalità toglie il risultato mostrato. Tutte e due le modalità leggono soltanto i file e non scrivono niente se non salvi il risultato."
+reliability = "certo"
+
+[[card]]
+key = "compat.limit.epochs-files"
+kind = "limit"
+title = "Dove sono le epoche"
+what = "Una cartella: i file .safetensors della cartella stessa sono le epoche di un addestramento (fino a 200 file; nelle sottocartelle non si entra). Alcuni file: da 2 a 30 file di epoche scelti con Aggiungi file...; Rimuovi toglie quelli selezionati."
+effect = "L'ordine lo decidono i file, con il primo di questi criteri che tutti i file hanno: il numero di epoca, il numero di passi, il numero alla fine del nome del file (il file senza numero è quello finale); altrimenti l'ordine della lista, con un avviso. Quindi l'ordine della lista non conta quando lo dicono i file. Una riga sotto il campo dice quante epoche sono state trovate e la generazione su cui sono misurate. Una cartella con file di più addestramenti o senza file .safetensors, due file con la stessa epoca o file di un'altra dimensione di modello vengono rifiutati, e il messaggio dice cosa dare invece."
+details = "Un percorso che è una cartella, un dispositivo o una pipe non è un file regolare ed è rifiutato. I moduli che in un file non si possono misurare (valori NaN o infiniti) sono esclusi da tutte le epoche; se sono la maggior parte, l'addestramento è probabilmente andato in divergenza a quell'epoca: rifallo senza quel file. I file senza moduli del modello delle immagini misurabili, o con soli moduli del text encoder, sono rifiutati."
+reliability = "probabile"
+
+[[card]]
+key = "compat.limit.epochs-options"
+kind = "limit"
+title = "Forza, pesi per blocco e generazione delle epoche"
+what = "Si danno una volta, per tutte le epoche: la forza (sempre visibile, vuota vale 1), i pesi per blocco e la generazione per cui è fatta la LoRA (modalità avanzata)."
+effect = "Ogni epoca viene misurata allo stesso modo, altrimenti una forza diversa sembrerebbe crescita. Una forza 0, o dei pesi per blocco che mettono a zero ogni blocco, non lasciano niente da confrontare e vengono rifiutati. I pesi per blocco si scrivono per la generazione su cui le epoche sono misurate: il pulsante Pesi... aspetta che le epoche siano state lette. Dai la forza a cui pensi di usare la LoRA: la colonna della forza e le candidate sono calcolate con quella."
+reliability = "certo"
+
+[[card]]
+key = "compat.limit.epochs-result"
+kind = "limit"
+title = "Le epoche da provare, e i segni"
+what = "Al massimo 3 epoche da provare in anteprima, e i segni che le ultime epoche potrebbero essere stracotte, ognuno con la sua etichetta di affidabilità; la tabella e i blocchi sono nel rapporto più sotto."
+effect = "Le candidate sono: la prima epoca la cui direzione è già quella finale e dopo la quale la LoRA si muove poco; l'ultima epoca prima del primo segno di stracottura; l'epoca finale a una forza più bassa, quando è solo diventata più forte, con la forza da usare per quell'epoca in Krita o ComfyUI. I segni sono una crescita della norma senza una direzione nuova, e un blocco la cui quota di energia cresce molto. I numeri sono certi, la forza è probabile, e i segni, le candidate e i loro limiti sono da verificare su Anima: i pesi non dicono la qualità delle immagini, quindi genera le anteprime delle candidate e dell'epoca finale prima di scegliere."
+details = "Nella tabella >0.9999 vuol dire appena sotto 1, non uguale. I segnali: la LoRA cresce oltre il 15% senza cambiare direzione (coseno con l'epoca prima almeno 0,99), contato solo da quando la direzione è già quella finale, perché nelle prime epoche crescere in fretta è normale; la quota di un blocco sale di 1,5 volte dalla prima all'ultima epoca, o un blocco quasi fermo all'inizio prende una quota vera: abbassa il peso di quei blocchi. Le candidate: la prima epoca dopo la quale la LoRA cambia poco (direzione finale, e movimento dell'epoca dopo sotto il 10%); l'ultima prima del primo segnale; la finale a forza ridotta, solo se quella forza è sotto 0,95. La forza equivalente si dà solo quando il coseno con la finale è almeno 0,95, e con dei pesi per blocco vale solo insieme a quei pesi."
+reliability = "da_verificare"
+
+[[card]]
+key = "compat.limit.epochs-map"
+kind = "limit"
+title = "La mappa a calore delle epoche"
+what = "Una riga per epoca, con il suo numero di epoca (oppure #N, la sua posizione nell'ordine usato), e una colonna per blocco: la quota dell'energia dell'aggiornamento di quell'epoca nel blocco."
+effect = "Ogni riga divide 100 tra i blocchi, quindi la mappa mostra dove ogni epoca mette la sua modifica, non quanto è grande (la norma è nella tabella del rapporto). Un blocco che si scalda nelle righe successive è dove l'addestramento si è concentrato: è quello che misura il segno della crescita concentrata. Passa il mouse su una cella per leggerne il valore. I numeri sono certi; se una quota che cresce significhi stracottura, e cosa fa ogni blocco su Anima, è da verificare su Anima."
+reliability = "da_verificare"
+
+[[card]]
+key = "compat.limit.preview"
+kind = "limit"
+title = "Prova nell'Anteprima"
+what = "Apre la pagina Anteprima, in modalità Immagine, con le due LoRA della coppia scelta qui e le forze del controllo, per vedere cosa fa la coppia in un'immagine vera."
+effect = "Le due LoRA prendono il posto della lista di quella pagina (chiede prima se altre LoRA o righe ripetute uscirebbero; la forza di una LoRA già presente è sostituita senza chiedere); il checkpoint, il prompt e le altre scelte restano, e non parte niente da solo. Le parole chiave di una LoRA che non era in quella lista sono proposte dal suo file, quando ci sono: guardale, perché senza le sue parole un personaggio può non comparire. I pesi per blocco del controllo e una generazione scelta a mano non passano: l'Anteprima usa la LoRA intera, quindi con dei pesi per blocco l'immagine non corrisponde del tutto al controllo (certo). Che la luce dica come saranno le immagini è da verificare su Anima: fai l'immagine con tutte e due le LoRA, poi con ognuna da sola e lo stesso seed, e confronta."
+reliability = "da_verificare"
+
+[[card]]
+key = "compat.limit.exit-codes"
+kind = "limit"
+title = "Nel terminale: come finisce il comando"
+what = "0 il controllo è fatto: qualunque colore del semaforo, verde, giallo o rosso, è un risultato, e lo sono anche i segnali e le candidate delle epoche; 1 una LoRA o la base non si possono usare, o una destinazione non va, e non viene scritto niente; 2 riga di comando sbagliata; 130 annullato con Ctrl+C, niente scritto; 141 il programma che legge l'uscita, per esempio head, l'ha chiusa prima."
+effect = "Con 141 un file JSON o CSV può essere già scritto: guarda prima di rilanciare."
+reliability = "certo"

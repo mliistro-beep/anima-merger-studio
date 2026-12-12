@@ -1,0 +1,71 @@
+# Spiegazioni della finestra stessa: il tema `app` (deciso nella M4.10a). Solo schede di limite.
+# Affidabilità: certo / probabile / da_verificare (da verificare su Anima); l'etichetta di una
+# scheda è quella della sua affermazione più debole. Le stesse schede sono in en/app.toml.
+# app.limit.events parla della riga di comando di proposito: --events esiste solo lì.
+
+[[card]]
+key = "app.limit.help-card"
+kind = "limit"
+title = "Il pulsante ?"
+what = "Il ? accanto a un campo apre la sua scheda: che cosa fa, l'effetto probabile sul risultato, quando usarlo, i valori con la loro etichetta e quanto è sicura la scheda (certo, probabile o da verificare su Anima)."
+effect = "La scheda è nella lingua scelta in Impostazioni, dal prossimo avvio dell'app. La scheda di un campo nomina anche la sua opzione della riga di comando, per chi vuole fare lo stesso da un terminale. Quando una scheda manca, la finestra lo dice in parole semplici invece di non mostrare nulla."
+reliability = "certo"
+
+[[card]]
+key = "app.limit.modes"
+kind = "limit"
+title = "Modo Semplice e Avanzato"
+what = "Il modo avanzato, in fondo alla finestra, mostra tutte le opzioni. Spento (Semplice), le pagine mostrano solo le opzioni che servono a quasi tutti."
+effect = "Cambiare modo non cancella mai quello che hai scritto: un'opzione nascosta tiene il suo valore. La finestra ricorda il modo alla prossima apertura."
+details = "Nelle pagine delle operazioni la modalità semplice elenca i valori scelti in modalità avanzata che restano in uso anche se ora sono nascosti: non vengono cambiati, e la modalità avanzata li mostra."
+reliability = "certo"
+
+[[card]]
+key = "app.limit.queue"
+kind = "limit"
+title = "La Coda"
+what = "I lavori lunghi (merge, conversioni, anteprime) vanno nella Coda e girano uno alla volta, ciascuno come processo a sé. Un lavoro è in attesa, in corso, finito, fallito o annullato; la barra conta gli elementi o i byte. Un lavoro nuovo si seleziona da solo, così il suo log si vede subito."
+effect = "Annulla ferma il lavoro e non lascia file scritti a metà. Chiudere la finestra con lavori in corso li annulla, dopo una domanda; se un lavoro non si ferma in tempo la finestra resta aperta e dice di aspettare e riprovare (se non si ferma mai, chiudi il processo dal task manager). Quando un lavoro scrive troppo in fretta, il log tiene le righe più recenti e dice quante ne ha saltate."
+details = "Copia comando dà la riga da incollare in un terminale per rifare lo stesso lavoro; non è offerto quando la riga contiene caratteri che un terminale potrebbe leggere in modo diverso, né su Windows (la riga è scritta per una shell POSIX)."
+reliability = "certo"
+
+[[card]]
+key = "app.limit.graphics-card"
+kind = "limit"
+title = "Scheda grafica"
+what = "Quale scheda grafica fa le anteprime, quando il computer ne ha più di una: 0 è la prima. Automatica usa la prima."
+effect = "La usano solo le anteprime: merge, conversioni e analisi no. Un'anteprima ha bisogno di memoria libera sulla scheda: chiudi i programmi che la occupano (Krita, ComfyUI, un gioco) prima di un lavoro lungo."
+reliability = "certo"
+
+[[card]]
+key = "app.limit.settings-file"
+kind = "limit"
+title = "Il file delle impostazioni"
+what = "La pagina Impostazioni si salva in settings.json, nella cartella anima-merger-studio della cartella di configurazione (~/.config su Linux, AppData/Roaming su Windows, Library/Application Support su macOS). Dimensione e posizione della finestra, ultima pagina e modo stanno in window.ini, accanto."
+effect = "Un file delle impostazioni che non si riesce a leggere, o che ha scritto una versione più nuova dell'app, non viene mai sostituito: la pagina dice che cosa non va e i suoi campi restano spenti. Correggi il file a mano, oppure rinominalo per ripartire dai valori di base, poi premi Ricarica."
+details = "La cartella dati può stare ovunque; il file delle impostazioni resta sempre nella cartella di configurazione."
+reliability = "certo"
+
+[[card]]
+key = "app.limit.language"
+kind = "limit"
+title = "Lingua"
+what = "La lingua della finestra e delle schede: italiano o inglese. Automatica segue la lingua del sistema: italiano quando è italiana, inglese negli altri casi."
+effect = "Il cambio vale dal prossimo avvio dell'app; fino ad allora la finestra resta com'è. Nomi dei file, nomi dei modelli e metadati dei file non vengono mai tradotti."
+reliability = "certo"
+
+[[card]]
+key = "app.limit.events"
+kind = "limit"
+title = "Eventi (--events)"
+what = "--events è un'opzione della riga di comando, da scrivere prima del comando (anima-merger --events convert ...): il comando scrive allora righe, avanzamento ed esito in JSON, un evento per riga."
+effect = "Non cambia che cosa fa il comando. Serve ai programmi, non alle persone: la finestra la usa per seguire i lavori della Coda. In un terminale si vede JSON al posto del testo."
+reliability = "certo"
+
+[[card]]
+key = "app.limit.recipe"
+kind = "limit"
+title = "Carica la ricetta..."
+what = "Ogni file fatto dall'app tiene la sua ricetta nei metadati: le sorgenti con il nome del file e il loro SHA-256, il metodo o l'operazione, i pesi e le opzioni. Carica la ricetta... legge solo l'intestazione di un file fatto da questa app e mette la sua ricetta nel modulo; non parte niente."
+effect = "Una ricetta contiene nomi di file, mai cartelle: le sorgenti sono cercate per nome nelle cartelle dei modelli già scelti e accanto al file. Un file trovato per nome non è per forza lo stesso, quindi la pagina confronta lo SHA-256 in secondo piano e dice quando è diverso. I pesi tornano come testo esatto; nella pagina Merge un seme casuale è mostrato, ma i pesi vengono dal testo. Nella pagina Bake la generazione di una LoRA torna solo se non era una supposizione. Un file senza ricetta, con la ricetta di un'altra operazione o con una rovinata riceve un messaggio che dice cosa fare."
+reliability = "certo"

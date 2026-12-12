@@ -25,6 +25,7 @@ from anima_merger.preview.grid_axes import (
     check_axes,
     parse_axis,
 )
+from anima_merger.runtime.paths import DEFAULT_IMAGES_HELP
 
 _WEIGHT_OPTIONS = (
     ("weights", "--weights"),
@@ -63,7 +64,7 @@ def add_grid_options(parser: argparse.ArgumentParser, *, with_queue: bool = True
         metavar="DIR",
         help="the folder of the grid (new, or empty, or the folder of the same grid, which is "
         "resumed). Default: a new folder grid_MODEL_DATE-TIME in the folder of the images of the "
-        f"settings, else in the 'generated' folder of the data folder. At most {MAX_CELLS} cells",
+        f"settings, else {DEFAULT_IMAGES_HELP}. At most {MAX_CELLS} cells",
     )
     _add_scale_options(parser)
     if with_queue:

@@ -27,7 +27,8 @@ import re
 import stat
 from pathlib import Path
 
-from anima_merger.core.messages import message
+from anima_merger.core.messages import message_t
+from anima_merger.i18n import N_
 from anima_merger.runtime.data_dir import DATA_DIR_ENV, DataDirError, check_data_dir
 from anima_merger.runtime.paths import RuntimePaths, create_folders
 
@@ -39,8 +40,8 @@ except ImportError:  # pragma: no cover - Windows has neither
     pwd = None  # type: ignore[assignment]
 
 _PRIVATE_MODE = 0o700
-_CHOOSE_ANOTHER = (
-    f"Choose another data folder in the settings file or with the variable {DATA_DIR_ENV}"
+_CHOOSE_ANOTHER = N_(
+    "Choose another data folder in the settings file or with the variable {variable}"
 )
 
 
@@ -125,13 +126,36 @@ def check_data_dir_access(paths: RuntimePaths) -> tuple[str, ...]:
     except FileNotFoundError:
         return ()
     except OSError as exc:
-        problem = f"the data folder could not be checked ({type(exc).__name__})"
-        raise DataDirError(message(root, problem, _CHOOSE_ANOTHER)) from exc
+        problem = N_("the data folder could not be checked ({reason})")
+        raise DataDirError(
+            message_t(
+                root, problem, _CHOOSE_ANOTHER, reason=type(exc).__name__, variable=DATA_DIR_ENV
+            )
+        ) from exc
     kind = _filesystem_type(root)
     keeps_permissions = kind is not None and kind not in _NO_PERMISSIONS
     warnings = _owner_warnings(root, info, keeps_permissions=keeps_permissions)
     _check_own_folders(paths, keeps_permissions=keeps_permissions)
     return warnings
+
+
+def check_config_dir_access(folder: Path) -> tuple[str, ...]:
+    """Warnings (not errors) when other users may write in the folder of the settings file: they
+    could change the data folder the app uses. Nothing is created or changed; a folder that is
+    not there, cannot be looked at, or is on a disk that keeps no permissions has none."""
+    if _current_user() is None:
+        return ()
+    try:
+        info = folder.stat()
+    except OSError:
+        return ()
+    if _filesystem_type(folder) in _NO_PERMISSIONS or not _others_may_write(info):
+        return ()
+    problem = N_(
+        "other users of this computer may write in the folder of the settings file, and could "
+        "change the folders the app uses"
+    )
+    return (message_t(folder, problem, N_("Make it writable only by you (chmod go-w)")),)
 
 
 def prepare_data_dir(paths: RuntimePaths) -> tuple[str, ...]:
@@ -141,14 +165,20 @@ def prepare_data_dir(paths: RuntimePaths) -> tuple[str, ...]:
     try:
         root.mkdir(mode=_PRIVATE_MODE, parents=True, exist_ok=True)
     except OSError as exc:
-        problem = f"the data folder could not be created ({type(exc).__name__})"
-        raise DataDirError(message(root, problem, _CHOOSE_ANOTHER)) from exc
+        problem = N_("the data folder could not be created ({reason})")
+        raise DataDirError(
+            message_t(
+                root, problem, _CHOOSE_ANOTHER, reason=type(exc).__name__, variable=DATA_DIR_ENV
+            )
+        ) from exc
     warnings = check_data_dir_access(paths)
     create_folders(paths)
     return warnings
 
 
-_OTHERS_WRITE = "other users of this computer may write here, and could change what the app runs"
+_OTHERS_WRITE = N_(
+    "other users of this computer may write here, and could change what the app runs"
+)
 
 
 def _owner_warnings(
@@ -158,19 +188,21 @@ def _owner_warnings(
     if user is None:
         return ()
     if info.st_uid != user:
-        problem = "the data folder belongs to another user, who could change what the app runs"
-        raise DataDirError(message(root, problem, _CHOOSE_ANOTHER))
+        problem = N_("the data folder belongs to another user, who could change what the app runs")
+        raise DataDirError(message_t(root, problem, _CHOOSE_ANOTHER, variable=DATA_DIR_ENV))
     if not _others_may_write(info):
         return ()
     if keeps_permissions:
-        advice = "Make it writable only by you (chmod go-w), or choose another data folder"
-        raise DataDirError(message(root, _OTHERS_WRITE, advice))
+        advice = N_("Make it writable only by you (chmod go-w), or choose another data folder")
+        raise DataDirError(message_t(root, _OTHERS_WRITE, advice))
     return (
-        message(
+        message_t(
             root,
             _OTHERS_WRITE,
-            "If you share this computer, choose a folder only you can write; on a disk "
-            "formatted NTFS or exFAT every folder looks like this and it can be ignored",
+            N_(
+                "If you share this computer, choose a folder only you can write; on a disk "
+                "formatted NTFS or exFAT every folder looks like this and it can be ignored"
+            ),
         ),
     )
 
@@ -191,25 +223,29 @@ def _check_own_folders(paths: RuntimePaths, *, keeps_permissions: bool) -> None:
             info = folder.lstat()
         except OSError:
             continue  # not there yet: the app makes it
-        remake = "Remove it (the setup makes it again), or choose another data folder"
+        remake = N_("Remove it (the setup makes it again), or choose another data folder")
         if stat.S_ISLNK(info.st_mode):
             raise DataDirError(
-                message(
+                message_t(
                     folder,
-                    "this part of the data folder is a link, and what the app runs must be "
-                    "inside the data folder itself",
-                    "Remove the link (the setup makes the folder again), or move the whole "
-                    "data folder instead",
+                    N_(
+                        "this part of the data folder is a link, and what the app runs must be "
+                        "inside the data folder itself"
+                    ),
+                    N_(
+                        "Remove the link (the setup makes the folder again), or move the whole "
+                        "data folder instead"
+                    ),
                 )
             )
         if user is None:
             continue
         if info.st_uid != user:
-            problem = (
+            problem = N_(
                 "this part of the data folder belongs to another user, who could change "
                 "what the app runs"
             )
-            raise DataDirError(message(folder, problem, remake))
+            raise DataDirError(message_t(folder, problem, remake))
         if keeps_permissions and _others_may_write(info):
-            advice = "Make it writable only by you (chmod -R go-w), or remove it"
-            raise DataDirError(message(folder, _OTHERS_WRITE, advice))
+            advice = N_("Make it writable only by you (chmod -R go-w), or remove it")
+            raise DataDirError(message_t(folder, _OTHERS_WRITE, advice))

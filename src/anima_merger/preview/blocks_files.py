@@ -24,6 +24,7 @@ from typing import BinaryIO
 
 from anima_merger.core.errors import AnimaMergerError
 from anima_merger.core.messages import message
+from anima_merger.core.run_notes import note_written
 from anima_merger.preview.blocks_scores import CSV_HEADER
 from anima_merger.preview.grid_sheet_files import head_of
 from anima_merger.preview.script_run import (
@@ -166,6 +167,7 @@ def write_file(final: Path, data: bytes, kind: FileKind) -> None:
             handle.write(data)
         replace = _check_destination(final, kind)
         _publish(partial, final, kind, replace=replace)
+        note_written(final)
     except OSError as error:
         _remove(partial)
         raise BlocksFileError(

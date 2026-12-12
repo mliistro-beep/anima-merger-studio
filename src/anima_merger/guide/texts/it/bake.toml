@@ -1,0 +1,147 @@
+# Spiegazioni delle opzioni e degli argomenti di `bake`. Affidabilità: certo / probabile / da_verificare
+# (da verificare su Anima); l'etichetta di una voce è quella della sua affermazione più debole.
+# Le stesse voci, con le stesse chiavi, esistono in en/bake.toml.
+
+[[card]]
+key = "bake.out"
+kind = "option"
+title = "File di uscita"
+what = "Il nuovo checkpoint in cui viene scritto il risultato."
+effect = "Il file non deve esistere: non si sovrascrive mai niente e i file di partenza vengono solo letti. Il nome deve finire in .safetensors e la cartella deve esistere. Il programma scrive prima un file con estensione .partial accanto alla destinazione e lo rinomina solo a lavoro finito, quindi un file con il nome finale è sempre completo."
+when = "Scegli sempre un nome nuovo. Un file .partial rimasto sul disco è l'avanzo di un lavoro interrotto bruscamente (per esempio mancanza di corrente): occupa solo spazio ed è sicuro cancellarlo quando nessun altro lavoro scrive in quella cartella. Finché il campo è vuoto, Sfoglia... si apre nella cartella del checkpoint (se quel file non c'è ancora, dove la finestra di sistema era l'ultima volta)."
+reliability = "certo"
+
+[[card]]
+key = "bake.checkpoint"
+kind = "option"
+title = "Checkpoint"
+what = "Il checkpoint in cui incorporare le LoRA (viene solo letto)."
+effect = "Il file viene solo letto: il risultato è scritto in un file nuovo (File di uscita). Un checkpoint contiene solo il transformer, quindi la parte text encoder di una LoRA non può entrarci (vedi Cartella del text encoder)."
+when = "Ogni LoRA dell'elenco si applica a questo checkpoint, nell'ordine dell'elenco."
+reliability = "certo"
+
+[[card]]
+key = "bake.lora"
+kind = "option"
+title = "LoRA da incorporare"
+what = "Una LoRA da incorporare nel checkpoint, così lo stile o il personaggio fa parte del modello."
+effect = "Per ogni peso che la LoRA tocca, il nuovo file contiene W + forza x peso del blocco x (alpha / rank) x (up @ down): la stessa formula di ComfyUI (certo). I calcoli sono in float32 e il risultato è arrotondato una sola volta al tipo di uscita. Si possono incorporare fino a 25 LoRA in un lavoro: si applicano nell'ordine dato e i loro aggiornamenti si sommano. Lo stesso file può comparire due volte (per esempio con pesi per blocco diversi): un avviso lo ricorda."
+when = "Usala quando vuoi non dover caricare nessuna LoRA al momento di generare. Ogni LoRA dell'elenco ha i propri campi: Forza, Pesi per blocco della LoRA e Generazione della LoRA."
+reliability = "da_verificare"
+details = "Un modello incorporato è vicino ma non identico, bit per bit, alla stessa LoRA applicata al caricamento del modello: chi esegue il modello somma l'aggiornamento con la sua precisione e il suo ordine (probabile; la differenza è sotto l'arrotondamento di bf16 o fp16, da verificare su Anima). Una LoRA incorporata non si può più togliere né regolare: tieni il checkpoint e la LoRA originali. Il bake conviene per un modello da condividere, o per LoRA che usi sempre insieme. Una forza negativa sottrae l'effetto di una LoRA, per esempio lo stile che una LoRA di personaggio si porta dietro: il calcolo è certo, l'effetto sulle immagini è da verificare su Anima. Nelle prove reali il modello con la LoRA incorporata ha dato immagini uguali o migliori della stessa LoRA caricata (probabile: tre LoRA, un modello), e le trigger word della LoRA servono ancora con il modello incorporato (probabile)."
+
+[[card]]
+key = "bake.strength"
+kind = "option"
+title = "Forza della LoRA"
+what = "Quanto forte viene applicata la LoRA che precede l'opzione (predefinito 1)."
+effect = "0 non cambia niente, 0.5 è metà della LoRA, più di 1 la esagera e un numero negativo la sottrae. Alla forza si moltiplica alpha / rank del file (per esempio rank 32 e alpha 16 danno 0,5), come fa ComfyUI: il risultato è quello che si vedrebbe caricando la LoRA lì."
+when = "Alza sopra 1 solo se vuoi esagerare la LoRA; usa un valore negativo per sottrarla. Vale solo per la LoRA della sua riga."
+details = "Se il file ha un tensore alpha si usa quello, anche 0, che vuol dire forza 0; se non ce l'ha la scala è 1. L'alpha scritto nei metadati dell'addestramento non cambia nulla."
+reliability = "certo"
+
+[[card]]
+key = "bake.weights"
+kind = "option"
+title = "Pesi per blocco della LoRA"
+what = "Quanto ogni blocco del transformer prende dalla LoRA che precede l'opzione."
+effect = "Si scrive come testo (global=0.5, blocks.0-13=0.2; il punto è il separatore decimale) o come elenco semplice, esattamente come i pesi della pagina Merge. Il predefinito è global=1: ogni blocco al massimo. Un blocco con peso 0 non riceve niente da quella LoRA (i suoi fattori non vengono nemmeno letti)."
+when = "Abbassa i blocchi di cui non vuoi l'effetto della LoRA. Che cosa faccia ciascun blocco su Anima non è verificato."
+reliability = "da_verificare"
+
+[[card]]
+key = "bake.source-blocks"
+kind = "option"
+title = "Generazione della LoRA"
+what = "Per quale generazione di Anima (28, 40 o 52 blocchi) è stata fatta la LoRA che precede l'opzione."
+effect = "Se non lo dai, si usa il segno lasciato da 'remap'; se manca, la generazione più piccola che contiene i blocchi del file, che è un'ipotesi e il riepilogo lo dice (probabile). Una LoRA fatta per meno blocchi del checkpoint viene spostata in memoria con la mappa di 'remap': la mappa è certa, ma quanto bene funzioni una LoRA così sul modello più grande è da verificare su Anima. Una LoRA fatta per più blocchi del checkpoint viene rifiutata."
+when = "Daglielo se sai per quale generazione è stata fatta la LoRA, soprattutto se tocca solo i primi blocchi: così non dipende dall'ipotesi."
+reliability = "da_verificare"
+
+[[card]]
+key = "bake.precision"
+kind = "option"
+title = "Precisione di uscita"
+what = "Il tipo di numeri con cui viene salvato il checkpoint."
+effect = "Cambia il tipo con cui è salvato ogni tensore del checkpoint. Arrotondare a bf16 o fp16 può cancellare un aggiornamento piccolo: il riepilogo stampa la perdita media e quella peggiore degli aggiornamenti, una stima dei numeri e non delle immagini. È lo stesso arrotondamento che fanno ComfyUI e Krita quando caricano una LoRA su un modello bf16 (probabile), quindi non è un difetto dell'incorporamento."
+when = "Lascia keep se non hai un motivo per cambiare. Il riepilogo dice quanto si perde: è un'informazione, non un invito a cambiare tipo."
+details = "Misurato sulla LoRA blb: in bf16 si perde la parte della modifica più piccola della risoluzione di un peso, il 12% in media. fp32 serve solo ai programmi che eseguono il modello in fp32, come ComfyUI con --fp32-unet; altrimenti raddoppia il file. Salvare il bake in fp32 non cambia le immagini in ComfyUI e Krita, che caricano Anima in bf16: i due file confrontati coincidevano al bit dopo l'arrotondamento (certo per quei file; che i due programmi carichino in bf16 è probabile); raddoppia solo il file."
+reliability = "da_verificare"
+
+[[card.values]]
+name = "keep"
+reliability = "certo"
+text = "Predefinito: ogni tensore resta del tipo che ha nel checkpoint."
+
+[[card.values]]
+name = "fp32"
+reliability = "certo"
+text = "Converte il risultato in fp32."
+
+[[card.values]]
+name = "bf16"
+reliability = "certo"
+text = "Converte il risultato in bf16; può cancellare un aggiornamento piccolo della LoRA (vedi il riepilogo)."
+
+[[card.values]]
+name = "fp16"
+reliability = "certo"
+text = "Converte il risultato in fp16; può cancellare un aggiornamento piccolo della LoRA (vedi il riepilogo)."
+
+[[card.values]]
+name = "fp8"
+reliability = "da_verificare"
+text = "Perde dettaglio e il suo effetto sulle immagini non è verificato."
+
+[[card]]
+key = "bake.keep-prefix"
+kind = "option"
+title = "Tieni il prefisso del checkpoint"
+what = "Mantiene il prefisso dei nomi dei tensori del checkpoint invece di scrivere net."
+effect = "Senza questa opzione il risultato usa il prefisso net. Con l'opzione resta quello del checkpoint (per esempio model.diffusion_model.). Il prefisso net. è quello dei file base v1.0 e model.diffusion_model. quello dei file aesthetic v1.1; entrambi si sono caricati negli strumenti controllati (probabile)."
+when = "Usala se il programma in cui userai il file si aspetta il prefisso del checkpoint. In caso contrario lascia il predefinito."
+reliability = "probabile"
+
+[[card]]
+key = "bake.no-hash"
+kind = "option"
+title = "Senza impronte dei file"
+what = "Non calcola l'impronta SHA-256 dei file di partenza."
+effect = "Il lavoro è più veloce: di norma l'impronta del checkpoint e di ogni LoRA si calcola per la ricetta e questo richiede di leggere ogni file un'altra volta. Con questa opzione la ricetta non registra nessuna impronta."
+when = "Usala solo se non ti serve poter dimostrare dopo quali file esatti hai usato."
+reliability = "certo"
+
+[[card]]
+key = "bake.te-dir"
+kind = "option"
+title = "Cartella per la parte text encoder"
+what = "Una cartella dove salvare a parte la parte text encoder di ogni LoRA."
+effect = "Un checkpoint contiene solo il transformer, quindi la parte text encoder di una LoRA (i moduli lora_te_*) non può entrarci e, con questo campo vuoto, viene lasciata fuori con un avviso. Con una cartella qui, per ogni LoRA che ha questa parte l'app scrive anche CARTELLA/<nome della LoRA>-te.safetensors, con solo quella parte, copiata esattamente com'è (certo). La forza NON viene applicata: la scegli tu quando carichi quel file come LoRA nel programma che esegue il text encoder. La cartella deve esistere; i file esistenti non vengono mai sovrascritti; due LoRA i cui nomi darebbero lo stesso file vengono rifiutate prima di scrivere."
+when = "Usala se una LoRA ha anche la parte text encoder e vuoi conservarla. Questi file sono scritti prima del checkpoint e rimossi se l'incorporamento fallisce o viene annullato prima della pubblicazione del checkpoint. Se si ferma dopo, restano entrambi e il messaggio lo dice."
+reliability = "certo"
+
+[[card]]
+key = "bake.check"
+kind = "option"
+title = "Solo controlli"
+what = "Esegue tutti i controlli e si ferma, senza creare niente."
+effect = "Mostra che cosa ha capito e che cosa ha trovato, e lo spazio su disco necessario rispetto a quello libero. Il File di uscita serve comunque, così viene segnalato anche un problema di destinazione. Il controllo non scrive niente. La stima dello spazio non conta le intestazioni dei file né il sovraccarico del file system: lascia un po' di margine."
+when = "Usala prima di un lavoro lungo, per scoprire subito un problema di spazio o di file."
+reliability = "certo"
+
+[[card]]
+key = "bake.limit.lora-list"
+kind = "limit"
+title = "L'elenco delle LoRA, in parole semplici"
+what = "Ogni riga è una LoRA. Il pulsante «Aggiungi LoRA» mette una nuova riga in fondo; «Su» e «Giù» spostano una riga; «Rimuovi» la cancella. Le LoRA vengono applicate nell'ordine dell'elenco e in un solo incorporamento ne entrano al massimo 25."
+effect = "Gli aggiornamenti di tutte le LoRA si sommano nel checkpoint e il risultato viene arrotondato una sola volta alla fine. Lo stesso file può comparire due volte nell'elenco (per esempio con pesi per blocco diversi): il controllo si limita a ricordartelo. Al limite, incorpora in due passaggi: il risultato del primo incorporamento è il checkpoint del secondo. Usa una riga per ogni LoRA. La modalità semplice mostra solo il file e la forza di ogni riga; i pesi per blocco e la generazione della LoRA sono nella modalità avanzata."
+details = "Dopo il bake la pagina nomina i file del text encoder solo se sono stati scritti."
+reliability = "certo"
+
+[[card]]
+key = "bake.limit.exit-codes"
+kind = "limit"
+title = "Nel terminale: come finisce il comando"
+what = "0 il checkpoint è scritto (con il controllo: nessun errore trovato; gli avvisi non cambiano il codice); 1 un file, un valore o la destinazione non vanno, o un controllo ha trovato un errore, e non viene scritto niente; 2 riga di comando sbagliata; 130 annullato con Ctrl+C; 141 il programma che legge l'uscita, per esempio head, l'ha chiusa prima."
+effect = "Un bake che fallisce o viene annullato a metà non lascia il file di uscita. Se si ferma dopo che il checkpoint è stato scritto, il checkpoint e i file del text encoder restano, e il messaggio lo dice. Con 141 i file possono essere già scritti: guarda prima di rilanciare."
+reliability = "certo"

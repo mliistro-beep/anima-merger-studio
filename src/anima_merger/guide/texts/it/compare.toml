@@ -1,0 +1,48 @@
+# Spiegazioni delle opzioni di `compare` (la pagina Analisi, due checkpoint). Affidabilità: certo /
+# probabile / da_verificare (da verificare su Anima); l'etichetta di una voce è quella della sua
+# affermazione più debole. Le stesse voci, con le stesse chiavi, esistono in en/compare.toml.
+
+[[card]]
+key = "compare.a"
+kind = "option"
+title = "Checkpoint A"
+what = "Il primo dei due checkpoint da confrontare."
+effect = "Il file viene solo letto. Il modello più grande viene preso come A, come in un merge, e la distanza si misura rispetto a lui: se qui metti quello più piccolo, i due vengono scambiati e il rapporto lo dice. Si possono confrontare modelli da 28, 40 e 52 blocchi: i blocchi si accoppiano con la stessa mappa che usa un merge, e i blocchi che ha solo A sono elencati come non confrontati, mai nascosti. Una LoRA viene rifiutata: due LoRA si confrontano nella pagina Compatibilità."
+when = "Scegli il modello da cui parti, per esempio il modello base."
+reliability = "certo"
+
+[[card]]
+key = "compare.b"
+kind = "option"
+title = "Checkpoint B"
+what = "Il secondo dei due checkpoint da confrontare."
+effect = "Il file viene solo letto, una coppia di tensori alla volta, quindi la memoria resta bassa; due checkpoint da 4 GB richiedono circa 45 secondi. Per ogni blocco il rapporto dà la delta norm (la lunghezza della differenza A - B), la distanza relativa (la delta norm divisa per la norma di A, in percentuale: 0% sono gli stessi pesi) e il coseno (da 1, la stessa direzione, a -1). Due fine-tune della stessa base sono di solito vicinissimi a 1 (probabile, misurato su poche coppie), quindi guarda quanto se ne allontanano dall'1. Tensori identici sono quelli con lo stesso tipo e gli stessi bit salvati: identico non vuol dire non addestrato, solo che i due file lì hanno gli stessi numeri. I blocchi e le parti fuori dai blocchi (x_embedder, t_embedder, llm_adapter, final_layer) hanno totali separati, perché un tensore del llm_adapter è molto più grande di qualsiasi tensore dei blocchi. Un tensore con NaN o valori infiniti ferma il confronto: prima analizza quel file."
+when = "Usalo per vedere dove due modelli differiscono, poi scegli i pesi per blocco di un merge. Una distanza piccola non prova che le immagini si somiglieranno: prova il merge (da verificare su Anima)."
+reliability = "da_verificare"
+
+[[card]]
+key = "compare.json"
+kind = "option"
+title = "Salva JSON"
+what = "Salva il confronto mostrato come file JSON."
+effect = "Il file viene scritto dal risultato già calcolato: non si rilegge niente. Deve essere un file nuovo che finisce in .json, in una cartella che esiste; non si sovrascrive mai niente. Il documento ha uno schema_version (ora 1), nessuna data e nessun nome di cartella. Un numero che non si può definire (un coseno quando un lato è tutto a zero) è null."
+when = "Usalo per conservare le distanze di una coppia, o per leggerle con i tuoi script."
+reliability = "certo"
+
+[[card]]
+key = "compare.csv"
+kind = "option"
+title = "Salva CSV"
+what = "Salva il confronto mostrato come tabella CSV, per un foglio di calcolo."
+effect = "Il file viene scritto dal risultato già calcolato: non si rilegge niente. Deve essere un file nuovo che finisce in .csv, in una cartella che esiste; non si sovrascrive mai niente. È una tabella lunga, una riga per ogni cosa misurata; un numero che non si può definire è una cella vuota, e un testo che un foglio di calcolo potrebbe leggere come formula riceve un apice davanti."
+when = "Usalo per ordinare i blocchi per distanza in un foglio di calcolo."
+reliability = "certo"
+
+[[card]]
+key = "compare.heatmap"
+kind = "option"
+title = "Mappa a calore"
+what = "Il confronto disegnato per blocco, sotto il rapporto: quanto sono lontani A e B, intero e per componente."
+effect = "Ogni cella è la distanza relativa di un blocco o di un componente, in percentuale della norma di A. Punta una cella per leggerne il valore esatto. La scala è aperta, da 0 alla distanza più grande. I numeri sono misurati sui pesi (certo); una distanza grande dice dove i due modelli differiscono, non cosa cambia nelle immagini (da verificare su Anima)."
+when = "Usala per vedere a colpo d'occhio quali blocchi sono cambiati di più tra due modelli."
+reliability = "da_verificare"

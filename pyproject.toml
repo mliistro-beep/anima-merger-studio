@@ -18,16 +18,18 @@ requires-python = ">=3.12"
 # numpy is a runtime dependency: core/precision.py hands the bytes of an encoded tensor to the
 # writer with Tensor.numpy() (no copy), which fails without it, and torch warns at every import
 # when it is missing. numpy 2.3.2 is the first release with cp314 wheels.
-dependencies = ["torch>=2.9", "numpy>=2.3.2", "pydantic>=2.14"]
+dependencies = ["torch>=2.9", "numpy>=2.3.2", "pydantic>=2.14", "PySide6==6.12.0"]
 
 [project.scripts]
-# M1 will point this at main.py, which opens the GUI when there is no subcommand.
+# `anima-merger` alone opens the window when a display is available (cli.main); the window
+# itself starts in main.py, imported only then.
 anima-merger = "anima_merger.cli:main"
 
 [project.optional-dependencies]
 dev = [
     "pytest>=8",
     "pytest-cov>=5",
+    "pytest-qt==4.5.0",
     # Same version as the system-wide ruff used by the Claude Code quality-gate hook.
     "ruff==0.17.1",
     "mypy>=1.11",
@@ -42,7 +44,7 @@ dev = [
 where = ["src"]
 
 [tool.setuptools.package-data]
-"anima_merger" = ["py.typed", "core/arch/manifests/*.json"]
+"anima_merger" = ["py.typed", "core/arch/manifests/*.json", "guide/texts/*/*.toml", "i18n/texts/*/*.toml"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -50,6 +52,7 @@ addopts = "-ra --strict-markers"
 # /tmp is a RAM disk here: keep only the temporary folders of failed tests
 tmp_path_retention_policy = "failed"
 markers = [
+    "e2e: tests that drive the real window with pytest-qt (QT_QPA_PLATFORM=offscreen)",
     "integration: tests that read real model files (ANIMA_MERGER_TEST_MODELS) or touch the filesystem",
 ]
 
@@ -58,7 +61,8 @@ source = ["anima_merger"]
 branch = true
 # runtime_scripts run in the runtime venv and hold only the calls into torch, sd-scripts and
 # Pillow; what they do without those is in preview/, which is measured.
-omit = ["*/runtime_scripts/*"]
+# ui/ and main.py are the window: their behaviour is checked by the e2e tests, not measured.
+omit = ["*/runtime_scripts/*", "*/anima_merger/ui/*", "*/anima_merger/main.py"]
 
 [tool.coverage.report]
 fail_under = 80
@@ -92,7 +96,6 @@ select = ["E", "F", "W", "I", "B", "UP", "SIM", "T20", "TID251"]
 "torch.serialization".msg = "torch.serialization unpickles data: use .safetensors only"
 
 [tool.ruff.lint.per-file-ignores]
-# The command line is the only place of src/ that prints: cli.py (inspect, help, errors) and
-# cli_blockmap.py (the blockmap run). Text builders such as cli_format.py must not print.
+# The command line prints in one place only: `write_text` in cli.py (every other command goes
+# through print_lines / print_error). Text builders such as cli_format.py must not print.
 "src/anima_merger/cli.py" = ["T20"]
-"src/anima_merger/cli_blockmap.py" = ["T20"]

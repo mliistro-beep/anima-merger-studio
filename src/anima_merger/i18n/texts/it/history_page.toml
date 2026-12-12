@@ -1,0 +1,305 @@
+# Testi italiani della pagina Storico.
+# La chiave `source` è il testo inglese nel codice: non cambiarla qui.
+
+[[text]]
+source = "(not there any more)"
+text = "(non c'è più)"
+
+[[text]]
+source = "Any command"
+text = "Qualsiasi comando"
+
+[[text]]
+source = "Any outcome"
+text = "Qualsiasi esito"
+
+[[text]]
+source = "Command"
+text = "Comando"
+
+[[text]]
+source = "Command line: {line}"
+text = "Riga di comando: {line}"
+
+[[text]]
+source = "Command: {command}"
+text = "Comando: {command}"
+
+[[text]]
+source = "Copy the command line, to run the same operation again in a terminal."
+text = "Copia la riga di comando, per eseguire di nuovo la stessa operazione in un terminale."
+
+[[text]]
+source = "Entry {id}, app version {version}"
+text = "Voce {id}, versione dell'app {version}"
+
+[[text]]
+source = "Error: {error}"
+text = "Errore: {error}"
+
+[[text]]
+source = "Folder: {folder}"
+text = "Cartella: {folder}"
+
+[[text]]
+source = "Models read:"
+text = "Modelli letti:"
+
+[[text]]
+source = "Models read: none named in the command line"
+text = "Modelli letti: nessuno indicato nella riga di comando"
+
+[[text]]
+source = "No entry matches the search and the filters."
+text = "Nessuna voce corrisponde alla ricerca e ai filtri."
+
+[[text]]
+source = "Open the folder of the first file written that is still there, else the folder the operation ran in."
+text = "Apri la cartella del primo file scritto che c'è ancora, altrimenti la cartella in cui è stata eseguita l'operazione."
+
+[[text]]
+source = "Outcome"
+text = "Esito"
+
+[[text]]
+source = "Outcome: {outcome} (exit code {code})"
+text = "Esito: {outcome} (codice d'uscita {code})"
+
+[[text]]
+source = "Read the History again (it is read by itself when a job of the Queue ends)."
+text = "Rileggi lo Storico (si rilegge da solo quando finisce un lavoro della Coda)."
+
+[[text]]
+source = "Refresh"
+text = "Aggiorna"
+
+[[text]]
+source = "Remove from the History"
+text = "Togli dallo Storico"
+
+[[text]]
+source = "SHA-256 not known"
+text = "SHA-256 non noto"
+
+[[text]]
+source = "Search the command lines, paths, hashes and errors"
+text = "Cerca nelle righe di comando, nei percorsi, negli hash e negli errori"
+
+[[text]]
+source = "Started"
+text = "Inizio"
+
+[[text]]
+source = "Started: {when}, took {took}"
+text = "Inizio: {when}, durata {took}"
+
+[[text]]
+source = "Take the selected entries out of the History. The files they wrote and read are not touched."
+text = "Togli dallo Storico le voci selezionate. I file che hanno scritto e letto non vengono toccati."
+
+[[text]]
+source = "The History could not be read: {reason}"
+text = "Non è stato possibile leggere lo Storico: {reason}"
+
+[[text]]
+source = "The History is empty. Operations are recorded when they end, finished, failed or cancelled, from this window or from the terminal: merges, bakes, LoRA merges, resizes and extractions, conversions, remaps, conflict fixes, analyses, previews and grids."
+text = "Lo Storico è vuoto. Le operazioni vengono registrate quando finiscono, completate, fallite o annullate, da questa finestra o dal terminale: merge, bake, merge di LoRA, ridimensionamenti ed estrazioni, conversioni, rimappature, correzioni di conflitti, analisi, anteprime e griglie."
+
+[[text]]
+source = "The detail could not be shown: {reason}"
+text = "Non è stato possibile mostrare il dettaglio: {reason}"
+
+[[text]]
+source = "The entries could not be removed: {reason}"
+text = "Non è stato possibile togliere le voci: {reason}"
+
+[[text]]
+source = "The first picture this operation made"
+text = "La prima immagine fatta da questa operazione"
+
+[[text]]
+source = "This command line has characters that are not safe to paste into a terminal (control or invisible ones), so it is not copied."
+text = "Questa riga di comando ha caratteri che non è sicuro incollare in un terminale (di controllo o invisibili), quindi non viene copiata."
+
+[[text]]
+source = "Time taken"
+text = "Durata"
+
+[[text]]
+source = "Written, or the error"
+text = "Scritto, o l'errore"
+
+[[text]]
+source = "Written:"
+text = "Scritti:"
+
+[[text]]
+source = "Written: nothing"
+text = "Scritti: nessuno"
+
+[[text]]
+source = "{name} (+{count} more)"
+text = "{name} (+{count} altri)"
+
+[[text]]
+source = "{reason}. Check that the data folder of the app exists and can be read and written, then press Refresh"
+text = "{reason}. Controlla che la cartella dei dati dell'app esista e si possa leggere e scrivere, poi premi Aggiorna"
+
+[[plural]]
+source = "Remove {count} entry from the History? The files are not touched: only the entry leaves the list."
+plural = "Remove {count} entries from the History? The files are not touched: only the entries leave the list."
+forms = ["Togliere {count} voce dallo Storico? I file non vengono toccati: esce dall'elenco solo la voce.", "Togliere {count} voci dallo Storico? I file non vengono toccati: escono dall'elenco solo le voci."]
+
+[[plural]]
+source = "{count} line of the History file could not be read (damaged, or cut short when a run was stopped) and was skipped; the other entries are shown."
+plural = "{count} lines of the History file could not be read (damaged, or cut short when a run was stopped) and were skipped; the other entries are shown."
+forms = ["{count} riga del file dello Storico non si è potuta leggere (rovinata, o interrotta quando un'esecuzione è stata fermata) ed è stata saltata; le altre voci sono mostrate.", "{count} righe del file dello Storico non si sono potute leggere (rovinate, o interrotte quando un'esecuzione è stata fermata) e sono state saltate; le altre voci sono mostrate."]
+
+[[plural]]
+source = "{count} line was written by a newer version of the app and is not shown: update the app to see it."
+plural = "{count} lines were written by a newer version of the app and are not shown: update the app to see them."
+forms = ["{count} riga è stata scritta da una versione più nuova dell'app e non è mostrata: aggiorna l'app per vederla.", "{count} righe sono state scritte da una versione più nuova dell'app e non sono mostrate: aggiorna l'app per vederle."]
+
+[[plural]]
+source = "{count} more file was written and is not listed (too many, or a name with control or invisible characters)."
+plural = "{count} more files were written and are not listed (too many, or names with control or invisible characters)."
+forms = ["{count} altro file è stato scritto e non è elencato (troppi, o un nome con caratteri di controllo o invisibili).", "{count} altri file sono stati scritti e non sono elencati (troppi, o nomi con caratteri di controllo o invisibili)."]
+
+[[text]]
+source = "All the images of this run are in its folder: there is nothing to resume."
+text = "Tutte le immagini di questa esecuzione sono nella sua cartella: non c'è niente da riprendere."
+
+[[text]]
+source = "Load into the page"
+text = "Carica nella pagina"
+
+[[text]]
+source = "None of the models this operation wrote is there any more, so there is nothing to load."
+text = "Nessuno dei modelli scritti da questa operazione c'è ancora, quindi non c'è niente da caricare."
+
+[[text]]
+source = "Resume {folder}"
+text = "Riprendi {folder}"
+
+[[text]]
+source = "Show the page of this operation with the choices stored in the model it wrote, as Load recipe... does. Nothing starts."
+text = "Mostra la pagina di questa operazione con le scelte salvate nel modello che ha scritto, come fa Carica ricetta... Non si avvia niente."
+
+[[text]]
+source = "The folder of this run is not known (it was not given with --out and no image was written), so it cannot be resumed."
+text = "La cartella di questa esecuzione non è nota (non è stata data con --out e non è stata scritta nessuna immagine), quindi non si può riprendere."
+
+[[text]]
+source = "The run could not be queued: {reason}"
+text = "L'esecuzione non è stata messa in coda: {reason}"
+
+[[text]]
+source = "The {name} of {folder} cannot be read (damaged, or not made by this app), so this run cannot be resumed. Make it again in a new folder."
+text = "Il {name} di {folder} non si può leggere (rovinato, o non fatto da questa app), quindi questa esecuzione non si può riprendere. Rifalla in una cartella nuova."
+
+[[text]]
+source = "The {page} page is reading a recipe already. Wait until it is in the form, then press Load into the page again."
+text = "La pagina {page} sta già leggendo una ricetta. Aspetta che sia nel modulo, poi premi di nuovo Carica nella pagina."
+
+[[text]]
+source = "This operation has no page that loads its files."
+text = "Questa operazione non ha una pagina che carica i suoi file."
+
+[[text]]
+source = "This run made a queue of grids (--queue), whose folders are in its file. To resume it, run the same command again in a terminal (Copy the command): the grids that are complete are skipped."
+text = "Questa esecuzione ha fatto una coda di griglie (--queue), le cui cartelle sono nel suo file. Per riprenderla esegui di nuovo lo stesso comando in un terminale (Copia il comando): le griglie complete vengono saltate."
+
+[[text]]
+source = "{folder} holds no {name} any more (moved or deleted), so this run cannot be resumed."
+text = "In {folder} non c'è più {name} (spostato o cancellato), quindi questa esecuzione non si può riprendere."
+
+[[plural]]
+source = "Resume this run in {folder}? {count} of its {total} images is missing: only that one is made, the images already there stay. The job is added to the Queue."
+plural = "Resume this run in {folder}? {count} of its {total} images are missing: only those are made, the images already there stay. The job is added to the Queue."
+forms = ["Riprendere questa esecuzione in {folder}? Manca {count} delle sue {total} immagini: si fa solo quella, le immagini già fatte restano. Il lavoro va nella Coda.", "Riprendere questa esecuzione in {folder}? Mancano {count} delle sue {total} immagini: si fanno solo quelle, le immagini già fatte restano. Il lavoro va nella Coda."]
+
+[[text]]
+source = "This run was put in the Queue: follow it there."
+text = "Questa esecuzione è stata messa in Coda: seguila lì."
+
+[[text]]
+source = "Add files"
+text = "Aggiungi file"
+
+[[text]]
+source = "Add models and pictures made before the History, or by other programs: a .safetensors with a recipe of this app, or a PNG with its settings. Nothing runs."
+text = "Aggiunge modelli e immagini fatti prima dello Storico, o con altri programmi: un .safetensors con una ricetta di questa app, oppure un PNG con le sue impostazioni. Non si esegue niente."
+
+[[text]]
+source = "Added"
+text = "Aggiunte"
+
+[[text]]
+source = "Added to the History from the file, dated {when}: no command ran, so the time is the one of the file and the duration is not known."
+text = "Aggiunta allo Storico dal file, datato {when}: non si è eseguito nessun comando, quindi l'ora è quella del file e la durata non è nota."
+
+[[text]]
+source = "Fill the Preview page with the settings of this picture: prompt, models, size and the other values it holds. Nothing starts."
+text = "Riempie la pagina Anteprima con le impostazioni di questa immagine: prompt, modelli, dimensioni e gli altri valori che contiene. Non parte niente."
+
+[[text]]
+source = "Models and pictures (*.safetensors *.png)"
+text = "Modelli e immagini (*.safetensors *.png)"
+
+[[text]]
+source = "Not added: {reasons}"
+text = "Non aggiunti: {reasons}"
+
+[[text]]
+source = "Origin"
+text = "Origine"
+
+[[text]]
+source = "Any origin"
+text = "Ogni origine"
+
+[[text]]
+source = "Ran"
+text = "Eseguite"
+
+[[text]]
+source = "Ran: the operations the app ran. Added: the files added with Add files... Any origin: both."
+text = "Eseguite: le operazioni eseguite dall'app. Aggiunte: i file aggiunti con Aggiungi file... Ogni origine: entrambe."
+
+[[text]]
+source = "The LoRA Library could not be read ({reason}), so the models are looked for only beside the file and in the folders of the page."
+text = "La Libreria LoRA non si è potuta leggere ({reason}), quindi i modelli si cercano solo accanto al file e nelle cartelle della pagina."
+
+[[text]]
+source = "The data folder {folder} cannot be made ({reason}). Check that its parent folder exists and can be written."
+text = "La cartella dati {folder} non si può creare ({reason}). Controlla che la cartella che la contiene esista e sia scrivibile."
+
+[[text]]
+source = "The files could not be added: {reason} Files chosen before the problem may have been added: the list shows them."
+text = "I file non si sono potuti aggiungere: {reason} I file scelti prima del problema potrebbero essere stati aggiunti: l'elenco li mostra."
+
+[[text]]
+source = "This entry was added from a file: no command ran, so there is none to copy."
+text = "Questa voce è stata aggiunta da un file: non si è eseguito nessun comando, quindi non c'è niente da copiare."
+
+[[text]]
+source = "Use in the Preview"
+text = "Usa nell'Anteprima"
+
+[[text]]
+source = "added"
+text = "aggiunta"
+
+[[text]]
+source = "none (added from a file)"
+text = "nessuna (aggiunta da un file)"
+
+[[plural]]
+source = "{count} file was added to the History."
+plural = "{count} files were added to the History."
+forms = ["{count} file è stato aggiunto allo Storico.", "{count} file sono stati aggiunti allo Storico."]
+
+[[plural]]
+source = "{count} file was in the History already."
+plural = "{count} files were in the History already."
+forms = ["{count} file era già nello Storico.", "{count} file erano già nello Storico."]

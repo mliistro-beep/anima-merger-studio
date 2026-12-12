@@ -1,0 +1,145 @@
+# Spiegazioni di `blockmap` (solo riga di comando: l'app non ha una pagina per questo comando,
+# quindi le schede parlano della riga di comando). Affidabilità: certo / probabile / da_verificare
+# (da verificare su Anima); l'etichetta di una scheda è quella della sua affermazione più debole.
+# Le stesse schede, con le stesse chiavi, sono in en/blockmap.toml.
+
+[[card]]
+key = "blockmap.paths"
+kind = "option"
+title = "LoRA da mappare"
+what = "Uno o più file .safetensors o cartelle di LoRA; nelle cartelle si cercano i file .safetensors, anche nelle sottocartelle."
+effect = "Ogni LoRA si legge per intero e la sua modifica al transformer si divide in quote per blocco (da 0 a 27) e per parte (self attention, cross attention, mlp, adaLN); le quote di una LoRA fanno 100%. Poi le LoRA si raggruppano per tipo, per formato e per rank. I tuoi file vengono solo letti. Leggere tutti i tensori richiede tempo: un minuto o più per centinaia di LoRA, con l'avanzamento nel terminale (map 12/301)."
+when = "Usalo su una raccolta di addestramenti per vedere quali blocchi cambia di più ogni tipo di LoRA, per esempio prima di scegliere i pesi per blocco."
+reliability = "probabile"
+
+[[card]]
+key = "blockmap.labels"
+kind = "option"
+title = "File delle etichette"
+what = "Un file CSV (path,type,note) che dice quale tipo di LoRA sta in quale cartella di addestramento."
+effect = "Senza, ogni LoRA è «unlabeled» e dicono qualcosa solo i gruppi per formato e per rank. Con il file le LoRA si raggruppano anche per tipo, e il riepilogo dice quante hanno ricevuto un'etichetta e quali righe del file non hanno trovato nessuna LoRA."
+when = "Dallo quando conosci il tipo dei tuoi addestramenti (character, style, concept, detail): i gruppi per tipo sono i più utili."
+reliability = "certo"
+
+[[card]]
+key = "blockmap.out"
+kind = "option"
+title = "Cartella delle tabelle"
+what = "Una cartella esistente dove si scrivono files.csv, groups.csv, skipped.csv e info.json."
+effect = "files.csv ha una riga per LoRA, groups.csv le statistiche di ogni gruppo, skipped.csv i file che non si sono potuti mappare con il motivo, info.json come è stato fatto il giro. Niente viene sovrascritto, quindi nessuno di questi file può esserci già. info.json si scrive per ultimo: quando c'è, l'insieme è completo. Senza questa opzione si vede solo il riepilogo."
+when = "Dalla quando vuoi tenere i numeri, leggerli in un foglio di calcolo o rifare il giro più avanti."
+reliability = "certo"
+
+[[card]]
+key = "blockmap.hash"
+kind = "option"
+title = "SHA-256 di ogni LoRA"
+what = "Aggiunge a files.csv lo SHA-256 di ogni LoRA, per dire esattamente quali file sono stati usati."
+effect = "Ogni file si rilegge una volta dopo la mappa, quindi è più lento: circa un minuto per 300 file (hash 5/301 nel terminale). Un file sostituito nel frattempo avrebbe un hash diverso. Se un hash non riesce, non si scrive nessuna tabella: controlla il file o togli questa opzione. Serve --out."
+when = "Usalo quando le tabelle devono provare da quali file vengono, per esempio per confrontare due giri."
+reliability = "certo"
+
+[[card]]
+key = "blockmap.no-recursive"
+kind = "option"
+title = "Solo le cartelle indicate"
+what = "Cerca solo nelle cartelle che indichi, non nelle cartelle che contengono."
+effect = "Le sottocartelle non si aprono, quindi si mappano meno LoRA."
+when = "Usalo quando le sottocartelle contengono LoRA che non vuoi nei gruppi."
+reliability = "certo"
+
+[[card]]
+key = "blockmap.limit.summary"
+kind = "limit"
+title = "Come leggere il riepilogo"
+what = "Per ogni gruppo, la quota mediana di ogni parte e i (fino a) tre blocchi che cambiano di più."
+effect = "n è il numero di cartelle di addestramento del gruppo. Le mediane non fanno 100%. I gruppi con poche unità (n = 1, 2 o 3) sono solo indicativi. I blocchi con quota mediana 0 non si elencano, quindi una casella può mostrare meno di tre blocchi o nessuno. I numeri dicono dove una LoRA cambia il modello, non che cosa si vedrà nell'immagine."
+reliability = "probabile"
+
+[[card]]
+key = "blockmap.limit.labels-file"
+kind = "limit"
+title = "Il file delle etichette"
+what = "Come scrivere il CSV dato con --labels."
+effect = "UTF-8, con l'intestazione path,type,note e una riga per cartella di addestramento con il percorso completo (tra virgolette se contiene una virgola). Il tipo è uno tra character, style, concept, detail, other; la nota è facoltativa (per esempio artist), compare solo in files.csv e non forma gruppi. Ogni LoRA prende l'etichetta della cartella elencata più vicina sopra di lei; senza, è unlabeled. I percorsi devono essere assoluti (iniziare con /); ogni cartella va elencata una sola volta; al massimo 10.000 righe, un file di circa 1 MB e 200 caratteri di nota. Gli errori dicono quale riga correggere."
+reliability = "certo"
+
+[[card]]
+key = "blockmap.limit.labels-line"
+kind = "limit"
+title = "La riga delle etichette"
+what = "«Labels: N LoRA labeled, M not labeled» e le righe del file delle etichette che non hanno trovato LoRA."
+effect = "Non è un errore: il file può citare cartelle che non hai analizzato. Una riga resta inutilizzata anche quando una riga più vicina ai file ha preso tutte le LoRA della sua cartella. Se nessuna LoRA ha ricevuto un'etichetta, controlla i percorsi nel file."
+reliability = "certo"
+
+[[card]]
+key = "blockmap.limit.units"
+kind = "limit"
+title = "Unità e gruppi"
+what = "L'unità di un gruppo è la cartella di addestramento, non il file."
+effect = "Le epoche salvate in una cartella contano come un solo addestramento: si fa la media posto per posto. I gruppi sono per tipo, per formato (il formato del file più le parti presenti: adaLN, moduli extra, text encoder, per esempio kohya+adaln+te) e per rank massimo. Una LoRA che non cambia niente nel transformer resta fuori dai gruppi ed è contata a parte."
+reliability = "certo"
+
+[[card]]
+key = "blockmap.limit.statistics"
+kind = "limit"
+title = "Le statistiche di un gruppo"
+what = "Per ogni posto (blocco, parte, moduli extra): il numero di addestramenti n, media, mediana, 25° e 75° percentile."
+effect = "I percentili usano l'interpolazione lineare, come numpy. Un posto senza moduli conta 0. Con pochi addestramenti (n = 1, 2 o 3) i numeri sono indicativi, non conclusivi. Il metodo è certo; che cosa voglia dire una quota per le immagini non è verificato su Anima."
+reliability = "da_verificare"
+
+[[card]]
+key = "blockmap.limit.tables"
+kind = "limit"
+title = "Come leggere le tabelle"
+what = "Alcune colonne e alcuni segni di files.csv e groups.csv vanno spiegati."
+effect = "I gruppi per rank usano il rank massimo dei moduli del transformer (dit_rank_max: la parte text encoder non conta), mentre rank_min e rank_max valgono per tutto il file. «top blocks» salta i blocchi a zero e può mostrarne meno di tre. Un nome di file non valido in UTF-8 si scrive con \\xNN al posto dei byte sbagliati. Una nota che inizia con =, +, - o @ riceve un apostrofo davanti, perché il foglio di calcolo non la legga come formula."
+reliability = "certo"
+
+[[card]]
+key = "blockmap.limit.info"
+kind = "limit"
+title = "info.json e i file scritti"
+what = "info.json dice come è stato fatto il giro, per poterlo ripetere."
+effect = "Contiene data e ora (UTC), le versioni di app, Python, torch, numpy e pydantic, lo SHA-256 del file delle etichette, le cartelle analizzate, i conteggi (mappate, saltate per motivo, nulle, addestramenti per gruppo, con e senza etichetta) e se sono stati calcolati gli hash. Tienilo accanto alle tabelle. Le tabelle si scrivono in file .partial visibili e si rinominano solo alla fine. Le tabelle contengono i percorsi completi, quindi rivelano il tuo nome utente e le cartelle se le condividi."
+reliability = "certo"
+
+[[card]]
+key = "blockmap.limit.skipped"
+kind = "limit"
+title = "File senza mappa"
+what = "I file non mappati sono risultati, non errori: il giro finisce con codice 0."
+effect = "Ogni file saltato ha un motivo e che cosa fare (in skipped.csv). Le LoRA di almeno 40 o 52 blocchi per ora si saltano: le quote su un numero di blocchi diverso non si confrontano direttamente (inspect le riconosce). Le LoRA nulle (non cambiano niente nel transformer) restano fuori dai gruppi. Se nessuna LoRA viene mappata, si scrivono comunque tabelle vuote. I link a cartelle non si seguono, i file pickle (.ckpt, .pt, .bin) si ignorano, le cartelle illeggibili si elencano."
+reliability = "certo"
+
+[[card]]
+key = "blockmap.limit.generation"
+kind = "limit"
+title = "LoRA di una generazione più grande"
+what = "Una LoRA fatta per Anima-2.9B o 3.8B che tocca solo i primi 28 blocchi sembra una LoRA da 28."
+effect = "Il file non dice per quale generazione è stata fatta, quindi le sue quote finirebbero sui numeri di blocco sbagliati. Se sai che una LoRA è stata addestrata su Anima-2.9B o 3.8B, lasciala fuori dal giro."
+reliability = "probabile"
+
+[[card]]
+key = "blockmap.limit.rank"
+kind = "limit"
+title = "Limite di rank e memoria"
+what = "Una LoRA con rank oltre 4096 viene rifiutata, in inspect e in blockmap."
+effect = "Il calcolo richiederebbe troppa memoria; le LoRA normali restano molto sotto (di solito un rank da 4 a 256). Il file è danneggiato o non è una LoRA normale: riscaricalo o usane un altro. In blockmap un file così finisce in skipped.csv e il giro finisce comunque con codice 0. Se la memoria finisce durante il calcolo, quel file si salta come danneggiato e il giro continua: chiudi altri programmi e riprova."
+reliability = "certo"
+
+[[card]]
+key = "blockmap.limit.meaning"
+kind = "limit"
+title = "Che cosa la mappa non dice"
+what = "I numeri misurano quanto è grande la modifica, non il suo effetto visibile."
+effect = "Una quota grande in un blocco non vuol dire che quel blocco fa ciò che vedi. Con LoRA di un solo trainer, parte delle differenze può venire dal trainer e non dal tipo di LoRA."
+reliability = "probabile"
+
+[[card]]
+key = "blockmap.limit.exit-codes"
+kind = "limit"
+title = "Errori e codici di uscita"
+what = "Il numero con cui finisce il comando, e che cosa fare quando si ferma."
+effect = "0: fatto, anche con file saltati. 1: la cartella di --out non esiste o contiene già uno dei file (scegli un'altra cartella o sposta i vecchi), il file delle etichette non è valido (il messaggio dice la riga), oppure un hash o una scrittura non sono riusciti. 2: riga di comando sbagliata. 130: annullato con Ctrl+C. 141: il programma che leggeva l'uscita l'ha chiusa prima. Dopo una scrittura fallita o un annullamento il messaggio elenca i file già scritti: senza info.json l'insieme non è completo."
+reliability = "certo"
