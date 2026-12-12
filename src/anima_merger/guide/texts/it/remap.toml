@@ -8,7 +8,7 @@ kind = "option"
 title = "File di uscita"
 what = "La nuova LoRA in cui viene scritto il risultato."
 effect = "Il file non deve esistere: non si sovrascrive mai niente e la LoRA di partenza viene solo letta. Il nome deve finire in .safetensors e la cartella deve esistere. Il programma scrive prima un file con estensione .partial accanto alla destinazione e lo rinomina solo a lavoro finito, quindi un file con il nome finale è sempre completo. Il file scritto riceve un segno, così un remap successivo sa da dove è partito."
-when = "Scegli sempre un nome nuovo. Un file .partial rimasto sul disco è l'avanzo di un lavoro interrotto bruscamente (per esempio mancanza di corrente): occupa solo spazio ed è sicuro cancellarlo quando nessun altro lavoro scrive in quella cartella."
+when = "Scegli sempre un nome nuovo. Un file .partial rimasto sul disco è l'avanzo di un lavoro interrotto bruscamente (per esempio mancanza di corrente): occupa solo spazio ed è sicuro cancellarlo quando nessun altro lavoro scrive in quella cartella. Finché il campo è vuoto, Sfoglia... si apre nella cartella della LoRA da rimappare (se quel file non c'è ancora, dove la finestra di sistema era l'ultima volta)."
 reliability = "certo"
 
 [[card]]

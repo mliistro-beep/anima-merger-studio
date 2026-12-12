@@ -6,15 +6,21 @@ what is seen is what the command gets. A name chosen in the save window without 
 one of the filter (`with_filter_ending`).
 """
 
+from collections.abc import Callable
 from typing import Literal
 
 from PySide6.QtCore import Signal
 from PySide6.QtWidgets import QFileDialog, QHBoxLayout, QLineEdit, QPushButton, QWidget
 
 from anima_merger.i18n import t
-from anima_merger.viewmodel.path_text import expand_home, with_filter_ending
+from anima_merger.viewmodel.path_text import browse_start, expand_home, with_filter_ending
 
 PickerMode = Literal["folder", "file", "save"]  # save: a file that does not exist yet
+
+
+def _no_input() -> str:
+    """No input file to open Browse beside: the window keeps its own last folder."""
+    return ""
 
 
 class PathPicker(QWidget):
@@ -33,6 +39,7 @@ class PathPicker(QWidget):
         self._label = label
         self._mode = mode
         self._file_filter = file_filter
+        self._start_reference: Callable[[], str] = _no_input
         self.edit = QLineEdit()
         self.edit.setPlaceholderText(placeholder)
         self.edit.setAccessibleName(label)
@@ -53,6 +60,12 @@ class PathPicker(QWidget):
         """Show `path`, with a leading `~` turned into the home folder."""
         self.edit.setText(expand_home(path))
 
+    def set_start_reference(self, reference: Callable[[], str]) -> None:
+        """While the field is empty, Browse opens in the folder of the file `reference` gives
+        when it is clicked (the input of the same kind as this output), not in the last folder
+        of the window. Meant for the "save" mode."""
+        self._start_reference = reference
+
     def _on_editing_finished(self) -> None:
         expanded = self.path()
         if expanded != self.edit.text():
@@ -60,7 +73,7 @@ class PathPicker(QWidget):
         self.path_changed.emit(expanded)
 
     def _browse(self) -> None:
-        start = self.path().strip()
+        start = browse_start(self.path(), self._start_reference())
         if self._mode == "folder":
             chosen = QFileDialog.getExistingDirectory(self, self._label, start)
         elif self._mode == "save":

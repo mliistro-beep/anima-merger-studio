@@ -50,3 +50,19 @@ def with_filter_ending(chosen: str, file_filter: str) -> str:
     if suffix and not suffix[1:].isdigit():
         return chosen
     return chosen + ending.group(1)
+
+
+def browse_start(current: str, input_path: str) -> str:
+    """Where a Browse window opens: the path already in the field, else the folder of
+    `input_path` (the input file of the same kind as the output, so a checkpoint is not saved
+    among LoRAs; a leading `~` is the home folder; a folder is used as it is), else nothing and
+    the window keeps its own last folder. A relative input, or one whose folder is gone, gives
+    nothing."""
+    if current.strip():
+        return current.strip()
+    text = expand_home(input_path).strip()
+    if not text or not Path(text).is_absolute():
+        return ""
+    chosen = Path(text)
+    folder = chosen if chosen.is_dir() else chosen.parent
+    return str(folder) if folder.is_dir() else ""

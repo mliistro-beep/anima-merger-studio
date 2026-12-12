@@ -4446,6 +4446,16 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
     dell'elenco, non è ricontato dal testo); nome accessibile fisso del pulsante. Scheda `convert.file`
     aggiornata. Revisione: nessun HIGH; applicati elenco in viewmodel, nome accessibile, test del cambio di modo,
     del pulsante senza scelte spente e del file tolto.
+  - M4.10g2 idea 3 (2026-12-12): con il campo di uscita vuoto, Sfoglia passava una cartella vuota e la finestra
+    di sistema apriva l'ultima che ricordava (in f1 un checkpoint è finito tra le LoRA). Ora si apre nella
+    cartella del file d'ingresso dello stesso tipo dell'uscita: modello A (Merge), checkpoint (Bake), prima LoRA
+    dell'elenco (Merge LoRA), LoRA da ridimensionare, LoRA da correggere (Correggi conflitto), file da convertire
+    (Converti e Rimappa). Estrai (ingressi checkpoint, uscita LoRA) e Anteprima (cartella delle immagini) restano
+    come prima. Con il campo già pieno si apre lì; senza file, o con la sua cartella sparita, resta l'ultima
+    cartella della finestra. `viewmodel/path_text.browse_start` (anche `~` e una cartella come ingresso),
+    `PathPicker.set_start_reference`; frase nelle sette schede `*.out`. Revisione: nessun HIGH, nessun rischio di
+    scrittura (la cartella è solo proposta, i controlli dell'uscita restano); applicati `~` espanso una volta, la
+    cartella come ingresso, i test dei casi limite e della prima riga vuota di Merge LoRA.
   - Idee da valutare in M4.10g (dalle prove a schermo):
     1. Il motivo per cui Avvia è spento ("Prima di poter avviare") sta sotto i campi, lontano dal pulsante: un
        utente può non collegarli (f1, Converti).

@@ -8,7 +8,7 @@ kind = "option"
 title = "File di uscita"
 what = "Il nuovo file in cui viene scritto il risultato del merge."
 effect = "Il file non deve esistere: non si sovrascrive mai niente e i file di partenza vengono solo letti. Il nome deve finire in .safetensors e la cartella deve esistere. Il programma scrive prima un file con estensione .partial accanto alla destinazione e lo rinomina solo a lavoro finito, quindi un file con il nome finale è sempre completo."
-when = "Scegli sempre un nome nuovo. Un file .partial rimasto sul disco è l'avanzo di un lavoro interrotto bruscamente (per esempio mancanza di corrente): occupa solo spazio ed è sicuro cancellarlo quando nessun altro lavoro scrive in quella cartella."
+when = "Scegli sempre un nome nuovo. Un file .partial rimasto sul disco è l'avanzo di un lavoro interrotto bruscamente (per esempio mancanza di corrente): occupa solo spazio ed è sicuro cancellarlo quando nessun altro lavoro scrive in quella cartella. Finché il campo è vuoto, Sfoglia... si apre nella cartella del modello A (se quel file non c'è ancora, dove la finestra di sistema era l'ultima volta)."
 details = "I metadati di A non vengono copiati: il risultato è un modello nuovo, con la sua ricetta. Lo SHA-256 delle sorgenti ha aggiunto circa 20 secondi per due modelli da 4 GB dove è stato misurato; un disco più lento ci mette di più."
 reliability = "certo"
 

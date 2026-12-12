@@ -8,7 +8,7 @@ kind = "option"
 title = "File di uscita"
 what = "Il nuovo file in cui viene scritto il risultato della conversione."
 effect = "Il file non deve esistere: non si sovrascrive mai niente e il file di partenza viene solo letto. Il nome deve finire in .safetensors e la cartella deve esistere. Il programma scrive prima un file con estensione .partial accanto alla destinazione e lo rinomina solo a lavoro finito, quindi un file con il nome finale è sempre completo. I metadati della sorgente restano, tranne le impronte che smettono di essere vere."
-when = "Scegli sempre un nome nuovo. Un file .partial rimasto sul disco è l'avanzo di un lavoro interrotto bruscamente (per esempio mancanza di corrente): occupa solo spazio ed è sicuro cancellarlo quando nessun altro lavoro scrive in quella cartella."
+when = "Scegli sempre un nome nuovo. Un file .partial rimasto sul disco è l'avanzo di un lavoro interrotto bruscamente (per esempio mancanza di corrente): occupa solo spazio ed è sicuro cancellarlo quando nessun altro lavoro scrive in quella cartella. Finché il campo è vuoto, Sfoglia... si apre nella cartella del file da convertire (se quel file non c'è ancora, dove la finestra di sistema era l'ultima volta)."
 reliability = "certo"
 
 [[card]]

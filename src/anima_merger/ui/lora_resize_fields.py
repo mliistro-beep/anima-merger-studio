@@ -221,6 +221,7 @@ class LoraResizeFields(OperationFields):
             t("Where to save the resized LoRA (.safetensors)"),
             t("Safetensors models (*.safetensors)"),
         )
+        self.output.set_start_reference(self.lora.path)
         self.output.edit.textChanged.connect(self._on_change)
         self._row("out", t("Output file"), self.output, "lora-resize.out", advanced=False)
         self.hidden_note = self._note("hidden-note")

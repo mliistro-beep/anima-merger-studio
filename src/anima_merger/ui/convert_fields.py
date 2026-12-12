@@ -221,6 +221,7 @@ class ConvertFields(QWidget):
             t("Where to save the new file (.safetensors)"),
             t("Safetensors models (*.safetensors)"),
         )
+        self.output.set_start_reference(self.file.path)
         self.output.edit.textChanged.connect(self._on_change)
         self._row("out", t("Output file"), self.output, "convert.out", advanced=False)
         self.hidden_note = self._note("hidden-note")

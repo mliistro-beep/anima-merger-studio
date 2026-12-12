@@ -27,7 +27,7 @@ kind = "option"
 title = "Output file"
 what = "The new LoRA the fix is written to."
 effect = "The file must not exist: nothing is ever overwritten, and your two LoRAs are only read. The name must end in .safetensors, the folder must exist and the name cannot be the one of either LoRA. The program first writes a file ending in .partial beside the destination and renames it only when everything is written, so a file with the final name is always complete. Before writing, it works out the exact size of the result from the headers of the two files and stops if the folder has not enough free space. The recipe is saved inside the file: Load recipe puts it back in the form."
-when = "Always choose a new name, for example the name of the LoRA to fix with -fixed at the end. A .partial file left on disk is the leftover of a run that was killed: it is safe to delete when no other run is writing to that folder."
+when = "Always choose a new name, for example the name of the LoRA to fix with -fixed at the end. A .partial file left on disk is the leftover of a run that was killed: it is safe to delete when no other run is writing to that folder. While the field is empty, Browse... opens in the folder of the LoRA to fix (with no such file yet, where the system window was last)."
 reliability = "certo"
 
 [[card]]

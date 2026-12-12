@@ -227,6 +227,11 @@ class LoraMergeFields(OperationFields):
         )
         self._row("no-hash", "", self.no_hash_check, "lora-merge.no-hash", advanced=True)
 
+    def _first_lora_path(self) -> str:
+        """The file of the first LoRA of the list, or nothing while the list is empty."""
+        pickers = self.lora_list.pickers()
+        return pickers[0].path() if pickers else ""
+
     def _build_output(self) -> None:
         self.output = PathPicker(
             t("Output file"),
@@ -234,6 +239,7 @@ class LoraMergeFields(OperationFields):
             t("Where to save the merged LoRA (.safetensors)"),
             t("Safetensors models (*.safetensors)"),
         )
+        self.output.set_start_reference(self._first_lora_path)
         self.output.edit.textChanged.connect(self._on_change)
         self._row("out", t("Output file"), self.output, "lora-merge.out", advanced=False)
         self.hidden_note = self._note("hidden-note")

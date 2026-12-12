@@ -292,6 +292,7 @@ class MergeFields(QWidget):
             t("Where to save the merged model (.safetensors)"),
             t("Safetensors models (*.safetensors)"),
         )
+        self.output.set_start_reference(self.pickers[0].path)
         self.output.edit.textChanged.connect(self._on_change)
         self._row("out", t("Output file"), self.output, "merge.out", advanced=False)
 

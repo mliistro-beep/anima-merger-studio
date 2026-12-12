@@ -27,7 +27,7 @@ kind = "option"
 title = "File di uscita"
 what = "La nuova LoRA in cui viene scritta la correzione."
 effect = "Il file non deve esistere: niente viene mai sovrascritto, e le tue due LoRA vengono solo lette. Il nome deve finire in .safetensors, la cartella deve esistere e il nome non può essere quello di una delle due LoRA. Il programma scrive prima un file che finisce in .partial accanto alla destinazione e lo rinomina solo quando tutto è scritto, quindi un file con il nome finale è sempre completo. Prima di scrivere calcola la dimensione esatta del risultato dalle intestazioni dei due file e si ferma se la cartella non ha abbastanza spazio libero. La ricetta viene salvata dentro il file: Carica ricetta la rimette nel modulo."
-when = "Scegli sempre un nome nuovo, per esempio il nome della LoRA da correggere con -fixed in fondo. Un file .partial rimasto sul disco è l'avanzo di un lavoro interrotto bruscamente: si può cancellare quando nessun altro lavoro sta scrivendo in quella cartella."
+when = "Scegli sempre un nome nuovo, per esempio il nome della LoRA da correggere con -fixed in fondo. Un file .partial rimasto sul disco è l'avanzo di un lavoro interrotto bruscamente: si può cancellare quando nessun altro lavoro sta scrivendo in quella cartella. Finché il campo è vuoto, Sfoglia... si apre nella cartella della LoRA da correggere (se quel file non c'è ancora, dove la finestra di sistema era l'ultima volta)."
 reliability = "certo"
 
 [[card]]

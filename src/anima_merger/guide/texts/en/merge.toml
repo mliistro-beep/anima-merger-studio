@@ -8,7 +8,7 @@ kind = "option"
 title = "Output file"
 what = "The new file the result of the merge is written to."
 effect = "The file must not exist: nothing is ever overwritten, and your source files are only read. The name must end in .safetensors and the folder must exist. The program first writes a file ending in .partial beside the destination and renames it only when everything is written, so a file with the final name is always complete."
-when = "Always choose a new name. A .partial file left on disk is the leftover of a run that was killed (for example a power cut): it only takes space, and it is safe to delete when no other run is writing to that folder."
+when = "Always choose a new name. A .partial file left on disk is the leftover of a run that was killed (for example a power cut): it only takes space, and it is safe to delete when no other run is writing to that folder. While the field is empty, Browse... opens in the folder of model A (with no such file yet, where the system window was last)."
 details = "The metadata of A are not copied: the result is a new model, with its own recipe. The SHA-256 of the sources added about 20 seconds for two models of 4 GB where it was measured; a slower disk takes longer."
 reliability = "certo"
 

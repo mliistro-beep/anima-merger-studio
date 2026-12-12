@@ -240,6 +240,7 @@ class CompatFixFields(OperationFields):
             t("Where to save the fixed LoRA (.safetensors)"),
             t("Safetensors models (*.safetensors)"),
         )
+        self.output.set_start_reference(self.fix.path)
         self.output.edit.textChanged.connect(self._on_change)
         self._row("out", t("Output file"), self.output, "compat-fix.out", advanced=False)
         self.hidden_note = self._note("hidden-note")
