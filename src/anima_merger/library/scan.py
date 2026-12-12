@@ -123,6 +123,19 @@ def scan_library(
     )
 
 
+def _with_hashes(
+    files: tuple[FileFacts, ...], known: tuple[FileFacts, ...]
+) -> tuple[FileFacts, ...]:
+    """`files` with the hashes of `known`, for the files that are the same in both."""
+    hashes = {(item.path, item.size, item.mtime_ns): item.sha256 for item in known}
+    return tuple(
+        item.model_copy(update={"sha256": hashes.get((item.path, item.size, item.mtime_ns))})
+        if item.sha256 is None
+        else item
+        for item in files
+    )
+
+
 def rebase_scan(
     start: LibraryIndex,
     scanned: LibraryIndex,
@@ -134,14 +147,19 @@ def rebase_scan(
 ) -> LibraryIndex:
     """The scan result `scanned` (made from `start`) laid over `current`, the index as it is now.
 
-    When the user's data changed while the scan ran (another command, the window), the files of
-    the scan are kept with the user's data of `current`, and those are given to moved files
-    again; otherwise `scanned` is the answer as it is.
+    When something changed while the scan ran (another command, the window), the files and the
+    pictures of the scan are kept with the answers of Civitai and the hashes of `current`. When
+    the user's data changed too, those of `current` are kept, and they are given to moved files
+    again. Otherwise `scanned` is the answer as it is.
     """
-    if (current.runs, current.file_data) == (start.runs, start.file_data):
+    if current == start:
         return scanned
+    files = _with_hashes(scanned.files, current.files)
+    if (current.runs, current.file_data) == (start.runs, start.file_data):
+        return scanned.model_copy(update={"files": files, "civitai": current.civitai})
     laid = {
-        "files": scanned.files,
+        "files": files,
+        "pictures": scanned.pictures,
         "scanned_folders": scanned.scanned_folders,
         "scanned_at_ns": scanned.scanned_at_ns,
     }

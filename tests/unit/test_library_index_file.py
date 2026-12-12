@@ -11,6 +11,7 @@ from anima_merger.library.index_file import (
     MAX_INDEX_BYTES,
     InvalidLibraryIndex,
     LibraryIndexError,
+    index_lock,
     library_file,
     load_index,
     save_index,
@@ -196,3 +197,13 @@ def test_civitai_answers_are_saved_and_read_back_once_per_file_and_site(tmp_path
     )
     with pytest.raises(LibraryIndexError, match="Civitai answer is listed more than once"):
         load_index(path)
+
+
+def test_a_lock_that_cannot_be_opened_says_what_to_do(tmp_path: Path) -> None:
+    path = tmp_path / "library.json"
+    (tmp_path / "library.json.lock").mkdir()
+
+    with pytest.raises(LibraryIndexError, match="could not be locked") as caught, index_lock(path):
+        raise AssertionError("not reached")
+
+    assert "disk you may write" in str(caught.value)

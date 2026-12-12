@@ -9,7 +9,8 @@ from pathlib import Path
 
 import pytest
 
-from anima_merger.history import journal, journal_lock
+from anima_merger.core import file_lock
+from anima_merger.history import journal
 from anima_merger.history.journal import (
     JOURNAL_FILE_NAME,
     HistoryCompactionError,
@@ -270,7 +271,7 @@ def test_an_append_waits_while_another_run_holds_the_journal(path: Path) -> None
         done.set()
 
     append_entry(path, entry(1))
-    with journal_lock.locked(path):
+    with file_lock.locked(path):
         worker = threading.Thread(target=append)
         worker.start()
         time.sleep(0.2)

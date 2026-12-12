@@ -16,7 +16,7 @@ from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWi
 from anima_merger.i18n import N_, t
 from anima_merger.ui.background_call import BackgroundCall
 from anima_merger.ui.widgets.help_card import HelpButton
-from anima_merger.ui.widgets.labels import plain_label
+from anima_merger.ui.widgets.labels import plain_label, plain_tooltip
 from anima_merger.ui.widgets.styles import WARNING_STYLE
 from anima_merger.viewmodel.images_folder import (
     FolderState,
@@ -127,7 +127,8 @@ def _show_open(button: QPushButton, folder: Path | None, *, exists: bool, missin
     if folder is None:
         button.setToolTip("")
     elif exists:
-        button.setToolTip(t("Opens {path} in your file manager.", path=repr(str(folder))))
+        text = t("Opens {path} in your file manager.", path=repr(str(folder)))
+        button.setToolTip(plain_tooltip(text))
     else:
         button.setToolTip(missing)
 

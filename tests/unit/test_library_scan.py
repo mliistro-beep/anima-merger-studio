@@ -6,7 +6,14 @@ from pathlib import Path
 
 from anima_merger.core.hashing import sha256_of_file
 from anima_merger.library.facts import read_file_facts
-from anima_merger.library.model import Anchor, FileFacts, LibraryIndex, RunRecord, UserData
+from anima_merger.library.model import (
+    Anchor,
+    CivitaiFacts,
+    FileFacts,
+    LibraryIndex,
+    RunRecord,
+    UserData,
+)
 from anima_merger.library.runs import runs_of
 from anima_merger.library.scan import rebase_scan, scan_library
 from tests.unit.library_helpers import make_epoch
@@ -304,3 +311,18 @@ def test_a_rebase_keeps_what_the_scan_remembers(tmp_path: Path) -> None:
     merged = rebase_scan(start, scanned, changed, hash_file=counting.sha)
 
     assert merged.scanned_folders == (lib,) and merged.scanned_at_ns == 42
+
+
+def test_a_rebase_keeps_the_answers_and_hashes_written_meanwhile(tmp_path: Path) -> None:
+    lib = library(tmp_path)
+    start = scan_library(LibraryIndex(), [lib]).index
+    scanned = scan_library(start, [lib], now_ns=lambda: 42).index
+    sha = "a" * 64
+    answer = CivitaiFacts(sha256=sha, site="com", checked_at_ns=1, found=False)
+    files = tuple(item.model_copy(update={"sha256": sha}) for item in start.files)
+    current = start.model_copy(update={"civitai": (answer,), "files": files})
+
+    merged = rebase_scan(start, scanned, current)
+
+    assert merged.civitai == (answer,) and merged.scanned_at_ns == 42
+    assert [item.sha256 for item in merged.files] == [sha] * len(files)

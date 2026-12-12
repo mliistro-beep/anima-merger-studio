@@ -28,7 +28,7 @@ from PySide6.QtWidgets import (
 from anima_merger.i18n import t
 from anima_merger.library.pictures_match import FoundPicture
 from anima_merger.ui.widgets.help_card import HelpButton
-from anima_merger.ui.widgets.labels import plain_label
+from anima_merger.ui.widgets.labels import plain_label, plain_tooltip
 from anima_merger.ui.widgets.thumbnail import thumbnail_image
 from anima_merger.viewmodel.library_pictures import picture_cards, pictures_for, pictures_note
 
@@ -130,7 +130,7 @@ class LibraryPicturesTab(QWidget):
             item = QListWidgetItem(card.caption)
             item.setData(_PATH_ROLE, card.path)
             item.setData(_DETAILS_ROLE, card.details)
-            item.setToolTip(card.details)
+            item.setToolTip(plain_tooltip(card.details))
             item.setTextAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop)
             self.picture_list.addItem(item)
         self._waiting = list(range(len(cards)))

@@ -14,7 +14,12 @@ from pathlib import Path
 
 from anima_merger.cli_format import format_size
 from anima_merger.i18n import t, tn
-from anima_merger.library.index_file import LibraryIndexError, load_index, save_index
+from anima_merger.library.index_file import (
+    LibraryIndexError,
+    index_lock,
+    load_index,
+    save_index,
+)
 from anima_merger.library.model import FileFacts, LibraryIndex
 from anima_merger.library.runs import Run, file_record_of, runs_of
 
@@ -131,11 +136,12 @@ def trash_files(
         return TrashOutcome(None, (), tuple(failed))
     gone = set(moved)
     try:
-        index = load_index(index_path)
-        changed = index.model_copy(
-            update={"files": tuple(item for item in index.files if item.path not in gone)}
-        )
-        save_index(index_path, changed)
+        with index_lock(index_path):
+            index = load_index(index_path)
+            changed = index.model_copy(
+                update={"files": tuple(item for item in index.files if item.path not in gone)}
+            )
+            save_index(index_path, changed)
     except LibraryIndexError as exc:
         return TrashOutcome(None, tuple(moved), tuple(failed), index_problem=str(exc))
     return TrashOutcome(changed, tuple(moved), tuple(failed))

@@ -8,17 +8,19 @@ a training takes the folder and the name of the file's training, a file record t
 path. The SHA-256 makes the match certain; only files of the same size are read (with
 `progress`), and a file that cannot be read is skipped. `reanchor` gives a new anchor to a record
 whose anchor file was deleted, or changed (another size or another modification time) while its
-training or file is still there, so that a later move still finds it. A chosen epoch whose file
-is not in the found training is kept: it is chosen again when its file comes back.
+training or file is still there, so that a later move still finds it. The chosen epoch follows
+files renamed together (`acl-000001` to `hero-000001`); one whose file is not in the found
+training is kept: it is chosen again when its file comes back.
 """
 
 from collections.abc import Callable
 from pathlib import Path
 
+from anima_merger.core.compat_epochs_meta import split_epoch_suffix
 from anima_merger.core.errors import AnimaMergerError
 from anima_merger.core.jobs import CancelFn, ProgressFn
 from anima_merger.library.model import Anchor, FileFacts, FileRecord, LibraryIndex, RunRecord
-from anima_merger.library.runs import pending_files, pending_runs, run_key, runs_of
+from anima_merger.library.runs import Run, pending_files, pending_runs, run_key, runs_of
 
 HashFn = Callable[[Path], str]
 
@@ -80,12 +82,30 @@ def _anchor_of(facts: FileFacts, sha256: str) -> Anchor:
     return Anchor(name=facts.name, size=facts.size, sha256=sha256, mtime_ns=facts.mtime_ns)
 
 
-def _moved_run(record: RunRecord, found: FileFacts) -> RunRecord:
-    folder, name = run_key(found)
+def _names(run: Run) -> set[str]:
+    return {facts.name for facts in run.files}
+
+
+def _moved_choice(record: RunRecord, found: FileFacts, names: set[str]) -> str | None:
+    """The name of the chosen epoch among `names`, the files of the training of `found`, the
+    anchor file under its new name: a training renamed as a whole keeps its choice (`a-000001`
+    after `a` became `b` is `b-000001`). Kept as it was when there is no such file: it is chosen
+    again when its file comes back."""
     if record.chosen == record.anchor.name:
-        chosen: str | None = found.name
-    else:
-        chosen = record.chosen  # kept even when absent: chosen again if its file comes back
+        return found.name
+    if record.chosen is None or record.chosen in names:
+        return record.chosen
+    old_stem, _ = split_epoch_suffix(record.anchor.name)
+    new_stem, _ = split_epoch_suffix(found.name)
+    if not record.chosen.startswith(old_stem):
+        return record.chosen
+    renamed = new_stem + record.chosen.removeprefix(old_stem)
+    return renamed if renamed in names else record.chosen
+
+
+def _moved_run(record: RunRecord, found: FileFacts, names: set[str]) -> RunRecord:
+    folder, name = run_key(found)
+    chosen = _moved_choice(record, found, names)
     anchor = _anchor_of(found, record.anchor.sha256)
     return record.model_copy(
         update={"folder": folder, "name": name, "chosen": chosen, "anchor": anchor}
@@ -95,6 +115,7 @@ def _moved_run(record: RunRecord, found: FileFacts) -> RunRecord:
 def _reattach_runs(index: LibraryIndex, hashes: _Hashes) -> tuple[tuple[RunRecord, ...], int]:
     taken = {(record.folder, record.name) for record in index.runs}
     candidates = [facts for facts in index.files if run_key(facts) not in taken]
+    runs = {(run.folder, run.name): run for run in runs_of(index)}
     pending = set(pending_runs(index))
     records: list[RunRecord] = []
     moved = 0
@@ -104,7 +125,7 @@ def _reattach_runs(index: LibraryIndex, hashes: _Hashes) -> tuple[tuple[RunRecor
             records.append(record)
             continue
         taken.add(run_key(found))
-        records.append(_moved_run(record, found))
+        records.append(_moved_run(record, found, _names(runs[run_key(found)])))
         moved += 1
     return tuple(records), moved
 
@@ -165,6 +186,15 @@ def _new_anchor(record_anchor: Anchor, facts: FileFacts, hashes: _Hashes) -> Anc
     return record_anchor if digest is None else _anchor_of(facts, digest)
 
 
+def _renamed_anchor(record: RunRecord, run: Run, hashes: _Hashes) -> FileFacts | None:
+    """The anchor file of `record` under a new name in its own training (the name written in the
+    files groups them still). Looked for only when the chosen epoch is gone too: the files of a
+    training usually have the same size, so all of them may be read."""
+    if record.chosen is None or record.chosen in _names(run):
+        return None
+    return _find(record.anchor, list(run.files), hashes)
+
+
 def _reanchored_runs(index: LibraryIndex, hashes: _Hashes) -> tuple[RunRecord, ...]:
     by_key = {(run.folder, run.name): run for run in runs_of(index)}
     records: list[RunRecord] = []
@@ -176,6 +206,13 @@ def _reanchored_runs(index: LibraryIndex, hashes: _Hashes) -> tuple[RunRecord, .
             else next((f for f in run.files if f.name == record.anchor.name), None)
         )
         if run is None or _same_file(anchored, record.anchor):
+            records.append(record)
+            continue
+        renamed = _renamed_anchor(record, run, hashes) if anchored is None else None
+        if renamed is not None:
+            records.append(_moved_run(record, renamed, _names(run)))
+            continue
+        if hashes.stopped:  # not looked for to the end: the next scan does
             records.append(record)
             continue
         anchor = _new_anchor(record.anchor, run.shown, hashes)

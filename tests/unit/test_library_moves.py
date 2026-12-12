@@ -296,3 +296,51 @@ def test_the_search_for_moved_files_reports_its_progress(tmp_path: Path) -> None
         progress=lambda done, total: steps.append((done, total)),
     )
     assert steps == [(1, 2), (2, 2)]
+
+
+def _chosen_first(lib: Path, final: Path) -> RunRecord:
+    return RunRecord(
+        folder=final.parent, name="acl", chosen="acl-000001.safetensors", anchor=anchor_of(final)
+    )
+
+
+def test_the_choice_follows_a_training_moved_and_renamed(tmp_path: Path) -> None:
+    lib = tmp_path / "lib"
+    make_epoch(lib / "old", "acl", 1)
+    record = _chosen_first(lib, make_epoch(lib / "old", "acl", 2, final=True))
+    shutil.move(lib / "old", lib / "new")
+    for path in sorted((lib / "new").iterdir()):
+        path.rename(path.with_name(path.name.replace("acl", "hero")))
+
+    index, moved = reattach(scanned(lib).model_copy(update={"runs": (record,)}), sha256_of_file)
+
+    assert moved == 1 and index.runs[0].chosen == "hero-000001.safetensors"
+
+
+def test_a_choice_without_its_renamed_file_is_left_as_it_was(tmp_path: Path) -> None:
+    lib = tmp_path / "lib"
+    final = make_epoch(lib / "acl", "acl", 2, final=True)
+    record = _chosen_first(lib, final)
+    final.rename(final.with_name("hero.safetensors"))
+
+    index = reanchor(scanned(lib).model_copy(update={"runs": (record,)}), sha256_of_file)
+
+    assert index.runs[0].chosen == "acl-000001.safetensors"
+    assert index.runs[0].anchor.name == "hero.safetensors"
+
+
+def test_a_stop_while_a_renamed_training_is_looked_for_leaves_its_record(tmp_path: Path) -> None:
+    lib = tmp_path / "lib"
+    make_epoch(lib / "acl", "acl", 1)
+    final = make_epoch(lib / "acl", "acl", 2, final=True)
+    record = _chosen_first(lib, final)
+    for path in sorted((lib / "acl").iterdir()):
+        path.rename(path.with_name(path.name.replace("acl", "hero")))
+    index = scanned(lib)
+    files = tuple(  # the hash of the last file is known, as after another edit
+        f.model_copy(update={"sha256": "b" * 64}) if f.name == "hero.safetensors" else f
+        for f in index.files
+    )
+    before = index.model_copy(update={"runs": (record,), "files": files})
+
+    assert reanchor(before, sha256_of_file, cancel=lambda: True).runs == (record,)

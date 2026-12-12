@@ -30,6 +30,10 @@ source = "a Civitai answer is listed more than once"
 text = "una risposta di Civitai compare più di una volta"
 
 [[text]]
+source = "the Library file could not be locked for the change ({reason})"
+text = "non è stato possibile riservare il file della Libreria per la modifica ({reason})"
+
+[[text]]
 source = "the Library file could not be read ({reason})"
 text = "non è stato possibile leggere il file della Libreria ({reason})"
 

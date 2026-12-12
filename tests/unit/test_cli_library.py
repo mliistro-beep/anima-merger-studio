@@ -2,6 +2,9 @@
 
 import json
 import shutil
+import signal
+import threading
+import time
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
@@ -11,6 +14,9 @@ import pytest
 
 from anima_merger import cli_library
 from anima_merger.cli import main
+from anima_merger.library.index_file import index_lock, load_index, save_index
+from anima_merger.library.model import Anchor, RunRecord, UserData
+from anima_merger.library.pictures_scan import scan_pictures
 from anima_merger.library.scan import rebase_scan
 from tests.unit.library_helpers import make_epoch
 from tests.unit.picture_helpers import merger_texts, write_png
@@ -421,3 +427,126 @@ def test_a_scan_stopped_while_looking_for_pictures_keeps_the_files(
 
     assert code == 0 and "3 files read" in out
     assert "Looking for pictures was stopped" in out and "Scan stopped" not in out
+
+
+def _note_of(home: Path) -> str:
+    runs = json.loads(index_path(home).read_text())["runs"]
+    return "|".join(run["data"]["note"] for run in runs)
+
+
+def test_a_note_written_while_the_pictures_are_looked_for_is_kept(
+    home: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    lib = ready(home, capsys)
+    real = scan_pictures
+
+    def meanwhile(*args: Any, **kwargs: Any) -> Any:
+        assert run(capsys, "set", str(lib / "acl" / "acl.safetensors"), "--note", "mine")[0] == 0
+        return real(*args, **kwargs)
+
+    write_png(lib / "acl" / "acl.png")
+    monkeypatch.setattr(cli_library, "scan_pictures", meanwhile)
+
+    assert run(capsys, "scan")[0] == 0
+
+    assert _note_of(home) == "mine"
+    assert len(json.loads(index_path(home).read_text())["pictures"]) == 1
+
+
+def test_a_note_written_while_the_labels_are_imported_is_kept(
+    home: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    lib = ready(home, capsys)
+    labels = home / "labels.csv"
+    labels.write_text(f"path,type,note\n{lib / 'ink'},style,\n", encoding="utf-8")
+    real = cli_library._hash
+    hashed: list[Path] = []
+
+    def meanwhile(path: Path) -> str:
+        hashed.append(path)
+        if len(hashed) == 1:  # `set` hashes a file too
+            code = run(capsys, "set", str(lib / "acl" / "acl.safetensors"), "--note", "mine")[0]
+            assert code == 0
+        return real(path)
+
+    monkeypatch.setattr(cli_library, "_hash", meanwhile)
+
+    assert run(capsys, "import-labels", str(labels))[0] == 0
+
+    runs = {r["name"]: r["data"] for r in json.loads(index_path(home).read_text())["runs"]}
+    assert runs["acl"]["note"] == "mine" and runs["ink"]["type"] == "style"
+    assert hashed.count(lib / "ink" / "ink.safetensors") == 1  # not read twice
+
+
+@pytest.mark.parametrize(
+    "command", [("set", "FILE", "--note", "late"), ("scan",), ("forget", "--all")]
+)
+def test_a_change_waits_while_another_program_changes_the_library(
+    home: Path, capsys: pytest.CaptureFixture[str], command: tuple[str, ...]
+) -> None:
+    lib = ready(home, capsys)
+    args = [str(lib / "acl" / "acl.safetensors") if arg == "FILE" else arg for arg in command]
+    done = threading.Event()
+
+    def change() -> None:
+        # the library command asks for signals, which only the main thread may set
+        with pytest.MonkeyPatch.context() as patch:
+            patch.setattr(signal, "signal", lambda *_args: None)
+            main(["library", *args])
+        done.set()
+
+    with index_lock(index_path(home)):
+        worker = threading.Thread(target=change)
+        worker.start()
+        time.sleep(0.5)
+        assert not done.is_set()
+    worker.join(timeout=20)
+    assert done.is_set()
+
+
+def test_the_chosen_epoch_follows_the_files_renamed_together(
+    home: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    lib = ready(home, capsys)
+    first = lib / "acl" / "acl-000001.safetensors"
+    assert run(capsys, "set", str(first), "--chosen")[0] == 0
+    for path in sorted((lib / "acl").glob("*.safetensors")):
+        path.rename(path.with_name(path.name.replace("acl", "hero")))
+
+    assert run(capsys, "scan")[0] == 0
+
+    (record,) = json.loads(index_path(home).read_text())["runs"]
+    assert record["chosen"] == "hero-000001.safetensors"
+
+
+def test_no_file_is_read_while_the_scan_holds_the_library(
+    home: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Another program waits for the lock: a moved training written down meanwhile, whose file
+    would have to be read whole to be found, waits for the next scan."""
+    lib = ready(home, capsys)
+    size = (lib / "ink" / "ink.safetensors").stat().st_size
+    gone = RunRecord(
+        folder=home / "gone",
+        name="gone",
+        data=UserData(note="mine"),
+        anchor=Anchor(name="gone.safetensors", size=size, sha256="0" * 64),
+    )
+    real = scan_pictures
+    read: list[Path] = []
+
+    def hashed(path: Path) -> str:
+        read.append(path)
+        return "1" * 64
+
+    def meanwhile(*args: Any, **kwargs: Any) -> Any:
+        index = load_index(index_path(home))
+        save_index(index_path(home), index.model_copy(update={"runs": (gone,)}))
+        monkeypatch.setattr(cli_library, "_hash", hashed)
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(cli_library, "scan_pictures", meanwhile)
+
+    assert run(capsys, "scan")[0] == 0
+
+    assert read == [] and _note_of(home) == "mine"

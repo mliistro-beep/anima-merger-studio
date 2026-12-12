@@ -6,6 +6,7 @@ from collections.abc import Sequence
 from PySide6.QtGui import QFont
 from PySide6.QtWidgets import QAbstractItemView, QHeaderView, QTableWidget, QTableWidgetItem
 
+from anima_merger.ui.widgets.labels import plain_tooltip
 from anima_merger.viewmodel.library_detail import DetailRow
 
 
@@ -34,5 +35,5 @@ def fill_rows(table: QTableWidget, rows: Sequence[DetailRow]) -> None:
                 font.setBold(True)
                 item.setFont(font)
             if column == 1:
-                item.setToolTip(text)  # the whole value, when the column cuts it
+                item.setToolTip(plain_tooltip(text))  # the whole value, when the column cuts it
             table.setItem(index, column, item)

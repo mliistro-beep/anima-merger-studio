@@ -4,17 +4,21 @@ It is plain indented JSON validated by `library.model`. A file that cannot be re
 is damaged or was written by a newer version of the app is an error that says what to do, and
 `save_index` never writes over such a file (the user's own data are in it): the user renames it
 to start again. The file is written to a partial file and renamed, private to the user (it lists
-the user's folders and notes), and never through a link.
+the user's folders and notes), and never through a link. Whoever changes the index holds
+`index_lock` while it loads, changes and saves it: the window and a terminal may work together,
+and the one that saves last would lose the notes the other has just written.
 """
 
+import contextlib
 import json
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
 from pathlib import Path
 from typing import Any, Final
 
 from pydantic import ValidationError
 
 from anima_merger.core.errors import AnimaMergerError
+from anima_merger.core.file_lock import locked
 from anima_merger.core.io import short_text
 from anima_merger.core.messages import message_t
 from anima_merger.core.safe_write import write_text_file
@@ -154,6 +158,23 @@ def _checked_text(path: Path, index: LibraryIndex) -> str:
             )
         ) from exc
     return text
+
+
+@contextlib.contextmanager
+def index_lock(path: Path) -> Iterator[None]:
+    """Hold the Library file at `path` while the block loads, changes and saves it; another run
+    of the app waits. Keep long work (reading many files) out of the block, and never take it
+    twice: the second one would wait for ever."""
+    with contextlib.ExitStack() as stack:
+        try:
+            stack.enter_context(locked(path))
+        except OSError as exc:  # the lock file, or its folder, could not be opened
+            problem = N_("the Library file could not be locked for the change ({reason})")
+            advice = N_("Check that the data folder is on a disk you may write")
+            raise LibraryIndexError(
+                message_t(path, problem, advice, reason=type(exc).__name__)
+            ) from exc
+        yield
 
 
 def save_index(path: Path, index: LibraryIndex) -> Path:

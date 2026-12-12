@@ -351,11 +351,11 @@ def test_the_default_question_is_a_message_box(
 
     questions: list[str] = []
 
-    def no(parent: object, title: str, text: str, *args: object) -> QMessageBox.StandardButton:
-        questions.append(text)
+    def no(box: QMessageBox) -> QMessageBox.StandardButton:
+        questions.append(box.text())
         return QMessageBox.StandardButton.No
 
-    monkeypatch.setattr(QMessageBox, "question", no)
+    monkeypatch.setattr(QMessageBox, "exec", no)
     widget = make(qtbot)
     (tmp_path / "w.txt").write_text("old", encoding="utf-8")
 

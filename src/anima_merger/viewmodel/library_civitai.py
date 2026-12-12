@@ -15,7 +15,7 @@ from anima_merger.jobs.queue import JobSnapshot, JobStatus
 from anima_merger.jobs.spec import JobSpec
 from anima_merger.library.civitai_parse import ANIMA_BASE
 from anima_merger.library.edit import DataChange, set_run_data
-from anima_merger.library.index_file import load_index, save_index
+from anima_merger.library.index_file import index_lock, load_index, save_index
 from anima_merger.library.model import CivitaiFacts, FileFacts, LibraryIndex
 from anima_merger.library.moves import HashFn
 from anima_merger.runtime.settings import (
@@ -166,7 +166,8 @@ def use_civitai_words(
     index_path: Path, path: Path, words: tuple[str, ...], hash_file: HashFn
 ) -> LibraryIndex:
     """Make the trigger words of Civitai the trigger words of the training of the file."""
-    index = load_index(index_path)
-    changed = set_run_data(index, path, DataChange(triggers=words), hash_file)
-    save_index(index_path, changed)
+    with index_lock(index_path):
+        index = load_index(index_path)
+        changed = set_run_data(index, path, DataChange(triggers=words), hash_file)
+        save_index(index_path, changed)
     return changed

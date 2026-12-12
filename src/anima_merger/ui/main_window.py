@@ -20,7 +20,6 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QListWidget,
     QListWidgetItem,
-    QMessageBox,
     QStackedWidget,
     QVBoxLayout,
     QWidget,
@@ -43,6 +42,7 @@ from anima_merger.ui.runtime_dialog import RuntimeDialog
 from anima_merger.ui.settings_page import SettingsPage
 from anima_merger.ui.widgets.help_card import HelpButton
 from anima_merger.ui.widgets.labels import plain_label
+from anima_merger.ui.widgets.message_box import ask_yes_no, tell
 from anima_merger.ui.widgets.mode_switch import ModeController
 from anima_merger.viewmodel.bake_form import BakeLoraRow
 from anima_merger.viewmodel.compat_fix_handoff import FixPair, replaced_files
@@ -92,19 +92,17 @@ def close_question_text(running: int) -> str:
 
 def ask_to_replace(parent: QWidget, text: str) -> bool:
     """The default question before a hand-over takes LoRAs out of a page: True to go on."""
-    answer = QMessageBox.question(parent, APP_NAME, text)
-    return answer == QMessageBox.StandardButton.Yes
+    return ask_yes_no(parent, APP_NAME, text)
 
 
 def ask_to_stop_jobs(parent: QWidget, running: int) -> bool:
     """The default question when the window closes with work running: True to go on."""
-    answer = QMessageBox.question(parent, APP_NAME, close_question_text(running))
-    return answer == QMessageBox.StandardButton.Yes
+    return ask_yes_no(parent, APP_NAME, close_question_text(running))
 
 
 def tell_still_stopping(parent: QWidget, text: str) -> None:
     """The default notice when a job did not stop in time and the window stays open."""
-    QMessageBox.information(parent, APP_NAME, text)
+    tell(parent, APP_NAME, text)
 
 
 class MainWindow(QWidget):

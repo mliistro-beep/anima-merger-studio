@@ -8,6 +8,7 @@ then (`library.scan.rebase_scan`). Ctrl+C during a scan stops it and saves what 
 
 import argparse
 import dataclasses
+import functools
 import os
 import signal
 import sys
@@ -74,7 +75,12 @@ from anima_merger.library.edit import (
     set_run_data,
     split_words,
 )
-from anima_merger.library.index_file import index_path_for, load_index, save_index
+from anima_merger.library.index_file import (
+    index_lock,
+    index_path_for,
+    load_index,
+    save_index,
+)
 from anima_merger.library.labels_import import import_labels
 from anima_merger.library.model import LibraryIndex
 from anima_merger.library.pictures_match import pictures_of_run
@@ -108,10 +114,13 @@ def _index_path(settings: Settings) -> Path:
     return index_path_for(settings, _PLATFORM, os.environ, Path.home())
 
 
-def _save(settings: Settings, index: LibraryIndex) -> None:
+@contextmanager
+def _locked_index(settings: Settings) -> Iterator[Path]:
+    """The Library file, held until the block ends: load it inside, change it and save it."""
     path = _index_path(settings)
     print_lines(prepare_data_dir(RuntimePaths(path.parent)), stderr=True)
-    save_index(path, index)
+    with index_lock(path):
+        yield path
 
 
 def _full(text: str) -> Path:
@@ -212,10 +221,11 @@ def _scan() -> int:
                 cancel=stop,
                 hash_progress=moved,
             )
+            seen = load_index(index_path)
             index = rebase_scan(
                 start,
                 outcome.index,
-                load_index(index_path),
+                seen,
                 hash_file=_hash,
                 cancel=stop,
                 progress=moved,
@@ -232,9 +242,13 @@ def _scan() -> int:
                     found.index,
                     None if found.cancelled else len(found.index.pictures),
                 )
+            with _locked_index(settings) as path:  # changed again while the pictures were read?
+                # another program may wait: no file is read here (only the known hashes count),
+                # and a moved file not found this way is found by the next scan
+                index = rebase_scan(seen, index, load_index(path), cancel=lambda: True)
+                save_index(path, index)
     finally:
         clear_progress(sys.stderr)
-    _save(settings, index)
     saved = dataclasses.replace(
         outcome,
         index=index,
@@ -311,9 +325,10 @@ def _set(args: argparse.Namespace) -> int:
         print_lines([NOTHING_TO_CHANGE])
         return EXIT_OK
     settings = load_settings(_settings_path())
-    index = load_index(_index_path(settings))
     try:
-        changed = _apply(index, _indexed(index, args.file), args)
+        with _locked_index(settings) as path:
+            index = load_index(path)
+            save_index(path, _apply(index, _indexed(index, args.file), args))
     except ValidationError as exc:
         print_error(
             f"These values cannot be kept ({validation_problems(exc)}). Use plain text without "
@@ -321,7 +336,6 @@ def _set(args: argparse.Namespace) -> int:
             error=exc,
         )
         return EXIT_BAD_INPUT
-    _save(settings, changed)
     print_lines([SAVED])
     return EXIT_OK
 
@@ -331,11 +345,11 @@ def _forget(args: argparse.Namespace) -> int:
     if (args.place is None) != args.all:  # exactly one of the two
         print_error(FORGET_WHAT)
         return EXIT_BAD_INPUT
-    index = load_index(_index_path(settings))
     place = None if args.place is None else _full(args.place)
-    changed, count = forget_pending(index, place)
-    if count:
-        _save(settings, changed)
+    with _locked_index(settings) as path:
+        changed, count = forget_pending(load_index(path), place)
+        if count:
+            save_index(path, changed)
     print_lines([forget_line(count)])
     return EXIT_OK
 
@@ -343,19 +357,26 @@ def _forget(args: argparse.Namespace) -> int:
 def _import_labels(args: argparse.Namespace) -> int:
     labels = read_labels(args.labels)
     settings = load_settings(_settings_path())
-    index = load_index(_index_path(settings))
+    start = load_index(_index_path(settings))
+    hash_once = functools.cache(_hash)
     try:
         with _ctrl_c_stops() as stop:
             changed, report = import_labels(
-                index,
+                start,
                 labels,
-                _hash,
+                hash_once,
                 progress=progress_for(sys.stderr, "Reading files"),
                 cancel=stop,
             )
     finally:
         clear_progress(sys.stderr)
-    _save(settings, changed)
+    with _locked_index(settings) as path:
+        current = load_index(path)
+        if current != start:  # changed while the files were read: the same types, laid on it
+            left = iter(range(report.typed))
+            stopped = (lambda: next(left, None) is None) if report.cancelled else None
+            changed, report = import_labels(current, labels, hash_once, cancel=stopped)
+        save_index(path, changed)
     print_lines(import_lines(report, labels))
     return EXIT_OK
 
@@ -399,8 +420,9 @@ def _civitai(args: argparse.Namespace) -> int:
             )
     finally:
         clear_progress(sys.stderr)
-    index = with_lookup(load_index(index_path), lookup)
-    _save(settings, index)
+    with _locked_index(settings) as index_path:
+        index = with_lookup(load_index(index_path), lookup)
+        save_index(index_path, index)
     print_lines(lookup_lines(lookup))
     if path is not None:
         facts = next((item for item in index.files if item.path == path), None)

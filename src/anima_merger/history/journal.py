@@ -12,7 +12,7 @@ version of the app) instead of refusing the whole History. When the journal grow
 `COMPACT_AT` lines or `COMPACT_BYTES` bytes it is rewritten with the newest entries only (at most
 `MAX_ENTRIES` and `COMPACT_TARGET_BYTES`; a partial file, then a rename); the lines of a newer
 version are kept as they are, so going back to an older app does not erase them. Every change
-holds a lock (`journal_lock`), so a rewrite never loses what another run appends. The journal is
+holds a lock (`core.file_lock`), so a rewrite never loses what another run appends. The journal is
 private to the user (it lists full paths) and never written through a link.
 """
 
@@ -28,9 +28,9 @@ from typing import Any, Final
 from pydantic import ValidationError
 
 from anima_merger.core.errors import AnimaMergerError
+from anima_merger.core.file_lock import locked
 from anima_merger.core.messages import message_t
 from anima_merger.core.safe_write import write_text_file
-from anima_merger.history.journal_lock import locked
 from anima_merger.history.model import HistoryEntry
 from anima_merger.i18n import N_
 from anima_merger.runtime.data_dir import read_limited_bytes

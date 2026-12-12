@@ -24,7 +24,7 @@ from anima_merger.library.edit import (
     set_run_data,
     split_words,
 )
-from anima_merger.library.index_file import load_index, save_index
+from anima_merger.library.index_file import index_lock, load_index, save_index
 from anima_merger.library.model import FileFacts, FileRecord, LibraryIndex, LoraType, UserData
 from anima_merger.library.moves import HashFn
 from anima_merger.library.runs import Run, pending_files, pending_runs
@@ -82,10 +82,11 @@ def save_form(
     index_path: Path, path: Path, form: UserForm, only_this_file: bool, hash_file: HashFn
 ) -> LibraryIndex:
     """Write `form` on the training of the file at `path` (or on that file only)."""
-    index = load_index(index_path)
     edit = set_file_data if only_this_file else set_run_data
     try:
-        changed = edit(index, path, _change(form), hash_file)
+        with index_lock(index_path):
+            changed = edit(load_index(index_path), path, _change(form), hash_file)
+            save_index(index_path, changed)
     except ValidationError as exc:
         raise LibraryFormError(
             t(
@@ -94,15 +95,15 @@ def save_form(
                 problems=validation_problems(exc),
             )
         ) from exc
-    save_index(index_path, changed)
     return changed
 
 
 def set_choice(index_path: Path, path: Path, *, chosen: bool, hash_file: HashFn) -> LibraryIndex:
     """Make the file at `path` the chosen epoch of its training, or forget the choice."""
-    index = load_index(index_path)
-    changed = choose_epoch(index, path, hash_file) if chosen else clear_choice(index, path)
-    save_index(index_path, changed)
+    with index_lock(index_path):
+        index = load_index(index_path)
+        changed = choose_epoch(index, path, hash_file) if chosen else clear_choice(index, path)
+        save_index(index_path, changed)
     return changed
 
 
@@ -142,7 +143,8 @@ def waiting_entries(index: LibraryIndex) -> tuple[WaitingEntry, ...]:
 
 def forget_waiting(index_path: Path, place: Path | None) -> tuple[LibraryIndex, int]:
     """Forget the waiting data under `place` (None: all of them); data with a file stay."""
-    index, count = forget_pending(load_index(index_path), place)
-    if count:
-        save_index(index_path, index)
+    with index_lock(index_path):
+        index, count = forget_pending(load_index(index_path), place)
+        if count:
+            save_index(index_path, index)
     return index, count

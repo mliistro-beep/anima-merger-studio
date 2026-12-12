@@ -20,7 +20,6 @@ from PySide6.QtWidgets import (
     QGridLayout,
     QHBoxLayout,
     QLineEdit,
-    QMessageBox,
     QPushButton,
     QScrollArea,
     QVBoxLayout,
@@ -35,6 +34,7 @@ from anima_merger.core.weights_presets import PRESETS
 from anima_merger.i18n import N_, current_language, t
 from anima_merger.ui.widgets.help_card import HelpButton
 from anima_merger.ui.widgets.labels import plain_label
+from anima_merger.ui.widgets.message_box import ask_yes_no
 from anima_merger.ui.widgets.styles import ERROR_STYLE
 from anima_merger.viewmodel.merge_choices import preset_description
 from anima_merger.viewmodel.weights_edit import (
@@ -167,7 +167,7 @@ class BlockWeightsWidget(QWidget):
         self._set_message("")
 
     def _ask_replace(self, target: Path) -> bool:
-        answer = QMessageBox.question(
+        return ask_yes_no(
             self,
             t("Replace file?"),
             t(
@@ -176,7 +176,6 @@ class BlockWeightsWidget(QWidget):
                 name=short_text(target.name),
             ),
         )
-        return answer == QMessageBox.StandardButton.Yes
 
     # -- building ----------------------------------------------------------------------------
 
