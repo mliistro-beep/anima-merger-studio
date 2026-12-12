@@ -2,7 +2,7 @@
 
 `settings.json` (in the config folder, see runtime/data_dir.py) holds the data folder, the model
 files the user linked instead of downloading them, the GPU, the folder of the images, the
-language of the explanations and the folders of the LoRA Library. It is
+language of the explanations, the folders of the LoRA Library and those of the new models. It is
 plain indented JSON, so it can be read and fixed by hand.
 
 A file that cannot be read or is not valid is an error that says what is wrong: the app never
@@ -140,6 +140,9 @@ class Settings(BaseModel):
     # The folders the LoRA Library looks through (M4.8), in the order the user added them.
     library_dirs: tuple[AbsolutePath, ...] = Field(default=(), max_length=MAX_LIBRARY_DIRS)
     civitai_sites: CivitaiChoice = "off"
+    # Where Browse of an Output file opens, by kind of file (None: beside the input).
+    checkpoint_output_dir: AbsolutePath | None = None
+    lora_output_dir: AbsolutePath | None = None
 
     @field_validator("version")
     @classmethod
@@ -186,6 +189,21 @@ def with_data_dir(settings: Settings, data_dir: Path) -> Settings:
 def with_civitai_sites(settings: Settings, choice: CivitaiChoice) -> Settings:
     """`settings` with the Civitai sites the Library may ask (`off`: none)."""
     return Settings.model_validate({**dict(settings), "civitai_sites": choice})
+
+
+def with_output_dir(settings: Settings, field: str, folder: str | None) -> Settings:
+    """`settings` with `folder` as the output folder `field` (None: none)."""
+    try:
+        return Settings.model_validate({**dict(settings), field: folder})
+    except ValidationError as exc:
+        raise SettingsError(
+            t(
+                "{path}: this cannot be an output folder ({problems}). Give the full path of a "
+                "folder",
+                path=repr(folder),
+                problems=validation_problems(exc),
+            )
+        ) from exc
 
 
 def with_linked_model(settings: Settings, link: LinkedModel) -> Settings:

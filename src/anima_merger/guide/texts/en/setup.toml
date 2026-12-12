@@ -46,6 +46,15 @@ effect = "The Preview page shows the folder before you press Start; with an Imag
 reliability = "certo"
 
 [[card]]
+key = "setup.limit.output-folders"
+kind = "limit"
+title = "Where to save new models"
+what = "Two optional folders of the Settings page, one for checkpoints and one for LoRAs. They only decide where Browse of the Output file opens: for checkpoints in Merge, Bake LoRA and Convert, for LoRAs in Merge LoRA, Resize LoRA, Extract LoRA, Fix conflict and Convert and remap. You always choose the name of the file, and you may save it anywhere else."
+effect = "Without a folder, Browse opens beside the input file (for Extract LoRA, in the last folder used). When an output is already written, it opens there. A folder chosen with Browse, or written and confirmed with Enter or by going to another field, is saved at once; one that does not exist is not saved. If the folder is not there later, for example on a disk not connected, the folder of the input file is used again and the Settings page says so. A folder in a cache or among the temporary files is accepted, with a warning: models there may be deleted, or fill the RAM. The app moves and deletes no file."
+details = "Choose a folder to keep the models you make apart from the ones you downloaded, or on a disk with more room: a checkpoint takes about 4 to 8 GB. In Convert the folder follows the kind of the file chosen. The command line does not use these folders: --out always decides there."
+reliability = "certo"
+
+[[card]]
 key = "setup.limit.data-folder"
 kind = "limit"
 title = "What is in the data folder"

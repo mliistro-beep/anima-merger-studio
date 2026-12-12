@@ -46,6 +46,15 @@ effect = "La pagina Anteprima mostra la cartella prima che tu prema Avvia; con u
 reliability = "certo"
 
 [[card]]
+key = "setup.limit.output-folders"
+kind = "limit"
+title = "Dove salvare i nuovi modelli"
+what = "Due cartelle facoltative della pagina Impostazioni, una per i checkpoint e una per le LoRA. Decidono solo dove si apre Sfoglia del File di uscita: per i checkpoint in Merge, Bake LoRA e Converti, per le LoRA in Merge LoRA, Resize LoRA, Estrai LoRA, Correggi conflitto e Converti e rimappa. Il nome del file lo scegli sempre tu, e puoi salvare anche altrove."
+effect = "Senza una cartella, Sfoglia si apre accanto al file di partenza (per Estrai LoRA, nell'ultima cartella usata). Se hai già scritto un'uscita, si apre lì. Una cartella scelta con Sfoglia, o scritta e confermata con Invio o passando a un altro campo, si salva subito; una che non esiste non viene salvata. Se più tardi la cartella non c'è, per esempio su un disco non collegato, torna a valere la cartella del file di partenza e la pagina Impostazioni lo dice. Una cartella in una cache o tra i file temporanei è accettata, con un avviso: i modelli lì possono essere cancellati, o riempire la RAM. L'app non sposta e non cancella nessun file."
+details = "Scegli una cartella quando vuoi tenere i modelli fatti da te separati da quelli scaricati, o su un disco con più spazio: un checkpoint occupa da 4 a 8 GB circa. In Converti la cartella segue il tipo del file scelto. La riga di comando non usa queste cartelle: lì vale sempre --out."
+reliability = "certo"
+
+[[card]]
 key = "setup.limit.data-folder"
 kind = "limit"
 title = "Che cosa c'è nella cartella dati"

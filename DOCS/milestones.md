@@ -4547,7 +4547,8 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
   - M5d, difetti minori elencati sopra, prima riprodotti: d1 Storico e Libreria, d2 Anteprima, d3 finestra, lavori,
     Converti e Compatibilità, d4 i due limiti di M0.6 e i file non letti per intero in M4.10g4;
   - M5e, mappa dei blocchi con l'Effective Block Analyzer;
-  - M5f, avvio dal menu, versioni fissate, README, `CHANGELOG.md`, licenze di terzi e dei dati dei manifest;
+  - M5f, avvio dal menu, versioni fissate, README, `CHANGELOG.md`, licenze di terzi e dei dati dei manifest; la cartella
+    `build/` locale lascia nell'app installata file non più usati (visto in a4: `history/journal_lock.py`, innocuo);
   - M5g, installazione da zero, Coda con lavori brevi, prove a 28, 40 e 52 blocchi, revisione, versione 0.1.0, PR.
 - Decisioni del 2026-12-12: 1) anteprime con il Semantic Connector (3.8B v1.1) bloccate con una spiegazione, supporto
   dopo la 0.1; 2) due cartelle di uscita facoltative, una per i checkpoint e una per le LoRA; 3) ultimi 10 file recenti
@@ -4595,7 +4596,18 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
     `generate.merge`, `generate.limit.memory` e aiuto del terminale aggiornati. Dalla revisione: in una griglia il
     merge non viene più indicato come causa quando la RAM manca per i latenti; lo script riceve anche la RAM senza GPU
     (`cpu_ram_mib`), usata se `nvidia-smi` vede la scheda ma torch no.
-- Stato: iniziata il 2026-12-12; M5a1, M5a2 e M5a3 fatte, prossima M5a4 (prova a schermo dell'utente).
+  - a4 fatta il 2026-12-12, prova a schermo dell'utente con l'app reinstallata, sei prove su sei positive: Analisi di
+    3.8B e confronto con v1.1; Merge 3.8B + 2.9B con pesi a 52 blocchi e Prova nell'Anteprima; rimappatura di `@manara`
+    a 52 blocchi; Bake della LoRA rimappata in 3.8B; Anteprima di 3.8B con la LoRA; v1.1 rifiutato con la spiegazione.
+- M5b, dettaglio approvato il 2026-12-12: b1 due cartelle di uscita facoltative nelle Impostazioni, una per i checkpoint
+  e una per le LoRA; b2 pulsante Rimappa nella Libreria. Decisioni: 1) la cartella decide solo da dove parte Sfoglia
+  dell'uscita, il nome e la destinazione li sceglie l'utente; 2) il terminale non cambia (`--out`); 3) Rimappa vale per
+  le LoRA di 28 e di 40 blocchi, e chiede conferma prima di sostituire un file già scelto in Converti.
+  - b1 fatta il 2026-12-12: campi `checkpoint_output_dir` e `lora_output_dir` nelle impostazioni, riquadro "Dove salvare
+    i nuovi modelli" (`ui/widgets/output_folders.py`, `viewmodel/output_folders.py`), salvati subito come le cartelle
+    della Libreria. Sfoglia dell'uscita legge le impostazioni a ogni clic; senza cartella, o se non c'è, parte come
+    prima. Converti segue il tipo del file. Scheda nuova `setup.limit.output-folders`.
+- Stato: iniziata il 2026-12-12; M5a completa, M5b1 fatta, prossima M5b2.
 
 ## Dopo la 0.1
 

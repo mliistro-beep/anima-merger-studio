@@ -48,6 +48,7 @@ from anima_merger.viewmodel.convert_unavailable import (
 )
 from anima_merger.viewmodel.model_summary import FileFacts
 from anima_merger.viewmodel.modes import UiMode
+from anima_merger.viewmodel.output_folders import OutputKind, kind_of_converted, output_start
 
 if TYPE_CHECKING:
     from anima_merger.ui.pages import PageContext
@@ -105,6 +106,13 @@ class ConvertFields(QWidget):
         return self.file.facts()
 
     # -- building -----------------------------------------------------------------------------
+
+    def _output_kind(self) -> OutputKind | None:
+        facts = self.facts()
+        return kind_of_converted(
+            is_lora=None if facts is None else facts.is_lora,
+            remap=self.operation_combo.value() == ConvertOperation.REMAP,
+        )
 
     def _row(self, key: str, text: str, widget: QWidget, help_key: str, *, advanced: bool) -> None:
         label = plain_label(text)
@@ -221,7 +229,9 @@ class ConvertFields(QWidget):
             t("Where to save the new file (.safetensors)"),
             t("Safetensors models (*.safetensors)"),
         )
-        self.output.set_start_reference(self.file.path)
+        self.output.set_start_reference(
+            output_start(self._context.settings_path, self._output_kind, self.file.path)
+        )
         self.output.edit.textChanged.connect(self._on_change)
         self._row("out", t("Output file"), self.output, "convert.out", advanced=False)
         self.hidden_note = self._note("hidden-note")

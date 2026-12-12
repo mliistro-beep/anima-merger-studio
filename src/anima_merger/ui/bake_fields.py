@@ -22,6 +22,7 @@ from anima_merger.viewmodel.bake_form import KEEP_PRECISION, MAX_LORAS, PRECISIO
 from anima_merger.viewmodel.bake_hidden import hidden_note
 from anima_merger.viewmodel.bake_validation import duplicate_notes
 from anima_merger.viewmodel.modes import UiMode
+from anima_merger.viewmodel.output_folders import OutputKind, output_start
 
 if TYPE_CHECKING:
     from anima_merger.ui.pages import PageContext
@@ -167,7 +168,11 @@ class BakeFields(OperationFields):
             t("Where to save the new checkpoint (.safetensors)"),
             t("Safetensors models (*.safetensors)"),
         )
-        self.output.set_start_reference(self.checkpoint.path)
+        self.output.set_start_reference(
+            output_start(
+                self._context.settings_path, lambda: OutputKind.CHECKPOINT, self.checkpoint.path
+            )
+        )
         self.output.edit.textChanged.connect(self._on_change)
         self._row("out", t("Output file"), self.output, "bake.out", advanced=False)
         self.hidden_note = self._note("hidden-note")

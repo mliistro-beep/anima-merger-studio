@@ -50,6 +50,7 @@ from anima_merger.viewmodel.merge_form import (
 )
 from anima_merger.viewmodel.merge_hidden import hidden_note
 from anima_merger.viewmodel.modes import UiMode
+from anima_merger.viewmodel.output_folders import OutputKind, output_start
 
 if TYPE_CHECKING:
     from anima_merger.ui.pages import PageContext
@@ -292,7 +293,11 @@ class MergeFields(QWidget):
             t("Where to save the merged model (.safetensors)"),
             t("Safetensors models (*.safetensors)"),
         )
-        self.output.set_start_reference(self.pickers[0].path)
+        self.output.set_start_reference(
+            output_start(
+                self._context.settings_path, lambda: OutputKind.CHECKPOINT, self.pickers[0].path
+            )
+        )
         self.output.edit.textChanged.connect(self._on_change)
         self._row("out", t("Output file"), self.output, "merge.out", advanced=False)
 

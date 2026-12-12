@@ -113,6 +113,7 @@ _GROUPS: dict[str, tuple[str, ...]] = {
         "runtime.model_catalog.UnknownModel",
         "runtime.data_dir.DataDirError",
         "runtime.settings.SettingsError",
+        "viewmodel.output_folders.OutputFolderRefused",
     ),
     "library-history": (
         "library.index_file.LibraryIndexError",

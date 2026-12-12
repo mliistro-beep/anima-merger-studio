@@ -47,6 +47,7 @@ from anima_merger.ui.widgets.help_card import HelpButton
 from anima_merger.ui.widgets.images_folder import ImagesFolderBox
 from anima_merger.ui.widgets.labels import plain_label
 from anima_merger.ui.widgets.library_folders import LibraryFoldersBox
+from anima_merger.ui.widgets.output_folders import OutputFoldersBox
 from anima_merger.ui.widgets.path_picker import PathPicker
 
 _AUTOMATIC = N_("Automatic")
@@ -115,9 +116,11 @@ class SettingsPage(QWidget):
         self._locale_name = locale_name
         self._environment = os.environ if environment is None else environment
         self.library_box = LibraryFoldersBox(settings_path, language, choose_folder=choose_folder)
-        self.library_box.folders_saved.connect(self._library_saved)
+        self.library_box.folders_saved.connect(self._box_saved)
         self.civitai_box = CivitaiSitesBox(settings_path, language)
-        self.civitai_box.sites_saved.connect(self._library_saved)
+        self.civitai_box.sites_saved.connect(self._box_saved)
+        self.output_box = OutputFoldersBox(settings_path, language)
+        self.output_box.folders_saved.connect(self._box_saved)
         self.settings = Settings()
         self._language = language
         self._build()
@@ -137,6 +140,10 @@ class SettingsPage(QWidget):
         self.message_label.clear()
         self.message_label.setStyleSheet("")
         self._show_warnings(())
+
+    def _reload_clicked(self) -> None:
+        self.output_box.drop_refused()
+        self.reload()
 
     def _build(self) -> None:
         self.data_dir_picker = PathPicker(t("Data folder"), "folder", t("Default folder"))
@@ -163,7 +170,7 @@ class SettingsPage(QWidget):
             t("Read the settings file again and drop what you changed here and did not save.")
         )
         self.save_button.clicked.connect(self._save)
-        self.reload_button.clicked.connect(self.reload)
+        self.reload_button.clicked.connect(self._reload_clicked)
         self.data_dir_picker.setToolTip(t(_TIPS["data"]))
         self.images_dir_picker.setToolTip(t(_TIPS["images"]))
         self.gpu_spin.setToolTip(t(_TIPS["gpu"]))
@@ -223,6 +230,7 @@ class SettingsPage(QWidget):
         models_title.addWidget(self.runtime_button)
         layout.addLayout(models_title)
         layout.addWidget(self.models_table, 1)
+        layout.addWidget(self.output_box)
         layout.addWidget(self.library_box)
         layout.addWidget(self.civitai_box)
 
@@ -253,6 +261,7 @@ class SettingsPage(QWidget):
             self.save_button,
         ):
             widget.setEnabled(enabled)
+        self.output_box.set_enabled(enabled)
         self.library_box.set_enabled(enabled)
         self.civitai_box.set_enabled(enabled)
 
@@ -272,11 +281,13 @@ class SettingsPage(QWidget):
             describe_data_dir(settings, sys.platform, self._environment, Path.home())
         )
         self._fill_models(settings)
+        self.output_box.show_settings(settings)
         self.library_box.show_folders(settings.library_dirs)
         self.civitai_box.show_choice(settings.civitai_sites)
 
-    def _library_saved(self, settings: Settings) -> None:
-        """A folder of the Library, or the Civitai choice, changed: the file has it already."""
+    def _box_saved(self, settings: Settings) -> None:
+        """A folder of the Library or of the new models, or the Civitai choice, changed: the file
+        has it already."""
         self.settings = settings
         self.settings_saved.emit(settings)
 

@@ -40,6 +40,7 @@ from anima_merger.viewmodel.lora_merge_hidden import hidden_note
 from anima_merger.viewmodel.lora_merge_validation import duplicate_notes, generation_notes
 from anima_merger.viewmodel.model_summary import FileFacts
 from anima_merger.viewmodel.modes import UiMode
+from anima_merger.viewmodel.output_folders import OutputKind, output_start
 
 if TYPE_CHECKING:
     from anima_merger.ui.pages import PageContext
@@ -239,7 +240,11 @@ class LoraMergeFields(OperationFields):
             t("Where to save the merged LoRA (.safetensors)"),
             t("Safetensors models (*.safetensors)"),
         )
-        self.output.set_start_reference(self._first_lora_path)
+        self.output.set_start_reference(
+            output_start(
+                self._context.settings_path, lambda: OutputKind.LORA, self._first_lora_path
+            )
+        )
         self.output.edit.textChanged.connect(self._on_change)
         self._row("out", t("Output file"), self.output, "lora-merge.out", advanced=False)
         self.hidden_note = self._note("hidden-note")

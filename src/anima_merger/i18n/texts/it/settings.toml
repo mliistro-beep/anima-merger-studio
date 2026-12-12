@@ -276,3 +276,59 @@ text = "La cartella scritta nelle Impostazioni, {path}, non si può usare: scegl
 [[text]]
 source = "The folder could not be checked yet: the disk may be slow or not answer."
 text = "Non è ancora stato possibile controllare la cartella: il disco può essere lento o non rispondere."
+
+[[text]]
+source = "Folder for new checkpoints"
+text = "Cartella dei nuovi checkpoint"
+
+[[text]]
+source = "Folder for new LoRAs"
+text = "Cartella delle nuove LoRA"
+
+[[text]]
+source = "Where to save new models (optional)"
+text = "Dove salvare i nuovi modelli (facoltativo)"
+
+[[text]]
+source = "The folder of the input file"
+text = "La cartella del file di partenza"
+
+[[text]]
+source = "Where Browse of the Output file opens for a checkpoint (Merge, Bake LoRA, Convert). Empty: the folder of the input file. Saved at once."
+text = "Dove si apre Sfoglia del File di uscita per un checkpoint (Merge, Bake LoRA, Converti). Vuota: la cartella del file di partenza. Si salva subito."
+
+[[text]]
+source = "Where Browse of the Output file opens for a LoRA (Merge LoRA, Resize LoRA, Extract LoRA, Fix conflict, Convert and remap). Empty: the folder of the input file, or the last folder used for Extract LoRA. Saved at once."
+text = "Dove si apre Sfoglia del File di uscita per una LoRA (Merge LoRA, Resize LoRA, Estrai LoRA, Correggi conflitto, Converti e rimappa). Vuota: la cartella del file di partenza, o per Estrai LoRA l'ultima cartella usata. Si salva subito."
+
+[[text]]
+source = "{folder}: saved."
+text = "{folder}: salvata."
+
+[[text]]
+source = "{folder}: choice removed, the folder of the input file is used."
+text = "{folder}: scelta tolta, vale la cartella del file di partenza."
+
+[[text]]
+source = "{path}: this folder is in a cache folder (like .cache), which is hidden, and cleaning programs may delete what is in it. Choose another folder for the models you want to keep."
+text = "{path}: questa cartella è dentro una cache (come .cache), che è nascosta, e i programmi di pulizia possono cancellarne il contenuto. Scegli un'altra cartella per i modelli che vuoi tenere."
+
+[[text]]
+source = "{path}: this folder is among the temporary files: the system may delete the models in it, for example when the computer starts again, and may keep them in RAM, which a checkpoint can fill. Choose another folder."
+text = "{path}: questa cartella è tra i file temporanei: il sistema può cancellare i modelli che contiene, per esempio al riavvio del computer, e può tenerli nella RAM, che un checkpoint può riempire. Scegli un'altra cartella."
+
+[[text]]
+source = "Write the full path of a folder, or choose it with Browse. It was not saved."
+text = "Scrivi il percorso completo di una cartella, o sceglila con Sfoglia. Non è stata salvata."
+
+[[text]]
+source = "{folder}: this folder does not exist, so it was not saved. Check the spelling and that the disk is connected, or make the folder first."
+text = "{folder}: questa cartella non esiste, quindi non è stata salvata. Controlla come è scritta e che il disco sia collegato, oppure crea prima la cartella."
+
+[[text]]
+source = "{path}: this folder is not there now (a disk not connected?). Until it is back, Browse opens in the folder of the input file, as without a folder here."
+text = "{path}: questa cartella ora non c'è (un disco non collegato?). Finché non torna, Sfoglia si apre nella cartella del file di partenza, come se qui non ci fosse una cartella."
+
+[[text]]
+source = "{path}: this cannot be an output folder ({problems}). Give the full path of a folder"
+text = "{path}: questa non può essere una cartella di uscita ({problems}). Indica il percorso completo di una cartella"
