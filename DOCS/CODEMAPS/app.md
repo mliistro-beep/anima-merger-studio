@@ -49,7 +49,7 @@ Rules visible in the code:
 - Nothing outside `ui/` and `main.py` imports PySide6. `main.py` is the only file outside `ui/` that
   does, apart from a comment in `bootstrap/plan.py`.
 - Stdlib-only modules, because the launcher runs them before the venv exists: `runtime/data_dir.py`,
-  `runtime/data_dir_access.py`, `runtime/paths.py`, `bootstrap/lock.py`, `history/journal_lock.py`.
+  `runtime/data_dir_access.py`, `runtime/paths.py`, `bootstrap/lock.py`, `core/file_lock.py`.
 - `jobs/` is the only path from the GUI to an operation: the GUI never imports the operation code to
   run it. The child is `python -I -X utf8 -m anima_merger --events`.
 - `core/child_output.py` (`LineSplitter`, `clean_line`) is the line reader shared by `jobs/`,
@@ -57,7 +57,7 @@ Rules visible in the code:
 
 ## guide/ - explanation cards
 
-Data: `guide/texts/{it,en}/<topic>.toml`, 27 files per language, 520 `[[card]]` tables each, read as a
+Data: `guide/texts/{it,en}/<topic>.toml`, 27 files per language, 443 `[[card]]` tables each, read as a
 whole once per language. Topics: one file per command, plus `anima`, `app`, `checks`, `errors`
 (`topics.py`: `TOPICS`). A card is data: the window and the terminal show the same text.
 
@@ -126,14 +126,15 @@ and a `type` of `line`, `progress`, `finding`, `error` or `exit`.
 
 ## library/ - the LoRA Library
 
-Data: `library.json` in the data folder (`index_file.py`, read back as untrusted input). The Library
+Data: `library.json` in the data folder (`index_file.py`, read back as untrusted input, locked
+around each change with `core/file_lock.py`). The Library
 scans the folders the user chose in Settings; it reads only the `.safetensors` headers and the PNG text
 chunks of the pictures.
 
 | Group | Modules | What they do | Main names |
 |-------|---------|--------------|------------|
 | Model | `model.py` | the data kept in the index | `FileFacts`, `TagEntry`, `PictureFacts`, `PictureLora`, `DeclaredSetting`, `CivitaiFacts` |
-| Index | `index_file.py` | read and write `library.json` | `load_index`, `save_index`, `index_path_for`, `InvalidLibraryIndex` |
+| Index | `index_file.py` | read and write `library.json` | `load_index`, `save_index`, `index_lock`, `index_path_for`, `InvalidLibraryIndex` |
 | Scan | `scan.py`, `walk.py`, `facts.py`, `named_files.py` | find LoRA files, read their facts, bring the index up to date; find a model or LoRA a picture or recipe names | `scan_library`, `ScanOutcome`, `find_lora_files`, `read_file_facts` |
 | Trainings | `runs.py`, `search.py`, `edit.py`, `moves.py`, `labels_import.py` | group files by training and epoch; search; the user's changes; a moved file follows its data; import of a types file | `search`, `LibraryQuery`, `reattach`, `reanchor`, `import_labels` |
 | Pictures | `picture_facts.py`, `pictures_scan.py`, `pictures_match.py`, `png_text.py` | the samples and generated pictures beside a LoRA; PNG text chunks without decoding the image | `scan_pictures`, `pictures_of_run`, `read_png_texts` |
@@ -146,14 +147,13 @@ Tests: `test_library_*.py` (unit), `tests/e2e/test_library_*.py` (window).
 Data: `history.jsonl` in the data folder (`location.py`: `journal_path_for`). The commands listed in
 `cli_history_help.RECORDED_COMMANDS` add one entry when they end (`cli_history_record.py`, loaded by `cli.py`
 only then, because it needs pydantic; `record.py` builds the entry from `core/run_notes.py`). The journal
-is locked around each change (`journal_lock.py`), is compacted when it grows, and is read back as untrusted
+is locked around each change (`core/file_lock.py`), is compacted when it grows, and is read back as untrusted
 input (`journal.py`).
 
 | Module | Purpose | Main names |
 |--------|---------|------------|
 | `model.py` | one entry: the command, its outcome, the files it read and wrote, its sources | `HistoryEntry`, `HistoryFile`, `HistorySource`, `Outcome`, `Origin`, `new_entry_id`, `outcome_of` |
 | `journal.py` | read, append, compact `history.jsonl` | `MAX_ENTRIES`, `MAX_JOURNAL_BYTES`, `HistoryJournalError`, `HistoryCompactionError` |
-| `journal_lock.py` | the lock around every change (stdlib only) | (functions in the module) |
 | `record.py` | the entry of one run, from what the run noted | `RunFacts`, `build_entry` |
 | `search.py` | filters, a text, one entry by id | (functions in the module) |
 | `add_file.py` | adds a model or picture made before the History, or by another program | `AddOutcome`, `FileNotAddable`, `command_of` |

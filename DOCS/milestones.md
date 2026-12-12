@@ -4495,6 +4495,22 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
       a schermo (in f4 finivano prima di poterne annullare uno). Dopo la 0.1 resta la TUI.
     - Documenti: CODEMAPS con le mappe nuove della GUI (`gui.md`) e degli altri pacchetti (`app.md`); `CLAUDE.md` non
       descrive più GUI, guida e anteprime come pianificate.
+  - M4.10g4, revisione finale del ramo (2026-12-12): quattro revisioni in sola lettura, una di sicurezza;
+    niente di critico. Non letti per intero:
+    `widgets/lora_list.py`, `compat_fields.py`, `analysis_fields.py`, `runtime_scripts/`. Corretti otto difetti, ognuno
+    con un test che prima falliva o con una riproduzione:
+    - "Mostra la ricetta" si apriva una volta sola: la finestra chiusa veniva eliminata da Qt e la pagina la usava ancora;
+    - Anteprima dimenticava tutto il modulo al riavvio se un campo superava i limiti di ciò che si ricorda (un prompt
+      oltre 4000 caratteri): ora resta l'ultimo testo che ci stava;
+    - una nota scritta da un altro programma durante `library scan` o `library import-labels` andava persa: ogni
+      modifica di `library.json` tiene un blocco (`library.json.lock`, `core/file_lock.py`, lo stesso dello Storico) e la
+      scansione si riporta sull'indice riletto appena prima di salvare;
+    - "Rimuovi i lavori conclusi" premuto nell'istante in cui un lavoro finiva ne perdeva l'esito e la pagina restava occupata;
+    - una tabella CSV già esistente spegneva anche Controlla in Ridimensiona ed Estrai, che non la scrive;
+    - l'epoca scelta si perdeva rinominando insieme i file di un addestramento (`acl-000001` in `hero-000001`);
+    - un seme di migliaia di cifre dava un errore non gestito;
+    - nomi di file con tag HTML interpretati nelle domande di conferma e nei suggerimenti delle tabelle.
+    Le altre segnalazioni, minori, passano a M5 (elenco lì).
 
 ## M5. Rifinitura e release 0.1 (Fase 5, circa 1-2 giorni)
 
@@ -4504,6 +4520,18 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
   blocchi confermata o corretta con l'Effective Block Analyzer.
 - Dalla chiusura di M4 (2026-12-12): i 52 blocchi nella GUI; una cartella di uscita fissa nelle Impostazioni;
   "Invia a: Rimappa" nella Libreria per le LoRA di 28 blocchi; la Coda con lavori brevi da provare a schermo.
+- Dalla revisione finale di M4 (M4.10g4, 2026-12-12), priorità bassa, da riprodurre prima di correggere:
+  - Storico: il dettaglio non si aggiorna dopo Riprendi; righe oltre il limite di lettura scritte ma poi illeggibili;
+    argomenti accorciati nel diario offerti per Copia e Riprendi; ordine diverso dalla colonna Inizio.
+  - Anteprima: la stessa LoRA in due righe, in modalità Blocchi, analizza sempre la prima; i pesi del merge temporaneo
+    non controllati nel modulo; `size_format` sconosciuto nella memoria; titoli di griglia, blocchi ed esplorazione
+    che nominano Riprendi quando non è offerto.
+  - Finestra e lavori: processi forse ancora vivi se l'app è chiusa con SIGTERM o SIGHUP (non verificato); posizione,
+    ultima pagina e modalità non salvate uscendo con Ctrl+C; righe di un lavoro tenute senza limite; timer fermo dopo
+    un arresto scaduto; un numero di byte enorme nell'avanzamento (`human_size`).
+  - Libreria: "Solo questo file" non mostra le parole dell'addestramento; "Look up" e Search entrambi "Cerca" in
+    italiano; `import_labels` quadratico.
+  - Converti non dice i motivi di "Fatta per"; la cartella delle epoche in Compatibilità avvia una lettura a ogni tasto.
 - Limiti noti da correggere prima della release (priorità bassa, annotati il 2026-10-31):
   - M0.6: una LoHa/LoKr che tocca solo blocchi oltre il 27 risulta "non Anima" invece di
     "generazione non supportata" (`count_anima_modules` conta zero moduli perché quei blocchi

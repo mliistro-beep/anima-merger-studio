@@ -82,7 +82,7 @@ Rules visible in the code:
   shared with the window, so `cli_*` is not a leaf layer.
 - `launcher.py` and the modules it runs before the venv exists use the standard library only:
   `runtime/data_dir.py`, `runtime/data_dir_access.py`, `runtime/paths.py`, `bootstrap/lock.py`,
-  `history/journal_lock.py`.
+  `core/file_lock.py`.
 - Torch: 27 modules import it (25 under `core/`, 2 under `preview/`: `samplers.py`, `merge_source.py`),
   some inside functions. `grep -rln "import torch" src/anima_merger` lists them.
 
