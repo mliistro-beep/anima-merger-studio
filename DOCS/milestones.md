@@ -3862,8 +3862,8 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
     - la riga di Civitai faceva crescere la pagina Impostazioni oltre la dimensione minima della finestra (test
       della finestra a 700x500): la pagina Impostazioni ora sta in un'area scorrevole, come le pagine delle
       operazioni.
-- Stato: M4.0-M4.4, M4.4d, M4.5, M4.6 (a, b, c, d), M4.7a, M4.7b, M4.7c, M4.7d1, M4.7d2, M4.7e1, M4.7e2, M4.7f e il
-  codice comune delle pagine fatti.
+- Stato: M4 chiusa il 2026-12-12 (M4.0-M4.10, chiusura in M4.10g qui sotto). Ramo `feat/m4-gui`, unione in `main`
+  con una pull request su GitHub (M4.10g5).
 
 - Decisione dell'utente (2026-12-04): lo scaricamento da Civitai si farà più avanti, ma va fatto. Comprende il file,
   la registrazione della descrizione e delle parole trigger di Civitai nella Libreria, la chiave API (nelle
@@ -4466,7 +4466,8 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
     dice che la rimappatura si sceglie lì. Rilette le altre 13 descrizioni, mai mostrate finora: corretta quella
     di Compatibilità (la correzione si fa in Correggi conflitto). Revisione: nessun HIGH; applicati "per esempio"
     (il core arriva anche a 52 blocchi), la voce costruita prima di aggiungerla, il test in italiano.
-  - Idee da valutare in M4.10g (dalle prove a schermo):
+  - Idee da valutare in M4.10g (dalle prove a schermo; tutte fatte in M4.10g2, commit b6f1481, 0245495, 7d17197,
+    5dad3a4):
     1. Il motivo per cui Avvia è spento ("Prima di poter avviare") sta sotto i campi, lontano dal pulsante: un
        utente può non collegarli (f1, Converti).
     2. L'elenco "Non disponibile per questo file" di Converti è lungo e sempre visibile anche quando la scelta
@@ -4477,6 +4478,23 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
     4. La rimappatura di una LoRA verso il 2.9B non si trova: sta in Converti, alla voce Operazione, e l'utente
        la cercava come pagina a sé. Nominarla meglio nella descrizione della pagina nel menu, o aggiungere
        "Invia a: Rimappa" nella Libreria per le LoRA di 28 blocchi (f4).
+  - M4.10g3, chiusura di M4 (2026-12-12). Criterio di uscita verificato punto per punto:
+    - tutte le operazioni utilizzabili dalla GUI con spiegazioni: 14 pagine e la finestra Runtime e modelli coprono 19
+      dei 22 comandi; `inspect`, `blockmap` e `recipe` restano senza pagina (decisione 2 di M4.10) e hanno le loro
+      schede, come `gui`, che apre la finestra; la ricetta si carica dalle pagine ("Carica ricetta"), quello che dice `inspect` compare quando si
+      sceglie un file;
+    - nessun parametro senza scheda: `PENDING_COMMANDS` vuoto da M4.10d2 (`test_guide_coverage.py`), un test "ogni
+      pulsante ? ha la sua scheda" per pagina e il giro di tutte le pagine (`test_every_page.py`); 0 voci aperte su
+      91 in "Spiegazioni per l'utente";
+    - test E2E con pytest-qt: 852 test in 51 file di `tests/e2e`; suite completa con 12436 test passati e 64 saltati, copertura
+      99,76%.
+    - g1 (voce di un test nello Storico): scritta il 2026-12-04 prima dell'isolamento `scratch_data_dir` aggiunto lo
+      stesso giorno; nessuna correzione al codice, voce tolta.
+    - Passano a M5: i 52 blocchi nella GUI; una cartella di uscita fissa nelle Impostazioni (seconda metà
+      dell'idea 3); "Invia a: Rimappa" nella Libreria (seconda metà dell'idea 4); la Coda con lavori brevi da provare
+      a schermo (in f4 finivano prima di poterne annullare uno). Dopo la 0.1 resta la TUI.
+    - Documenti: CODEMAPS con le mappe nuove della GUI (`gui.md`) e degli altri pacchetti (`app.md`); `CLAUDE.md` non
+      descrive più GUI, guida e anteprime come pianificate.
 
 ## M5. Rifinitura e release 0.1 (Fase 5, circa 1-2 giorni)
 
@@ -4484,6 +4502,8 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
   GPL-3.0-or-later (decisa il 2026-10-30) con `THIRD_PARTY_NOTICES.md` per le parti di terzi.
 - Criterio di uscita: release 0.1 provata su modelli reali delle tre generazioni; mappa dei
   blocchi confermata o corretta con l'Effective Block Analyzer.
+- Dalla chiusura di M4 (2026-12-12): i 52 blocchi nella GUI; una cartella di uscita fissa nelle Impostazioni;
+  "Invia a: Rimappa" nella Libreria per le LoRA di 28 blocchi; la Coda con lavori brevi da provare a schermo.
 - Limiti noti da correggere prima della release (priorità bassa, annotati il 2026-10-31):
   - M0.6: una LoHa/LoKr che tocca solo blocchi oltre il 27 risulta "non Anima" invece di
     "generazione non supportata" (`count_anima_modules` conta zero moduli perché quei blocchi
