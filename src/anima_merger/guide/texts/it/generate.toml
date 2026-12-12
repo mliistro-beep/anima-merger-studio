@@ -8,7 +8,7 @@ key = "generate.model"
 kind = "option"
 title = "Checkpoint"
 what = "Il checkpoint Anima che fa l'immagine (.safetensors, solo letto)."
-effect = "Il numero di blocchi (28, 40 o 52) si legge dal file, e ogni LoRA deve essere fatta per la stessa generazione. Text encoder e VAE non sono nel checkpoint: sono i due modelli di Runtime e modelli."
+effect = "Il numero di blocchi (28, 40 o 52) si legge dal file, e ogni LoRA deve essere fatta per la stessa generazione. Text encoder e VAE non sono nel checkpoint: sono i due modelli di Runtime e modelli. Un checkpoint con il Semantic Connector (Anima-3.8B v1.1) è rifiutato: richiede un text encoder che le anteprime non usano."
 when = "Scegli il checkpoint che vuoi vedere, per esempio quello che hai appena unito o in cui hai applicato delle LoRA."
 details = "Sono accettati solo i nomi che finiscono in .safetensors minuscolo: un file che finisce in .SAFETENSORS va rinominato, perché sd-scripts aprirebbe gli altri nomi con il caricatore pickle. Un nome come x-00001-of-00002.safetensors è rifiutato, anche come primo modello di un merge temporaneo, perché sd-scripts lo prenderebbe per una parte di un modello diviso e caricherebbe anche gli altri file: rinomina il file."
 reliability = "certo"
@@ -296,6 +296,15 @@ what = "Subito prima dell'immagine l'app legge la memoria libera della scheda gr
 effect = "Se la memoria della scheda grafica finisce durante l'immagine, l'app riprova con il profilo più leggero, alla stessa dimensione. I profili leggeri usano più RAM: se la RAM non basta non vengono provati, perché restare senza RAM blocca il computer invece di dare un errore, e il messaggio dice se liberare la scheda grafica o la RAM. Chiudi i programmi che usano la scheda, come Krita o ComfyUI."
 details = "Le stime di memoria sono misurate con 28 blocchi (certo), in proporzione per 40 blocchi con una sola misura a sostegno (probabile), e mai misurate per 52 blocchi (da verificare su Anima). Controlla mostra il profilo che verrebbe scelto adesso; la stima non è una promessa, perché un altro programma può prendere memoria prima della corsa. Lo stesso seed con gli stessi valori dà la stessa immagine sullo stesso computer con lo stesso profilo; un altro profilo può cambiare i dettagli."
 reliability = "da_verificare"
+
+[[card]]
+key = "generate.limit.connector"
+kind = "limit"
+title = "Anima-3.8B v1.1 non si può usare nelle anteprime"
+what = "Anima-3.8B v1.1 contiene il Semantic Connector, un modulo in più che richiede anche un secondo text encoder, Qwen3.5 4B. Le anteprime usano solo il Qwen3 0.6B, quindi rifiutano questo modello invece di fare un'immagine che non sarebbe la sua."
+effect = "Vale per Immagine, Griglia, Blocchi ed Esplora. Un merge temporaneo è rifiutato solo se il connector è nel modello A: quello degli altri modelli non entra nel risultato."
+details = "Per vedere le immagini di v1.1 usa ComfyUI o Forge con l'estensione per Anima-3.8B. Per le anteprime qui usa un checkpoint senza connector, come Anima-3.8B. Il rifiuto riguarda solo le anteprime: merge, applicazione di LoRA, analisi e conversione di v1.1 funzionano, e il connector resta nel file com'è."
+reliability = "certo"
 
 [[card]]
 key = "generate.limit.speed"

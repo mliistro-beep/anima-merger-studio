@@ -203,6 +203,7 @@ EXPECTED_LABELS = {
     "history.limit.added": "probabile",
     "generate.limit.from-png": "probabile",
     "generate.limit.memory": "da_verificare",
+    "generate.limit.connector": "certo",
     "generate.limit.speed": "probabile",
     "generate.limit.metadata": "certo",
     "generate.limit.exit-codes": "certo",

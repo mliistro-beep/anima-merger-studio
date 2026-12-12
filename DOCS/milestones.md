@@ -4354,8 +4354,8 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
   - M4.10f dettaglio approvato il 2026-12-10: prove a schermo con modelli reali in quattro gruppi (f1 checkpoint,
     f2 LoRA, f3 Anteprima sulla scheda grafica, f4 Libreria, Storico, Coda, Impostazioni, Runtime e italiano), app
     avviata con `systemd-run --user --scope -p MemoryMax=10G -p MemorySwapMax=2G ./launcher.py` dopo
-    `setup --reinstall-app`, uscite in `~/.cache/anima-merger-dev/m410f/`. Nessun file a 52 blocchi sul disco: i
-    52 blocchi restano per M5. Un difetto si corregge subito in un commit a parte; le idee vanno nell'elenco sotto
+    `setup --reinstall-app`, uscite in `~/.cache/anima-merger-dev/m410f/`. I 52 blocchi
+    restano per M5 (nota corretta il 2026-12-12: i file ci sono, in `~/Modelli/Anima/3.8B`). Un difetto si corregge subito in un commit a parte; le idee vanno nell'elenco sotto
     e si valutano in M4.10g.
   - M4.10f1 prova a schermo dell'utente il 2026-12-10 (RTX 3060, 15 GB di RAM, limite 10 GB): Merge di
     anima_baseV10 e anima_aestheticV11 (67 s), Bake di `@manara` in anima_baseV10 bf16 (48 s), Converti precisione
@@ -4511,6 +4511,7 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
     - un seme di migliaia di cifre dava un errore non gestito;
     - nomi di file con tag HTML interpretati nelle domande di conferma e nei suggerimenti delle tabelle.
     Le altre segnalazioni, minori, passano a M5 (elenco lì).
+  - M4.10g5 (2026-12-12): pull request #1 unita in `main` (commit di unione b308a6a). M4 chiusa.
 
 ## M5. Rifinitura e release 0.1 (Fase 5, circa 1-2 giorni)
 
@@ -4538,7 +4539,44 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
     non sono nel profilo a 28).
   - M0.6: un nome di file con byte non UTF-8 appare in due forme diverse, `\udcNN` nel terminale
     (`safe_text` in `cli_format.py`) e `\xNN` nel CSV (`csv_rows.py`): usare una sola forma.
-- Stato: da iniziare.
+- Piano approvato il 2026-12-12 (ramo `feat/m5-release`); dopo ogni parte ci si ferma:
+  - M5a, 52 blocchi: prove reali dalla finestra con Anima-3.8B e v1.1 (`~/Modelli/Anima/3.8B`), avviso per le
+    anteprime con v1.1, stime di memoria misurate;
+  - M5b, cartella di uscita fissa nelle Impostazioni e "Invia a: Rimappa" nella Libreria;
+  - M5c, file recenti e preset personali dei pesi;
+  - M5d, difetti minori elencati sopra, prima riprodotti: d1 Storico e Libreria, d2 Anteprima, d3 finestra, lavori,
+    Converti e Compatibilità, d4 i due limiti di M0.6 e i file non letti per intero in M4.10g4;
+  - M5e, mappa dei blocchi con l'Effective Block Analyzer;
+  - M5f, avvio dal menu, versioni fissate, README, `CHANGELOG.md`, licenze di terzi e dei dati dei manifest;
+  - M5g, installazione da zero, Coda con lavori brevi, prove a 28, 40 e 52 blocchi, revisione, versione 0.1.0, PR.
+- Decisioni del 2026-12-12: 1) anteprime con il Semantic Connector (3.8B v1.1) bloccate con una spiegazione, supporto
+  dopo la 0.1; 2) due cartelle di uscita facoltative, una per i checkpoint e una per le LoRA; 3) ultimi 10 file recenti
+  per tipo, solo in locale, con un pulsante per svuotarli; 4) mappa dei blocchi con 6 LoRA (3 personaggi, 3 stili),
+  2 prompt e 3 seed, circa 3 ore e mezza di GPU, e se i risultati non concordano l'etichetta resta "da verificare";
+  5) distribuzione come cartella con uno script per il menu, niente AppImage, 0.1 provata solo su Linux con NVIDIA;
+  6) repository privato fino alla 0.1.
+- M5a, dettaglio approvato il 2026-12-12: a1 prova da terminale, a2 blocco delle anteprime con v1.1, a3 stime e testi,
+  a4 prova a schermo dell'utente. Uscite in `~/.cache/anima-merger-dev/m5a/`.
+  - a1 fatta il 2026-12-12 (RTX 3060, limite 10 GB di RAM, 832x1216, 30 passi, CFG 6,5, er_sde, seed 42, stesso
+    prompt, profilo standard). Memoria video: picco letto da `nvidia-smi` meno il valore iniziale. RAM: picco del
+    processo più grande (`time -v`) e del gruppo intero, che comprende la cache dei file:
+
+    | Prova | Tempo | Video misurata / stimata (MiB) | RAM processo / gruppo / stimata (MiB) |
+    |---|---|---|---|
+    | 3.8B | 191 s | 7586 / 8089 | 4918 / 6895 / 7621 |
+    | 3.8B + `@manara` rimappata a 52 | 167 s | 7602 / 8089 | 4929 / 8215 / 7621 |
+    | base + `@manara` | 95 s | 4840 / 5133 | 4947 / 6311 / 4150 |
+
+    Immagini coerenti anche senza l'adattatore Qwen3.5 e LoRA rimappata che agisce (una sola immagine per caso).
+    Nessun errore di memoria, swap non usato. Da chiarire in a3: la RAM del processo non cresce con i blocchi e a 28
+    blocchi supera la stima. Merge temporaneo a 52 blocchi e altri profili di memoria non misurati.
+  - a2 fatta il 2026-12-12: le anteprime (Immagine, Griglia, Blocchi, Esplora; finestra e terminale) rifiutano un
+    checkpoint con il Semantic Connector e dicono cosa fare. Un solo controllo, `preview/connector.py`, usato da
+    `generate`, dall'asse dei modelli, da `preview/merge_build.py` (solo il modello A di un merge temporaneo) e, con
+    `viewmodel/preview_connector.py`, dal modulo della pagina. Le altre operazioni non cambiano. Scheda nuova
+    `generate.limit.connector`. Provato con `--check` sui file veri: v1.1 rifiutato, 3.8B + v1.1 come B accettato.
+    Revisione: solo note minori; lasciata la seconda lettura dell'intestazione nel controllo del modulo (14 ms).
+- Stato: iniziata il 2026-12-12; M5a1 e M5a2 fatte, prossima M5a3.
 
 ## Dopo la 0.1
 

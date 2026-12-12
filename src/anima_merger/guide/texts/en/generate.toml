@@ -7,7 +7,7 @@ key = "generate.model"
 kind = "option"
 title = "Checkpoint"
 what = "The Anima checkpoint that makes the image (.safetensors, only read)."
-effect = "Its block count (28, 40 or 52) is read from the file, and each LoRA must be made for the same generation. The text encoder and the VAE are not in the checkpoint: they are the two models of Runtime and models."
+effect = "Its block count (28, 40 or 52) is read from the file, and each LoRA must be made for the same generation. The text encoder and the VAE are not in the checkpoint: they are the two models of Runtime and models. A checkpoint with the Semantic Connector (Anima-3.8B v1.1) is refused: it needs a text encoder the previews do not use."
 when = "Choose the checkpoint you want to see, for example the one you just merged or baked."
 details = "Only names that end in .safetensors in lowercase are taken: rename a file that ends in .SAFETENSORS, since sd-scripts would open other names with the pickle loader. A name such as x-00001-of-00002.safetensors is refused, also as the first model of a temporary merge, since sd-scripts would take it for a part of a split model and load the other files too: rename the file."
 reliability = "certo"
@@ -295,6 +295,15 @@ what = "Just before the image, the app reads the free memory of the graphics car
 effect = "If the memory of the graphics card runs out during the image, the app tries again with the lighter profile, at the same size. The lighter profiles use more RAM: when the RAM is not enough they are not tried, since running out of RAM freezes the computer instead of giving an error, and the message says whether to free the graphics card or the RAM. Close the programs that use the card, such as Krita or ComfyUI."
 details = "The estimates of memory are measured with 28 blocks (certo), in proportion for 40 blocks with one measure behind them (probabile), and never measured for 52 blocks (da verificare su Anima). Check shows the profile that would be chosen now; the estimate is not a promise, since another program can take memory before the run. The same seed and values give the same image on the same computer with the same profile; another profile can change the details."
 reliability = "da_verificare"
+
+[[card]]
+key = "generate.limit.connector"
+kind = "limit"
+title = "Anima-3.8B v1.1 cannot be used in the previews"
+what = "Anima-3.8B v1.1 holds the Semantic Connector, an extra module that also needs a second text encoder, Qwen3.5 4B. The previews use only Qwen3 0.6B, so they refuse this model instead of making an image that would not be its own."
+effect = "It applies to Image, Grid, Blocks and Explore. A temporary merge is refused only when the connector is in model A: that of the other models does not enter the result."
+details = "To see the images of v1.1 use ComfyUI or Forge with the extension for Anima-3.8B. For the previews here use a checkpoint without the connector, such as Anima-3.8B. Only the previews refuse it: merging, applying LoRAs, analysing and converting v1.1 work, and the connector stays in the file as it is."
+reliability = "certo"
 
 [[card]]
 key = "generate.limit.speed"

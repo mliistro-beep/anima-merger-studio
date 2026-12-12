@@ -14,7 +14,7 @@ Last updated: 2026-12-12
 | `jobs/` | 9 | 917 | the job runner: child `--events` process, queue, events |
 | `library/` | 19 | 2819 | LoRA Library: index, scan, search, pictures, Civitai lookup |
 | `history/` | 9 | 1216 | History journal (`history.jsonl`): entries, search, added files |
-| `preview/` | 42 | 6254 | generation requests and commands, grids, blocks, explore, memory |
+| `preview/` | 43 | 6343 | generation requests and commands, grids, blocks, explore, memory |
 | `heatmap/` | 14 | 1332 | heat maps as data, terminal text, and the geometry of the GUI maps |
 | `runtime/` | 12 | 2153 | data folder, settings file, models, language, Images folder |
 | `bootstrap/` | 8 | 1063 | install planner, runner, lock, hardware check, launch of the app |
@@ -171,6 +171,7 @@ here loads torch, except `samplers.py` and `merge_source.py`.
 |-------|---------|------------|
 | Request and command | `request.py`, `command.py`, `run_process.py`, `script_run.py`, `output_name.py`, `noise_version.py` | `MAX_LORAS`, `MAX_STEPS`, `generation_launch`, `Launch`, `ChildStartError`, `KILL_GRACE_S` |
 | Picture settings | `image_metadata.py`, `png_parameters.py`, `png_settings.py`, `png_settings_model.py` | `ImageMetadata`, `PARAMETERS_KEY`, `SETTINGS_KEY` (settings read back from a PNG, each value checked) |
+| Refused checkpoints | `connector.py` | `refuse_connector`, `ConnectorNotSupported` (the Semantic Connector of Anima-3.8B v1.1) |
 | Temporary merge | `merge_build.py`, `merge_job.py`, `merge_source.py` | `MergeJob`, `MergeJobError`, `stamps_of` |
 | Memory | `gpu_memory.py`, `memory_plan.py`, `profile_choice.py`, `vram_profile.py` | `usable_profiles`, `MemoryBudget`, `ProfileNeed` (profiles lighter in VRAM when the card is short) |
 | LoRA | `lora_keys.py`, `lora_block_scale.py`, `scale_axis.py` | `lora_block_scale` (scale of some blocks), `scale_axis` (grid axis of the scale) |

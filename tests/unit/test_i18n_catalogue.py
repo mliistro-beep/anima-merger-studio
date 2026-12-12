@@ -29,6 +29,8 @@ SCANNED_FILES = (
     "runtime/data_dir.py",
     "runtime/data_dir_access.py",
     "core/messages.py",
+    # why the previews refuse a checkpoint (the CLI and the Preview page)
+    "preview/connector.py",
     # the notes on the settings read back from a picture (shown by the History and the Preview)
     "preview/png_settings_model.py",
     "preview/png_settings.py",

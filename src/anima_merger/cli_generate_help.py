@@ -13,6 +13,10 @@ with --merge instead of --model; the text encoder and the VAE are the two files
 linked or downloaded with 'anima-merger models'. Your files are only read, and the image is
 never written over a file that exists (certo).
 
+A checkpoint with the Semantic Connector (Anima-3.8B v1.1) is refused, as --model or as model A of
+--merge: it also needs the Qwen3.5 4B text encoder, which this command does not load (certo). Use
+Anima-3.8B without the connector here, or ComfyUI or Forge with the extension for Anima-3.8B.
+
 Before the first image the runtime must be installed ('anima-merger setup') and the two models
 ready ('anima-merger models'): if not, the command stops at once and says which command to run.
 The runtime keeps its own copy of the app; at the same version a change made to the source of the

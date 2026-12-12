@@ -99,6 +99,7 @@ _GROUPS: dict[str, tuple[str, ...]] = {
         "cli_generate_errors.GenerationFailed",
         "preview.run_process.ChildStartError",
         "preview.request.GenerationRequestError",
+        "preview.connector.ConnectorNotSupported",
         "preview.grid_axes.AxisError",
         "preview.grid_lock.GridLockError",
         "preview.grid_queue.QueueError",
