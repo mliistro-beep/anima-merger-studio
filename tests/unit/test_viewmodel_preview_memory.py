@@ -60,3 +60,16 @@ def test_unknown_fields_of_a_newer_save_are_ignored() -> None:
     text = json.dumps({"version": MEMORY_VERSION, "prompt": "x", "later": 1})
 
     assert form_from_text(text) == PreviewForm(prompt="x")
+
+
+@pytest.mark.parametrize(
+    "too_long",
+    [
+        PreviewForm(prompt="x" * 4001),
+        PreviewForm(seed="1" * 65),
+        PreviewForm(checkpoint="/" + "m" * 4096),
+    ],
+)
+def test_a_form_past_the_limits_is_not_turned_into_text(too_long: PreviewForm) -> None:
+    """It could not be read back, and would take the place of the last good text."""
+    assert form_to_text(too_long) is None

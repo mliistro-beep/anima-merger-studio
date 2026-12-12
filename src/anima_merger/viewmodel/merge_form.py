@@ -89,12 +89,18 @@ class MergeForm:
         return tuple(text.strip() for text in texts if text.strip())
 
 
+def _seed_in_range(digits: str) -> bool:
+    """The length first: Python refuses to turn thousands of digits into a number."""
+    significant = digits.lstrip("0") or "0"
+    return len(significant) <= len(str(MAX_RANDOM_SEED)) and int(significant) <= MAX_RANDOM_SEED
+
+
 def parse_seed(text: str) -> int | None:
     """The seed typed, or None when the field is empty."""
     stripped = text.strip()
     if not stripped:
         return None
-    if not (stripped.isascii() and stripped.isdigit()) or int(stripped) > MAX_RANDOM_SEED:
+    if not (stripped.isascii() and stripped.isdigit()) or not _seed_in_range(stripped):
         raise InvalidMergeForm(
             t(
                 "The seed must be a whole number from 0 to {maximum}, such as 42: no point, no "
@@ -104,7 +110,7 @@ def parse_seed(text: str) -> int | None:
             ),
             "seed",
         )
-    return int(stripped)
+    return int(stripped.lstrip("0") or "0")
 
 
 _BOUND_MESSAGES: Final = {

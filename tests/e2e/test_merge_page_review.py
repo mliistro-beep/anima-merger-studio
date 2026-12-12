@@ -24,7 +24,7 @@ from anima_merger.viewmodel.merge_result import written_path
 from anima_merger.viewmodel.merge_validation import validate_form
 from tests.unit.merge_helpers import merge
 
-from .helpers import wait_until
+from .helpers import close_and_delete, wait_until
 from .merge_helpers import FakeMerge, fill, settle, tiny
 
 # -- P1: a count that belongs to the file that was there before is never used --------------------
@@ -364,7 +364,13 @@ def test_show_recipe_is_off_while_its_read_runs(
 
     assert page.show_recipe_button.isEnabled()
     assert page.recipe_dialog is not None
-    page.recipe_dialog.close()
+    close_and_delete(page.recipe_dialog)
+    wait_until(lambda: page.recipe_dialog is None)
+
+    page.show_recipe_button.click()  # the window opens again after it was closed
+    wait_until(lambda: page.recipe_dialog is not None)
+    assert page.recipe_dialog.isVisible()
+    close_and_delete(page.recipe_dialog)
 
 
 # -- S1 and P9: the sources a recipe names -----------------------------------------------------

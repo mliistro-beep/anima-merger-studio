@@ -114,7 +114,9 @@ class JobWorker(QObject):
         self._publish()
 
     def remove_finished(self) -> None:
-        for job in self.queue.remove_finished():
+        """Drop the ended jobs whose outcome was told. One that ended a moment ago in its thread
+        stays until then: the page that started it would wait for its end for ever."""
+        for job in self.queue.remove_finished(only=frozenset(self._announced)):
             self._announced.discard(job.job_id)
         self._publish()
 

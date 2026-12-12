@@ -447,3 +447,19 @@ def test_the_page_speaks_italian(make_window: MakeWindow, qtbot: QtBot, tmp_path
     page.check_button.click()
     wait_job(page)
     assert "Con queste scelte si può fare un'immagine" in page.result_label.text()
+
+
+def test_a_field_past_the_limits_does_not_erase_what_is_remembered(
+    make_window: MakeWindow, qtbot: QtBot, tmp_path: Path, store: QSettings
+) -> None:
+    checkpoint, _lora = make_files(tmp_path / "models")
+    page = preview_page_of(make_window(generate_child(tmp_path)))
+    fill(page, checkpoint, "a girl", [])
+    page.fields.prompt_edit.setPlainText("x" * 5000)
+    settle(page)
+
+    again = preview_page_of(make_window(generate_child(tmp_path)))
+    settle(again)
+
+    assert again.fields.current_form().checkpoint == str(checkpoint)
+    assert again.fields.prompt_edit.toPlainText() == "a girl"

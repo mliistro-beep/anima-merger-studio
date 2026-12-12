@@ -113,6 +113,8 @@ R = TypeVar("R")
 class OperationPage(QWidget, Generic[F, R]):  # noqa: UP046 - PySide's meta class and PEP 695 do not mix
     # The error of the form that `_submission` raises when a value cannot be written as an option.
     _invalid_form: type[AnimaMergerError] = AnimaMergerError
+    # The fields Check never sends: a problem in them alone does not stop it.
+    _start_only_fields: frozenset[str] = frozenset()
 
     def __init__(self, context: "PageContext", parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -310,8 +312,14 @@ class OperationPage(QWidget, Generic[F, R]):  # noqa: UP046 - PySide's meta clas
         return recipe_tip() if self.recipe.is_loading() else self.gate.blocker()
 
     def _check_blocker(self, start_blocker: str | None) -> str | None:
-        """Why Check is off apart from a running job, given what blocks Start: by default the
-        same (a page whose Check ignores a field may let it run while Start cannot)."""
+        """Why Check is off apart from a running job, given what blocks Start: the same, unless
+        every problem is in a field that Check never sends (`_start_only_fields`), such as a
+        report file whose name the last Start took."""
+        problems = self.gate.problems()
+        if start_blocker is None or self.recipe.is_loading() or not problems:
+            return start_blocker
+        if all(problem.field in self._start_only_fields for problem in problems):
+            return None
         return start_blocker
 
     def _refresh(self) -> None:
@@ -426,5 +434,12 @@ class OperationPage(QWidget, Generic[F, R]):  # noqa: UP046 - PySide's meta clas
             return
         if self.recipe_dialog is not None:
             self.recipe_dialog.close()
-        self.recipe_dialog = RecipeDialog(result, self.window())
-        self.recipe_dialog.show()
+        dialog = RecipeDialog(result, self.window())
+        dialog.finished.connect(lambda _result: self._forget_recipe_dialog(dialog))
+        self.recipe_dialog = dialog
+        dialog.show()
+
+    def _forget_recipe_dialog(self, dialog: RecipeDialog) -> None:
+        """Qt deletes the window when it closes: it must not be used again."""
+        if self.recipe_dialog is dialog:
+            self.recipe_dialog = None

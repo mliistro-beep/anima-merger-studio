@@ -334,5 +334,12 @@ class MergePage(QWidget):
             return
         if self.recipe_dialog is not None:
             self.recipe_dialog.close()
-        self.recipe_dialog = RecipeDialog(result, self.window())
-        self.recipe_dialog.show()
+        dialog = RecipeDialog(result, self.window())
+        dialog.finished.connect(lambda _result: self._forget_recipe_dialog(dialog))
+        self.recipe_dialog = dialog
+        dialog.show()
+
+    def _forget_recipe_dialog(self, dialog: RecipeDialog) -> None:
+        """Qt deletes the window when it closes: it must not be used again."""
+        if self.recipe_dialog is dialog:
+            self.recipe_dialog = None

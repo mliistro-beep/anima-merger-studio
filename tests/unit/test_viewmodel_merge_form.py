@@ -213,7 +213,9 @@ def test_a_form_without_models_or_without_an_output_cannot_make_a_command(
         merge_args(form)
 
 
-@pytest.mark.parametrize("text", ["abc", "1.5", "-3", "1e3", str(MAX_RANDOM_SEED + 1), "0x10"])
+@pytest.mark.parametrize(
+    "text", ["abc", "1.5", "-3", "1e3", str(MAX_RANDOM_SEED + 1), "0x10", "9" * 5000]
+)
 def test_a_seed_that_is_not_a_whole_number_in_range_is_refused_with_what_to_do(text: str) -> None:
     with pytest.raises(InvalidMergeForm, match="whole number"):
         parse_seed(text)
@@ -223,6 +225,7 @@ def test_a_seed_is_read_as_a_number_or_nothing() -> None:
     assert parse_seed("") is None and parse_seed("  ") is None
     assert parse_seed("0") == 0
     assert parse_seed(str(MAX_RANDOM_SEED)) == MAX_RANDOM_SEED
+    assert parse_seed("0" * 30 + "42") == 42
 
 
 @pytest.mark.parametrize("text", ["abc", "0,5", "nan", "inf", "-inf"])

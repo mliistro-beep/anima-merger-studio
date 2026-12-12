@@ -18,7 +18,7 @@ from tests.unit.lora_merge_helpers import entry, make_lora, merge
 from tests.unit.lora_resize_helpers import fixed, resize, sv_fro
 
 from .conftest import MakeWindow
-from .helpers import wait_until
+from .helpers import close_and_delete, wait_until
 from .lora_resize_helpers import fill, lora_resize_page_of, make_source, settle
 from .merge_helpers import FakeMerge
 
@@ -251,6 +251,12 @@ def test_the_table_file_is_checked_in_the_form(
     csv.set_path(str(tmp_path / "there.csv"))
     settle(page)
     assert "already exists" in page.todo_label.text()
+    assert not page.start_button.isEnabled()
+    assert page.check_button.isEnabled()  # a check never writes the table
+    page.fields.rank_edit.setText("abc")
+    settle(page)
+    assert not page.check_button.isEnabled()  # another field is wrong too
+    fill(page, source, out)
     csv.set_path(str(tmp_path / "nofolder" / "t.csv"))
     settle(page)
     assert "folder does not exist" in page.todo_label.text()
@@ -489,7 +495,19 @@ def test_the_recipe_of_the_written_file_can_be_shown(
     dialog = page.recipe_dialog
     assert isinstance(dialog, RecipeDialog)
     assert "sv_fro" in dialog.view.text()
-    dialog.close()
+    close_and_delete(dialog)
+    wait_until(lambda: page.recipe_dialog is None)
+
+    page.show_recipe_button.click()  # the window opens again after it was closed
+    wait_until(lambda: page.recipe_dialog is not None)
+    second = page.recipe_dialog
+    assert second is not None and second.isVisible()
+
+    page.show_recipe_button.click()  # and while it is open a new one takes its place
+    wait_until(lambda: page.recipe_dialog not in (None, second))
+    third = page.recipe_dialog
+    assert third is not None and third.isVisible()
+    close_and_delete(third)
 
 
 def test_a_failed_recipe_report_is_told(
@@ -772,7 +790,8 @@ def test_a_table_file_problem_is_told_in_simple_mode_with_where_the_field_is(
     text = page.todo_label.text()
     assert "must end in .csv" in text and "Table file (CSV)" in text and "Advanced mode" in text
     assert "a table of the modules is written to 'table.txt'" in page.fields.hidden_note.text()
-    assert not page.start_button.isEnabled() and not page.check_button.isEnabled()
+    assert not page.start_button.isEnabled()
+    assert page.check_button.isEnabled()  # a check never writes the table
 
 
 def test_a_changed_field_switches_the_buttons_off_at_once_until_the_form_is_checked(

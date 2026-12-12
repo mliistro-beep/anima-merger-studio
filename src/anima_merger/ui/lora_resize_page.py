@@ -66,6 +66,7 @@ _RECIPE_KIND = RecipeKind[LoadedLoraResizeRecipe](
 
 class LoraResizePage(OperationPage[LoraResizeFields, LoadedLoraResizeRecipe]):
     _invalid_form = InvalidLoraResizeForm
+    _start_only_fields = frozenset({"csv"})
 
     # -- texts --------------------------------------------------------------------------------
 

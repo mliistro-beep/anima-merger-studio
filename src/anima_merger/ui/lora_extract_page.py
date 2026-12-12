@@ -67,6 +67,7 @@ _RECIPE_KIND = RecipeKind[LoadedLoraExtractRecipe](
 
 class LoraExtractPage(OperationPage[LoraExtractFields, LoadedLoraExtractRecipe]):
     _invalid_form = InvalidLoraExtractForm
+    _start_only_fields = frozenset({"csv"})
 
     # -- texts --------------------------------------------------------------------------------
 

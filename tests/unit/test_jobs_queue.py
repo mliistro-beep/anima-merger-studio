@@ -239,3 +239,16 @@ def test_many_updates_from_two_threads_lose_nothing() -> None:
     thread.join(10)
 
     assert all(job.cancel_requested for job in queue.snapshots())
+
+
+def test_remove_finished_can_be_limited_to_some_jobs() -> None:
+    queue = JobQueue()
+    for label in "ab":
+        job = queue.add(_spec(label))
+        queue.start_next()
+        queue.finish(job.job_id, _result(JobOutcome.FINISHED, 0))
+
+    removed = queue.remove_finished(only={1})
+
+    assert [job.job_id for job in removed] == [1]
+    assert [job.job_id for job in queue.snapshots()] == [2]

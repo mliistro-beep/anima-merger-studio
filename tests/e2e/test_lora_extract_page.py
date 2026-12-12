@@ -463,3 +463,26 @@ def test_a_path_with_a_tilde_given_by_the_code_is_the_home_folder_too(
     assert page.fields.base.picker.edit.text() == str(models[0])
     assert page.fields.base.block_count() == 28
     assert page.fields.output.edit.text() == str(tmp_path / "diff.safetensors")
+
+
+def test_a_table_that_already_exists_stops_start_but_not_check(
+    window: MainWindow,
+    page: LoraExtractPage,
+    fake: FakeMerge,
+    models: tuple[Path, Path],
+    out: Path,
+    tmp_path: Path,
+) -> None:
+    """The table of the last Start is there: Check, which never writes it, can be repeated."""
+    window.advanced_check.setChecked(True)
+    table = tmp_path / "t.csv"
+    table.write_text("x")
+    fill(page, *models, out)
+    page.fields.csv.set_path(str(table))
+    settle(page)
+
+    assert "already exists" in page.todo_label.text()
+    assert not page.start_button.isEnabled()
+    assert page.check_button.isEnabled()
+    run(page, fake, "check", 1)
+    assert fake.calls[0].args == expected(models, out, "--check")

@@ -60,14 +60,22 @@ def forget_output(form: PreviewForm) -> PreviewForm:
     return replace(form, out="")
 
 
-def form_to_text(form: PreviewForm) -> str:
+def form_to_text(form: PreviewForm) -> str | None:
+    """The form as the text to keep, or None when a value is past the limits of what is kept (a
+    very long prompt, for example): it could not be read back, so the last text that fitted
+    stays."""
     values = {**forget_output(form).__dict__, "version": MEMORY_VERSION}
     values.pop("out")
     values.pop("merge")  # a temporary merge lives while the app is open (decision of the user)
     values["loras"] = [
         {"path": row.path, "strength": row.strength, "triggers": row.triggers} for row in form.loras
     ]
-    return json.dumps(values, ensure_ascii=False)
+    text = json.dumps(values, ensure_ascii=False)
+    try:
+        _Stored.model_validate_json(text)
+    except ValidationError:
+        return None
+    return text
 
 
 def form_from_text(text: object) -> PreviewForm:

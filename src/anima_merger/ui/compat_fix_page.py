@@ -88,6 +88,7 @@ _RECIPE_KIND = RecipeKind[LoadedCompatFixRecipe](
 
 class CompatFixPage(OperationPage[CompatFixFields, LoadedCompatFixRecipe]):
     _invalid_form = InvalidCompatFixForm
+    _start_only_fields = frozenset({"json"})
 
     def __init__(self, context: "PageContext", parent: QWidget | None = None) -> None:
         self._check_in_compat: Callable[[tuple[BakeLoraRow, ...]], str] = context.check_in_compat
@@ -145,14 +146,6 @@ class CompatFixPage(OperationPage[CompatFixFields, LoadedCompatFixRecipe]):
         if not check:
             self._pending = form  # kept as the form of the start only once the queue took it
         return job, compat_fix_target(form)
-
-    def _check_blocker(self, start_blocker: str | None) -> str | None:
-        """Check never sends the JSON report, so a problem of that field alone (a name taken by
-        the last Start, for example) blocks Start only."""
-        problems = self.gate.problems()
-        if start_blocker is None or self.recipe.is_loading() or not problems:
-            return start_blocker
-        return None if all(problem.field == "json" for problem in problems) else start_blocker
 
     # -- the end of a job ---------------------------------------------------------------------
 

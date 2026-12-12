@@ -8,6 +8,7 @@ handed to a window or another thread. Jobs run one at a time, in the order they 
 """
 
 import threading
+from collections.abc import Collection
 from dataclasses import dataclass, replace
 from enum import StrEnum
 from pathlib import Path
@@ -133,11 +134,15 @@ class JobQueue:
                 error_lines=result.error_lines,
             )
 
-    def remove_finished(self) -> tuple[JobSnapshot, ...]:
-        """Drop the jobs that ended (finished, failed or cancelled) and return them."""
+    def remove_finished(self, only: Collection[int] | None = None) -> tuple[JobSnapshot, ...]:
+        """Drop the jobs that ended (finished, failed or cancelled) and return them; with
+        `only`, just those whose id is in it."""
         with self._lock:
-            removed = tuple(job for job in self._jobs if job.ended)
-            self._jobs = tuple(job for job in self._jobs if not job.ended)
+            removed = tuple(
+                job for job in self._jobs if job.ended and (only is None or job.job_id in only)
+            )
+            gone = {job.job_id for job in removed}
+            self._jobs = tuple(job for job in self._jobs if job.job_id not in gone)
             return removed
 
     def _update(self, job_id: int, **changes: object) -> JobSnapshot:

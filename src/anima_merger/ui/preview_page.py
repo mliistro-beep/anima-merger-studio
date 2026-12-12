@@ -505,8 +505,8 @@ class PreviewPage(QWidget):
         store = self._context.store
         if store is None:
             return
-        store.setValue(MEMORY_KEY, form_to_text(self.fields.current_form()))
         texts = (
+            (MEMORY_KEY, form_to_text(self.fields.current_form())),
             (GRID_KEY, grid_to_text(self.grid_fields.current_grid())),
             (BLOCKS_KEY, blocks_to_text(self.blocks_fields.current_blocks())),
             (EXPLORE_KEY, explore_to_text(self.explore_fields.stored_explore())),
