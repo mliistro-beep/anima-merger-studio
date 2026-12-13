@@ -384,7 +384,7 @@ class MainWindow(QWidget):
 
     def send_from_library(self, target: SendTarget, path: Path) -> str:
         """Hand the LoRA at `path` of the Library to another page and show it (`library_send`)."""
-        return send_lora(self._pages, self.show_page, target, path)
+        return send_lora(self._pages, self.show_page, target, path, self._confirm_replace)
 
     def load_from_history(self, command: str, path: Path) -> str:
         """Load the model at `path`, written by `command`, into the page of that operation and

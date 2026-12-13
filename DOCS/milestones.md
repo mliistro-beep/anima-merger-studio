@@ -4607,7 +4607,12 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
     i nuovi modelli" (`ui/widgets/output_folders.py`, `viewmodel/output_folders.py`), salvati subito come le cartelle
     della Libreria. Sfoglia dell'uscita legge le impostazioni a ogni clic; senza cartella, o se non c'è, parte come
     prima. Converti segue il tipo del file. Scheda nuova `setup.limit.output-folders`.
-- Stato: iniziata il 2026-12-12; M5a completa, M5b1 fatta, prossima M5b2.
+  - b2 fatta il 2026-12-13: pulsante Rimappa nella Libreria (`SendTarget.REMAP`, `ui/library_send.py`), per le LoRA
+    con una generazione più grande; spento con il motivo per 52 blocchi o blocchi non noti. Converti riceve il file e
+    l'operazione Rimappa; un altro file già scelto si sostituisce solo dopo una domanda, e con lui vanno via la sua
+    uscita e la generazione scelta a mano. Generazione di arrivo e uscita le sceglie l'utente. Scheda
+    `library.limit.send` aggiornata.
+- Stato: iniziata il 2026-12-12; M5a completa, M5b1 e M5b2 fatte, da fare la prova a schermo di M5b.
 
 ## Dopo la 0.1
 

@@ -951,3 +951,27 @@ text = "Lettura dello Storico, per vedere se questi file sono serviti a fare alt
 [[text]]
 source = "The Library changed while the History was read (a scan, or new folders): nothing was moved. Select the epoch and press the button again."
 text = "La Libreria è cambiata mentre si leggeva lo Storico (una scansione, o cartelle nuove): non è stato spostato nulla. Seleziona l'epoca e premi di nuovo il pulsante."
+
+[[text]]
+source = "Remap..."
+text = "Rimappa..."
+
+[[text]]
+source = "Open the Convert and remap page with this LoRA, to make a copy for a larger generation (40 or 52 blocks). Nothing starts and this file is not changed."
+text = "Apri la pagina Converti e rimappa con questa LoRA, per farne una copia per una generazione più grande (40 o 52 blocchi). Non parte nulla e questo file non cambia."
+
+[[text]]
+source = "The Convert and remap page already has the file {old}. Replace it with {new}?"
+text = "La pagina Converti e rimappa ha già il file {old}. Vuoi sostituirlo con {new}?"
+
+[[text]]
+source = "The Convert and remap page already has the file {old}. Replace it with {new}? The Output file written there is emptied too, because it was for the other file."
+text = "La pagina Converti e rimappa ha già il file {old}. Vuoi sostituirlo con {new}? Viene svuotato anche il File di uscita scritto lì, perché era per l'altro file."
+
+[[text]]
+source = "This window has no Convert and remap page."
+text = "Questa finestra non ha la pagina Converti e rimappa."
+
+[[text]]
+source = "Nothing was changed: the Convert and remap page keeps its file."
+text = "Non è cambiato nulla: la pagina Converti e rimappa tiene il suo file."

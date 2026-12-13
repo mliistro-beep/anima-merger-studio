@@ -72,7 +72,7 @@ class PageContext:
     change_images_folder: Callable[[], object] = lambda: None
     # Show the Settings page at the folders of the LoRA Library
     change_library_folders: Callable[[], object] = lambda: None
-    # Hand a LoRA of the Library to the Preview, Analysis or Compatibility page and show it;
+    # Hand a LoRA of the Library to the Preview, Analysis, Compatibility or Convert page, shown;
     # "" or why nothing was changed
     send_from_library: Callable[[SendTarget, Path], str] = lambda _target, _path: ""
     # Load the model written by an operation of the History (its command, the file) into the

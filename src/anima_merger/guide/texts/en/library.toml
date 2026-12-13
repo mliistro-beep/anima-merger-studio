@@ -136,9 +136,9 @@ reliability = "certo"
 [[card]]
 key = "library.limit.send"
 kind = "limit"
-title = "Analyze, Try in Preview, Add to Compatibility"
-what = "They hand the epoch selected to another page: Analysis gets it as its file; Preview and Compatibility get it added to their list of LoRAs, at the default strength (a file already there is not added twice)."
-effect = "Nothing starts: the page is shown, filled, and you press its button. The Preview puts the trigger words you wrote in the Library first; without them it proposes those of the file. A page that is working is not changed: wait until it ends, or cancel it. Pick several LoRAs one after the other to try them together."
+title = "Analyze, Try in Preview, Add to Compatibility, Remap"
+what = "They hand the epoch selected to another page: Analysis gets it as its file; Preview and Compatibility get it added to their list of LoRAs, at the default strength (a file already there is not added twice). Convert and remap gets it as the file to remap to a larger generation, in a copy."
+effect = "Nothing starts: the page is shown, filled, and you press its button. The Preview puts the trigger words you wrote in the Library first; without them it proposes those of the file. Analysis and Compatibility are not changed while they work: wait until they end, or cancel. Remap is off when there is no larger generation (a LoRA of 52 blocks) or the blocks are not known; it asks before it replaces another file already chosen in Convert and remap, then empties its output and puts Made for back to Automatic. You choose the generation to go to and the output. A conversion already running goes on with its own values. Pick several LoRAs one after the other to try them together."
 reliability = "certo"
 
 [[card]]

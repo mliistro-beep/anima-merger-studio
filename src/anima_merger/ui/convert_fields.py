@@ -10,6 +10,7 @@ and listed in a note. Nothing is ever chosen for the user: a value that stops fi
 file changes stays selected, and the form check says what is wrong and what to choose instead.
 """
 
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 from PySide6.QtCore import Signal
@@ -46,6 +47,7 @@ from anima_merger.viewmodel.convert_unavailable import (
     unavailable_lines,
     unavailable_text,
 )
+from anima_merger.viewmodel.library_handoff import same_file
 from anima_merger.viewmodel.model_summary import FileFacts
 from anima_merger.viewmodel.modes import UiMode
 from anima_merger.viewmodel.output_folders import OutputKind, kind_of_converted, output_start
@@ -106,6 +108,16 @@ class ConvertFields(QWidget):
         return self.file.facts()
 
     # -- building -----------------------------------------------------------------------------
+
+    def set_remap(self, path: Path) -> None:
+        """Show the LoRA at `path` ready to be remapped. What was about another file (the output,
+        the generation it was made for) goes away; for the same file it stays."""
+        if not same_file(self.file.path(), path):
+            if self.file.path().strip():
+                self.output.set_path("")
+            self.source_combo.select(AUTOMATIC)
+            self.file.set_path(str(path))
+        self.operation_combo.select(ConvertOperation.REMAP.value)
 
     def _output_kind(self) -> OutputKind | None:
         facts = self.facts()

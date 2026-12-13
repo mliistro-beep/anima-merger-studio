@@ -11,11 +11,17 @@ from pathlib import Path
 from PySide6.QtCore import Signal
 from PySide6.QtWidgets import QHBoxLayout, QPushButton, QVBoxLayout, QWidget
 
-from anima_merger.i18n import t
+from anima_merger.i18n import N_, t
 from anima_merger.library.model import FileFacts
 from anima_merger.library.runs import Run
 from anima_merger.ui.widgets.help_card import HelpButton
+from anima_merger.viewmodel.convert_choices import lora_remap_reason
 from anima_merger.viewmodel.library_handoff import SendTarget
+
+_REMAP_TIP = N_(
+    "Open the Convert and remap page with this LoRA, to make a copy for a larger generation "
+    "(40 or 52 blocks). Nothing starts and this file is not changed."
+)
 
 
 class LibraryActions(QWidget):
@@ -35,6 +41,7 @@ class LibraryActions(QWidget):
         self.compat_button.setToolTip(
             t("Add this LoRA to the list of the Compatibility page, to measure it with others.")
         )
+        self.remap_button = QPushButton(t("Remap..."))
         self.trash_button = QPushButton(t("Move to the trash..."))
         self.trash_button.setToolTip(
             t("Move this epoch to the trash of the system, after a question.")
@@ -50,6 +57,7 @@ class LibraryActions(QWidget):
             (self.analyze_button, SendTarget.ANALYSIS),
             (self.preview_button, SendTarget.PREVIEW),
             (self.compat_button, SendTarget.COMPAT),
+            (self.remap_button, SendTarget.REMAP),
         )
         for button, target in targets:
             button.clicked.connect(lambda _on=False, to=target: self._send(to))
@@ -79,6 +87,9 @@ class LibraryActions(QWidget):
         self.analyze_button.setEnabled(facts is not None)
         self.preview_button.setEnabled(readable)
         self.compat_button.setEnabled(readable)
+        refusal = None if facts is None or not readable else lora_remap_reason(facts.blocks)
+        self.remap_button.setEnabled(readable and refusal is None)
+        self.remap_button.setToolTip(refusal or t(_REMAP_TIP))
         chosen = None if run is None else run.chosen
         self.trash_button.setEnabled(facts is not None and facts != chosen)
         self.keep_only_button.setEnabled(
