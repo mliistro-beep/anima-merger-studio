@@ -4533,6 +4533,11 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
   - Libreria: "Solo questo file" non mostra le parole dell'addestramento; "Look up" e Search entrambi "Cerca" in
     italiano; `import_labels` quadratico.
   - Converti non dice i motivi di "Fatta per"; la cartella delle epoche in Compatibilità avvia una lettura a ogni tasto.
+- Dalla prova a schermo di M5b (utente, 2026-12-13): riorganizzare l'aspetto della pagina Libreria LoRA, al momento un
+  po' disordinata (tabella a sinistra stretta, pannello a destra che scorre nei due sensi, "I tuoi dati" fuori vista). Si
+  fa subito dopo M5c, come parte a sé, con un bozzetto da approvare prima.
+- Richiesta dell'utente del 2026-12-13: le voci delle pagine nella barra a sinistra devono sembrare pulsanti; ora sono
+  testo semplice. Da fare con il riordino della Libreria.
 - Limiti noti da correggere prima della release (priorità bassa, annotati il 2026-10-31):
   - M0.6: una LoHa/LoKr che tocca solo blocchi oltre il 27 risulta "non Anima" invece di
     "generazione non supportata" (`count_anima_modules` conta zero moduli perché quei blocchi
@@ -4612,7 +4617,18 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
     l'operazione Rimappa; un altro file già scelto si sostituisce solo dopo una domanda, e con lui vanno via la sua
     uscita e la generazione scelta a mano. Generazione di arrivo e uscita le sceglie l'utente. Scheda
     `library.limit.send` aggiornata.
-- Stato: iniziata il 2026-12-12; M5a completa, M5b1 e M5b2 fatte, da fare la prova a schermo di M5b.
+  - Prova a schermo dell'utente del 2026-12-13 con l'app reinstallata, sette punti su sette positivi: cartella delle
+    nuove LoRA scelta e salvata; Sfoglia dell'uscita di Resize che parte da lì; cartella che non esiste rifiutata con il
+    motivo; campo svuotato e Sfoglia di nuovo accanto all'ingresso; Rimappa su `@manara` con Converti già compilata;
+    domanda prima di sostituire il file; pulsante spento con il motivo a 52 blocchi.
+- M5c, dettaglio approvato il 2026-12-13: c1 pulsante Recenti accanto a Sfoglia nei campi dei modelli (ultimi 10
+  checkpoint e ultime 10 LoRA; in Converti tutti e due; un file entra quando l'app lo riconosce come valido; un file
+  che non c'è più resta spento con il motivo; "Svuota i recenti" nel menu e nelle Impostazioni); c2 preset personali
+  nell'editor dei pesi (pesi esatti e numero di blocchi; spento con il motivo su un altro numero di blocchi; conferma
+  prima di sostituire o eliminare; nomi dell'app vietati); c3 prova a schermo dell'utente. Decisioni: 1) due file
+  separati nella cartella delle impostazioni, solo in locale; 2) il terminale non cambia; 3) valore basso e alto valgono
+  solo per i preset dell'app.
+- Stato: iniziata il 2026-12-12; M5a e M5b complete; M5c in corso.
 
 ## Dopo la 0.1
 
