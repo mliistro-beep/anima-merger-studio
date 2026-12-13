@@ -9,6 +9,7 @@ already chosen stays in the list. The scale axis adds a row with its blocks and 
 the axes a line says how many images the grid makes.
 """
 
+from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 from PySide6.QtCore import Signal
@@ -90,7 +91,7 @@ class AxisRow(QWidget):
 
     changed = Signal()
 
-    def __init__(self, flag: str, parent: QWidget | None = None) -> None:
+    def __init__(self, flag: str, settings_path: Path, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.flag = flag
         self._names: tuple[str, ...] = ()
@@ -103,6 +104,7 @@ class AxisRow(QWidget):
             t("Checkpoints (*.safetensors)"),
             t("Add checkpoints..."),
             t("Remove"),
+            settings_path=settings_path,
         )
         self.seed_count = QSpinBox()
         self.seed_count.setRange(1, MAX_RANDOM_SEEDS)
@@ -183,7 +185,7 @@ class GridFields(QWidget):
         self._context = context
         self._lora_count = 0
         self._merge: TemporaryMerge | None = None
-        self.axis_rows = {flag: AxisRow(flag) for flag in ("x", "y", "z")}
+        self.axis_rows = {flag: AxisRow(flag, context.settings_path) for flag in ("x", "y", "z")}
         self.scale_blocks_edit = QLineEdit()
         self.scale_blocks_edit.setAccessibleName(t("Blocks the scale axis changes"))
         self.scale_blocks_edit.setPlaceholderText(t("blocks and ranges, such as 12-15"))

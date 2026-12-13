@@ -49,6 +49,7 @@ from anima_merger.ui.widgets.labels import plain_label
 from anima_merger.ui.widgets.library_folders import LibraryFoldersBox
 from anima_merger.ui.widgets.output_folders import OutputFoldersBox
 from anima_merger.ui.widgets.path_picker import PathPicker
+from anima_merger.ui.widgets.recent_files import RecentFilesBox
 
 _AUTOMATIC = N_("Automatic")
 _LANGUAGE_NAMES = {"it": "Italiano", "en": "English"}
@@ -121,6 +122,7 @@ class SettingsPage(QWidget):
         self.civitai_box.sites_saved.connect(self._box_saved)
         self.output_box = OutputFoldersBox(settings_path, language)
         self.output_box.folders_saved.connect(self._box_saved)
+        self.recent_box = RecentFilesBox(settings_path, language)
         self.settings = Settings()
         self._language = language
         self._build()
@@ -231,6 +233,7 @@ class SettingsPage(QWidget):
         layout.addLayout(models_title)
         layout.addWidget(self.models_table, 1)
         layout.addWidget(self.output_box)
+        layout.addWidget(self.recent_box)
         layout.addWidget(self.library_box)
         layout.addWidget(self.civitai_box)
 

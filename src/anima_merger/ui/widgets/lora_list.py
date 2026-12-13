@@ -12,6 +12,7 @@ why "Add LoRA" is off at the limit. `rows()` gives the rows as `BakeLoraRow` val
 
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from pathlib import Path
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
@@ -119,6 +120,7 @@ class LoraRow(QFrame):
         parent: QWidget | None = None,
         *,
         propose: bool = False,
+        settings_path: Path | None = None,
     ) -> None:
         super().__init__(parent)
         self._settings = settings
@@ -127,7 +129,7 @@ class LoraRow(QFrame):
         self._weights = row.weights
         self.weights_dialog: WeightsDialog | None = None
         self.title_label = plain_label(t("LoRA"), bold=True)
-        self.picker = ModelPicker(t("LoRA"), "lora")
+        self.picker = ModelPicker(t("LoRA"), "lora", settings_path=settings_path)
         self.strength_edit = QLineEdit(row.strength)
         self.strength_edit.setPlaceholderText("1")
         self.strength_edit.setAccessibleName(t("Strength"))
@@ -332,11 +334,14 @@ class LoraList(QWidget):
         modes: ModeController,
         settings: LoraListSettings,
         parent: QWidget | None = None,
+        *,
+        settings_path: Path | None = None,
     ) -> None:
         super().__init__(parent)
         self._settings = settings
         self._language = language
         self._modes = modes
+        self._settings_path = settings_path  # where the Recent buttons keep their list
         self._rows: list[LoraRow] = []
         self._block_count: int | None = None
         self._loading = False
@@ -404,6 +409,7 @@ class LoraList(QWidget):
             self._settings,
             self,
             propose=propose,
+            settings_path=self._settings_path,
         )
         widget.set_block_count(self._block_count)
         widget.changed.connect(self._notify)

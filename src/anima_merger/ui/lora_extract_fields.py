@@ -140,7 +140,7 @@ class LoraExtractFields(OperationFields):
     # -- building -----------------------------------------------------------------------------
 
     def _picker(self, key: str, label: str) -> ModelPicker:
-        picker = ModelPicker(label, "checkpoint")
+        picker = ModelPicker(label, "checkpoint", settings_path=self._context.settings_path)
         picker.picker.edit.textChanged.connect(self._on_change)
         picker.facts_changed.connect(self._on_change)
         self._row(key, label, picker, f"extract.{key}", advanced=False)

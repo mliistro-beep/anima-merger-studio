@@ -2,8 +2,11 @@
 
 Typing paths would be slow and error-prone, so the files are kept in a list: "Add..." opens the
 file window (several files at once, with the filter given), "Remove" takes the selected ones
-away. A file already in the list is not added twice.
+away. A file already in the list is not added twice. With `settings_path`, Recent adds one of the
+last checkpoints chosen in the fields of the pages.
 """
+
+from pathlib import Path
 
 from PySide6.QtCore import Signal
 from PySide6.QtWidgets import (
@@ -15,6 +18,8 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
+
+from anima_merger.ui.widgets.recent_files import RecentButton
 
 _LIST_HEIGHT = 96  # pixels: about four files
 
@@ -31,6 +36,8 @@ class FileList(QWidget):
         add_text: str,
         remove_text: str,
         parent: QWidget | None = None,
+        *,
+        settings_path: Path | None = None,
     ) -> None:
         super().__init__(parent)
         self._title = title
@@ -45,6 +52,11 @@ class FileList(QWidget):
         self.remove_button.clicked.connect(self.remove_selected)
         buttons = QHBoxLayout()
         buttons.addWidget(self.add_button)
+        self.recent_button: RecentButton | None = None
+        if settings_path is not None:
+            self.recent_button = RecentButton(settings_path, "checkpoint", title)
+            self.recent_button.chosen.connect(lambda path: self.add_paths([path]))
+            buttons.addWidget(self.recent_button)
         buttons.addWidget(self.remove_button)
         buttons.addStretch(1)
         column = QVBoxLayout(self)

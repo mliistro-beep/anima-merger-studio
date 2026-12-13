@@ -55,6 +55,15 @@ details = "Scegli una cartella quando vuoi tenere i modelli fatti da te separati
 reliability = "certo"
 
 [[card]]
+key = "setup.limit.recent-files"
+kind = "limit"
+title = "File recenti"
+what = "Il pulsante Recenti accanto a Sfoglia elenca gli ultimi 10 checkpoint e le ultime 10 LoRA che hai scelto nei campi delle pagine, così ne riprendi uno senza cercare la sua cartella. Ogni campo mostra solo i file che può usare; Converti e rimappa mostra tutti e due i tipi."
+effect = "Un file entra nell'elenco quando lo scegli in un campo (con Sfoglia, scritto a mano o con Recenti) e l'app lo riconosce come un modello che quel campo può usare. Un file messo lì dall'app, per esempio da una ricetta, dalla Libreria LoRA o dall'ultima volta, non entra. Un file spostato, rinominato o cancellato, o su un disco non collegato, resta nell'elenco ma è spento. Svuota i recenti, in fondo al menu e nelle Impostazioni, svuota i due elenchi: nessun file viene cancellato."
+details = "L'elenco contiene solo i percorsi dei file, in recent.json accanto al file delle impostazioni, e non viene mai inviato da nessuna parte. In un elenco di checkpoint (griglia, esplorazione) Recenti aggiunge il file a quell'elenco; i file aggiunti lì con Aggiungi checkpoint non entrano tra i recenti. La riga di comando non lo usa e non lo cambia. Se l'elenco è rovinato l'app lo dice nel menu e lo lascia com'è finché non lo svuoti."
+reliability = "certo"
+
+[[card]]
 key = "setup.limit.data-folder"
 kind = "limit"
 title = "Che cosa c'è nella cartella dati"

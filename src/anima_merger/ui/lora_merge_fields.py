@@ -164,7 +164,12 @@ class LoraMergeFields(OperationFields):
     # -- building -----------------------------------------------------------------------------
 
     def _build_inputs(self) -> None:
-        self.lora_list = LoraList(self._context.language, self._context.modes, _list_settings())
+        self.lora_list = LoraList(
+            self._context.language,
+            self._context.modes,
+            _list_settings(),
+            settings_path=self._context.settings_path,
+        )
         self.lora_list.changed.connect(self._on_change)
         self._grid.addWidget(plain_label(t("LoRAs"), bold=True), self._grid.rowCount(), 0)
         self._grid.addWidget(self.lora_list, self._grid.rowCount(), 0, 1, 3)

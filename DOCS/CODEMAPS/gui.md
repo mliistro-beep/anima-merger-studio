@@ -89,7 +89,7 @@ Exit: the job's result is decided by the real exit code (`jobs/runner.py`), not 
 | LoRA Library | `library` | `library_page.py` and its parts, below | `library_state`, `library_table`, `library_detail`, `library_edit`, `library_trash`, `library_trash_sources`, `library_civitai`, `library_pictures`, `library_folders`, `library_handoff` |
 | History | `history` | `history_page.py`, `history_detail_view.py`, `history_filters.py`, `history_send.py` | `history_state`, `history_table`, `history_detail`, `history_add`, `history_resume` |
 | Queue | `queue` | `queue_page.py` (`QueuePage`) | `job_reason`; `jobs/selection.py` |
-| Settings | `settings` | `settings_page.py` (`SettingsPage`), `runtime_dialog.py`, `runtime_model_box.py` | `runtime_state`, `runtime_models`, `images_folder`, `output_folders`, `runtime/settings_edit.py` |
+| Settings | `settings` | `settings_page.py` (`SettingsPage`), `runtime_dialog.py`, `runtime_model_box.py` | `runtime_state`, `runtime_models`, `images_folder`, `output_folders`, `runtime/settings_edit.py`, `runtime/recent_files.py` |
 
 Parts of the page groups:
 
@@ -137,7 +137,7 @@ Each callback returns `""` when it did something, otherwise the reason why nothi
 
 | Group | Modules and main classes |
 |-------|--------------------------|
-| Inputs | `path_picker.py` (`PathPicker`), `model_picker.py` (`ModelPicker`), `choice_combo.py` (`ChoiceCombo`), `block_weights.py` (`BlockWeightsWidget`), `lora_list.py` (`LoraList`, `LoraRow`, `WeightsDialog`, `LoraListSettings`), `file_list.py` (`FileList`), `save_bar.py` (`SaveBar`), `preview_mode_bar.py` (`PreviewModeBar`) |
+| Inputs | `path_picker.py` (`PathPicker`), `model_picker.py` (`ModelPicker`), `choice_combo.py` (`ChoiceCombo`), `block_weights.py` (`BlockWeightsWidget`), `lora_list.py` (`LoraList`, `LoraRow`, `WeightsDialog`, `LoraListSettings`), `file_list.py` (`FileList`), `recent_files.py` (`RecentButton` of the model fields, `RecentFilesBox` in Settings; menu from `viewmodel/recent_menu.py`), `save_bar.py` (`SaveBar`), `preview_mode_bar.py` (`PreviewModeBar`) |
 | Feedback | `problem_list.py` (`ProblemList`, what to fix), `finding_list.py` (`FindingList`, warnings and errors of a job), `run_status.py` (`RunStatus`, why the run buttons are off), `log_view.py` (`LogView`), `job_progress.py` (`JobProgress`, one job with Cancel) |
 | Folders | `images_folder.py` (`ImagesFolderBar` in Preview, `ImagesFolderBox` in Settings), `library_folders.py` (`LibraryFoldersBox`), `output_folders.py` (`OutputFoldersBox`, where Browse of an output opens) |
 | Results | `heatmap_view.py` (`HeatmapView`), `image_view.py` (`ImageView`), `thumbnail.py`, `civitai_sites.py` (`CivitaiSitesBox`) |

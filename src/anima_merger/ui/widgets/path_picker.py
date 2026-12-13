@@ -25,7 +25,7 @@ def _no_input() -> str:
 
 class PathPicker(QWidget):
     path_changed = Signal(str)  # after Browse or when editing finishes
-    browsed = Signal(str)  # after Browse only: a whole path, chosen on purpose
+    browsed = Signal(str)  # after Browse or `choose`: a whole path, chosen on purpose
 
     def __init__(
         self,
@@ -47,10 +47,10 @@ class PathPicker(QWidget):
         self.browse_button = QPushButton(t("Browse..."))
         self.browse_button.setAccessibleName(t("Browse for {label}", label=label))
         self.browse_button.clicked.connect(self._browse)
-        layout = QHBoxLayout(self)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.addWidget(self.edit, 1)
-        layout.addWidget(self.browse_button)
+        self._row = QHBoxLayout(self)
+        self._row.setContentsMargins(0, 0, 0, 0)
+        self._row.addWidget(self.edit, 1)
+        self._row.addWidget(self.browse_button)
 
     def path(self) -> str:
         """The text of the field, with a leading `~` turned into the home folder."""
@@ -59,6 +59,16 @@ class PathPicker(QWidget):
     def set_path(self, path: str) -> None:
         """Show `path`, with a leading `~` turned into the home folder."""
         self.edit.setText(expand_home(path))
+
+    def choose(self, path: str) -> None:
+        """Take a whole path chosen on purpose, as Browse does."""
+        self.set_path(path)
+        self.path_changed.emit(path)
+        self.browsed.emit(path)
+
+    def add_button(self, button: QPushButton) -> None:
+        """Put one more button after Browse."""
+        self._row.addWidget(button)
 
     def set_start_reference(self, reference: Callable[[], str]) -> None:
         """While the field is empty, Browse opens in the folder of the file `reference` gives
@@ -90,6 +100,4 @@ class PathPicker(QWidget):
         else:
             chosen, _ = QFileDialog.getOpenFileName(self, self._label, start, self._file_filter)
         if chosen:
-            self.set_path(chosen)
-            self.path_changed.emit(chosen)
-            self.browsed.emit(chosen)
+            self.choose(chosen)

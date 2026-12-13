@@ -85,7 +85,9 @@ class EpochsFields(OperationFields):
         self._grid.setColumnStretch(1, 1)
         self._build_place()
         self._build_options()
-        self.base = ModelPicker(t("Base checkpoint (optional)"), "checkpoint")
+        self.base = ModelPicker(
+            t("Base checkpoint (optional)"), "checkpoint", settings_path=self._context.settings_path
+        )
         self.base.picker.edit.textChanged.connect(self._on_change)
         self.base.facts_changed.connect(self._on_change)
         self._row("base", t("Base checkpoint"), self.base, "compat.base", advanced=False)

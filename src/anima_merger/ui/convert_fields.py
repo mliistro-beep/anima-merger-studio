@@ -146,7 +146,9 @@ class ConvertFields(QWidget):
         return label
 
     def _build_inputs(self) -> None:
-        self.file = ModelPicker(t("File to convert"), "any")
+        self.file = ModelPicker(
+            t("File to convert"), "any", settings_path=self._context.settings_path
+        )
         self.file.picker.edit.textChanged.connect(self._on_change)
         self.file.facts_changed.connect(self._on_change)
         self._row("file", t("File"), self.file, "convert.file", advanced=False)

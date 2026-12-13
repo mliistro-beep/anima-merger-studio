@@ -50,6 +50,7 @@ class ExploreFields(QWidget):
             t("Checkpoints (*.safetensors)"),
             t("Add checkpoints..."),
             t("Remove"),
+            settings_path=context.settings_path,
         )
         self.method_combo = QComboBox()
         self.method_combo.setAccessibleName(t("Method of the merge"))

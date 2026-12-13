@@ -332,3 +332,91 @@ text = "{path}: questa cartella ora non c'è (un disco non collegato?). Finché 
 [[text]]
 source = "{path}: this cannot be an output folder ({problems}). Give the full path of a folder"
 text = "{path}: questa non può essere una cartella di uscita ({problems}). Indica il percorso completo di una cartella"
+
+[[text]]
+source = "Recent"
+text = "Recenti"
+
+[[text]]
+source = "Recent files for {label}"
+text = "File recenti per {label}"
+
+[[text]]
+source = "The last files chosen in the fields of this kind: the last 10 checkpoints and the last 10 LoRAs. The list stays on this computer."
+text = "Gli ultimi file scelti nei campi di questo tipo: gli ultimi 10 checkpoint e le ultime 10 LoRA. L'elenco resta su questo computer."
+
+[[text]]
+source = "{path}: this file is not there now. It was moved, renamed or deleted, or its disk is not connected. Choose it again with Browse."
+text = "{path}: questo file ora non c'è. È stato spostato, rinominato o cancellato, o il suo disco non è collegato. Sceglilo di nuovo con Sfoglia."
+
+[[text]]
+source = "The list could not be read or saved (point here to see why)"
+text = "L'elenco non si può leggere o salvare (passa qui sopra per il motivo)"
+
+[[text]]
+source = "No recent file yet"
+text = "Ancora nessun file recente"
+
+[[text]]
+source = "Clear the recent files (checkpoints and LoRAs)"
+text = "Svuota i recenti (checkpoint e LoRA)"
+
+[[text]]
+source = "Empties the list only: no file is deleted."
+text = "Svuota solo l'elenco: nessun file viene cancellato."
+
+[[text]]
+source = "{file} - not there now"
+text = "{file} - ora non c'è"
+
+[[text]]
+source = "Clear the recent files"
+text = "Svuota i recenti"
+
+[[text]]
+source = "Empties the list of the Recent buttons, for checkpoints and LoRAs. No file is deleted."
+text = "Svuota l'elenco dei pulsanti Recenti, per checkpoint e LoRA. Nessun file viene cancellato."
+
+[[text]]
+source = "Recent files"
+text = "File recenti"
+
+[[text]]
+source = "The list is empty. No file was deleted."
+text = "L'elenco è vuoto. Nessun file è stato cancellato."
+
+[[text]]
+source = "{name} (in {folder})"
+text = "{name} (in {folder})"
+
+[[text]]
+source = "Checkpoints"
+text = "Checkpoint"
+
+[[text]]
+source = "Clear the recent files (in the Settings) to start a new list; no model is touched"
+text = "Svuota i recenti (nelle Impostazioni) per cominciare un nuovo elenco; nessun modello viene toccato"
+
+[[text]]
+source = "the list of the recent files could not be read ({reason})"
+text = "l'elenco dei file recenti non si può leggere ({reason})"
+
+[[text]]
+source = "the list of the recent files is too big to be read"
+text = "l'elenco dei file recenti è troppo grande per essere letto"
+
+[[text]]
+source = "the list of the recent files is not valid ({problems})"
+text = "l'elenco dei file recenti non è valido ({problems})"
+
+[[text]]
+source = "this file cannot be kept among the recent files ({problems})"
+text = "questo file non si può tenere tra i recenti ({problems})"
+
+[[text]]
+source = "Rename it or its folder to have it there; it can be used all the same"
+text = "Rinomina il file o la sua cartella per averlo lì; si può usare comunque"
+
+[[text]]
+source = "the folder of the recent files could not be created ({reason})"
+text = "la cartella dei file recenti non si può creare ({reason})"

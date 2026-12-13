@@ -191,7 +191,11 @@ class MergeFields(QWidget):
 
     def _build_models(self) -> None:
         self.pickers = [
-            ModelPicker(t("Model {letter}", letter=chr(ord("A") + index)), "checkpoint")
+            ModelPicker(
+                t("Model {letter}", letter=chr(ord("A") + index)),
+                "checkpoint",
+                settings_path=self._context.settings_path,
+            )
             for index in range(MODEL_SLOTS)
         ]
         for index, picker in enumerate(self.pickers):

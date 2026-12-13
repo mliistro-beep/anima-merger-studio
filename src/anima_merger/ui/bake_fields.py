@@ -115,14 +115,21 @@ class BakeFields(OperationFields):
     # -- building -----------------------------------------------------------------------------
 
     def _build_inputs(self) -> None:
-        self.checkpoint = ModelPicker(t("Checkpoint"), "checkpoint")
+        self.checkpoint = ModelPicker(
+            t("Checkpoint"), "checkpoint", settings_path=self._context.settings_path
+        )
         self.checkpoint.block_count_changed.connect(self.lora_list_block_count)
         self.checkpoint.cleared.connect(self._on_checkpoint_cleared)
         self.checkpoint.picker.edit.textChanged.connect(self._on_change)
         self.checkpoint.block_count_changed.connect(lambda _count: self._on_change())
         self.checkpoint.cleared.connect(self._on_change)
         self._row("checkpoint", t("Checkpoint"), self.checkpoint, "bake.checkpoint", advanced=False)
-        self.lora_list = LoraList(self._context.language, self._context.modes, _list_settings())
+        self.lora_list = LoraList(
+            self._context.language,
+            self._context.modes,
+            _list_settings(),
+            settings_path=self._context.settings_path,
+        )
         self.lora_list.changed.connect(self._on_change)
         self._grid.addWidget(plain_label(t("LoRAs"), bold=True), self._grid.rowCount(), 0)
         self._grid.addWidget(self.lora_list, self._grid.rowCount(), 0, 1, 3)

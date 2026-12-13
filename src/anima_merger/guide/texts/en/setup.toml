@@ -55,6 +55,15 @@ details = "Choose a folder to keep the models you make apart from the ones you d
 reliability = "certo"
 
 [[card]]
+key = "setup.limit.recent-files"
+kind = "limit"
+title = "Recent files"
+what = "The Recent button beside Browse lists the last 10 checkpoints and the last 10 LoRAs you chose in the fields of the pages, so you can take one again without looking for its folder. Each field shows only the files it can use; Convert and remap shows both kinds."
+effect = "A file enters the list when you choose it in a field (Browse, written by hand, or Recent) and the app recognizes it as a model that field can use. A file put there by the app, for example by a recipe, by the LoRA Library or from the last time, does not. A file that was moved, renamed or deleted, or whose disk is not connected, stays in the list but is turned off. Clear the recent files, at the end of the menu and in the Settings, empties both lists: no file is deleted."
+details = "The list keeps only the paths of the files, in recent.json beside the settings file, and it is never sent anywhere. In a list of checkpoints (grid, exploration) Recent adds the file to the list; files added there with Add checkpoints do not enter the recent ones. The command line does not use or change it. If the list is damaged the app says so in the menu and leaves it as it is until you clear it."
+reliability = "certo"
+
+[[card]]
 key = "setup.limit.data-folder"
 kind = "limit"
 title = "What is in the data folder"

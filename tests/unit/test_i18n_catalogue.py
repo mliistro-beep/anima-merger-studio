@@ -26,6 +26,7 @@ SCANNED_FOLDERS = ("ui", "viewmodel", "jobs", "library", "history")
 SCANNED_FILES = (
     "runtime/settings_edit.py",
     "runtime/settings.py",
+    "runtime/recent_files.py",
     "runtime/data_dir.py",
     "runtime/data_dir_access.py",
     "core/messages.py",

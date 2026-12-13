@@ -4628,7 +4628,12 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
   prima di sostituire o eliminare; nomi dell'app vietati); c3 prova a schermo dell'utente. Decisioni: 1) due file
   separati nella cartella delle impostazioni, solo in locale; 2) il terminale non cambia; 3) valore basso e alto valgono
   solo per i preset dell'app.
-- Stato: iniziata il 2026-12-12; M5a e M5b complete; M5c in corso.
+  - c1 scritta il 2026-12-13: `runtime/recent_files.py` (`recent.json` accanto alle impostazioni), `viewmodel/
+    recent_menu.py`, `ui/widgets/recent_files.py`. Pulsante Recenti in tutti i campi dei modelli e negli elenchi di
+    checkpoint di Griglia ed Esplora. Si ricorda solo un file scelto dall'utente nel campo (Sfoglia, scritto, Recenti),
+    non uno messo dall'app (ricetta, Libreria, modulo ricordato), così dopo "Svuota" l'elenco resta vuoto al riavvio.
+    La presenza dei file si controlla fuori dal thread della finestra. Scheda nuova `setup.limit.recent-files`.
+- Stato: iniziata il 2026-12-12; M5a e M5b complete; M5c in corso, c1 fatta, prossima c2.
 
 ## Dopo la 0.1
 

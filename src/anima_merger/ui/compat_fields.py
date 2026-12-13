@@ -69,7 +69,12 @@ class CompatFields(OperationFields):
         self._rows: dict[str, list[QWidget]] = {}
         self._grid = QGridLayout(self)
         self._grid.setColumnStretch(1, 1)
-        self.lora_list = LoraList(context.language, context.modes, _list_settings())
+        self.lora_list = LoraList(
+            context.language,
+            context.modes,
+            _list_settings(),
+            settings_path=self._context.settings_path,
+        )
         self.lora_list.changed.connect(self._on_change)
         heading = QHBoxLayout()
         heading.setContentsMargins(0, 0, 0, 0)
@@ -82,7 +87,9 @@ class CompatFields(OperationFields):
         self.lora_list.add_row()
         self.duplicate_label = self._note("duplicates")
         self.generation_label = self._note("generations")
-        self.base = ModelPicker(t("Base checkpoint (optional)"), "checkpoint")
+        self.base = ModelPicker(
+            t("Base checkpoint (optional)"), "checkpoint", settings_path=self._context.settings_path
+        )
         self.base.picker.edit.textChanged.connect(self._on_change)
         self.base.facts_changed.connect(self._on_change)
         self._row("base", t("Base checkpoint"), self.base, "compat.base", advanced=False)

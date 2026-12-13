@@ -141,7 +141,9 @@ class LoraResizeFields(OperationFields):
     # -- building -----------------------------------------------------------------------------
 
     def _build_input(self) -> None:
-        self.lora = ModelPicker(t("LoRA to resize"), "lora")
+        self.lora = ModelPicker(
+            t("LoRA to resize"), "lora", settings_path=self._context.settings_path
+        )
         self.lora.picker.edit.textChanged.connect(self._on_change)
         self.lora.facts_changed.connect(self._on_change)
         self._row("lora", t("LoRA to resize"), self.lora, "lora-resize.lora", advanced=False)
