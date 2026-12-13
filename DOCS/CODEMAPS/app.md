@@ -209,6 +209,8 @@ Tests: `test_heatmap_*.py`; the widget is `ui/widgets/heatmap_view.py` ([gui.md]
 | `paths.py` | the layout: `venv/`, `sd-scripts/`, `models/`, `markers/`, `generated/`, `work/`, `logs/` (stdlib only) | `RuntimePaths`, `create_folders` |
 | `settings.py` | the settings file, validated as untrusted input (strict frozen pydantic models) | `Settings`, `LinkedModel`, `load_settings`, `save_settings`, `with_linked_model`, `with_data_dir`, `with_civitai_sites`, `with_output_dir`, `SettingsError` |
 | `recent_files.py` | `recent.json` beside the settings file: the last 10 checkpoints and 10 LoRAs chosen, untrusted input too | `RecentFiles`, `load_recent`, `remember_file`, `clear_recent`, `RecentFilesError` |
+| `weight_presets.py` | `weight_presets.json` beside the settings file: the block weights saved by name, each for its block count | `SavedPreset`, `load_presets`, `new_preset`, `save_preset`, `delete_preset`, `WeightPresetError` |
+| `private_json.py` | writes the two files above, private to the user | `save_private_json` |
 | `settings_edit.py` | what the Settings page does with the settings | (functions in the module) |
 | `language.py` | the language of the explanations and the window | `Language`, `language_from_locale`, `effective_language`, `language_of_settings_file` |
 | `model_catalog.py` | the model files the previews need: name, size, SHA-256 | `CatalogModel`, `catalog_model`, `UnknownModel` |

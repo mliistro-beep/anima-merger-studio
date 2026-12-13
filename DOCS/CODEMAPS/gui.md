@@ -137,7 +137,7 @@ Each callback returns `""` when it did something, otherwise the reason why nothi
 
 | Group | Modules and main classes |
 |-------|--------------------------|
-| Inputs | `path_picker.py` (`PathPicker`), `model_picker.py` (`ModelPicker`), `choice_combo.py` (`ChoiceCombo`), `block_weights.py` (`BlockWeightsWidget`), `lora_list.py` (`LoraList`, `LoraRow`, `WeightsDialog`, `LoraListSettings`), `file_list.py` (`FileList`), `recent_files.py` (`RecentButton` of the model fields, `RecentFilesBox` in Settings; menu from `viewmodel/recent_menu.py`), `save_bar.py` (`SaveBar`), `preview_mode_bar.py` (`PreviewModeBar`) |
+| Inputs | `path_picker.py` (`PathPicker`), `model_picker.py` (`ModelPicker`), `choice_combo.py` (`ChoiceCombo`), `block_weights.py` (`BlockWeightsWidget`), `saved_presets.py` (`SavedPresetsBar`, the presets of the user in that editor), `lora_list.py` (`LoraList`, `LoraRow`, `WeightsDialog`, `LoraListSettings`), `file_list.py` (`FileList`), `recent_files.py` (`RecentButton` of the model fields, `RecentFilesBox` in Settings; menu from `viewmodel/recent_menu.py`), `save_bar.py` (`SaveBar`), `preview_mode_bar.py` (`PreviewModeBar`) |
 | Feedback | `problem_list.py` (`ProblemList`, what to fix), `finding_list.py` (`FindingList`, warnings and errors of a job), `run_status.py` (`RunStatus`, why the run buttons are off), `log_view.py` (`LogView`), `job_progress.py` (`JobProgress`, one job with Cancel) |
 | Folders | `images_folder.py` (`ImagesFolderBar` in Preview, `ImagesFolderBox` in Settings), `library_folders.py` (`LibraryFoldersBox`), `output_folders.py` (`OutputFoldersBox`, where Browse of an output opens) |
 | Results | `heatmap_view.py` (`HeatmapView`), `image_view.py` (`ImageView`), `thumbnail.py`, `civitai_sites.py` (`CivitaiSitesBox`) |

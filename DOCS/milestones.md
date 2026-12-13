@@ -4633,7 +4633,11 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
     checkpoint di Griglia ed Esplora. Si ricorda solo un file scelto dall'utente nel campo (Sfoglia, scritto, Recenti),
     non uno messo dall'app (ricetta, Libreria, modulo ricordato), così dopo "Svuota" l'elenco resta vuoto al riavvio.
     La presenza dei file si controlla fuori dal thread della finestra. Scheda nuova `setup.limit.recent-files`.
-- Stato: iniziata il 2026-12-12; M5a e M5b complete; M5c in corso, c1 fatta, prossima c2.
+  - c2 scritta il 2026-12-13: `runtime/weight_presets.py` (`weight_presets.json` accanto alle impostazioni, fino a 100
+    preset), `ui/widgets/saved_presets.py`. Nell'editor dei pesi (Merge, finestra dei pesi di una LoRA, epoche della
+    Compatibilità) i preset dell'utente stanno nella stessa tendina, sotto quelli dell'app, con "Salva come preset..." ed
+    "Elimina preset..."; valore basso e alto spenti quando se ne sceglie uno. Scheda nuova `anima.limit.saved-presets`.
+- Stato: iniziata il 2026-12-12; M5a e M5b complete; M5c in corso, c1 e c2 fatte, da fare la prova a schermo (c3).
 
 ## Dopo la 0.1
 

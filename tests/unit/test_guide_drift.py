@@ -408,6 +408,7 @@ EXPECTED_LABELS = {
     "setup.limit.data-folder": "probabile",
     "setup.limit.output-folders": "certo",
     "setup.limit.recent-files": "certo",
+    "anima.limit.saved-presets": "certo",
     "setup.limit.install": "certo",
     "setup.limit.safety": "certo",
     "setup.limit.computer": "certo",

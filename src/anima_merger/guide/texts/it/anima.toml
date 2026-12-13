@@ -31,6 +31,15 @@ details = "Un peso per una parte (per esempio mlp=0.8) si può scrivere solo nel
 reliability = "da_verificare"
 
 [[card]]
+key = "anima.limit.saved-presets"
+kind = "limit"
+title = "I tuoi preset dei pesi per blocco"
+what = "Pesi che hai salvato con un nome scelto da te, per riusarli senza riscriverli. Stanno nell'editor dei pesi per blocco, nell'elenco dei preset, sotto quelli dell'app: in Merge (modalità Avanzata, pesi per blocco) e nella finestra Pesi di una LoRA o delle epoche (Compatibilità)."
+effect = "Salva come preset conserva i pesi esatti dell'editor, compresi quelli delle singole parti (mlp=0.8), e il numero di blocchi per cui sono scritti. Per usarlo sceglilo nell'elenco e premi Applica il preset: le caselle e il testo prendono i suoi pesi, e i valori basso e alto non contano. Su un modello con un altro numero di blocchi il preset è spento: lì lo stesso numero può essere un altro blocco, quindi riscrivi i pesi e salvali con un altro nome. Un nome già usato si sostituisce solo dopo una domanda, e anche per eliminare un preset l'app chiede conferma; i modelli già fatti non cambiano."
+details = "L'app tiene fino a 100 preset, in weight_presets.json accanto al file delle impostazioni, solo su questo computer. I nomi dei preset dell'app non si possono usare. Per usare un preset da riga di comando, o per darlo a qualcuno, copia il testo dei pesi (Copia, o Salva su file). Se il file è rovinato l'elenco dei preset lo dice, e l'app non lo sovrascrive mai."
+reliability = "certo"
+
+[[card]]
 key = "anima.limit.kept-keys"
 kind = "limit"
 title = "Le parti tenute sempre"

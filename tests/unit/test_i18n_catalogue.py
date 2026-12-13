@@ -27,6 +27,8 @@ SCANNED_FILES = (
     "runtime/settings_edit.py",
     "runtime/settings.py",
     "runtime/recent_files.py",
+    "runtime/private_json.py",
+    "runtime/weight_presets.py",
     "runtime/data_dir.py",
     "runtime/data_dir_access.py",
     "core/messages.py",

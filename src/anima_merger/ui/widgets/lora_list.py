@@ -85,11 +85,18 @@ class LoraListSettings:
 class WeightsDialog(QDialog):
     """The block weights editor of one LoRA, in a window of its own."""
 
-    def __init__(self, block_count: int, text: str, parent: QWidget | None = None) -> None:
+    def __init__(
+        self,
+        block_count: int,
+        text: str,
+        parent: QWidget | None = None,
+        *,
+        settings_path: Path | None = None,
+    ) -> None:
         super().__init__(parent)
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         self.setWindowTitle(t("Block weights of the LoRA"))
-        self.editor = BlockWeightsWidget(block_count)
+        self.editor = BlockWeightsWidget(block_count, settings_path=settings_path)
         self.editor.set_text(text or NEUTRAL_TEXT)
         use_button = QPushButton(t("Use these weights"))
         use_button.clicked.connect(self.accept)
@@ -124,6 +131,7 @@ class LoraRow(QFrame):
     ) -> None:
         super().__init__(parent)
         self._settings = settings
+        self._settings_path = settings_path
         self.setFrameShape(QFrame.Shape.StyledPanel)
         self._block_count: int | None = None
         self._weights = row.weights
@@ -307,7 +315,9 @@ class LoraRow(QFrame):
         """Open the editor for the weights of this row (the window does not block the app)."""
         if self._block_count is None or self._block_count not in GENERATIONS:
             return
-        dialog = WeightsDialog(self._block_count, self._weights, self.window())
+        dialog = WeightsDialog(
+            self._block_count, self._weights, self.window(), settings_path=self._settings_path
+        )
         dialog.accepted.connect(lambda: self._take_weights(dialog))
         dialog.finished.connect(lambda _result: self._forget_dialog(dialog))
         self.weights_dialog = dialog

@@ -242,7 +242,9 @@ class MergeFields(QWidget):
         self.preset_combo.currentIndexChanged.connect(self._on_change)
         self._row("preset", t("Preset"), self.preset_combo, "merge.preset", advanced=False)
         self.preset_words_label = self._note("preset-words")
-        self.weights = BlockWeightsWidget(28, may_be_empty=True)
+        self.weights = BlockWeightsWidget(
+            28, may_be_empty=True, settings_path=self._context.settings_path
+        )
         self.weights.weights_changed.connect(lambda _weights: self._on_change())
         self._row("weights", t("Block weights"), self.weights, "merge.weights", advanced=True)
         self.seed_edit = self._text_row(

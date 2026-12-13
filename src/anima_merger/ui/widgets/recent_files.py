@@ -25,7 +25,7 @@ from anima_merger.runtime.recent_files import (
 )
 from anima_merger.ui.background_call import BackgroundCall
 from anima_merger.ui.widgets.help_card import HelpButton
-from anima_merger.ui.widgets.labels import plain_label
+from anima_merger.ui.widgets.labels import plain_label, plain_tooltip
 from anima_merger.ui.widgets.styles import ERROR_STYLE
 from anima_merger.viewmodel.model_summary import Expect
 from anima_merger.viewmodel.recent_menu import entry_label, missing_files, sections
@@ -83,7 +83,7 @@ class RecentButton(QPushButton):
                 self._add_line(section.title)
             for path in section.paths:
                 action = self.files_menu.addAction(entry_label(path))
-                action.setToolTip(str(path))
+                action.setToolTip(plain_tooltip(str(path)))
                 action.triggered.connect(partial(self._choose, str(path)))
                 self._files[path] = action
         if problem:
@@ -103,7 +103,7 @@ class RecentButton(QPushButton):
     def _add_line(self, text: str, tip: str = "") -> None:
         """A line that only says something."""
         line = self.files_menu.addAction(text)
-        line.setToolTip(tip or text)
+        line.setToolTip(plain_tooltip(tip or text))
         line.setEnabled(False)
 
     def _turn_off_missing(self, missing: object) -> None:
@@ -112,7 +112,7 @@ class RecentButton(QPushButton):
         for path, action in self._files.items():
             if path in missing:
                 action.setText(t("{file} - not there now", file=action.text()))
-                action.setToolTip(t(_GONE_TIP, path=repr(str(path))))
+                action.setToolTip(plain_tooltip(t(_GONE_TIP, path=repr(str(path)))))
                 action.setEnabled(False)
 
     def _choose(self, path: str, _checked: bool = False) -> None:

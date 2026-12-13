@@ -30,6 +30,15 @@ details = "A weight for a part (mlp=0.8, for example) can be written only in the
 reliability = "da_verificare"
 
 [[card]]
+key = "anima.limit.saved-presets"
+kind = "limit"
+title = "Your presets of block weights"
+what = "Weights you saved under a name of your own, to use them again without writing them. They are in the block weights editor, in the list of presets, below those of the app: in Merge (Advanced mode, weights per block) and in the Weights window of a LoRA or of the epochs (Compatibility)."
+effect = "Save as preset keeps the exact weights of the editor, weights of single parts (mlp=0.8) included, and the number of blocks they were written for. Choose the preset in the list and press Apply preset to use it: the boxes and the text take its weights, and the low and high values do not count. On a model with another number of blocks the preset is turned off: the same number may be another block there, so write the weights again and save them under another name. A name already used is replaced only after a question, and so is a preset deleted; the models already made do not change."
+details = "The app keeps up to 100 presets, in weight_presets.json beside the settings file, only on this computer. The names of the presets of the app cannot be used. To use a preset on the command line, or to give it to someone, copy the text of the weights (Copy, or Save file). If the file is damaged the list of presets says so, and the app never overwrites it."
+reliability = "certo"
+
+[[card]]
 key = "anima.limit.kept-keys"
 kind = "limit"
 title = "Parts that are always kept"

@@ -57,6 +57,7 @@ _GROUPS: dict[str, tuple[str, ...]] = {
     "weights": (
         "core.weights_errors.WeightsError",
         "viewmodel.weights_file.WeightsFileError",
+        "runtime.weight_presets.WeightPresetError",
         "preview.block_ranges.BlockListError",
         "preview.lora_block_scale.BlockScaleError",
     ),

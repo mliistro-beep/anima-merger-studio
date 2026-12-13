@@ -243,7 +243,12 @@ class EpochsFields(OperationFields):
         look = self.look()
         if look is None or look.target_blocks is None:
             return
-        dialog = WeightsDialog(look.target_blocks, self._weights, self.window())
+        dialog = WeightsDialog(
+            look.target_blocks,
+            self._weights,
+            self.window(),
+            settings_path=self._context.settings_path,
+        )
         dialog.accepted.connect(lambda: self.set_weights(dialog.editor.text()))
         dialog.finished.connect(lambda _result: self._forget_dialog(dialog))
         self.weights_dialog = dialog

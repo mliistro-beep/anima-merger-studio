@@ -6,7 +6,6 @@ holds paths only, stays on this computer, and is read back as untrusted input. A
 be read is told and left as it is until the user clears it.
 """
 
-import json
 import os
 from pathlib import Path
 from typing import Final, Literal
@@ -15,9 +14,9 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_valida
 
 from anima_merger.core.errors import AnimaMergerError
 from anima_merger.core.messages import message_t
-from anima_merger.core.safe_write import write_text_file
 from anima_merger.i18n import N_, t
 from anima_merger.runtime.data_dir import read_limited_bytes
+from anima_merger.runtime.private_json import save_private_json
 from anima_merger.runtime.settings import AbsolutePath, validation_problems
 
 RecentKind = Literal["checkpoint", "lora"]
@@ -26,9 +25,6 @@ RECENT_FILE_NAME: Final = "recent.json"
 RECENT_VERSION: Final = 1
 MAX_RECENT: Final = 10
 _MAX_BYTES: Final = 1_048_576
-_SUFFIX: Final = ".json"
-_FOLDER_MODE: Final = 0o700
-_FILE_MODE: Final = 0o600  # it names files of the user: private
 _FIELDS: Final[dict[RecentKind, str]] = {"checkpoint": "checkpoints", "lora": "loras"}
 _CLEAR = N_("Clear the recent files (in the Settings) to start a new list; no model is touched")
 
@@ -104,21 +100,10 @@ def remember_file(path: Path, kind: RecentKind, file: Path) -> None:
                 problems=validation_problems(exc),
             )
         ) from exc
-    _save(path, changed)
+    save_private_json(path, changed, RecentFilesError)
 
 
 def clear_recent(path: Path) -> None:
     """Empty the list, also one that cannot be read; the model files are not touched."""
     if os.path.lexists(path):
-        _save(path, RecentFiles())
-
-
-def _save(path: Path, recent: RecentFiles) -> None:
-    try:
-        path.parent.mkdir(mode=_FOLDER_MODE, parents=True, exist_ok=True)
-    except OSError as exc:
-        problem = N_("the folder of the recent files could not be created ({reason})")
-        advice = N_("Check that the folder above it is writable")
-        raise RecentFilesError(message_t(path, problem, advice, reason=type(exc).__name__)) from exc
-    text = json.dumps(recent.model_dump(mode="json"), indent=2, ensure_ascii=False)
-    write_text_file(text + "\n", path, suffix=_SUFFIX, overwrite=True, mode=_FILE_MODE)
+        save_private_json(path, RecentFiles(), RecentFilesError)
