@@ -33,7 +33,7 @@ text = "A training with its epochs and everything one of its files says: real na
 [[card.values]]
 name = "set"
 reliability = "certo"
-text = "Writes your data on the training of a file. On the page: the box Your data (Type; Trigger words, which replace the proposed words, and Use the proposed words to go back to them; Your tags; Note; then Save), Use this epoch to make that file the chosen epoch, Show the last epoch to forget it. With Only this file the data go on that file alone and win over those of its training."
+text = "Writes your data on the training of a file. On the page: the Epoch drop-down (or the Epochs tab) picks the file; the tab Your data, the first one (Type; Trigger words, which replace the proposed words, and Use the proposed words to go back to them; Your tags; Note; then Save), Use this epoch to make that file the chosen epoch, Show the last epoch to forget it. With Only this file the data go on that file alone and win over those of its training."
 
 [[card.values]]
 name = "forget"

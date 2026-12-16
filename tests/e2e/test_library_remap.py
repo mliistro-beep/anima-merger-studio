@@ -142,6 +142,6 @@ def test_without_a_file_the_generation_chosen_by_hand_goes_away(
 
 
 def test_the_buttons_have_their_card(scanned: MainWindow) -> None:
-    buttons = library_page(scanned).action_bar.findChildren(HelpButton)
+    buttons = library_page(scanned).action_bar.send_bar.findChildren(HelpButton)
 
     assert "library.limit.send" in [button.key() for button in buttons]

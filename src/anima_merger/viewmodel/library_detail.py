@@ -120,6 +120,17 @@ def tag_rows(facts: FileFacts) -> tuple[DetailRow, ...]:
     return tuple(rows)
 
 
+def epoch_label(row: EpochRow) -> str:
+    """One line for the drop-down of the epochs: name, epoch number, size and marks."""
+    parts = [row.name]
+    if row.epoch:
+        parts.append(t("epoch {number}", number=row.epoch))
+    parts.append(row.size)
+    if row.marks:
+        parts.append(", ".join(row.marks))
+    return " - ".join(parts)
+
+
 def epoch_rows(run: Run) -> tuple[EpochRow, ...]:
     """The files of the training in epoch order, with the shown and the chosen one marked."""
     rows = []

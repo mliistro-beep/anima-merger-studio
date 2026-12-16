@@ -1,6 +1,9 @@
-"""The detail of the training selected on the Library page: its epochs, then General, Training,
-Tags, Pictures and Civitai for the selected epoch (the shown one at first; the page fills the
-Civitai tab).
+"""The detail of the training selected on the Library page: its title, the epoch chosen in a
+drop-down (Use this epoch, Show the last epoch), then the tabs General, Training, Epochs, Tags,
+Pictures and Civitai for the selected epoch (the shown one at first; the page fills the Civitai
+tab, puts Your data before General and its buttons above the tabs).
+
+The drop-down and the table of the Epochs tab select the same epoch: either one moves the other.
 
 Texts from the file are put in table items, never read as HTML. `file_selected(path)` follows
 the epoch selected; `choose_clicked(path, chosen)` asks to make it the chosen epoch (True) or
@@ -13,8 +16,10 @@ from pathlib import Path
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
     QAbstractItemView,
+    QComboBox,
     QHBoxLayout,
     QPushButton,
+    QSizePolicy,
     QTableWidgetItem,
     QTabWidget,
     QVBoxLayout,
@@ -31,6 +36,7 @@ from anima_merger.ui.library_tables import detail_table, fill_rows
 from anima_merger.ui.widgets.help_card import HelpButton
 from anima_merger.ui.widgets.labels import plain_label
 from anima_merger.viewmodel.library_detail import (
+    epoch_label,
     epoch_rows,
     general_rows,
     tag_rows,
@@ -49,13 +55,21 @@ class LibraryDetailView(QWidget):
         self.run: Run | None = None
         self._pictures: tuple[FoundPicture, ...] = ()
         self.title_label = plain_label(bold=True, wrap=True)
+        # A long folder without spaces must not widen the detail: the label takes the width it
+        # is given (the whole folder is in its tooltip).
+        self.title_label.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         self.epochs_table = detail_table(
             (t("Epoch file"), t("Epoch"), t("Size"), t("Marks")), stretch=0
         )
         self.epochs_table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.epochs_table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
-        self.epochs_table.setMaximumHeight(170)
         self.epochs_table.itemSelectionChanged.connect(self._epoch_changed)
+        self.epoch_combo = QComboBox()
+        self.epoch_combo.setAccessibleName(t("Epoch"))
+        self.epoch_combo.setToolTip(
+            t("The epoch whose facts the tabs show and that the buttons act on.")
+        )
+        self.epoch_combo.currentIndexChanged.connect(self._combo_changed)
         self.choose_button = QPushButton(t("Use this epoch"))
         self.choose_button.setToolTip(
             t(
@@ -73,24 +87,40 @@ class LibraryDetailView(QWidget):
         self.tabs = QTabWidget()
         self.tabs.addTab(self.general_table, t("General"))
         self.tabs.addTab(self.training_table, t("Training"))
+        self.tabs.addTab(self.epochs_table, t("Epochs"))
         self.tabs.addTab(self.tags_table, t("Tags"))
         self.pictures_tab = LibraryPicturesTab(language)
         self.tabs.addTab(self.pictures_tab, t("Pictures"))
         self.civitai_tab = LibraryCivitaiTab(language)
         self.tabs.addTab(self.civitai_tab, t("Civitai"))
+        epoch_row = QHBoxLayout()
+        epoch_row.addWidget(plain_label(t("Epoch")))
+        epoch_row.addWidget(self.epoch_combo, 1)
         epoch_buttons = QHBoxLayout()
         epoch_buttons.addWidget(self.choose_button)
         epoch_buttons.addWidget(self.last_button)
         epoch_buttons.addStretch(1)
         epoch_buttons.addWidget(HelpButton("library.limit.chosen", language))
         epoch_buttons.addWidget(HelpButton("library.limit.reliability", language))
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.addWidget(self.title_label)
-        layout.addWidget(self.epochs_table)
-        layout.addLayout(epoch_buttons)
-        layout.addWidget(self.tabs, 1)
+        self._layout = QVBoxLayout(self)
+        self._layout.setContentsMargins(0, 0, 0, 0)
+        self._layout.addWidget(self.title_label)
+        self._layout.addLayout(epoch_row)
+        self._layout.addLayout(epoch_buttons)
+        self._layout.addWidget(self.tabs, 1)
         self.show_run(None)
+
+    def add_above_tabs(self, widget: QWidget) -> None:
+        """Put a part of the page (its buttons) between the epoch and the tabs."""
+        self._layout.insertWidget(self._layout.indexOf(self.tabs), widget)
+
+    def add_first_tab(self, widget: QWidget, title: str) -> None:
+        """Put a tab before General (Your data), shown first."""
+        self.tabs.insertTab(0, widget, title)
+        self.show_first_tab()
+
+    def show_first_tab(self) -> None:
+        self.tabs.setCurrentIndex(0)
 
     def selected_path(self) -> Path | None:
         items = self.epochs_table.selectedItems()
@@ -113,14 +143,20 @@ class LibraryDetailView(QWidget):
         self.run, self._pictures = run, pictures
         self.epochs_table.blockSignals(True)
         self.epochs_table.setRowCount(0)
+        self.epoch_combo.blockSignals(True)
+        self.epoch_combo.clear()
+        self.epoch_combo.setEnabled(run is not None)
         if run is None:
             self.title_label.setText(t("Select a training in the table."))
+            self.title_label.setToolTip("")
             self.epochs_table.blockSignals(False)
+            self.epoch_combo.blockSignals(False)
             self._show_facts(None)
             return
         self.title_label.setText(
             t("Training {name} in {folder}", name=run.name, folder=str(run.folder))
         )
+        self.title_label.setToolTip(str(run.folder))
         rows = epoch_rows(run)
         self.epochs_table.setRowCount(len(rows))
         wanted = select if any(row.path == select for row in rows) else run.shown.path
@@ -129,12 +165,24 @@ class LibraryDetailView(QWidget):
                 item = QTableWidgetItem(text)
                 item.setData(_PATH_ROLE, row.path)
                 self.epochs_table.setItem(index, column, item)
+            self.epoch_combo.addItem(epoch_label(row), row.path)
             if row.path == wanted:
                 self.epochs_table.selectRow(index)
+                self.epoch_combo.setCurrentIndex(index)
         self.epochs_table.blockSignals(False)
+        self.epoch_combo.blockSignals(False)
         self._epoch_changed()
 
+    def _combo_changed(self, index: int) -> None:
+        """The drop-down chose an epoch: select its row, which shows it."""
+        if 0 <= index < self.epochs_table.rowCount():
+            self.epochs_table.selectRow(index)
+
     def _epoch_changed(self) -> None:
+        rows = self.epochs_table.selectionModel().selectedRows()
+        self.epoch_combo.blockSignals(True)
+        self.epoch_combo.setCurrentIndex(rows[0].row() if rows else -1)  # -1: none selected
+        self.epoch_combo.blockSignals(False)
         facts = self.selected_facts()
         self._show_facts(facts)
         if facts is not None:

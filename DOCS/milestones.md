@@ -4559,6 +4559,9 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
   - M5f, avvio dal menu, versioni fissate, README, `CHANGELOG.md`, licenze di terzi e dei dati dei manifest; la cartella
     `build/` locale lascia nell'app installata file non più usati (visto in a4: `history/journal_lock.py`, innocuo);
   - M5g, installazione da zero, Coda con lavori brevi, prove a 28, 40 e 52 blocchi, revisione, versione 0.1.0, PR.
+  - Richiesta dell'utente del 2026-12-16, da pianificare dopo il commit di r3a (serve alla distribuzione pubblica):
+    nell'interfaccia un pulsante con la licenza, da accettare al primo avvio, e i crediti (parti di terzi, da
+    `LICENSE` e `THIRD_PARTY_NOTICES.md`).
 - Decisioni del 2026-12-12: 1) anteprime con il Semantic Connector (3.8B v1.1) bloccate con una spiegazione, supporto
   dopo la 0.1; 2) due cartelle di uscita facoltative, una per i checkpoint e una per le LoRA; 3) ultimi 10 file recenti
   per tipo, solo in locale, con un pulsante per svuotarli; 4) mappa dei blocchi con 6 LoRA (3 personaggi, 3 stili),
@@ -4676,7 +4679,18 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
     per la scheda Generale, il resto si salva subito.
   - r2 committata il 2026-12-16 (suite 12635 passati, 64 saltati, copertura 99,76%; un test delle cartelle di uscita
     ora apre la scheda Cartelle e recenti).
-- Stato: iniziata il 2026-12-12; M5a, M5b e M5c complete; M5r in corso, r1 e r2 fatte, prossima r3.
+  - r3a scritta il 2026-12-16 (r3 divisa in r3a disposizione e r3b "Analizza tutte le epoche"): tabella a 5 colonne,
+    larga quanto serve (360 px all'inizio, il dettaglio prende il resto); tendina delle epoche legata alla tabella delle
+    epoche, ora nella scheda Epoche; "Tieni solo questa epoca..." in evidenza (bordo ambra, grassetto) accanto a "Sposta
+    nel cestino..."; azioni su due righe corte invece di una (con una riga sola la tabella restava a 219 px e tagliava le
+    colonne, il difetto che si voleva togliere); pulsanti di Civitai su tre righe corte (questo file, la sua risposta,
+    tutta la Libreria: con una riga la finestra non scendeva più a 700 px di larghezza); I tuoi dati prima scheda (torna
+    in vista se si tengono le modifiche non salvate); dettaglio in `widgets/fitting_scroll.py`, che scorre solo in su e
+    in giù e solo sotto l'altezza minima alla sua larghezza (i testi a capo contano tutte le righe): a 1100x700 non
+    scorre, a 800x500 sì, e la finestra scende ancora a 500 px. Tre revisioni: la seconda ha trovato testi a capo
+    tagliati in fondo, corretti prima con un test che li riproduceva.
+  - r3a committata il 2026-12-16 (suite 12667 passati, 64 saltati, copertura 99%).
+- Stato: iniziata il 2026-12-12; M5a, M5b e M5c complete; M5r in corso, r1, r2 e r3a fatte, prossima r3b.
 
 ## Dopo la 0.1
 

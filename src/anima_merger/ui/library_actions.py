@@ -1,6 +1,9 @@
 """What can be done with the epoch selected on the Library page: hand it to another page, or
 move epochs of its training to the trash.
 
+Two rows the page places on its own: `send_bar` (the pages it can go to) and `epoch_bar` (Keep
+only this epoch, stressed because it acts on every other epoch, and Move to the trash).
+
 The widget only says what was asked: `send_clicked(target, path)` and `trash_clicked(path,
 keep_only)`, where keep_only means every other epoch of the training. The page does the rest.
 """
@@ -8,13 +11,14 @@ keep_only)`, where keep_only means every other epoch of the training. The page d
 from collections.abc import Callable
 from pathlib import Path
 
-from PySide6.QtCore import Signal
+from PySide6.QtCore import QObject, Signal
 from PySide6.QtWidgets import QHBoxLayout, QPushButton, QVBoxLayout, QWidget
 
 from anima_merger.i18n import N_, t
 from anima_merger.library.model import FileFacts
 from anima_merger.library.runs import Run
 from anima_merger.ui.widgets.help_card import HelpButton
+from anima_merger.ui.widgets.styles import STRESSED_BUTTON_STYLE
 from anima_merger.viewmodel.convert_choices import lora_remap_reason
 from anima_merger.viewmodel.library_handoff import SendTarget
 
@@ -24,11 +28,11 @@ _REMAP_TIP = N_(
 )
 
 
-class LibraryActions(QWidget):
+class LibraryActions(QObject):
     send_clicked = Signal(object, object)  # SendTarget, Path
     trash_clicked = Signal(object, bool)  # Path, keep only this epoch
 
-    def __init__(self, language: Callable[[], str], parent: QWidget | None = None) -> None:
+    def __init__(self, language: Callable[[], str], parent: QObject | None = None) -> None:
         super().__init__(parent)
         self._path: Path | None = None
         self.analyze_button = QPushButton(t("Analyze"))
@@ -47,6 +51,8 @@ class LibraryActions(QWidget):
             t("Move this epoch to the trash of the system, after a question.")
         )
         self.keep_only_button = QPushButton(t("Keep only this epoch..."))
+        self.keep_only_button.setProperty("stressed", True)
+        self.keep_only_button.setStyleSheet(STRESSED_BUTTON_STYLE)
         self.keep_only_button.setToolTip(
             t(
                 "Move every other epoch of this training to the trash, after a question. The "
@@ -63,21 +69,28 @@ class LibraryActions(QWidget):
             button.clicked.connect(lambda _on=False, to=target: self._send(to))
         self.trash_button.clicked.connect(lambda: self._trash(keep_only=False))
         self.keep_only_button.clicked.connect(lambda: self._trash(keep_only=True))
-        send = QHBoxLayout()
-        for button, _target in targets:
-            send.addWidget(button)
-        send.addStretch(1)
-        send.addWidget(HelpButton("library.limit.send", language))
-        trash = QHBoxLayout()
-        trash.addWidget(self.trash_button)
+        # Two short rows: the right side stays narrow, so the table keeps all its columns.
+        self.send_bar = QWidget()
+        rows = QVBoxLayout(self.send_bar)
+        rows.setContentsMargins(0, 0, 0, 0)
+        first, second = QHBoxLayout(), QHBoxLayout()
+        first.addWidget(self.analyze_button)
+        first.addWidget(self.remap_button)
+        first.addStretch(1)
+        first.addWidget(HelpButton("library.limit.send", language))
+        second.addWidget(self.preview_button)
+        second.addWidget(self.compat_button)
+        second.addStretch(1)
+        rows.addLayout(first)
+        rows.addLayout(second)
+        self.epoch_bar = QWidget()
+        trash = QHBoxLayout(self.epoch_bar)
+        trash.setContentsMargins(0, 0, 0, 0)
         trash.addWidget(self.keep_only_button)
+        trash.addWidget(self.trash_button)
         trash.addStretch(1)
         trash.addWidget(HelpButton("library.limit.trash", language))
         trash.addWidget(HelpButton("library.limit.trash-sources", language))
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.addLayout(send)
-        layout.addLayout(trash)
         self.show_for(None, None)
 
     def show_for(self, run: Run | None, facts: FileFacts | None) -> None:

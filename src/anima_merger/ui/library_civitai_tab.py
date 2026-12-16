@@ -71,21 +71,26 @@ class LibraryCivitaiTab(QWidget):
         self.all_button.clicked.connect(self.look_up_all_clicked.emit)
         self.open_button.clicked.connect(self._open_page)
         self.words_button.clicked.connect(lambda: self.use_words_clicked.emit(self.view.words))
-        buttons = QHBoxLayout()
-        for button in (
-            self.look_up_button,
-            self.again_button,
-            self.all_button,
-            self.open_button,
-            self.words_button,
-        ):
-            buttons.addWidget(button)
-        buttons.addStretch(1)
-        buttons.addWidget(HelpButton("library.limit.civitai", language))
+        # Short rows (this file; its answer; the whole Library): the tab stays narrow enough for
+        # the Library's table to keep its columns and for the window to shrink to 700 px (M5r3).
+        search = QHBoxLayout()
+        search.addWidget(self.look_up_button)
+        search.addWidget(self.again_button)
+        search.addStretch(1)
+        search.addWidget(HelpButton("library.limit.civitai", language))
+        answer = QHBoxLayout()
+        answer.addWidget(self.open_button)
+        answer.addWidget(self.words_button)
+        answer.addStretch(1)
+        whole = QHBoxLayout()
+        whole.addWidget(self.all_button)
+        whole.addStretch(1)
         layout = QVBoxLayout(self)
         layout.addWidget(self.note_label)
         layout.addWidget(self.table, 1)
-        layout.addLayout(buttons)
+        layout.addLayout(search)
+        layout.addLayout(answer)
+        layout.addLayout(whole)
         self.show_view(self.view, busy=False)
 
     def show_view(self, view: CivitaiView, *, busy: bool) -> None:

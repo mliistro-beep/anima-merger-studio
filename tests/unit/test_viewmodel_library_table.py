@@ -43,16 +43,8 @@ def test_one_row_per_training_with_its_columns() -> None:
 
     assert len(COLUMNS) == len(rows[0].cells)
     by_name = {row.cells[0]: row for row in rows}
-    assert by_name["acl"].cells == (
-        "acl",
-        "",
-        "28",
-        "kohya",
-        "2",
-        "acl (proposed)",
-        "/l/acl",
-    )
-    assert by_name["ink"].cells[1] == "Style" and by_name["ink"].cells[5] == "inky"
+    assert by_name["acl"].cells == ("acl", "", "28", "2", "acl (proposed)")
+    assert by_name["ink"].cells[1] == "Style" and by_name["ink"].cells[4] == "inky"
     assert by_name["bad"].marks == ("not readable",)
     assert by_name["r_remap40"].marks == ("made by this app",)
     assert by_name["acl"].key == (Path("/l/acl"), "acl")

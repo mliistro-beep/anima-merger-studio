@@ -975,3 +975,11 @@ text = "Questa finestra non ha la pagina Converti e rimappa."
 [[text]]
 source = "Nothing was changed: the Convert and remap page keeps its file."
 text = "Non è cambiato nulla: la pagina Converti e rimappa tiene il suo file."
+
+[[text]]
+source = "epoch {number}"
+text = "epoca {number}"
+
+[[text]]
+source = "The epoch whose facts the tabs show and that the buttons act on."
+text = "L'epoca di cui le schede mostrano i dati e su cui agiscono i pulsanti."

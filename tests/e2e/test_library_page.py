@@ -127,7 +127,7 @@ def test_your_data_are_saved_and_shown_in_the_table(
     assert not box.is_dirty() and page.message_label.text() == "Saved."
     row = names(page).index("acl")
     assert cell(page.table, row, 1) == "Character"
-    assert cell(page.table, row, 5) == "acl, alice"
+    assert cell(page.table, row, 4) == "acl, alice"
     (record,) = load_index(index_file(tmp_path)).runs
     assert record.data.note == "best one" and record.data.tags == ("red",)
 

@@ -19,11 +19,9 @@ COLUMNS = (
     N_("Name"),
     N_("Type"),
     N_("Generation"),
-    N_("Format"),
     N_("Epochs"),
     N_("Trigger words"),
-    N_("Folder"),
-)
+)  # the format and the folder are in the detail (General, the title)
 
 
 def column_titles() -> tuple[str, ...]:
@@ -100,10 +98,8 @@ def _row(run: Run) -> TableRow:
         run.name,
         "" if run.data.type is None else t(TYPE_NAMES[run.data.type]),
         "" if shown.blocks is None else str(shown.blocks),
-        shown.file_format or ("/".join(shown.variants) if shown.variants else ""),
         str(len(run.files)),
         _triggers(run),
-        str(run.folder),
     )
     return TableRow((run.folder, run.name), cells, tuple(marks))
 

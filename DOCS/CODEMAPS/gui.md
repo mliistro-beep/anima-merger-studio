@@ -99,8 +99,8 @@ Parts of the page groups:
 - **Preview sheets** (`preview_sheet_*.py`): `SheetMode`, `SheetRun`, `SheetSubmitted` (run of the
   Blocks, Explore and Grid modes), `SheetResultBox` (the images, "Save this merge").
 - **LoRA Library** (`library_*.py`): `library_user_box.py` (`LibraryUserBox`), `library_scan.py`
-  (`LibraryJob`), `library_waiting.py`, `library_actions.py` (`LibraryActions`), `library_filters.py`,
-  `library_tables.py`, `library_detail_view.py` (`LibraryDetailView`), `library_civitai_tab.py`,
+  (`LibraryJob`), `library_waiting.py`, `library_actions.py` (`LibraryActions`: `send_bar`, `epoch_bar`), `library_filters.py`,
+  `library_tables.py`, `library_detail_view.py` (`LibraryDetailView`: epoch drop-down, tabs from Your data), `library_civitai_tab.py`,
   `library_pictures_tab.py`, `library_send.py`.
 - **History**: `history_send.py` (Load into the page), `history_filters.py` (`HistoryFilterBar`),
   `history_detail_view.py` (`HistoryDetailView`).
@@ -146,6 +146,7 @@ Each callback returns `""` when it did something, otherwise the reason why nothi
 | Results | `heatmap_view.py` (`HeatmapView`), `image_view.py` (`ImageView`), `thumbnail.py`, `civitai_sites.py` (`CivitaiSitesBox`) |
 | Style | `styles.py` (shared style strings) |
 | Window | `page_buttons.py` (`PageButtons`, the sidebar: a button per page, group titles, arrow keys, scrolls in a short window) |
+| Layout | `fitting_scroll.py` (`fitting_scroll_area`: scrolls up and down only below the minimum size of its widget; the Library detail) |
 
 ## Viewmodel (`viewmodel/`, no Qt)
 

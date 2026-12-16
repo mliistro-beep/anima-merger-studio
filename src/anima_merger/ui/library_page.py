@@ -22,7 +22,6 @@ from PySide6.QtWidgets import (
     QHeaderView,
     QMessageBox,
     QPushButton,
-    QScrollArea,
     QSplitter,
     QTableWidget,
     QTableWidgetItem,
@@ -47,6 +46,7 @@ from anima_merger.ui.library_filters import LibraryFilterBar
 from anima_merger.ui.library_scan import LibraryJob
 from anima_merger.ui.library_user_box import LibraryUserBox
 from anima_merger.ui.library_waiting import LibraryWaitingBox
+from anima_merger.ui.widgets.fitting_scroll import fitting_scroll_area
 from anima_merger.ui.widgets.help_card import HelpButton
 from anima_merger.ui.widgets.labels import plain_label
 from anima_merger.ui.widgets.styles import ERROR_STYLE
@@ -113,6 +113,10 @@ def _problem(result: object) -> str:
         "written, then try again",
         reason=str(result),
     )
+
+
+_TABLE_WIDTH = 360  # the first width of the table, in pixels: room for its five columns
+_DETAIL_WIDTH = 520  # the first width of the detail: its seven tabs without scroll arrows
 
 
 class LibraryPage(QWidget):
@@ -190,24 +194,25 @@ class LibraryPage(QWidget):
         civitai_tab.look_up_all_clicked.connect(lambda: self.look_up(every_file=True))
         civitai_tab.use_words_clicked.connect(self.use_words)
         self.detail.pictures_tab.use_in_preview.connect(self.picture_in_preview)
-        self.action_bar = LibraryActions(language)
+        self.action_bar = LibraryActions(language, parent=self)
         self.action_bar.send_clicked.connect(self.send)
         self.action_bar.trash_clicked.connect(self.trash)
         self.user_box = LibraryUserBox(language, confirm=lambda text: self.confirm(text))
         self.user_box.save_requested.connect(self.save_data)
-        right = QWidget()
-        right_layout = QVBoxLayout(right)
-        right_layout.addWidget(self.detail, 1)
-        right_layout.addWidget(self.action_bar)
-        right_layout.addWidget(self.user_box)
-        scroll = QScrollArea()
-        scroll.setWidgetResizable(True)
-        scroll.setWidget(right)
+        # Title, epoch, its buttons, the actions, then the tabs from Your data on (M5r3). It fits
+        # a normal window; a short window scrolls it up and down, never sideways.
+        self.detail.add_above_tabs(self.action_bar.epoch_bar)
+        self.detail.add_above_tabs(self.action_bar.send_bar)
+        self.detail.add_first_tab(self.user_box, t("Your data"))
+        self.detail_scroll = fitting_scroll_area(self.detail)
         splitter = QSplitter(Qt.Orientation.Horizontal)
         splitter.addWidget(self.table)
-        splitter.addWidget(scroll)
-        splitter.setStretchFactor(0, 3)
-        splitter.setStretchFactor(1, 2)
+        splitter.addWidget(self.detail_scroll)
+        # The table keeps the width of its five columns; the detail takes the rest and grows
+        # with the window (the divider can still be moved).
+        splitter.setStretchFactor(0, 0)
+        splitter.setStretchFactor(1, 1)
+        splitter.setSizes([_TABLE_WIDTH, _DETAIL_WIDTH])
         self.message_label = plain_label(wrap=True)
         self.error_help = HelpButton(error_key(_ERRORS), language)  # beside an error only
         self.error_help.setVisible(False)
@@ -354,6 +359,7 @@ class LibraryPage(QWidget):
             self.detail.blockSignals(True)
             self.detail.show_run(run, self._selected_file, self._pictures(run))  # keeps the form
             self.detail.blockSignals(False)
+            self.detail.show_first_tab()  # Your data, where the kept changes are
             return
         if self.user_box.would_drop_edits(run, facts):
             self.user_box.show_for(None, None, None)

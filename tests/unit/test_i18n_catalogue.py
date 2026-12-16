@@ -139,6 +139,7 @@ CONSTANT_ALLOWLIST = frozenset(
         ("viewmodel/runtime_state.py", "SETUP_COMMAND"),  # a command, the same in every language
         ("ui/widgets/styles.py", "ERROR_STYLE"),  # a style sheet
         ("ui/widgets/styles.py", "WARNING_STYLE"),  # a style sheet
+        ("ui/widgets/styles.py", "STRESSED_BUTTON_STYLE"),  # a style sheet
         ("ui/widgets/page_buttons.py", "_STYLE"),  # a style sheet
     }
 )

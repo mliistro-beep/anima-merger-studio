@@ -13,7 +13,6 @@ from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
     QFormLayout,
-    QGroupBox,
     QHBoxLayout,
     QLineEdit,
     QPlainTextEdit,
@@ -38,7 +37,7 @@ def _with_help(widget: QWidget, key: str, language: Callable[[], str]) -> QHBoxL
     return row
 
 
-class LibraryUserBox(QGroupBox):
+class LibraryUserBox(QWidget):
     save_requested = Signal(object, bool)  # UserForm, only this file
 
     def __init__(
@@ -48,7 +47,7 @@ class LibraryUserBox(QGroupBox):
         confirm: Callable[[str], bool] = lambda text: True,
         parent: QWidget | None = None,
     ) -> None:
-        super().__init__(t("Your data"), parent)
+        super().__init__(parent)  # the title is that of its tab
         self._confirm = confirm
         self._run: Run | None = None
         self._facts: FileFacts | None = None
