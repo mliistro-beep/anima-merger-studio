@@ -69,7 +69,8 @@ exit codes:
 SET_DESCRIPTION = """\
 Write your data on the training of FILE: every epoch of it shares them. With --only-this-file
 they go on FILE alone and win over those of its training, field by field (for example a note
-on the best epoch). A field you do not name is left as it is; an empty text clears it.
+on the best epoch). A field you do not name is left as it is; an empty text clears it. The
+chosen epoch and the cover always belong to the training.
 """
 TYPE_HELP = "character, style, concept, detail or other; 'none' clears it"
 TRIGGERS_HELP = (
@@ -84,6 +85,11 @@ CHOSEN_HELP = (
     "make FILE the chosen epoch of its training: the Library shows it and the other pages use it"
 )
 NO_CHOSEN_HELP = "forget the chosen epoch: the last epoch is shown again"
+COVER_HELP = (
+    "make PICTURE the cover of the training: one of the pictures 'show' lists for it (found by "
+    "'scan')"
+)
+NO_COVER_HELP = "forget the cover chosen: the best picture found is shown again"
 
 LIST_SEARCH_HELP = (
     "words to find (all of them, case ignored) in the names, trigger words, tags, type and note"

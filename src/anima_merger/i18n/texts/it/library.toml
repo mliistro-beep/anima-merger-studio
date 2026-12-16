@@ -144,3 +144,19 @@ text = "con testi che la Libreria non può tenere"
 [[text]]
 source = "the answer of {site} came too slowly, so it was not read. Try again later"
 text = "la risposta di {site} è arrivata troppo lentamente, quindi non è stata letta. Riprova più tardi"
+
+[[text]]
+source = "this picture is not among the pictures found by Scan"
+text = "questa immagine non è tra quelle trovate da Scansiona"
+
+[[text]]
+source = "Scan the Library again (anima-merger library scan), then choose one of the pictures it shows for the training"
+text = "Scansiona di nuovo la Libreria (anima-merger library scan), poi scegli una delle immagini che mostra per l'addestramento"
+
+[[text]]
+source = "this picture does not show this training"
+text = "questa immagine non mostra questo addestramento"
+
+[[text]]
+source = "Choose one of the pictures shown for this training (anima-merger library show FILE lists them)"
+text = "Scegli una delle immagini mostrate per questo addestramento (anima-merger library show FILE le elenca)"

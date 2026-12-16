@@ -24,7 +24,8 @@ class PictureCard:
     certain: bool
 
 
-def _caption(found: FoundPicture) -> str:
+def picture_caption(found: FoundPicture) -> str:
+    """What a picture is, in a few words (the caption of its card)."""
     picture = found.picture
     if picture.kind == "beside":
         return t("Beside the file")
@@ -82,7 +83,7 @@ def _details(found: FoundPicture) -> str:
 
 
 def _card(found: FoundPicture, *, with_file: bool) -> PictureCard:
-    caption = _caption(found)
+    caption = picture_caption(found)
     if with_file:
         owner = t("the training") if found.file is None else found.file.name
         caption = f"{caption}\n{owner}"

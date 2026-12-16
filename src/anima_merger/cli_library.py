@@ -51,7 +51,7 @@ from anima_merger.cli_library_format import (
     show_lines,
     state_lines,
 )
-from anima_merger.cli_library_pictures import picture_lines
+from anima_merger.cli_library_pictures import cover_line, picture_lines
 from anima_merger.cli_run import guarded
 from anima_merger.core.blockmap.labels import read_labels
 from anima_merger.core.hashing import sha256_of_file
@@ -67,8 +67,10 @@ from anima_merger.library.edit import (
     KEEP,
     DataChange,
     Keep,
+    choose_cover,
     choose_epoch,
     clear_choice,
+    clear_cover,
     forget_pending,
     not_in_library,
     set_file_data,
@@ -134,6 +136,17 @@ def _indexed(index: LibraryIndex, text: str) -> Path:
         return given
     real = given.resolve()
     found = next((item.path for item in index.files if item.path.resolve() == real), None)
+    return given if found is None else found
+
+
+def _indexed_picture(index: LibraryIndex, text: str) -> Path:
+    """The path under which the index lists the picture `text` (it may list it through a
+    link), as `_indexed` does for a LoRA file."""
+    given = _full(text)
+    if any(item.path == given for item in index.pictures):
+        return given
+    real = given.resolve()
+    found = next((item.path for item in index.pictures if item.path.resolve() == real), None)
     return given if found is None else found
 
 
@@ -285,7 +298,8 @@ def _show(args: argparse.Namespace) -> int:
         raise not_in_library(path)
     facts = next(item for item in run.files if item.path == path)
     print_lines(show_lines(run, facts, file_record_of(index, path)))
-    print_lines(picture_lines(pictures_of_run(index, run), path))
+    found = pictures_of_run(index, run)
+    print_lines([cover_line(run, found), *picture_lines(found, path)])
     print_lines(civitai_lines(civitai_of(index, facts.sha256)))
     return EXIT_OK
 
@@ -317,11 +331,20 @@ def _apply(index: LibraryIndex, path: Path, args: argparse.Namespace) -> Library
         index = choose_epoch(index, path, _hash)
     if args.no_chosen:
         index = clear_choice(index, path)
+    if args.cover is not None:
+        index = choose_cover(index, path, _indexed_picture(index, args.cover), _hash)
+    if args.no_cover:
+        index = clear_cover(index, path)
     return index
 
 
+def _nothing_to_set(args: argparse.Namespace) -> bool:
+    choices = (args.chosen, args.no_chosen, args.cover is not None, args.no_cover)
+    return _change(args) == DataChange() and not any(choices)
+
+
 def _set(args: argparse.Namespace) -> int:
-    if _change(args) == DataChange() and not args.chosen and not args.no_chosen:
+    if _nothing_to_set(args):
         print_lines([NOTHING_TO_CHANGE])
         return EXIT_OK
     settings = load_settings(_settings_path())

@@ -79,6 +79,20 @@ def test_waiting_records_show_their_data() -> None:
     assert "file /l/f.safetensors: type style; triggers t; tags a; note 'n'" in text
 
 
+def test_a_waiting_training_with_a_cover_says_so() -> None:
+    covered = run_record("/l/old", "old", data=UserData()).model_copy(
+        update={"cover": Path("/p/a.png")}
+    )
+    both = run_record("/l/two", "two", data=UserData(), chosen="x.safetensors").model_copy(
+        update={"cover": Path("/p/b.png")}
+    )
+
+    text = "\n".join(pending_lines(LibraryIndex(runs=(covered, both))))
+
+    assert "training old in /l/old: (cover only)" in text
+    assert "training two in /l/two: (chosen epoch and cover only)" in text
+
+
 def test_ctrl_c_asks_to_stop_and_the_old_handler_comes_back() -> None:
     before = signal.getsignal(signal.SIGINT)
     with _ctrl_c_stops() as stop:

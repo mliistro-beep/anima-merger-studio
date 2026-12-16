@@ -169,19 +169,29 @@ def list_lines(runs: tuple[Run, ...], *, any_files: bool) -> list[str]:
     return [run_line(run) for run in runs]
 
 
-def _data_line(data: UserData) -> str:
+def _choices_line(record: RunRecord) -> str:
+    """What a training record without data holds: its chosen epoch, its cover, or both."""
+    if record.chosen is not None and record.cover is not None:
+        return "(chosen epoch and cover only)"
+    if record.cover is not None:
+        return "(cover only)"
+    return "(chosen epoch only)"
+
+
+def _data_line(data: UserData, empty: str = "") -> str:
     bits = [
         f"type {data.type}" if data.type else "",
         f"triggers {_words(data.triggers)}" if data.triggers else "",
         f"tags {_words(data.tags)}" if data.tags else "",
         f"note {safe_text(data.note)!r}" if data.note else "",
     ]
-    return "; ".join(bit for bit in bits if bit) or "(chosen epoch only)"
+    return "; ".join(bit for bit in bits if bit) or empty
 
 
 def _pending_run(record: RunRecord) -> str:
     where = safe_text(str(record.folder))
-    return f"  training {safe_text(record.name)} in {where}: {_data_line(record.data)}"
+    data = _data_line(record.data, _choices_line(record))
+    return f"  training {safe_text(record.name)} in {where}: {data}"
 
 
 def _pending_file(record: FileRecord) -> str:

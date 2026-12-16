@@ -136,7 +136,7 @@ chunks of the pictures.
 | Model | `model.py` | the data kept in the index | `FileFacts`, `TagEntry`, `PictureFacts`, `PictureLora`, `DeclaredSetting`, `CivitaiFacts` |
 | Index | `index_file.py` | read and write `library.json` | `load_index`, `save_index`, `index_lock`, `index_path_for`, `InvalidLibraryIndex` |
 | Scan | `scan.py`, `walk.py`, `facts.py`, `named_files.py` | find LoRA files, read their facts, bring the index up to date; find a model or LoRA a picture or recipe names | `scan_library`, `ScanOutcome`, `find_lora_files`, `read_file_facts` |
-| Trainings | `runs.py`, `search.py`, `edit.py`, `moves.py`, `labels_import.py` | group files by training and epoch; search; the user's changes; a moved file follows its data; import of a types file | `search`, `LibraryQuery`, `reattach`, `reanchor`, `import_labels` |
+| Trainings | `runs.py`, `search.py`, `edit.py`, `moves.py`, `labels_import.py` | group files by training and epoch; search; the user's changes (data, chosen epoch, cover of a training); a moved file follows its data; import of a types file | `search`, `LibraryQuery`, `reattach`, `reanchor`, `import_labels` |
 | Pictures | `picture_facts.py`, `pictures_scan.py`, `pictures_match.py`, `png_text.py` | the samples and generated pictures beside a LoRA; PNG text chunks without decoding the image | `scan_pictures`, `pictures_of_run`, `read_png_texts` |
 | Civitai (only when the user turns it on) | `civitai_client.py`, `civitai_lookup.py`, `civitai_parse.py` | ask Civitai about a file by SHA-256; the answer is untrusted data | `look_up`, `CivitaiFacts` |
 

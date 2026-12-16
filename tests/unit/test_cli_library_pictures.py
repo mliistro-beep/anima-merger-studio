@@ -1,8 +1,10 @@
 from pathlib import Path
 
-from anima_merger.cli_library_pictures import MAX_PICTURE_LINES, picture_lines
-from anima_merger.library.model import PictureFacts, PictureLora
+from anima_merger.cli_library_pictures import MAX_PICTURE_LINES, cover_line, picture_lines
+from anima_merger.library.model import LibraryIndex, PictureFacts, PictureLora
 from anima_merger.library.pictures_match import FoundPicture
+from anima_merger.library.runs import Run, runs_of
+from tests.unit.library_index_helpers import facts, run_record
 
 FILE = Path("/l/acl/acl.safetensors")
 
@@ -36,3 +38,18 @@ def test_long_lists_are_cut_and_say_how_many_more() -> None:
 
     assert len(lines) == MAX_PICTURE_LINES + 2
     assert lines[-1] == "  ...and 3 more."
+
+
+def _run(cover: Path | None) -> Run:
+    record = run_record("/l/acl").model_copy(update={"cover": cover})
+    return runs_of(LibraryIndex(files=(facts(str(FILE), epoch=1),), runs=(record,)))[0]
+
+
+def test_the_cover_line_says_none_and_a_lost_choice() -> None:
+    assert cover_line(_run(None), ()) == "Cover: none"
+    assert cover_line(_run(Path("/i/gone.png")), ()) == (
+        "Cover: none (the picture you chose is gone)"
+    )
+    lost = cover_line(_run(Path("/i/gone.png")), (_found(1),))
+    assert lost.startswith("Cover: automatic, made by Anima LoRA Studio")
+    assert "(the picture you chose is gone): /i/1.png" in lost

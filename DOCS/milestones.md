@@ -4706,7 +4706,19 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
     (i limiti del confronto); chiede prima di sostituire altri file di epoche; non cambia una pagina che lavora; non
     parte nulla. Scheda della guida dell'invio aggiornata (italiano e inglese).
     Committata il 2026-12-16 (suite 12683 passati, 64 saltati, copertura 99%).
-- Stato: iniziata il 2026-12-12; M5a, M5b e M5c complete; M5r in corso, r1, r2, r3a e r3b fatte, prossima r4.
+  - r4a scritta il 2026-12-16 (r4 divisa in r4a dati e scelta, r4b interfaccia): `RunRecord.cover`, l'immagine scelta
+    per l'addestramento (indice versione 5, le versioni precedenti si leggono); `choose_cover` e `clear_cover` in
+    `library/edit.py`, che accettano solo un'immagine trovata da Scansiona; `set_cover` in `viewmodel/library_edit.py`;
+    `viewmodel/library_cover.py` sceglie la copertina: quella dell'utente se Scansiona la trova ancora, altrimenti la
+    migliore (accanto al file, poi campione, poi generata; dell'epoca mostrata; certa prima di probabile), e dice
+    quando l'immagine scelta non c'è più. Da terminale `library set --cover IMMAGINE` e `--no-cover`; `library show`
+    dice la copertina. I dati in attesa di un addestramento con la sola copertina lo dicono.
+    Dalla revisione: una copertina dentro la cartella di un addestramento spostato o rinominato la segue (prima andava
+    persa); una copertina deve mostrare proprio quell'addestramento (prima si poteva scegliere l'immagine di un altro);
+    `--cover` trova l'immagine anche attraverso un collegamento, come il file della LoRA; l'elenco dei dati in attesa
+    nel terminale dice "solo la copertina".
+    Committata il 2026-12-16 (suite 12706 passati, 64 saltati, copertura 99%).
+- Stato: iniziata il 2026-12-12; M5a, M5b e M5c complete; M5r in corso, r1, r2, r3a, r3b e r4a fatte, prossima r4b.
 
 ## Dopo la 0.1
 

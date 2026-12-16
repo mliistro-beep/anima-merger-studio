@@ -17,15 +17,24 @@ from anima_merger.core.errors import AnimaMergerError
 from anima_merger.i18n import t
 from anima_merger.library.edit import (
     DataChange,
+    choose_cover,
     choose_epoch,
     clear_choice,
+    clear_cover,
     forget_pending,
     set_file_data,
     set_run_data,
     split_words,
 )
 from anima_merger.library.index_file import index_lock, load_index, save_index
-from anima_merger.library.model import FileFacts, FileRecord, LibraryIndex, LoraType, UserData
+from anima_merger.library.model import (
+    FileFacts,
+    FileRecord,
+    LibraryIndex,
+    LoraType,
+    RunRecord,
+    UserData,
+)
 from anima_merger.library.moves import HashFn
 from anima_merger.library.runs import Run, pending_files, pending_runs
 from anima_merger.runtime.settings import validation_problems
@@ -107,14 +116,37 @@ def set_choice(index_path: Path, path: Path, *, chosen: bool, hash_file: HashFn)
     return changed
 
 
-def _data_text(data: UserData) -> str:
+def set_cover(
+    index_path: Path, path: Path, picture: Path | None, *, hash_file: HashFn
+) -> LibraryIndex:
+    """Make `picture` the cover of the training of the file at `path`; None forgets it."""
+    with index_lock(index_path):
+        index = load_index(index_path)
+        if picture is None:
+            changed = clear_cover(index, path)
+        else:
+            changed = choose_cover(index, path, picture, hash_file)
+        save_index(index_path, changed)
+    return changed
+
+
+def _choices_text(record: RunRecord) -> str:
+    """What a training record without data holds: its chosen epoch, its cover, or both."""
+    if record.chosen is not None and record.cover is not None:
+        return t("the chosen epoch and the cover only")
+    if record.cover is not None:
+        return t("the cover only")
+    return t("the chosen epoch only")
+
+
+def _data_text(data: UserData, empty: str = "") -> str:
     bits = [
         t("type {type}", type=type_name(data.type)) if data.type else "",
         t("triggers {words}", words=", ".join(data.triggers)) if data.triggers else "",
         t("tags {words}", words=", ".join(data.tags)) if data.tags else "",
         t("note '{note}'", note=data.note) if data.note else "",
     ]
-    return "; ".join(bit for bit in bits if bit) or t("the chosen epoch only")
+    return "; ".join(bit for bit in bits if bit) or empty
 
 
 def waiting_entries(index: LibraryIndex) -> tuple[WaitingEntry, ...]:
@@ -126,7 +158,7 @@ def waiting_entries(index: LibraryIndex) -> tuple[WaitingEntry, ...]:
                 "Training {name} in {folder}: {data}",
                 name=record.name,
                 folder=str(record.folder),
-                data=_data_text(record.data),
+                data=_data_text(record.data, _choices_text(record)),
             ),
         )
         for record in pending_runs(index)

@@ -1,10 +1,11 @@
-"""Changes to the user's data in the index: on a training, on one file, the chosen epoch.
+"""Changes to the user's data in the index: on a training, on one file, the chosen epoch, the
+cover.
 
 Every function returns a new index. A record is created the first time something is written on a
 training or a file, anchored on a file by its SHA-256 (`library.moves`): the hash already known
 for that file, else computed once and kept in its facts. A record left with nothing in it (no
-data and, for a training, no chosen epoch) is dropped. Pending data (whose file is gone) stay
-until `forget_pending`. The file named must be in the index: scan the Library first.
+data and, for a training, no chosen epoch and no cover) is dropped. Pending data (whose file is
+gone) stay until `forget_pending`. The file named must be in the index: scan the Library first.
 """
 
 from dataclasses import dataclass
@@ -25,6 +26,7 @@ from anima_merger.library.model import (
     UserData,
 )
 from anima_merger.library.moves import HashFn
+from anima_merger.library.pictures_match import pictures_of_run
 from anima_merger.library.runs import Run, file_record_of, pending_files, pending_runs, run_of
 
 
@@ -77,6 +79,34 @@ def not_in_library(path: Path) -> NotInLibrary:
     )
 
 
+def not_a_picture_of_the_training(path: Path) -> NotInLibrary:
+    """The error for a cover that shows another training, with what to do."""
+    return NotInLibrary(
+        message_t(
+            path,
+            N_("this picture does not show this training"),
+            N_(
+                "Choose one of the pictures shown for this training (anima-merger library show "
+                "FILE lists them)"
+            ),
+        )
+    )
+
+
+def not_a_found_picture(path: Path) -> NotInLibrary:
+    """The error for a cover that is not a picture the last scan found, with what to do."""
+    return NotInLibrary(
+        message_t(
+            path,
+            N_("this picture is not among the pictures found by Scan"),
+            N_(
+                "Scan the Library again (anima-merger library scan), then choose one of the "
+                "pictures it shows for the training"
+            ),
+        )
+    )
+
+
 def _run(index: LibraryIndex, path: Path) -> Run:
     run = run_of(index, path)
     if run is None:
@@ -104,7 +134,7 @@ def _anchored(
 def _with_run_record(index: LibraryIndex, run: Run, record: RunRecord | None) -> LibraryIndex:
     """The index with the record of `run` replaced (or added, or dropped when None/empty)."""
     others = tuple(r for r in index.runs if (r.folder, r.name) != (run.folder, run.name))
-    if record is None or (record.data.is_empty and record.chosen is None):
+    if record is None or (record.data.is_empty and record.chosen is None and record.cover is None):
         return index.model_copy(update={"runs": others})
     if run.record is None:
         return index.model_copy(update={"runs": (*others, record)})
@@ -142,6 +172,26 @@ def clear_choice(index: LibraryIndex, path: Path) -> LibraryIndex:
     if run.record is None:
         return index
     return _with_run_record(index, run, run.record.model_copy(update={"chosen": None}))
+
+
+def choose_cover(index: LibraryIndex, path: Path, picture: Path, hash_file: HashFn) -> LibraryIndex:
+    """The index with `picture` (found by the last scan) as the cover of the training of the
+    file at `path`."""
+    run = _run(index, path)
+    if all(item.path != picture for item in index.pictures):
+        raise not_a_found_picture(picture)
+    if all(item.picture.path != picture for item in pictures_of_run(index, run)):
+        raise not_a_picture_of_the_training(picture)
+    index, record = _run_record(index, run, hash_file)
+    return _with_run_record(index, run, record.model_copy(update={"cover": picture}))
+
+
+def clear_cover(index: LibraryIndex, path: Path) -> LibraryIndex:
+    """The index without a cover chosen for the training of the file at `path`."""
+    run = _run(index, path)
+    if run.record is None:
+        return index
+    return _with_run_record(index, run, run.record.model_copy(update={"cover": None}))
 
 
 def set_file_data(

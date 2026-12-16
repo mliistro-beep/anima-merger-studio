@@ -10,6 +10,7 @@ from anima_merger.cli_library_help import (
     CIVITAI_REFRESH_HELP,
     CIVITAI_SITE_DESCRIPTION,
     CIVITAI_SITE_HELP,
+    COVER_HELP,
     FORGET_ALL_HELP,
     FORGET_HELP,
     IMPORT_HELP,
@@ -23,6 +24,7 @@ from anima_merger.cli_library_help import (
     LIST_SEARCH_HELP,
     LIST_TYPE_HELP,
     NO_CHOSEN_HELP,
+    NO_COVER_HELP,
     NOTE_HELP,
     ONLY_FILE_HELP,
     PROPOSED_HELP,
@@ -64,7 +66,7 @@ def _add_list(actions: Any) -> None:
 def _add_set(actions: Any) -> None:
     setter = actions.add_parser(
         "set",
-        help="write your type, trigger words, tags, note or chosen epoch",
+        help="write your type, trigger words, tags, note, chosen epoch or cover",
         description=SET_DESCRIPTION,
     )
     setter.add_argument("file", metavar="FILE", help="a LoRA file of the Library")
@@ -80,6 +82,9 @@ def _add_set(actions: Any) -> None:
     chosen = setter.add_mutually_exclusive_group()
     chosen.add_argument("--chosen", action="store_true", help=CHOSEN_HELP)
     chosen.add_argument("--no-chosen", action="store_true", help=NO_CHOSEN_HELP)
+    cover = setter.add_mutually_exclusive_group()
+    cover.add_argument("--cover", metavar="PICTURE", help=COVER_HELP)
+    cover.add_argument("--no-cover", action="store_true", help=NO_COVER_HELP)
 
 
 def _add_civitai(actions: Any) -> None:

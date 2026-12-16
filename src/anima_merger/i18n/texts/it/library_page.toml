@@ -1015,3 +1015,36 @@ text = "La pagina Compatibilità sta lavorando. Aspetta che finisca, o annulla i
 [[text]]
 source = "Nothing was changed: the Compatibility page keeps its epochs."
 text = "Non è cambiato nulla: la pagina Compatibilità tiene le sue epoche."
+
+[[text]]
+source = "The picture you chose is gone and no other picture was found."
+text = "L'immagine che avevi scelto non c'è più e non è stata trovata nessun'altra immagine."
+
+[[text]]
+source = "No picture for this training: Scan looks beside the files, in the sample folder and among the images of this app."
+text = "Nessuna immagine per questo addestramento: Scansiona cerca accanto ai file, nella cartella sample e tra le immagini di questa app."
+
+[[plural]]
+source = "{count} picture"
+plural = "{count} pictures"
+forms = ["{count} immagine", "{count} immagini"]
+
+[[text]]
+source = "The cover you chose. {pictures}."
+text = "La copertina scelta da te. {pictures}."
+
+[[text]]
+source = "The picture you chose is gone; automatic cover: {where}. {pictures}."
+text = "L'immagine che avevi scelto non c'è più; copertina automatica: {where}. {pictures}."
+
+[[text]]
+source = "Automatic cover: {where}. {pictures}."
+text = "Copertina automatica: {where}. {pictures}."
+
+[[text]]
+source = "the chosen epoch and the cover only"
+text = "solo l'epoca scelta e la copertina"
+
+[[text]]
+source = "the cover only"
+text = "solo la copertina"

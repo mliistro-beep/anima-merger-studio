@@ -23,7 +23,8 @@ from anima_merger.core.escape import FORBIDDEN_CATEGORIES
 from anima_merger.i18n import t
 from anima_merger.runtime.settings import AbsolutePath
 
-INDEX_VERSION: Final = 4  # 2: last complete scan; 3: pictures; 4: Civitai (older ones are read)
+# 2: last complete scan; 3: pictures; 4: Civitai; 5: cover of a training (older ones are read)
+INDEX_VERSION: Final = 5
 # Raised whenever what is read from a header changes: every file is then read again.
 READER_VERSION: Final = 2
 
@@ -256,6 +257,7 @@ class RunRecord(BaseModel):
     name: Line
     data: UserData = UserData()
     chosen: FileName | None = None  # the file name of the epoch the user chose
+    cover: AbsolutePath | None = None  # the picture the user chose to show the training
     anchor: Anchor
 
 

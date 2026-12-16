@@ -550,3 +550,58 @@ def test_no_file_is_read_while_the_scan_holds_the_library(
     assert run(capsys, "scan")[0] == 0
 
     assert read == [] and _note_of(home) == "mine"
+
+
+def test_set_cover_chooses_a_picture_and_show_says_it(
+    home: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    lib = loras(home)
+    sample = lib / "acl" / "sample" / "acl_e000001_00_20261122083834_42.png"
+    write_png(sample)
+    write_png(lib / "acl" / "acl.preview.png")
+    run(capsys, "folders", "add", str(lib))
+    run(capsys, "scan")
+    epoch = lib / "acl" / "acl.safetensors"
+    assert "Cover: automatic, beside the file" in run(capsys, "show", str(epoch))[1]
+
+    code, out, _ = run(capsys, "set", str(epoch), "--cover", str(sample))
+
+    assert code == 0 and "saved" in out
+    assert f"Cover: yours, {sample}" in run(capsys, "show", str(epoch))[1]
+    run(capsys, "set", str(epoch), "--no-cover")
+    assert "Cover: automatic" in run(capsys, "show", str(epoch))[1]
+
+
+def test_a_cover_that_scan_did_not_find_is_refused_with_what_to_do(
+    home: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    lib = ready(home, capsys)
+    elsewhere = home / "other.png"
+    write_png(elsewhere)
+
+    code, _, err = run(
+        capsys, "set", str(lib / "acl" / "acl.safetensors"), "--cover", str(elsewhere)
+    )
+
+    assert code != 0 and "not among the pictures found by Scan" in err and "scan" in err
+
+
+def test_a_cover_given_through_a_link_is_the_picture_scan_found(
+    home: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    lib = loras(home)
+    picture = lib / "acl" / "acl.preview.png"
+    write_png(picture)
+    run(capsys, "folders", "add", str(lib))
+    run(capsys, "scan")
+    link = home / "link"
+    link.symlink_to(lib / "acl")
+
+    code, out, _ = run(
+        capsys, "set", str(lib / "acl" / "acl.safetensors"), "--cover", str(link / picture.name)
+    )
+
+    assert code == 0 and "saved" in out
+    assert (
+        f"Cover: yours, {picture}" in run(capsys, "show", str(lib / "acl" / "acl.safetensors"))[1]
+    )

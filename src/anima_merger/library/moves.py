@@ -103,12 +103,22 @@ def _moved_choice(record: RunRecord, found: FileFacts, names: set[str]) -> str |
     return renamed if renamed in names else record.chosen
 
 
+def _moved_cover(record: RunRecord, folder: Path) -> Path | None:
+    """The cover of `record` after its training moved to `folder`: a picture inside the old
+    folder (beside the files, in its sample folder) moved with it; one elsewhere stays."""
+    cover = record.cover
+    if cover is None or not cover.is_relative_to(record.folder):
+        return cover
+    return folder / cover.relative_to(record.folder)
+
+
 def _moved_run(record: RunRecord, found: FileFacts, names: set[str]) -> RunRecord:
     folder, name = run_key(found)
     chosen = _moved_choice(record, found, names)
     anchor = _anchor_of(found, record.anchor.sha256)
+    cover = _moved_cover(record, folder)
     return record.model_copy(
-        update={"folder": folder, "name": name, "chosen": chosen, "anchor": anchor}
+        update={"folder": folder, "name": name, "chosen": chosen, "anchor": anchor, "cover": cover}
     )
 
 
