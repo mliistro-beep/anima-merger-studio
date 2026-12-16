@@ -428,3 +428,11 @@ text = "Cartelle e recenti"
 [[text]]
 source = "Library and Civitai"
 text = "Libreria e Civitai"
+
+[[text]]
+source = "the image limit {limit} needs the adult levels unlocked"
+text = "il limite delle immagini {limit} richiede i livelli per adulti sbloccati"
+
+[[text]]
+source = "the image limit {limit} shows adult content: unlock the adult levels first (--adult in the terminal, or the box in Settings), only if you are an adult"
+text = "il limite delle immagini {limit} mostra contenuti per adulti: prima sblocca i livelli per adulti (--adult nel terminale, o la casella nelle Impostazioni), solo se sei maggiorenne"

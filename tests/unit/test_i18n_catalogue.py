@@ -126,6 +126,7 @@ CONSTANT_ALLOWLIST = frozenset(
         ("library/picture_facts.py", "MERGER_NAME"),  # a program name, kept in the index
         ("library/picture_facts.py", "STUDIO_NAME"),  # a program name, kept in the index
         ("library/civitai_client.py", "_USER_AGENT"),  # the app's name and version
+        ("library/civitai_client.py", "_IMAGE_TYPES"),  # an HTTP Accept header, not a text
         ("library/civitai_parse.py", "ANIMA_BASE"),  # the name Civitai uses, compared as it is
         # the words A1111 / Forge write in the `parameters` of a picture, read as they are
         ("preview/png_parameters.py", "_NEGATIVE"),

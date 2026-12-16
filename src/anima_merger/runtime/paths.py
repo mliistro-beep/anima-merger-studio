@@ -85,6 +85,11 @@ class RuntimePaths:
     def logs_dir(self) -> Path:
         return self.root / "logs"
 
+    @property
+    def civitai_images_dir(self) -> Path:
+        """The images of Civitai the Library downloaded (M5r6), one folder per SHA-256."""
+        return self.root / "library" / "civitai-images"
+
 
 def create_folders(paths: RuntimePaths) -> None:
     """Make the folders the app itself writes into; what is already there is kept.

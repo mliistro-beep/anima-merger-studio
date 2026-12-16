@@ -51,6 +51,10 @@ from anima_merger.cli_library_format import (
     show_lines,
     state_lines,
 )
+from anima_merger.cli_library_images import download as download_images
+from anima_merger.cli_library_images import prune as prune_images
+from anima_merger.cli_library_images import show_lines as image_lines
+from anima_merger.cli_library_images import state_lines as image_state_lines
 from anima_merger.cli_library_pictures import cover_line, picture_lines
 from anima_merger.cli_run import guarded
 from anima_merger.core.blockmap.labels import read_labels
@@ -100,6 +104,7 @@ from anima_merger.runtime.settings import (
     load_settings,
     save_settings,
     validation_problems,
+    with_civitai_images,
     with_civitai_sites,
     with_library_dir,
     without_library_dir,
@@ -279,6 +284,7 @@ def _scan() -> int:
         infos_refused=() if infos is None else infos.refused,
     )
     print_lines(scan_lines(saved, len(runs_of(index))))
+    print_lines(prune_images(index, index_path, settings))  # of the answers that left
     return EXIT_OK
 
 
@@ -311,6 +317,7 @@ def _show(args: argparse.Namespace) -> int:
     found = pictures_of_run(index, run)
     print_lines([cover_line(run, found), *picture_lines(found, path)])
     print_lines(civitai_lines(civitai_of(index, facts.sha256)))
+    print_lines(image_lines(index, _index_path(settings), settings, facts.sha256))
     return EXIT_OK
 
 
@@ -424,6 +431,28 @@ def _civitai_site(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def _civitai_images(args: argparse.Namespace) -> int:
+    path = _settings_path()
+    settings = load_settings(path)
+    changes = (args.choice, args.limit, args.adult)
+    if changes != (None, None, None):
+        on = None if args.choice is None else args.choice == "on"
+        settings = with_civitai_images(settings, on=on, limit=args.limit, adult=args.adult)
+        save_settings(path, settings)
+    print_lines(image_state_lines(settings))
+    if changes != (None, None, None):
+        with _locked_index(settings) as index_path:
+            print_lines(prune_images(load_index(index_path), index_path, settings))
+    return EXIT_OK
+
+
+def _looked_up_shas(index: LibraryIndex, paths: tuple[Path, ...]) -> tuple[str, ...]:
+    wanted = set(paths)
+    return tuple(
+        item.sha256 for item in index.files if item.path in wanted and item.sha256 is not None
+    )
+
+
 def _civitai(args: argparse.Namespace) -> int:
     settings = load_settings(_settings_path())
     if settings.civitai_sites == "off":
@@ -437,11 +466,12 @@ def _civitai(args: argparse.Namespace) -> int:
     path = None if args.file is None else _indexed(start, args.file)
     if path is not None and run_of(start, path) is None:
         raise not_in_library(path)
+    targets = lookup_targets(start) if path is None else (path,)
     try:
         with _ctrl_c_stops() as stop:
             lookup = look_up(
                 start,
-                lookup_targets(start) if path is None else (path,),
+                targets,
                 sites_of(args.site or settings.civitai_sites),
                 fetch=_fetch,
                 hash_file=_hash,
@@ -457,6 +487,12 @@ def _civitai(args: argparse.Namespace) -> int:
         index = with_lookup(load_index(index_path), lookup)
         save_index(index_path, index)
     print_lines(lookup_lines(lookup))
+    if settings.civitai_images and not args.no_images and not (lookup.stopped or lookup.cancelled):
+        with _ctrl_c_stops() as stop:
+            shas = _looked_up_shas(index, targets)
+            print_lines(download_images(index, index_path, settings, shas, stop))
+        with _locked_index(settings) as index_path:  # as it is now: another program may save
+            print_lines(prune_images(load_index(index_path), index_path, settings))
     if path is not None:
         facts = next((item for item in index.files if item.path == path), None)
         print_lines(civitai_lines(civitai_of(index, None if facts is None else facts.sha256)))
@@ -473,6 +509,7 @@ _ACTIONS: dict[str, Callable[[argparse.Namespace], int]] = {
     "import-labels": _import_labels,
     "civitai": _civitai,
     "civitai-site": _civitai_site,
+    "civitai-images": _civitai_images,
 }
 
 

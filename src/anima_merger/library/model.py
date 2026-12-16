@@ -24,8 +24,8 @@ from anima_merger.i18n import t
 from anima_merger.runtime.settings import AbsolutePath
 
 # 2: last complete scan; 3: pictures; 4: Civitai; 5: cover of a training; 6: Civitai answers read
-# from a .civitai.info file (older ones are read)
-INDEX_VERSION: Final = 6
+# from a .civitai.info file; 7: the images of a Civitai answer (older ones are read)
+INDEX_VERSION: Final = 7
 # Raised whenever what is read from a header changes: every file is then read again.
 READER_VERSION: Final = 2
 
@@ -44,6 +44,10 @@ MAX_VARIANTS: Final = 16
 MAX_PICTURES: Final = 50_000
 MAX_PICTURE_LORAS: Final = 32
 MAX_CIVITAI: Final = 50_000
+MAX_CIVITAI_IMAGES: Final = 20  # kept per answer; at most 4 are downloaded (library.civitai_images)
+MAX_URL_CHARS: Final = 2048
+# The levels Civitai gives an image (nsfwLevel): 1 PG, 2 PG-13, 4 R, 8 X, 16 XXX
+CIVITAI_LEVELS: Final = frozenset({1, 2, 4, 8, 16})
 
 _SHA256 = re.compile(r"[0-9a-f]{64}")
 _STRICT = ConfigDict(frozen=True, extra="forbid", strict=True)
@@ -75,6 +79,22 @@ FileName = Annotated[
     str, Field(min_length=1, max_length=MAX_TEXT_CHARS), AfterValidator(_plain_line)
 ]
 Count = Annotated[int, Field(ge=0)]
+
+
+def _https_line(value: str) -> str:
+    """An https address without spaces; the download checks again that it is on Civitai."""
+    if not value.startswith("https://") or any(char.isspace() for char in value):
+        raise ValueError(t("it is not an https address"))
+    return _plain_line(value)
+
+
+def _level(value: int | None) -> int | None:
+    if value is not None and value not in CIVITAI_LEVELS:
+        raise ValueError(t("it is not a level of Civitai"))
+    return value
+
+
+HttpsUrl = Annotated[str, Field(max_length=MAX_URL_CHARS), AfterValidator(_https_line)]
 
 SettingGroup = Literal["training", "dataset", "noise", "base_model", "times", "tool"]
 BlocksHow = Literal["given", "stamp", "guess"]
@@ -178,6 +198,18 @@ class PictureFacts(BaseModel):
     loras: tuple[PictureLora, ...] = Field(default=(), max_length=MAX_PICTURE_LORAS)
 
 
+class CivitaiImage(BaseModel):
+    """An image of a Civitai answer: its address, its level (None: not given, never
+    downloaded) and its size when the answer said it."""
+
+    model_config = _STRICT
+
+    url: HttpsUrl
+    level: Annotated[int | None, AfterValidator(_level)] = None
+    width: int | None = Field(default=None, gt=0)
+    height: int | None = Field(default=None, gt=0)
+
+
 CivitaiSite = Literal["com", "red"]
 # network: a search of this app; file: a .civitai.info file left beside the LoRA by another program
 CivitaiSource = Literal["network", "file"]
@@ -215,6 +247,7 @@ class CivitaiFacts(BaseModel):
     trained_words: tuple[Word, ...] = Field(default=(), max_length=MAX_WORDS)
     tags: tuple[Word, ...] = Field(default=(), max_length=MAX_WORDS)
     source: CivitaiSource = "network"
+    images: tuple[CivitaiImage, ...] = Field(default=(), max_length=MAX_CIVITAI_IMAGES)
 
     @property
     def url(self) -> str | None:

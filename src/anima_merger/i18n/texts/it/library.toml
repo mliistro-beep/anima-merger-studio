@@ -160,3 +160,19 @@ text = "questa immagine non mostra questo addestramento"
 [[text]]
 source = "Choose one of the pictures shown for this training (anima-merger library show FILE lists them)"
 text = "Scegli una delle immagini mostrate per questo addestramento (anima-merger library show FILE le elenca)"
+
+[[text]]
+source = "image {where}: not a PNG, JPEG or WebP picture, so it was not kept"
+text = "immagine {where}: non è un'immagine PNG, JPEG o WebP, quindi non è stata tenuta"
+
+[[text]]
+source = "image {where}: it could not be saved ({error})"
+text = "immagine {where}: non è stato possibile salvarla ({error})"
+
+[[text]]
+source = "it is not an https address"
+text = "non è un indirizzo https"
+
+[[text]]
+source = "it is not a level of Civitai"
+text = "non è un livello di Civitai"

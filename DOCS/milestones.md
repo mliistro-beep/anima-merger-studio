@@ -4732,7 +4732,43 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
   si rilegge; i dati di un file info cancellato escono (non quando una LoRA con un file info non dà il suo SHA-256: allora restano). Dalla revisione: una copia della LoRA con il file info rifiutato non nasconde più quello buono di un'altra copia. L'unione con la Libreria cambiata nel frattempo tiene le
   risposte lette (`_laid_answers`). Il riepilogo della Scansione dice quanti file info ha letto e nomina quelli non
   usati; la scheda Civitai e `library show` dicono la provenienza. Scheda della guida `library.limit.civitai-info`.
-- Stato: iniziata il 2026-12-12; M5a, M5b e M5c complete; M5r in corso, r1, r2, r3, r4 fatte, prossima r5.
+- r6 dettaglio approvato il 2026-12-16, in due commit. r6a (senza Qt): elenco `images` della risposta della ricerca
+  (indirizzo, livello `nsfwLevel` 1 PG, 2 PG-13, 4 R, 8 X, 16 XXX, dimensioni; solo immagini, non video) in
+  `CivitaiFacts.images`, indice versione 7; si scaricano le prime 4 entro il limite (senza livello: no) durante una
+  ricerca dell'app (anche Chiedi di nuovo e per tutti), non quelle già scaricate; stesse regole delle richieste (GET
+  https, civitai.com/civitai.red e sotto-domini, redirect controllati, nessun cookie), al massimo 10 MB, contenuto
+  controllato (PNG, JPEG, WebP), nome deciso dall'app, `.partial` poi rinomina, in
+  `library/civitai-images/<sha256>/` nella cartella dei dati; abbassando il limite le immagini sopra si cancellano
+  subito; quelle di una risposta che esce si cancellano; Impostazioni: scarica le immagini (acceso), limite (PG-13),
+  livelli per adulti sbloccati (no), senza cambiare versione del file; CLI `library civitai --no-images`, `library
+  show` con le immagini, limite da terminale con `--adult` per R, X, XXX. r6b: scheda Libreria e Civitai delle
+  Impostazioni (casella, tendina con R/X/XXX spenti, casella "Mostra i livelli per adulti" con avviso da confermare,
+  togliendola il limite torna al massimo PG-13), didascalia "Da Civitai (sito), livello" nella scheda Immagini,
+  copertina automatica: accanto al file, Civitai, sample, generate; schede della guida (scaricamento e limiti, limite
+  di livello, avviso per adulti; il livello è quello dichiarato da Civitai). Decisioni: A) le immagini delle risposte
+  lette dai file `.civitai.info` si scaricano solo in una ricerca dell'app, mai durante la Scansione; B) da
+  image.civitai.com si chiede al massimo 1024 pixel di larghezza (`/width=1024/`, da verificare; altrimenti l'originale
+  entro 10 MB); C) le immagini sopra un limite abbassato si cancellano subito dal disco.
+  - r6a scritta il 2026-12-16: `library/civitai_images.py` (quali immagini: le prime 4 con livello noto entro il limite
+    della risposta che ha trovato il file, civitai.com prima; nome `<sito>-<posizione>.<tipo>`, tipo letto dal
+    contenuto; copia larga al massimo 1024 da image.civitai.com riscrivendo `/width=N/` o `/original=true/`) e
+    `library/civitai_images_fetch.py` (`fetch_images`: `.partial` poi rinomina, una richiesta fallita ferma tenendo
+    quelle salvate, un 404 non è un problema; `prune_images`: cancella solo i nomi scritti dall'app, i collegamenti
+    si tolgono senza seguirli). `civitai_client.fetch_bytes` (stesse regole di `fetch_json`, limite dato da chi
+    chiama), `CivitaiImage` e `CivitaiFacts.images` (al massimo 20, indice versione 7), impostazioni
+    `civitai_images`, `civitai_image_limit`, `civitai_adult` con `with_civitai_images`, `RuntimePaths
+    .civitai_images_dir`. Terminale: `cli_library_images.py`, `library civitai --no-images`, `library show` con le
+    immagini, `library civitai-images [on|off] [--limit] [--adult|--no-adult]`; pulizia dopo ricerca, Scansione e
+    cambio del limite. Schede della guida in r6b.
+    Dalla revisione: nel nome del file c'è anche un segno dell'indirizzo (`<sito>-<posizione>-<8 cifre dello SHA-256
+    dell'indirizzo>.<tipo>`), così un'immagine salvata non viene mai mostrata al posto di un'altra finita nella stessa
+    posizione (un'immagine per adulti non passa come PG); la pulizia dopo la ricerca rilegge l'indice tenendolo
+    bloccato; un'immagine rifiutata, troppo grande o troppo lenta (`CivitaiItemError`, anche HTTP 4xx tranne 429) è un
+    problema solo suo; una scrittura fallita non lascia il `.partial` (apertura senza seguire collegamenti); la pulizia
+    salta ciò che non può togliere e lo conta (`PruneOutcome`); una copia più piccola chiesta non viene ingrandita.
+    Lo spazio su disco non ha un tetto complessivo (4 immagini da al massimo 10 MB per LoRA, di solito molto meno con
+    la copia da 1024): da dire nella guida in r6b.
+- Stato: iniziata il 2026-12-12; M5a, M5b e M5c complete; M5r in corso, r1, r2, r3, r4, r5 fatte (r5 02556d7), prossima r6.
 
 ## Dopo la 0.1
 

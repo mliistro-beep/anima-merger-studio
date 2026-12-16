@@ -45,6 +45,13 @@ MODEL_SUFFIX: Final = ".safetensors"
 # asks civitai.com, then civitai.red when .com does not have it.
 CivitaiChoice = Literal["off", "com", "red", "both"]
 CIVITAI_CHOICES: Final[tuple[CivitaiChoice, ...]] = ("off", "com", "red", "both")
+# The highest level of the Civitai images the Library downloads (M5r6), with the level number
+# Civitai gives them; R, X and XXX only once the user unlocked the adult levels.
+ImageLimit = Literal["PG", "PG-13", "R", "X", "XXX"]
+IMAGE_LIMITS: Final[tuple[ImageLimit, ...]] = ("PG", "PG-13", "R", "X", "XXX")
+IMAGE_LEVELS: Final[dict[ImageLimit, int]] = {"PG": 1, "PG-13": 2, "R": 4, "X": 8, "XXX": 16}
+ADULT_LIMITS: Final[frozenset[ImageLimit]] = frozenset({"R", "X", "XXX"})
+SAFE_LIMIT: Final[ImageLimit] = "PG-13"
 
 _CONFIG_FOLDER_MODE = 0o700  # the XDG specification asks for it
 _SETTINGS_FILE_MODE = 0o600  # the file names folders and files of the user: private
@@ -140,6 +147,10 @@ class Settings(BaseModel):
     # The folders the LoRA Library looks through (M4.8), in the order the user added them.
     library_dirs: tuple[AbsolutePath, ...] = Field(default=(), max_length=MAX_LIBRARY_DIRS)
     civitai_sites: CivitaiChoice = "off"
+    # The images of Civitai (M5r6): downloaded during a search, up to the limit
+    civitai_images: bool = True
+    civitai_image_limit: ImageLimit = SAFE_LIMIT
+    civitai_adult: bool = False  # the user unlocked R, X and XXX after a warning
     # Where Browse of an Output file opens, by kind of file (None: beside the input).
     checkpoint_output_dir: AbsolutePath | None = None
     lora_output_dir: AbsolutePath | None = None
@@ -158,6 +169,17 @@ class Settings(BaseModel):
             if model.key in seen:
                 raise ValueError(t("the model {key} is linked more than once", key=repr(model.key)))
             seen.add(model.key)
+        return self
+
+    @model_validator(mode="after")
+    def _adult_limit_unlocked(self) -> Self:
+        if self.civitai_image_limit in ADULT_LIMITS and not self.civitai_adult:
+            raise ValueError(
+                t(
+                    "the image limit {limit} needs the adult levels unlocked",
+                    limit=self.civitai_image_limit,
+                )
+            )
         return self
 
     @field_validator("library_dirs")
@@ -189,6 +211,37 @@ def with_data_dir(settings: Settings, data_dir: Path) -> Settings:
 def with_civitai_sites(settings: Settings, choice: CivitaiChoice) -> Settings:
     """`settings` with the Civitai sites the Library may ask (`off`: none)."""
     return Settings.model_validate({**dict(settings), "civitai_sites": choice})
+
+
+def with_civitai_images(
+    settings: Settings,
+    *,
+    on: bool | None = None,
+    limit: ImageLimit | None = None,
+    adult: bool | None = None,
+) -> Settings:
+    """`settings` with the choices about Civitai images that are given. Locking the adult levels
+    brings a limit above PG-13 back to PG-13; an adult limit needs them unlocked."""
+    unlocked = settings.civitai_adult if adult is None else adult
+    chosen = settings.civitai_image_limit if limit is None else limit
+    if limit is None and not unlocked and chosen in ADULT_LIMITS:
+        chosen = SAFE_LIMIT
+    if chosen in ADULT_LIMITS and not unlocked:
+        raise InvalidSettings(
+            t(
+                "the image limit {limit} shows adult content: unlock the adult levels first "
+                "(--adult in the terminal, or the box in Settings), only if you are an adult",
+                limit=chosen,
+            )
+        )
+    return Settings.model_validate(
+        {
+            **dict(settings),
+            "civitai_images": settings.civitai_images if on is None else on,
+            "civitai_image_limit": chosen,
+            "civitai_adult": unlocked,
+        }
+    )
 
 
 def with_output_dir(settings: Settings, field: str, folder: str | None) -> Settings:

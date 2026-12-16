@@ -2,8 +2,9 @@
 
 Only GET over https to civitai.com or civitai.red (or their sub-domains), on the default port:
 the opener has no handler for local files or FTP, and every redirect must stay on these sites.
-No key and no cookie is sent: only the address, which holds the SHA-256 of a file or the number
-of a model. An answer is read up to `MAX_ANSWER_BYTES` and must be JSON. Messages never show the
+No key and no cookie is sent: only the address, which holds the SHA-256 of a file, the number
+of a model or the address of an image. An answer is read up to `MAX_ANSWER_BYTES` and must be
+JSON; an image is read up to the limit its caller gives. Messages never show the
 SHA-256 (it is in the address): only the site.
 """
 
@@ -34,7 +35,9 @@ _HOST_NAME = re.compile(r"[a-z0-9.-]+")
 _NOT_FOUND: Final = 404
 _TOO_MANY: Final = 429
 _REFUSED: Final = (401, 403)
+_CLIENT_ERRORS: Final = (400, 500)  # about this request only (429 is said apart)
 _USER_AGENT: Final = f"anima-merger-studio/{__version__}"
+_IMAGE_TYPES: Final = "image/png, image/jpeg, image/webp"
 
 OpenFn = Callable[[urllib.request.Request, float], AbstractContextManager[IO[bytes]]]
 
@@ -43,7 +46,11 @@ class CivitaiError(AnimaMergerError):
     """A request to Civitai failed; the message says why and what the user can do."""
 
 
-class CivitaiRefused(CivitaiError):
+class CivitaiItemError(CivitaiError):
+    """This request failed (refused, too long, too slow): the next ones may still work."""
+
+
+class CivitaiRefused(CivitaiItemError):
     """The site refused the request (HTTP 401 or 403): the model may be hidden there."""
 
 
@@ -146,7 +153,8 @@ def _http_error(site: str, code: int) -> CivitaiError:
                 code=code,
             )
         )
-    return CivitaiError(t("{site} answered HTTP {code}. Try again later", site=site, code=code))
+    error = CivitaiItemError if _CLIENT_ERRORS[0] <= code < _CLIENT_ERRORS[1] else CivitaiError
+    return error(t("{site} answered HTTP {code}. Try again later", site=site, code=code))
 
 
 def _network_error(site: str, exc: Exception) -> CivitaiError:
@@ -170,37 +178,62 @@ def _network_error(site: str, exc: Exception) -> CivitaiError:
     )
 
 
-def _read(response: IO[bytes], site: str, clock: Callable[[], float]) -> object:
+def _read_bytes(
+    response: IO[bytes], site: str, clock: Callable[[], float], max_bytes: int
+) -> bytes:
     deadline = clock() + DEADLINE_SECONDS
     chunks: list[bytes] = []
     size = 0
     while chunk := response.read(_CHUNK_BYTES):
         chunks.append(chunk)
         size += len(chunk)
-        if size > MAX_ANSWER_BYTES:
-            raise CivitaiError(
+        if size > max_bytes:
+            raise CivitaiItemError(
                 t(
                     "the answer of {site} is too long, so it was not read. Try again later",
                     site=site,
                 )
             )
         if clock() > deadline:
-            raise CivitaiError(
+            raise CivitaiItemError(
                 t(
                     "the answer of {site} came too slowly, so it was not read. Try again later",
                     site=site,
                 )
             )
-    try:
-        return json.loads(b"".join(chunks))
-    except (ValueError, RecursionError) as exc:
+    return b"".join(chunks)
+
+
+def _get(
+    url: str,
+    accept: str,
+    *,
+    max_bytes: int,
+    open_url: OpenFn | None,
+    timeout: float,
+    clock: Callable[[], float],
+) -> bytes | None:
+    """The body of a GET to Civitai at `url`, or None when it has nothing there (HTTP 404)."""
+    site = _site(url)
+    if not is_civitai_url(url):
         raise CivitaiError(
-            t(
-                "the answer of {site} is not JSON (the site may be down for maintenance). Try "
-                "again later",
-                site=site,
-            )
-        ) from exc
+            t("{site}: this is not an address of Civitai, so it was not asked", site=site)
+        )
+    request = urllib.request.Request(  # noqa: S310 - https to Civitai only, checked above
+        url, headers={"User-Agent": _USER_AGENT, "Accept": accept}
+    )
+    try:
+        with (open_url or _open)(request, timeout) as response:
+            return _read_bytes(response, site, clock, max_bytes)
+    except CivitaiError:
+        raise
+    except urllib.error.HTTPError as exc:
+        exc.close()
+        if exc.code == _NOT_FOUND:
+            return None
+        raise _http_error(site, exc.code) from exc
+    except (OSError, http.client.HTTPException, ValueError) as exc:
+        raise _network_error(site, exc) from exc
 
 
 def fetch_json(
@@ -211,23 +244,39 @@ def fetch_json(
     clock: Callable[[], float] = time.monotonic,
 ) -> object | None:
     """The JSON answer of Civitai at `url`, or None when it has nothing there (HTTP 404)."""
-    site = _site(url)
-    if not is_civitai_url(url):
-        raise CivitaiError(
-            t("{site}: this is not an address of Civitai, so it was not asked", site=site)
-        )
-    request = urllib.request.Request(  # noqa: S310 - https to Civitai only, checked above
-        url, headers={"User-Agent": _USER_AGENT, "Accept": "application/json"}
+    body = _get(
+        url,
+        "application/json",
+        max_bytes=MAX_ANSWER_BYTES,
+        open_url=open_url,
+        timeout=timeout,
+        clock=clock,
     )
+    if body is None:
+        return None
     try:
-        with (open_url or _open)(request, timeout) as response:
-            return _read(response, site, clock)
-    except CivitaiError:
-        raise
-    except urllib.error.HTTPError as exc:
-        exc.close()
-        if exc.code == _NOT_FOUND:
-            return None
-        raise _http_error(site, exc.code) from exc
-    except (OSError, http.client.HTTPException, ValueError) as exc:
-        raise _network_error(site, exc) from exc
+        answer: object = json.loads(body)
+    except (ValueError, RecursionError) as exc:
+        raise CivitaiError(
+            t(
+                "the answer of {site} is not JSON (the site may be down for maintenance). Try "
+                "again later",
+                site=_site(url),
+            )
+        ) from exc
+    return answer
+
+
+def fetch_bytes(
+    url: str,
+    *,
+    max_bytes: int,
+    open_url: OpenFn | None = None,
+    timeout: float = TIMEOUT_SECONDS,
+    clock: Callable[[], float] = time.monotonic,
+) -> bytes | None:
+    """The bytes of a picture of Civitai at `url` (at most `max_bytes`), or None (HTTP 404).
+    What they are is checked by the caller (`library.civitai_images.image_kind`)."""
+    return _get(
+        url, _IMAGE_TYPES, max_bytes=max_bytes, open_url=open_url, timeout=timeout, clock=clock
+    )

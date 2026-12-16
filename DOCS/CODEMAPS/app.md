@@ -140,6 +140,7 @@ chunks of the pictures.
 | Pictures | `picture_facts.py`, `pictures_scan.py`, `pictures_match.py`, `png_text.py` | the samples and generated pictures beside a LoRA; PNG text chunks without decoding the image | `scan_pictures`, `pictures_of_run`, `read_png_texts` |
 | Civitai (only when the user turns it on) | `civitai_client.py`, `civitai_lookup.py`, `civitai_parse.py` | ask Civitai about a file by SHA-256; the answer is untrusted data | `look_up`, `CivitaiFacts` |
 | Civitai info files (after a scan, no network) | `civitai_info.py` | read the `name.civitai.info` other programs leave beside a LoRA; a search of this app wins | `read_civitai_infos`, `CivitaiFacts.source` |
+| Civitai images (during a search) | `civitai_images.py`, `civitai_images_fetch.py` | up to 4 images of a found file within the level limit, downloaded into `library/civitai-images/<sha256>/` of the data folder, deleted when no longer wanted | `wanted_images`, `fetch_images`, `prune_images`, `saved_images`, `CivitaiImage` |
 
 Tests: `test_library_*.py` (unit), `tests/e2e/test_library_*.py` (window).
 
@@ -208,7 +209,7 @@ Tests: `test_heatmap_*.py`; the widget is `ui/widgets/heatmap_view.py` ([gui.md]
 | `data_dir.py` | the data and config folders per operating system; `ANIMA_MERGER_DATA_DIR` overrides (stdlib only) | `APP_DIR_NAME`, `DATA_DIR_ENV`, `SETTINGS_FILE_NAME`, `DataDirError` |
 | `data_dir_access.py` | makes the data folder ready; who may write in it (stdlib only) | `prepare_data_dir`, `check_data_dir_access` |
 | `paths.py` | the layout: `venv/`, `sd-scripts/`, `models/`, `markers/`, `generated/`, `work/`, `logs/` (stdlib only) | `RuntimePaths`, `create_folders` |
-| `settings.py` | the settings file, validated as untrusted input (strict frozen pydantic models) | `Settings`, `LinkedModel`, `load_settings`, `save_settings`, `with_linked_model`, `with_data_dir`, `with_civitai_sites`, `with_output_dir`, `SettingsError` |
+| `settings.py` | the settings file, validated as untrusted input (strict frozen pydantic models) | `Settings`, `LinkedModel`, `load_settings`, `save_settings`, `with_linked_model`, `with_data_dir`, `with_civitai_sites`, `with_civitai_images`, `with_output_dir`, `SettingsError` |
 | `recent_files.py` | `recent.json` beside the settings file: the last 10 checkpoints and 10 LoRAs chosen, untrusted input too | `RecentFiles`, `load_recent`, `remember_file`, `clear_recent`, `RecentFilesError` |
 | `weight_presets.py` | `weight_presets.json` beside the settings file: the block weights saved by name, each for its block count | `SavedPreset`, `load_presets`, `new_preset`, `save_preset`, `delete_preset`, `WeightPresetError` |
 | `private_json.py` | writes the two files above, private to the user | `save_private_json` |

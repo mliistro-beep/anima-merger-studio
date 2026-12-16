@@ -119,3 +119,36 @@ def test_a_text_the_index_would_refuse_is_an_answer_error(monkeypatch: pytest.Mo
     monkeypatch.setattr(civitai_parse, "escape_for_record", lambda text, limit: "a\x00")
     with pytest.raises(CivitaiAnswerError, match="Civitai"):
         facts_from_version(answer(), SHA, "com", NOW)
+
+
+def test_the_images_of_the_answer_are_kept_with_level_and_size() -> None:
+    images = [
+        {
+            "url": "https://image.civitai.com/a/b/width=832/1.jpeg",
+            "nsfwLevel": 2,
+            "width": 832,
+            "height": 1216,
+            "type": "image",
+        },
+        {
+            "url": "https://image.civitai.com/a/c/original=true/2.mp4",
+            "nsfwLevel": 1,
+            "type": "video",
+        },
+        {"url": "https://elsewhere.example/3.jpeg", "nsfwLevel": 1},
+        {"url": "https://image.civitai.com/a/d/4.png", "nsfwLevel": 3, "width": True},
+        "not a mapping",
+    ]
+    facts = facts_from_version(answer(images=images), SHA, "com", NOW)
+    first, fourth = facts.images
+    assert first.url.endswith("/1.jpeg") and first.level == 2
+    assert (first.width, first.height) == (832, 1216)
+    assert fourth.level is None and fourth.width is None  # unknown level: never downloaded
+
+
+def test_at_most_twenty_images_are_kept() -> None:
+    from anima_merger.library.model import MAX_CIVITAI_IMAGES
+
+    images = [{"url": f"https://image.civitai.com/a/{n}.png", "nsfwLevel": 1} for n in range(30)]
+    facts = facts_from_version(answer(images=images), SHA, "com", NOW)
+    assert len(facts.images) == MAX_CIVITAI_IMAGES == 20

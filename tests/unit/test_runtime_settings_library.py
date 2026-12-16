@@ -80,3 +80,39 @@ def test_an_unknown_civitai_choice_is_refused(tmp_path: Path) -> None:
     target.write_text(json.dumps({"version": 1, "civitai_sites": "org"}), encoding="utf-8")
     with pytest.raises(InvalidSettings, match="civitai_sites"):
         load_settings(target)
+
+
+def test_civitai_images_are_on_up_to_pg13_by_default(tmp_path: Path) -> None:
+    from anima_merger.runtime.settings import IMAGE_LEVELS
+
+    target = tmp_path / "settings.json"
+    target.write_text(json.dumps({"version": SETTINGS_VERSION}), encoding="utf-8")
+    settings = load_settings(target)
+    assert settings.civitai_images and settings.civitai_image_limit == "PG-13"
+    assert not settings.civitai_adult
+    assert IMAGE_LEVELS == {"PG": 1, "PG-13": 2, "R": 4, "X": 8, "XXX": 16}
+
+
+@pytest.mark.parametrize("limit", ["R", "X", "XXX"])
+def test_an_adult_limit_needs_the_adult_levels_unlocked(limit: str) -> None:
+    with pytest.raises(ValueError, match="adult"):
+        Settings.model_validate({"civitai_image_limit": limit})
+    assert (
+        Settings.model_validate(
+            {"civitai_image_limit": limit, "civitai_adult": True}
+        ).civitai_image_limit
+        == limit
+    )
+
+
+def test_locking_the_adult_levels_brings_the_limit_back_to_pg13() -> None:
+    from anima_merger.runtime.settings import with_civitai_images
+
+    adult = with_civitai_images(Settings(), limit="XXX", adult=True)
+    assert (adult.civitai_image_limit, adult.civitai_adult) == ("XXX", True)
+    locked = with_civitai_images(adult, adult=False)
+    assert (locked.civitai_image_limit, locked.civitai_adult) == ("PG-13", False)
+    low = with_civitai_images(Settings(), limit="PG", adult=False, on=False)
+    assert (low.civitai_image_limit, low.civitai_images) == ("PG", False)
+    with pytest.raises(InvalidSettings):
+        with_civitai_images(Settings(), limit="R")
