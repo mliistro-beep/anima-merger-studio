@@ -132,6 +132,7 @@ class LibraryPage(QWidget):
         self._settings_path = context.settings_path
         self._open_folders = context.change_library_folders
         self._send = context.send_from_library
+        self._compare_epochs = context.compare_epochs
         self._picture_in_preview = context.picture_in_preview
         self.move_to_trash: Callable[[Path], bool] = _qt_trash
         self.confirm = confirm or self._ask
@@ -196,6 +197,7 @@ class LibraryPage(QWidget):
         self.detail.pictures_tab.use_in_preview.connect(self.picture_in_preview)
         self.action_bar = LibraryActions(language, parent=self)
         self.action_bar.send_clicked.connect(self.send)
+        self.action_bar.compare_clicked.connect(self.compare_epochs)
         self.action_bar.trash_clicked.connect(self.trash)
         self.user_box = LibraryUserBox(language, confirm=lambda text: self.confirm(text))
         self.user_box.save_requested.connect(self.save_data)
@@ -452,6 +454,12 @@ class LibraryPage(QWidget):
     def send(self, target: SendTarget, path: Path) -> None:
         """Hand the epoch to another page; say why when it cannot take it."""
         problem = self._send(target, path)
+        if problem:
+            self._say(problem, error=True)
+
+    def compare_epochs(self, paths: tuple[Path, ...]) -> None:
+        """Hand the epochs of the training to the Compatibility page; say why when it cannot."""
+        problem = self._compare_epochs(paths)
         if problem:
             self._say(problem, error=True)
 

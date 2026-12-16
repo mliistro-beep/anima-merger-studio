@@ -983,3 +983,35 @@ text = "epoca {number}"
 [[text]]
 source = "The epoch whose facts the tabs show and that the buttons act on."
 text = "L'epoca di cui le schede mostrano i dati e su cui agiscono i pulsanti."
+
+[[text]]
+source = "The epochs are compared when the training has at least {minimum} epochs that can be read; this one has {count}."
+text = "Le epoche si confrontano quando l'addestramento ha almeno {minimum} epoche leggibili; questo ne ha {count}."
+
+[[text]]
+source = "This training has {count} epochs; a comparison takes up to {maximum}. In the Compatibility page choose Some files and add the epochs you want to compare."
+text = "Questo addestramento ha {count} epoche; un confronto ne accetta al massimo {maximum}. Nella pagina Compatibilità scegli Alcuni file e aggiungi le epoche che vuoi confrontare."
+
+[[text]]
+source = "The Compatibility page already compares {old} other epoch files. Replace them with the {new} epochs of this training?"
+text = "La pagina Compatibilità confronta già {old} altri file di epoche. Vuoi sostituirli con le {new} epoche di questo addestramento?"
+
+[[text]]
+source = "Analyze all epochs"
+text = "Analizza tutte le epoche"
+
+[[text]]
+source = "Select a training first."
+text = "Prima scegli un addestramento."
+
+[[text]]
+source = "Open the Compatibility page with every epoch of this training, to measure them against each other. Nothing starts."
+text = "Apre la pagina Compatibilità con tutte le epoche di questo addestramento, per misurarle tra loro. Non parte nulla."
+
+[[text]]
+source = "The Compatibility page is working. Wait until it ends, or cancel it there, then press Analyze all epochs again."
+text = "La pagina Compatibilità sta lavorando. Aspetta che finisca, o annulla il lavoro lì, poi premi di nuovo Analizza tutte le epoche."
+
+[[text]]
+source = "Nothing was changed: the Compatibility page keeps its epochs."
+text = "Non è cambiato nulla: la pagina Compatibilità tiene le sue epoche."

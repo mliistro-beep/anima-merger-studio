@@ -30,7 +30,7 @@ from anima_merger.ui.compat_page import CompatPage
 from anima_merger.ui.history_send import load_into_page
 from anima_merger.ui.job_worker import JobWorker
 from anima_merger.ui.library_page import LibraryPage
-from anima_merger.ui.library_send import send_lora
+from anima_merger.ui.library_send import send_epochs, send_lora
 from anima_merger.ui.lora_merge_page import LoraMergePage
 from anima_merger.ui.merge_page import MergePage
 from anima_merger.ui.pages import PAGES, PageContext, PageSpec
@@ -153,6 +153,7 @@ class MainWindow(QWidget):
             self.load_from_history,
             self.picture_in_preview,
             self.show_page,
+            compare_epochs=self.compare_epochs_from_library,
         )
         self.runtime_dialog: RuntimeDialog | None = None
         self._pages: dict[str, QWidget] = {}
@@ -386,6 +387,10 @@ class MainWindow(QWidget):
     def send_from_library(self, target: SendTarget, path: Path) -> str:
         """Hand the LoRA at `path` of the Library to another page and show it (`library_send`)."""
         return send_lora(self._pages, self.show_page, target, path, self._confirm_replace)
+
+    def compare_epochs_from_library(self, paths: tuple[Path, ...]) -> str:
+        """Show the Compatibility page comparing these epochs of a training (`library_send`)."""
+        return send_epochs(self._pages, self.show_page, paths, self._confirm_replace)
 
     def load_from_history(self, command: str, path: Path) -> str:
         """Load the model at `path`, written by `command`, into the page of that operation and

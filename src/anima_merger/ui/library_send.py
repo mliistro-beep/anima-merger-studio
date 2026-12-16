@@ -1,4 +1,5 @@
-"""A LoRA of the Library handed to the Preview, Analysis, Compatibility or Convert page.
+"""A LoRA of the Library handed to the Preview, Analysis, Compatibility or Convert page, and
+the epochs of a training handed to the Compatibility page (`send_epochs`).
 
 The window calls `send_lora` with its pages; the page receives the file and is shown, nothing
 starts. A page that is working is not changed (a change of its fields would stop the work):
@@ -18,6 +19,7 @@ from anima_merger.ui.convert_page import ConvertPage
 from anima_merger.ui.preview_page import PreviewPage
 from anima_merger.viewmodel.analysis_form import AnalysisMode
 from anima_merger.viewmodel.compat_form import MAX_LORAS as MAX_COMPAT_LORAS
+from anima_merger.viewmodel.library_epochs_handoff import replace_epochs_question
 from anima_merger.viewmodel.library_handoff import (
     SendTarget,
     full_text,
@@ -105,3 +107,27 @@ def send_lora(
     if not problem:
         show_page(target.value)
     return problem
+
+
+def send_epochs(
+    pages: Mapping[str, QWidget],
+    show_page: Callable[[str], None],
+    paths: tuple[Path, ...],
+    confirm: Confirm,
+) -> str:
+    """Put the epochs `paths` of a training in the epochs mode of the Compatibility page (Some
+    files) and show it; nothing starts. Returns "" when done, else why nothing was changed."""
+    page = pages.get(SendTarget.COMPAT.value)
+    if not isinstance(page, CompatPage):
+        return t("This window has no Compatibility page.")
+    if page.is_running():
+        return t(
+            "The Compatibility page is working. Wait until it ends, or cancel it there, then "
+            "press Analyze all epochs again."
+        )
+    question = replace_epochs_question(page.epochs_fields.current_form().files, paths)
+    if question and not confirm(question):
+        return t("Nothing was changed: the Compatibility page keeps its epochs.")
+    page.compare_epoch_files(tuple(str(path) for path in paths))
+    show_page(SendTarget.COMPAT.value)
+    return ""

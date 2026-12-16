@@ -4559,9 +4559,19 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
   - M5f, avvio dal menu, versioni fissate, README, `CHANGELOG.md`, licenze di terzi e dei dati dei manifest; la cartella
     `build/` locale lascia nell'app installata file non più usati (visto in a4: `history/journal_lock.py`, innocuo);
   - M5g, installazione da zero, Coda con lavori brevi, prove a 28, 40 e 52 blocchi, revisione, versione 0.1.0, PR.
-  - Richiesta dell'utente del 2026-12-16, da pianificare dopo il commit di r3a (serve alla distribuzione pubblica):
-    nell'interfaccia un pulsante con la licenza, da accettare al primo avvio, e i crediti (parti di terzi, da
-    `LICENSE` e `THIRD_PARTY_NOTICES.md`).
+  - Richiesta dell'utente del 2026-12-16 (serve alla distribuzione pubblica): licenza e crediti nell'interfaccia.
+    Pianificata come M5r8, prima della prova a schermo r7 (approvata il 2026-12-16, decisioni 1-4):
+    1) al primo avvio una finestra "Prima di cominciare" con Accetto ed Esci: avvertenze d'uso, non l'accettazione
+    della GPL (la GPL-3.0, sezione 9, non chiede di essere accettata per usare il programma): software libero senza
+    alcuna garanzia; i modelli Anima hanno una licenza propria da rispettare (termini verificati, non a memoria, con
+    l'etichetta "da verificare"); contenuti scaricati da Civitai e immagini generate sotto la responsabilità di chi
+    usa l'app, con il richiamo al limite per adulti. Accettazione salvata con la versione del testo: un testo nuovo
+    la chiede di nuovo; Esci chiude senza toccare nulla;
+    2) pulsante Informazioni in fondo alla barra a sinistra, sotto Impostazioni: finestra con le schede Informazioni
+    (versione, autore, progetto), Licenza (testo completo da `LICENSE`) e Crediti;
+    3) `THIRD_PARTY_NOTICES.md` completato con le librerie usate e le loro licenze ricavate dai pacchetti installati
+    (Qt e PySide6 LGPL, PyTorch, NumPy, pydantic), il modello Anima, il codice di Anima LoRA Studio, Civitai;
+    4) da terminale il comando `anima-merger license` con le stesse informazioni, senza richiesta di accettazione.
 - Decisioni del 2026-12-12: 1) anteprime con il Semantic Connector (3.8B v1.1) bloccate con una spiegazione, supporto
   dopo la 0.1; 2) due cartelle di uscita facoltative, una per i checkpoint e una per le LoRA; 3) ultimi 10 file recenti
   per tipo, solo in locale, con un pulsante per svuotarli; 4) mappa dei blocchi con 6 LoRA (3 personaggi, 3 stili),
@@ -4690,7 +4700,13 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
     scorre, a 800x500 sì, e la finestra scende ancora a 500 px. Tre revisioni: la seconda ha trovato testi a capo
     tagliati in fondo, corretti prima con un test che li riproduceva.
   - r3a committata il 2026-12-16 (suite 12667 passati, 64 saltati, copertura 99%).
-- Stato: iniziata il 2026-12-12; M5a, M5b e M5c complete; M5r in corso, r1, r2 e r3a fatte, prossima r3b.
+  - r3b scritta il 2026-12-16: "Analizza tutte le epoche" accanto ad Analizza; passa a Compatibilità, modalità Epoche
+    di una LoRA con Alcuni file, le epoche leggibili dell'addestramento in ordine (`viewmodel/library_epochs_handoff.py`,
+    `send_epochs` in `ui/library_send.py`); spento, con il motivo nel suggerimento, sotto 2 epoche leggibili o sopra 30
+    (i limiti del confronto); chiede prima di sostituire altri file di epoche; non cambia una pagina che lavora; non
+    parte nulla. Scheda della guida dell'invio aggiornata (italiano e inglese).
+    Committata il 2026-12-16 (suite 12683 passati, 64 saltati, copertura 99%).
+- Stato: iniziata il 2026-12-12; M5a, M5b e M5c complete; M5r in corso, r1, r2, r3a e r3b fatte, prossima r4.
 
 ## Dopo la 0.1
 

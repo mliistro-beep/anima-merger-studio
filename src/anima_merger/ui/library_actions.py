@@ -4,8 +4,10 @@ move epochs of its training to the trash.
 Two rows the page places on its own: `send_bar` (the pages it can go to) and `epoch_bar` (Keep
 only this epoch, stressed because it acts on every other epoch, and Move to the trash).
 
-The widget only says what was asked: `send_clicked(target, path)` and `trash_clicked(path,
-keep_only)`, where keep_only means every other epoch of the training. The page does the rest.
+The widget only says what was asked: `send_clicked(target, path)`, `compare_clicked(paths)`
+(Analyze all epochs: the readable epochs of the training, for the Compatibility page) and
+`trash_clicked(path, keep_only)`, where keep_only means every other epoch of the training. The
+page does the rest.
 """
 
 from collections.abc import Callable
@@ -20,6 +22,7 @@ from anima_merger.library.runs import Run
 from anima_merger.ui.widgets.help_card import HelpButton
 from anima_merger.ui.widgets.styles import STRESSED_BUTTON_STYLE
 from anima_merger.viewmodel.convert_choices import lora_remap_reason
+from anima_merger.viewmodel.library_epochs_handoff import compare_refusal, epochs_to_compare
 from anima_merger.viewmodel.library_handoff import SendTarget
 
 _REMAP_TIP = N_(
@@ -30,11 +33,13 @@ _REMAP_TIP = N_(
 
 class LibraryActions(QObject):
     send_clicked = Signal(object, object)  # SendTarget, Path
+    compare_clicked = Signal(object)  # tuple[Path, ...]: the epochs to compare
     trash_clicked = Signal(object, bool)  # Path, keep only this epoch
 
     def __init__(self, language: Callable[[], str], parent: QObject | None = None) -> None:
         super().__init__(parent)
         self._path: Path | None = None
+        self._epochs: tuple[Path, ...] = ()
         self.analyze_button = QPushButton(t("Analyze"))
         self.analyze_button.setToolTip(t("Open this file in the Analysis page."))
         self.preview_button = QPushButton(t("Try in Preview"))
@@ -46,6 +51,8 @@ class LibraryActions(QObject):
             t("Add this LoRA to the list of the Compatibility page, to measure it with others.")
         )
         self.remap_button = QPushButton(t("Remap..."))
+        self.all_epochs_button = QPushButton(t("Analyze all epochs"))
+        self.all_epochs_button.clicked.connect(self._compare)
         self.trash_button = QPushButton(t("Move to the trash..."))
         self.trash_button.setToolTip(
             t("Move this epoch to the trash of the system, after a question.")
@@ -75,6 +82,7 @@ class LibraryActions(QObject):
         rows.setContentsMargins(0, 0, 0, 0)
         first, second = QHBoxLayout(), QHBoxLayout()
         first.addWidget(self.analyze_button)
+        first.addWidget(self.all_epochs_button)
         first.addWidget(self.remap_button)
         first.addStretch(1)
         first.addWidget(HelpButton("library.limit.send", language))
@@ -108,6 +116,27 @@ class LibraryActions(QObject):
         self.keep_only_button.setEnabled(
             facts is not None and run is not None and len(run.files) > 1
         )
+        self._show_compare(run)
+
+    def _show_compare(self, run: Run | None) -> None:
+        if run is None:
+            refusal: str | None = t("Select a training first.")
+            self._epochs = ()
+        else:
+            refusal = compare_refusal(run.files)
+            self._epochs = () if refusal is not None else epochs_to_compare(run.files)
+        self.all_epochs_button.setEnabled(refusal is None)
+        self.all_epochs_button.setToolTip(
+            refusal
+            or t(
+                "Open the Compatibility page with every epoch of this training, to measure them "
+                "against each other. Nothing starts."
+            )
+        )
+
+    def _compare(self) -> None:
+        if self._epochs:
+            self.compare_clicked.emit(self._epochs)
 
     def _send(self, target: SendTarget) -> None:
         if self._path is not None:

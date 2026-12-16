@@ -84,6 +84,9 @@ class PageContext:
     picture_in_preview: Callable[[Path], str] = lambda _path: ""
     # Show the page with this key (a key of `PAGES`)
     show_page: Callable[[str], object] = lambda _key: None
+    # Show the Compatibility page, epochs mode, with these epochs of a training of the Library
+    # (Analyze all epochs); "" or why nothing was changed
+    compare_epochs: Callable[[tuple[Path, ...]], str] = lambda _paths: ""
 
 
 type PageFactory = Callable[[PageContext], QWidget]

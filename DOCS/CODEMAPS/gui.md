@@ -89,7 +89,7 @@ remap), Checks (Analysis to Preview), Archive (Library, History, Queue), and Set
 | Compatibility | `compatibility` | `compat_page.py`, `compat_fields.py`, `epochs_fields.py`, `epochs_result.py` (`EpochsResultView`) | `compat_form`, `compat_run`, `epochs_form`, `epochs_run`, `lora_row_checks`, `lora_target_checks` |
 | Fix conflict | `compat-fix` | `compat_fix_page.py`, `compat_fix_fields.py` | `compat_fix_form` (`compat_fix_args`), `compat_fix_validation`, `compat_fix_recipe`, `compat_fix_result`, `compat_fix_handoff`, `compat_fix_hidden` |
 | Preview | `preview` | `preview_page.py`, `preview_fields.py`, `preview_blocks_fields.py`, `preview_explore_fields.py`, `preview_grid_fields.py`, `preview_sheet_modes.py`, `preview_sheet_run.py`, `preview_sheet_result.py` | `preview_form` (`generate_args`), `preview_grid_form` (`grid_args`), `preview_blocks_form`, `preview_explore_form`, `preview_picture`, `preview_handoff`, `preview_merge`, `preview_memory`, `preview_grid_merge`, `preview_*_result`, `preview_*_validation`, `preview_connector` |
-| LoRA Library | `library` | `library_page.py` and its parts, below | `library_state`, `library_table`, `library_detail`, `library_edit`, `library_trash`, `library_trash_sources`, `library_civitai`, `library_pictures`, `library_folders`, `library_handoff` |
+| LoRA Library | `library` | `library_page.py` and its parts, below | `library_state`, `library_table`, `library_detail`, `library_edit`, `library_trash`, `library_trash_sources`, `library_civitai`, `library_pictures`, `library_folders`, `library_handoff`, `library_epochs_handoff` |
 | History | `history` | `history_page.py`, `history_detail_view.py`, `history_filters.py`, `history_send.py` | `history_state`, `history_table`, `history_detail`, `history_add`, `history_resume` |
 | Queue | `queue` | `queue_page.py` (`QueuePage`) | `job_reason`; `jobs/selection.py` |
 | Settings | `settings` | `settings_page.py` (`SettingsPage`, tabs General, Preview models, Folders and recent files, Library and Civitai; `show_tab`), `runtime_dialog.py`, `runtime_model_box.py` | `runtime_state`, `runtime_models`, `images_folder`, `output_folders`, `runtime/settings_edit.py`, `runtime/recent_files.py` |
@@ -101,7 +101,7 @@ Parts of the page groups:
 - **LoRA Library** (`library_*.py`): `library_user_box.py` (`LibraryUserBox`), `library_scan.py`
   (`LibraryJob`), `library_waiting.py`, `library_actions.py` (`LibraryActions`: `send_bar`, `epoch_bar`), `library_filters.py`,
   `library_tables.py`, `library_detail_view.py` (`LibraryDetailView`: epoch drop-down, tabs from Your data), `library_civitai_tab.py`,
-  `library_pictures_tab.py`, `library_send.py`.
+  `library_pictures_tab.py`, `library_send.py` (`send_lora`, `send_epochs`: Analyze all epochs).
 - **History**: `history_send.py` (Load into the page), `history_filters.py` (`HistoryFilterBar`),
   `history_detail_view.py` (`HistoryDetailView`).
 - **Runtime and models window**: `runtime_dialog.py` (`RuntimeDialog`), opened by
@@ -157,7 +157,7 @@ Each callback returns `""` when it did something, otherwise the reason why nothi
 | Results | `<op>_result.py` and `<op>_run.py`: the words of a finished check or run, the files written, the JSON and CSV savers |
 | Recipes | `merge_recipe.py` (`load_recipe`, `apply_recipe`, `hash_warning`), `*_recipe.py` for the other operations |
 | Hidden options | `<op>_hidden.py`, `hidden_note.py`: the note for options a form keeps but does not show |
-| Hand-overs | `preview_handoff.py` (`LoraHandoff`, `pair_handoff`, `lost_loras`), `preview_merge.py` (`TemporaryMerge`), `library_handoff.py` (`SendTarget`), `compat_fix_handoff.py` (`FixPair`) |
+| Hand-overs | `preview_handoff.py` (`LoraHandoff`, `pair_handoff`, `lost_loras`), `preview_merge.py` (`TemporaryMerge`), `library_handoff.py` (`SendTarget`), `library_epochs_handoff.py` (`epochs_to_compare`, `compare_refusal`), `compat_fix_handoff.py` (`FixPair`) |
 | Shared small pieces | `run_status.py` (`run_status_text`), `job_reason.py` (`job_reason`), `finding_rows.py` (`FindingRow`, `rows_of_job`), `progress_box.py` (`ProgressBox`), `path_text.py` (`expand_home`, `browse_start`), `weights_edit.py` (`WeightsEdit`), `lora_choices.py`, `model_summary.py` (`ModelSummary`, `FileFacts`, `check_model_path`), `merge_choices.py`, `merge_bounds.py`, `listing.py` (`or_list`), `images_folder.py` (`FolderUsage`, `folder_usage`) |
 | Library, History and Runtime state | `library_state.py` (`LibraryState`, `read_library`), `history_state.py` (`HistoryState`, `read_history`), `history_table.py` (`HistoryRow`), `runtime_state.py` (`RuntimeReport`, `read_runtime`), `runtime_models.py` (`ModelEntry`, `model_entries`) |
 
