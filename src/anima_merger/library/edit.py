@@ -26,7 +26,7 @@ from anima_merger.library.model import (
     UserData,
 )
 from anima_merger.library.moves import HashFn
-from anima_merger.library.pictures_match import pictures_of_run
+from anima_merger.library.pictures_match import FoundPicture, pictures_of_run
 from anima_merger.library.runs import Run, file_record_of, pending_files, pending_runs, run_of
 
 
@@ -174,13 +174,23 @@ def clear_choice(index: LibraryIndex, path: Path) -> LibraryIndex:
     return _with_run_record(index, run, run.record.model_copy(update={"chosen": None}))
 
 
-def choose_cover(index: LibraryIndex, path: Path, picture: Path, hash_file: HashFn) -> LibraryIndex:
-    """The index with `picture` (found by the last scan) as the cover of the training of the
+def choose_cover(
+    index: LibraryIndex,
+    path: Path,
+    picture: Path,
+    hash_file: HashFn,
+    *,
+    extra: tuple[FoundPicture, ...] = (),
+) -> LibraryIndex:
+    """The index with `picture` (found by the last scan, or one of `extra`: the images of
+    Civitai of the training, `library.civitai_pictures`) as the cover of the training of the
     file at `path`."""
     run = _run(index, path)
-    if all(item.path != picture for item in index.pictures):
+    extra_paths = {item.picture.path for item in extra}
+    if all(item.path != picture for item in index.pictures) and picture not in extra_paths:
         raise not_a_found_picture(picture)
-    if all(item.picture.path != picture for item in pictures_of_run(index, run)):
+    shown = (*pictures_of_run(index, run), *extra)
+    if all(item.picture.path != picture for item in shown):
         raise not_a_picture_of_the_training(picture)
     index, record = _run_record(index, run, hash_file)
     return _with_run_record(index, run, record.model_copy(update={"cover": picture}))

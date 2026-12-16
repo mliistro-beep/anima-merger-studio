@@ -1100,3 +1100,69 @@ text = "Data del file"
 [[text]]
 source = "a search of this app"
 text = "una ricerca di questa app"
+
+[[text]]
+source = "Adult content"
+text = "Contenuti per adulti"
+
+[[text]]
+source = "Civitai images choice saved."
+text = "Scelta delle immagini di Civitai salvata."
+
+[[text]]
+source = "Download up to 4 images of Civitai for each LoRA found"
+text = "Scarica fino a 4 immagini di Civitai per ogni LoRA trovata"
+
+[[text]]
+source = "From Civitai ({site}), level {level}"
+text = "Da Civitai ({site}), livello {level}"
+
+[[text]]
+source = "Highest level of the images"
+text = "Livello più alto delle immagini"
+
+[[text]]
+source = "Image published on {site} for the model version Civitai answered for this file; the answer gave no SHA-256 to compare, so it is probably this file. Downloaded by a search of this app."
+text = "Immagine pubblicata su {site} per la versione del modello che Civitai ha indicato per questo file; la risposta non dava uno SHA-256 da confrontare, quindi è probabilmente questo file. Scaricata da una ricerca di questa app."
+
+[[text]]
+source = "Image published on {site} for the model version that has this very file (Civitai gave its SHA-256), downloaded by a search of this app."
+text = "Immagine pubblicata su {site} per la versione del modello che ha proprio questo file (Civitai ha dato il suo SHA-256), scaricata da una ricerca di questa app."
+
+[[text]]
+source = "Level: {level} (the one Civitai gives the image)"
+text = "Livello: {level} (quello che Civitai dà all'immagine)"
+
+[[text]]
+source = "Only during a search on Civitai, into the data folder of the app, never beside your models. Off: a search downloads no image."
+text = "Solo durante una ricerca su Civitai, nella cartella dei dati dell'app, mai accanto ai tuoi modelli. Spenta: una ricerca non scarica immagini."
+
+[[text]]
+source = "R, X and XXX images show adult content (nudity, sex). Unlock them only if you are an adult (18 or older, or the age of your country) and the people who use this computer are too. The level is the one Civitai gives each image and may be wrong. Unlock the adult levels?"
+text = "Le immagini R, X e XXX mostrano contenuti per adulti (nudità, sesso). Sbloccale solo se sei maggiorenne (18 anni o l'età del tuo paese) e lo sono anche le persone che usano questo computer. Il livello è quello che Civitai dà a ogni immagine e può essere sbagliato. Sbloccare i livelli per adulti?"
+
+[[text]]
+source = "Show the adult levels (R, X, XXX)"
+text = "Mostra i livelli per adulti (R, X, XXX)"
+
+[[text]]
+source = "Up to {limit}"
+text = "Fino a {limit}"
+
+[[plural]]
+source = "{count} image could not be deleted: check the permissions of the data folder."
+plural = "{count} images could not be deleted: check the permissions of the data folder."
+forms = ["{count} immagine non è stata cancellata: controlla i permessi della cartella dei dati.", "{count} immagini non sono state cancellate: controlla i permessi della cartella dei dati."]
+
+[[plural]]
+source = "{count} image deleted."
+plural = "{count} images deleted."
+forms = ["{count} immagine cancellata.", "{count} immagini cancellate."]
+
+[[text]]
+source = "Civitai images choice saved, but the images above the limit could not be deleted ({reason}); they are not shown, and the next search deletes them."
+text = "Scelta delle immagini di Civitai salvata, ma le immagini sopra il limite non sono state cancellate ({reason}); non vengono mostrate, e la prossima ricerca le cancella."
+
+[[text]]
+source = "Civitai images choice saved. Deleting the images above the limit..."
+text = "Scelta delle immagini di Civitai salvata. Cancello le immagini sopra il limite..."

@@ -176,11 +176,12 @@ def test_the_data_files_have_the_same_names_in_both_languages() -> None:
 
 def test_cards_do_not_contain_emojis_or_placeholders() -> None:
     forbidden = re.compile("[\U0001f300-\U0001faff☀-➿]|TODO|FIXME|XXX")
+    levels = re.compile(r"\bR, X(,| and| or| e| o) XXX\b")  # the levels of Civitai images
     for language in available_languages():
         guide = load_guide(language)
         for key in guide.card_keys():
             card = guide.card(key)
-            text = " ".join(all_texts(card))
+            text = levels.sub("", " ".join(all_texts(card)))
             assert not forbidden.search(text), key
 
 

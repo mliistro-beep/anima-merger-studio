@@ -4768,7 +4768,25 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
     salta ciò che non può togliere e lo conta (`PruneOutcome`); una copia più piccola chiesta non viene ingrandita.
     Lo spazio su disco non ha un tetto complessivo (4 immagini da al massimo 10 MB per LoRA, di solito molto meno con
     la copia da 1024): da dire nella guida in r6b.
-- Stato: iniziata il 2026-12-12; M5a, M5b e M5c complete; M5r in corso, r1, r2, r3, r4, r5 fatte (r5 02556d7), prossima r6.
+  - r6a committata `a673af2` il 2026-12-16 (suite 12792 passati, 64 saltati, copertura 99,66%).
+  - r6b scritta il 2026-12-16: `library/civitai_pictures.py` (`run_pictures`: le immagini salvate come immagini
+    dell'addestramento, tipo `civitai`, con il livello, dopo quelle accanto ai file e prima dei campioni; certe quando
+    Civitai ha dato lo SHA-256, probabili altrimenti; mai nell'indice), copertina automatica nell'ordine accanto al
+    file, Civitai, campione, generata; una immagine di Civitai si può scegliere come copertina (`choose_cover(...,
+    extra=...)`, anche `library set --cover`); `library show` le elenca con le altre immagini. Impostazioni, scheda
+    Libreria e Civitai: `ui/widgets/civitai_images.py` (`CivitaiImagesBox`: casella, tendina del limite con R, X, XXX
+    spenti, "Mostra i livelli per adulti" con avviso da confermare; togliendola il limite torna a PG-13),
+    `viewmodel/library_civitai_images.py` (`set_civitai_images`: salva subito, un limite più basso cancella subito
+    le immagini sopra, con l'indice bloccato). `LibraryState.image_limit` e `images_root`. Schede della guida
+    `library.limit.civitai-images` (numeri dal codice) e `library.warning.civitai-adult`; la scheda
+    `library.limit.civitai` non dice più che non si scarica nulla. Il controllo dei segnaposto della guida accetta i
+    nomi dei livelli "R, X o XXX".
+    Dalla revisione: il salvataggio della scelta è subito, la cancellazione delle immagini sopra un limite più basso
+    gira fuori dal thread della finestra e senza il blocco dell'indice (lo legge soltanto: il file si sostituisce con
+    una rinomina), così la finestra non aspetta una ricerca o una Scansione; la pulizia lascia i `.partial` con meno di
+    10 minuti (uno scaricamento in corso); l'indice rifiuta immagini di tipo `civitai`; `set_cover` vuole sempre il
+    limite; `library set --cover` riconosce anche attraverso un collegamento un'immagine di Civitai.
+- Stato: iniziata il 2026-12-12; M5a, M5b e M5c complete; M5r in corso, r1-r6 fatte (r5 02556d7, r6a a673af2, r6b committata il 2026-12-16), prossima r8 poi r7.
 
 ## Dopo la 0.1
 

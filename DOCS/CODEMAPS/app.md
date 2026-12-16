@@ -141,6 +141,7 @@ chunks of the pictures.
 | Civitai (only when the user turns it on) | `civitai_client.py`, `civitai_lookup.py`, `civitai_parse.py` | ask Civitai about a file by SHA-256; the answer is untrusted data | `look_up`, `CivitaiFacts` |
 | Civitai info files (after a scan, no network) | `civitai_info.py` | read the `name.civitai.info` other programs leave beside a LoRA; a search of this app wins | `read_civitai_infos`, `CivitaiFacts.source` |
 | Civitai images (during a search) | `civitai_images.py`, `civitai_images_fetch.py` | up to 4 images of a found file within the level limit, downloaded into `library/civitai-images/<sha256>/` of the data folder, deleted when no longer wanted | `wanted_images`, `fetch_images`, `prune_images`, `saved_images`, `CivitaiImage` |
+| Civitai images among the pictures of a training | `civitai_pictures.py` | the saved images as `FoundPicture` (kind `civitai`, with their level), after those beside the files; the cover may take them | `run_pictures`, `file_civitai_pictures` |
 
 Tests: `test_library_*.py` (unit), `tests/e2e/test_library_*.py` (window).
 

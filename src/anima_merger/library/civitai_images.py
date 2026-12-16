@@ -20,11 +20,13 @@ from typing import Final
 
 from anima_merger.library.civitai_lookup import civitai_of
 from anima_merger.library.model import CivitaiFacts, CivitaiImage, LibraryIndex
+from anima_merger.runtime.settings import IMAGE_LEVELS
 
 IMAGES_PER_FILE: Final = 4
 MAX_IMAGE_BYTES: Final = 10 * 1024 * 1024
 SIZED_WIDTH: Final = 1024  # a smaller copy is asked from the image server (to be checked)
 IMAGE_KINDS: Final = ("png", "jpeg", "webp")
+LEVEL_NAMES: Final = {level: name for name, level in IMAGE_LEVELS.items()}  # 2: "PG-13"
 _IMAGE_HOST: Final = "image.civitai.com"
 _SIZE_PART = re.compile(r"width=(\d{1,6})|original=true")
 _NAME = re.compile(r"(com|red)-(\d{1,2})-([0-9a-f]{8})\.(png|jpeg|webp)")

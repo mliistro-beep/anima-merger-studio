@@ -1,10 +1,10 @@
 """The cover of a training on the Library page (no Qt, M5r4).
 
 The picture the user chose (Use as cover, in the Pictures tab) when Scan still finds it; else
-the best picture found for the training: beside a file before a sample of the training tool,
-a sample before a picture made with the LoRA; then one of the epoch shown; then a certain match
-before a probable one; then the order of `pictures_of_run`. A chosen picture that is gone is
-said, and the cover falls back to the automatic one.
+the best picture found for the training: beside a file before an image of Civitai, that before
+a sample of the training tool, a sample before a picture made with the LoRA; then one of the
+epoch shown; then a certain match before a probable one; then the order of `run_pictures`. A
+chosen picture that is gone is said, and the cover falls back to the automatic one.
 """
 
 from dataclasses import dataclass
@@ -15,7 +15,7 @@ from anima_merger.library.pictures_match import FoundPicture
 from anima_merger.library.runs import Run
 from anima_merger.viewmodel.library_pictures import picture_caption
 
-_KIND_ORDER = {"beside": 0, "sample": 1, "generated": 2}
+_KIND_ORDER = {"beside": 0, "civitai": 1, "sample": 2, "generated": 3}
 
 
 @dataclass(frozen=True)

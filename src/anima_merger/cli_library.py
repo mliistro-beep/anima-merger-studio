@@ -52,8 +52,8 @@ from anima_merger.cli_library_format import (
     state_lines,
 )
 from anima_merger.cli_library_images import download as download_images
+from anima_merger.cli_library_images import images_root
 from anima_merger.cli_library_images import prune as prune_images
-from anima_merger.cli_library_images import show_lines as image_lines
 from anima_merger.cli_library_images import state_lines as image_state_lines
 from anima_merger.cli_library_pictures import cover_line, picture_lines
 from anima_merger.cli_run import guarded
@@ -68,6 +68,7 @@ from anima_merger.library.civitai_lookup import (
     sites_of,
     with_lookup,
 )
+from anima_merger.library.civitai_pictures import file_civitai_pictures, run_pictures
 from anima_merger.library.edit import (
     KEEP,
     DataChange,
@@ -90,7 +91,7 @@ from anima_merger.library.index_file import (
 )
 from anima_merger.library.labels_import import import_labels
 from anima_merger.library.model import LibraryIndex
-from anima_merger.library.pictures_match import pictures_of_run
+from anima_merger.library.pictures_match import FoundPicture
 from anima_merger.library.pictures_scan import scan_pictures
 from anima_merger.library.runs import file_record_of, run_of, runs_of
 from anima_merger.library.scan import rebase_scan, scan_library
@@ -100,6 +101,7 @@ from anima_merger.runtime.data_dir_access import prepare_data_dir
 from anima_merger.runtime.images_dir import images_folder, pictures_dir
 from anima_merger.runtime.paths import RuntimePaths
 from anima_merger.runtime.settings import (
+    IMAGE_LEVELS,
     Settings,
     load_settings,
     save_settings,
@@ -145,15 +147,15 @@ def _indexed(index: LibraryIndex, text: str) -> Path:
     return given if found is None else found
 
 
-def _indexed_picture(index: LibraryIndex, text: str) -> Path:
+def _indexed_picture(index: LibraryIndex, text: str, extra: tuple[FoundPicture, ...]) -> Path:
     """The path under which the index lists the picture `text` (it may list it through a
-    link), as `_indexed` does for a LoRA file."""
+    link), as `_indexed` does for a LoRA file; `extra`: the images of Civitai of the training."""
     given = _full(text)
-    if any(item.path == given for item in index.pictures):
+    known = (*(item.path for item in index.pictures), *(item.picture.path for item in extra))
+    if given in known:
         return given
     real = given.resolve()
-    found = next((item.path for item in index.pictures if item.path.resolve() == real), None)
-    return given if found is None else found
+    return next((path for path in known if path.resolve() == real), given)
 
 
 def _images_dir(settings: Settings, index_path: Path) -> Path:
@@ -314,10 +316,10 @@ def _show(args: argparse.Namespace) -> int:
         raise not_in_library(path)
     facts = next(item for item in run.files if item.path == path)
     print_lines(show_lines(run, facts, file_record_of(index, path)))
-    found = pictures_of_run(index, run)
+    root, limit = images_root(_index_path(settings)), IMAGE_LEVELS[settings.civitai_image_limit]
+    found = run_pictures(index, run, root, limit)
     print_lines([cover_line(run, found), *picture_lines(found, path)])
     print_lines(civitai_lines(civitai_of(index, facts.sha256)))
-    print_lines(image_lines(index, _index_path(settings), settings, facts.sha256))
     return EXIT_OK
 
 
@@ -339,7 +341,9 @@ def _change(args: argparse.Namespace) -> DataChange:
     )
 
 
-def _apply(index: LibraryIndex, path: Path, args: argparse.Namespace) -> LibraryIndex:
+def _apply(
+    index: LibraryIndex, path: Path, args: argparse.Namespace, extra: tuple[FoundPicture, ...]
+) -> LibraryIndex:
     change = _change(args)
     if change != DataChange():
         edit = set_file_data if args.only_this_file else set_run_data
@@ -349,7 +353,9 @@ def _apply(index: LibraryIndex, path: Path, args: argparse.Namespace) -> Library
     if args.no_chosen:
         index = clear_choice(index, path)
     if args.cover is not None:
-        index = choose_cover(index, path, _indexed_picture(index, args.cover), _hash)
+        index = choose_cover(
+            index, path, _indexed_picture(index, args.cover, extra), _hash, extra=extra
+        )
     if args.no_cover:
         index = clear_cover(index, path)
     return index
@@ -368,7 +374,10 @@ def _set(args: argparse.Namespace) -> int:
     try:
         with _locked_index(settings) as path:
             index = load_index(path)
-            save_index(path, _apply(index, _indexed(index, args.file), args))
+            file = _indexed(index, args.file)
+            limit = IMAGE_LEVELS[settings.civitai_image_limit]
+            extra = file_civitai_pictures(index, file, images_root(path), limit)
+            save_index(path, _apply(index, file, args, extra))
     except ValidationError as exc:
         print_error(
             f"These values cannot be kept ({validation_problems(exc)}). Use plain text without "

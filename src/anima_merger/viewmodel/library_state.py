@@ -18,7 +18,8 @@ from anima_merger.i18n import t, tn
 from anima_merger.library.index_file import index_path_for, load_index
 from anima_merger.library.model import LibraryIndex
 from anima_merger.library.runs import Run, pending_files, pending_runs, runs_of
-from anima_merger.runtime.settings import CivitaiChoice, load_settings
+from anima_merger.runtime.paths import RuntimePaths
+from anima_merger.runtime.settings import IMAGE_LEVELS, SAFE_LIMIT, CivitaiChoice, load_settings
 
 _NS = 1_000_000_000
 
@@ -30,6 +31,7 @@ class LibraryState:
     index_path: Path
     runs: tuple[Run, ...]
     civitai: CivitaiChoice = "off"  # the sites the Library may ask
+    image_limit: int = IMAGE_LEVELS[SAFE_LIMIT]  # the highest level of Civitai images shown
 
     @classmethod
     def of(
@@ -38,19 +40,28 @@ class LibraryState:
         index: LibraryIndex,
         index_path: Path,
         civitai: CivitaiChoice = "off",
+        image_limit: int = IMAGE_LEVELS[SAFE_LIMIT],
     ) -> "LibraryState":
-        return cls(folders, index, index_path, runs_of(index), civitai)
+        return cls(folders, index, index_path, runs_of(index), civitai, image_limit)
+
+    @property
+    def images_root(self) -> Path:
+        """Where the images of Civitai downloaded for this index are."""
+        return RuntimePaths(self.index_path.parent).civitai_images_dir
 
     def with_index(self, index: LibraryIndex) -> "LibraryState":
         """The same folders and choices with an index just saved."""
-        return LibraryState.of(self.folders, index, self.index_path, self.civitai)
+        return LibraryState.of(self.folders, index, self.index_path, self.civitai, self.image_limit)
 
 
 def read_library(settings_path: Path) -> LibraryState:
     """The folders and the index; the errors of the settings and of the index go on."""
     settings = load_settings(settings_path)
     path = index_path_for(settings, sys.platform, os.environ, Path.home())
-    return LibraryState.of(settings.library_dirs, load_index(path), path, settings.civitai_sites)
+    limit = IMAGE_LEVELS[settings.civitai_image_limit]
+    return LibraryState.of(
+        settings.library_dirs, load_index(path), path, settings.civitai_sites, limit
+    )
 
 
 def folders_changed(state: LibraryState) -> bool:

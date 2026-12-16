@@ -74,7 +74,7 @@ def test_a_search_downloads_the_images_up_to_pg13(
     assert code == 0 and "Civitai images: 1 downloaded" in out
     assert saved(home) == ["com-0.png"] and len(civitai.images) == 1
     shown = run(capsys, "show", acl(lib))[1]
-    assert "Civitai image (PG):" in shown and "com-0-" in shown
+    assert "Civitai image (PG)" in shown and "com-0-" in shown
 
 
 def test_no_images_downloads_nothing(

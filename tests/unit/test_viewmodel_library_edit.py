@@ -134,11 +134,11 @@ def test_the_cover_is_set_and_cleared(index_path: Path) -> None:
     found = PictureFacts(path=picture, size=1, mtime_ns=1, kind="beside")
     save_index(index_path, index.model_copy(update={"pictures": (found,)}))
 
-    covered = set_cover(index_path, A1, picture, hash_file=sha)
+    covered = set_cover(index_path, A1, picture, hash_file=sha, image_limit=2)
 
     record = runs_of(covered)[0].record
     assert record is not None and record.cover == picture
-    assert set_cover(index_path, A1, None, hash_file=sha).runs == ()
+    assert set_cover(index_path, A1, None, hash_file=sha, image_limit=2).runs == ()
 
 
 def test_a_waiting_training_with_a_cover_only_says_so(tmp_path: Path) -> None:

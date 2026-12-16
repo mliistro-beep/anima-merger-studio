@@ -163,7 +163,8 @@ class FileFacts(BaseModel):
         return self.path.name
 
 
-PictureKind = Literal["beside", "sample", "generated"]
+# civitai: an image of Civitai saved by the app (M5r6), never kept in the index, made when shown
+PictureKind = Literal["beside", "sample", "generated", "civitai"]
 
 
 class PictureLora(BaseModel):
@@ -339,6 +340,14 @@ class LibraryIndex(BaseModel):
     def _one_entry_per_path(cls, value: tuple[FileFacts, ...]) -> tuple[FileFacts, ...]:
         if len({item.path for item in value}) != len(value):
             raise ValueError(t("a file is listed more than once"))
+        return value
+
+    @field_validator("pictures")
+    @classmethod
+    def _no_civitai_pictures(cls, value: tuple[PictureFacts, ...]) -> tuple[PictureFacts, ...]:
+        """The images of Civitai are made when shown (`library.civitai_pictures`), never kept."""
+        if any(item.kind == "civitai" for item in value):
+            raise ValueError(t("a picture of Civitai cannot be kept in the index"))
         return value
 
     @field_validator("civitai")

@@ -180,9 +180,10 @@ def test_lowering_the_limit_deletes_the_images_above_it(tmp_path: Path) -> None:
 def test_the_images_of_an_answer_gone_are_deleted(tmp_path: Path) -> None:
     index = index_of(answer(image(0)))
     fetch_images(index, (SHA,), tmp_path, limit=1, fetch=Server())
-    (saved_images(tmp_path, index, SHA, limit=1)[0].path.with_suffix(".png.partial")).write_bytes(
-        b"x"
-    )
+    partial = saved_images(tmp_path, index, SHA, limit=1)[0].path.with_suffix(".png.partial")
+    partial.write_bytes(b"x")
+    old = partial.stat().st_mtime - 3600  # left by a download that stopped long ago
+    os.utime(partial, (old, old))
 
     removed = prune_images(index_of(), tmp_path, limit=1)
 
@@ -255,3 +256,19 @@ def test_pruning_skips_what_it_cannot_remove_and_goes_on(tmp_path: Path) -> None
     removed = prune_images(index_of(), tmp_path, limit=1)
 
     assert removed.removed == 2 and not images_dir_of(tmp_path, OTHER).exists()
+
+
+def test_a_recent_partial_file_is_left_to_the_download_that_writes_it(tmp_path: Path) -> None:
+    index = index_of(answer(image(0)))
+    folder = images_dir_of(tmp_path, SHA)
+    folder.mkdir(parents=True)
+    fresh = folder / f"com-0-{'c' * 8}.png.partial"
+    stale = folder / f"com-1-{'d' * 8}.png.partial"
+    fresh.write_bytes(b"x")
+    stale.write_bytes(b"x")
+    old = fresh.stat().st_mtime - 3600
+    os.utime(stale, (old, old))
+
+    prune_images(index, tmp_path, limit=1)
+
+    assert fresh.exists() and not stale.exists()

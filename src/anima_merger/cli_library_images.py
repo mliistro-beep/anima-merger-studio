@@ -1,6 +1,7 @@
-"""The images of Civitai in the terminal (M5r6): the downloads of `library civitai`, the lines
-of `library show` and of `library civitai-images`. What is wanted and where it is saved:
-`library.civitai_images`; downloading and deleting: `library.civitai_images_fetch`."""
+"""The images of Civitai in the terminal (M5r6): the downloads of `library civitai` and the
+lines of `library civitai-images` (`library show` lists them with the pictures). What is
+wanted and where it is saved: `library.civitai_images`; downloading and deleting:
+`library.civitai_images_fetch`."""
 
 import sys
 import time
@@ -11,14 +12,13 @@ from typing import Final
 from anima_merger.cli import clear_progress, progress_for
 from anima_merger.cli_format import safe_text
 from anima_merger.library.civitai_client import fetch_bytes
-from anima_merger.library.civitai_images import MAX_IMAGE_BYTES, saved_images
+from anima_merger.library.civitai_images import MAX_IMAGE_BYTES
 from anima_merger.library.civitai_images_fetch import ImagesOutcome, fetch_images, prune_images
 from anima_merger.library.model import LibraryIndex
 from anima_merger.runtime.paths import RuntimePaths
 from anima_merger.runtime.settings import IMAGE_LEVELS, Settings
 
 IMAGE_PAUSE_SECONDS: Final = 0.5  # between two images: the image server of Civitai
-_LIMIT_OF: Final = {level: name for name, level in IMAGE_LEVELS.items()}
 _ADULT_NOTE: Final = (
     "adult levels: unlocked (R, X and XXX show adult content: adults only; the level is the "
     "one Civitai gives each image)"
@@ -98,19 +98,6 @@ def download(
     finally:
         clear_progress(sys.stderr)
     return _outcome_lines(outcome)
-
-
-def show_lines(
-    index: LibraryIndex, index_path: Path, settings: Settings, sha256: str | None
-) -> list[str]:
-    """The images of Civitai saved for one file, for `library show`."""
-    found = saved_images(
-        images_root(index_path), index, sha256, IMAGE_LEVELS[settings.civitai_image_limit]
-    )
-    return [
-        f"  Civitai image ({_LIMIT_OF[image.level]}): {safe_text(str(image.path))}"
-        for image in found
-    ]
 
 
 def state_lines(settings: Settings) -> list[str]:

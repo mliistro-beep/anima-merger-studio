@@ -34,11 +34,12 @@ from anima_merger.core.hashing import sha256_of_file
 from anima_merger.guide.error_groups import error_key
 from anima_merger.i18n import t
 from anima_merger.library.civitai_lookup import civitai_of
+from anima_merger.library.civitai_pictures import run_pictures
 from anima_merger.library.model import LibraryIndex
 from anima_merger.library.named_files import KnownFile
-from anima_merger.library.pictures_match import FoundPicture, pictures_of_run
+from anima_merger.library.pictures_match import FoundPicture
 from anima_merger.library.runs import Run, file_record_of
-from anima_merger.runtime.settings import Settings
+from anima_merger.runtime.settings import IMAGE_LEVELS, Settings
 from anima_merger.ui.background_call import BackgroundCall
 from anima_merger.ui.library_actions import LibraryActions
 from anima_merger.ui.library_detail_view import LibraryDetailView
@@ -255,7 +256,11 @@ class LibraryPage(QWidget):
         if self.state is not None and self._folders_before is None:
             self._folders_before = self.state.folders
         if self.state is not None:
-            self.state = dataclasses.replace(self.state, civitai=settings.civitai_sites)
+            self.state = dataclasses.replace(
+                self.state,
+                civitai=settings.civitai_sites,
+                image_limit=IMAGE_LEVELS[settings.civitai_image_limit],
+            )
             self._update_buttons()
         self.refresh()
 
@@ -352,7 +357,8 @@ class LibraryPage(QWidget):
     def _pictures(self, run: Run | None) -> tuple[FoundPicture, ...]:
         if run is None or self.state is None:
             return ()
-        return pictures_of_run(self.state.index, run)
+        state = self.state
+        return run_pictures(state.index, run, state.images_root, state.image_limit)
 
     def _epoch_picked(self, path: object) -> None:
         """The user selected another epoch: ask before it drops changes of the file alone."""
@@ -446,7 +452,14 @@ class LibraryPage(QWidget):
         cover = picture if isinstance(picture, Path) else None
         done = t("The cover is saved.") if cover is not None else t("The automatic cover is back.")
         self._write(
-            lambda: set_cover(state.index_path, path, cover, hash_file=sha256_of_file), done
+            lambda: set_cover(
+                state.index_path,
+                path,
+                cover,
+                hash_file=sha256_of_file,
+                image_limit=state.image_limit,
+            ),
+            done,
         )
 
     def forget(self, place: object) -> None:

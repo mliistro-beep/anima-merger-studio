@@ -44,6 +44,7 @@ from anima_merger.runtime.settings_edit import (
     save_images_dir,
     settings_warnings,
 )
+from anima_merger.ui.widgets.civitai_images import CivitaiImagesBox
 from anima_merger.ui.widgets.civitai_sites import CivitaiSitesBox
 from anima_merger.ui.widgets.help_card import HelpButton
 from anima_merger.ui.widgets.images_folder import ImagesFolderBox
@@ -122,6 +123,8 @@ class SettingsPage(QWidget):
         self.library_box.folders_saved.connect(self._box_saved)
         self.civitai_box = CivitaiSitesBox(settings_path, language)
         self.civitai_box.sites_saved.connect(self._box_saved)
+        self.civitai_images_box = CivitaiImagesBox(settings_path, language)
+        self.civitai_images_box.images_saved.connect(self._box_saved)
         self.output_box = OutputFoldersBox(settings_path, language)
         self.output_box.folders_saved.connect(self._box_saved)
         self.recent_box = RecentFilesBox(settings_path, language)
@@ -249,7 +252,13 @@ class SettingsPage(QWidget):
             expanding=self.models_table,
         )
         self._add_tab("folders", t("Folders and recent files"), self.output_box, self.recent_box)
-        self._add_tab("library", t("Library and Civitai"), self.library_box, self.civitai_box)
+        self._add_tab(
+            "library",
+            t("Library and Civitai"),
+            self.library_box,
+            self.civitai_box,
+            self.civitai_images_box,
+        )
 
     def _add_tab(
         self, key: str, title: str, *parts: QWidget | QLayout, expanding: QWidget | None = None
@@ -309,6 +318,7 @@ class SettingsPage(QWidget):
         self.output_box.set_enabled(enabled)
         self.library_box.set_enabled(enabled)
         self.civitai_box.set_enabled(enabled)
+        self.civitai_images_box.set_enabled(enabled)
 
     def _show_settings(self, settings: Settings) -> None:
         self.images_box.set_saved(settings.images_dir)
@@ -329,6 +339,7 @@ class SettingsPage(QWidget):
         self.output_box.show_settings(settings)
         self.library_box.show_folders(settings.library_dirs)
         self.civitai_box.show_choice(settings.civitai_sites)
+        self.civitai_images_box.show_settings(settings)
 
     def _box_saved(self, settings: Settings) -> None:
         """A folder of the Library or of the new models, or the Civitai choice, changed: the file

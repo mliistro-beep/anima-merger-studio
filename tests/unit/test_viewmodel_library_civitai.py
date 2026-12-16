@@ -140,3 +140,44 @@ def test_the_words_of_civitai_become_the_trigger_words_of_the_training(tmp_path:
     changed = use_civitai_words(index_path, FILE.path, ("a", "b"), lambda _p: SHA)
     assert changed.runs[0].data.triggers == ("a", "b")
     assert load_index(index_path) == changed
+
+
+def test_the_image_choices_are_saved_and_a_lower_limit_deletes_after(tmp_path: Path) -> None:
+    from anima_merger.library.civitai_images import image_name, images_dir_of
+    from anima_merger.library.index_file import library_file
+    from anima_merger.library.model import CivitaiImage
+    from anima_merger.runtime.paths import RuntimePaths
+    from anima_merger.viewmodel.library_civitai_images import (
+        prune_civitai_images,
+        save_civitai_images,
+    )
+
+    data = tmp_path / "data"
+    environ = {"ANIMA_MERGER_DATA_DIR": str(data)}
+    settings_path = tmp_path / "settings.json"
+    images = (
+        CivitaiImage(url="https://image.civitai.com/k/a/0.jpeg", level=1),
+        CivitaiImage(url="https://image.civitai.com/k/b/1.jpeg", level=8),
+    )
+    answer = CivitaiFacts(sha256=SHA, site="com", checked_at_ns=1, found=True, images=images)
+    data.mkdir()
+    save_index(library_file(data), LibraryIndex(files=(FILE,), civitai=(answer,)))
+    folder = images_dir_of(RuntimePaths(data).civitai_images_dir, SHA)
+    folder.mkdir(parents=True)
+    for position, item in enumerate(images):
+        (folder / image_name("com", position, item, "png")).write_bytes(b"x")
+
+    with pytest.raises(Exception, match="adult"):
+        save_civitai_images(settings_path, limit="X")
+    adult = save_civitai_images(settings_path, limit="X", adult=True)
+    assert adult.settings.civitai_image_limit == "X" and not adult.lowered
+    locked = save_civitai_images(settings_path, adult=False)
+    assert locked.settings.civitai_image_limit == "PG-13" and locked.lowered
+    assert load_settings(settings_path).civitai_adult is False
+    assert len(list(folder.iterdir())) == 2  # saving deletes nothing: the prune does
+
+    outcome = prune_civitai_images(locked.settings, environ=environ, home=tmp_path)
+
+    assert outcome.removed == 1 and len(list(folder.iterdir())) == 1
+    off = save_civitai_images(settings_path, on=False)
+    assert not off.settings.civitai_images and not off.lowered

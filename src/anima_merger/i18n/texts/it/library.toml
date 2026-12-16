@@ -176,3 +176,7 @@ text = "non è un indirizzo https"
 [[text]]
 source = "it is not a level of Civitai"
 text = "non è un livello di Civitai"
+
+[[text]]
+source = "a picture of Civitai cannot be kept in the index"
+text = "un'immagine di Civitai non può essere tenuta nell'indice"

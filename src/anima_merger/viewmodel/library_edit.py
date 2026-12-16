@@ -15,6 +15,7 @@ from pydantic import ValidationError
 
 from anima_merger.core.errors import AnimaMergerError
 from anima_merger.i18n import t
+from anima_merger.library.civitai_pictures import file_civitai_pictures
 from anima_merger.library.edit import (
     DataChange,
     choose_cover,
@@ -37,6 +38,7 @@ from anima_merger.library.model import (
 )
 from anima_merger.library.moves import HashFn
 from anima_merger.library.runs import Run, pending_files, pending_runs
+from anima_merger.runtime.paths import RuntimePaths
 from anima_merger.runtime.settings import validation_problems
 from anima_merger.viewmodel.library_table import type_name
 
@@ -117,15 +119,23 @@ def set_choice(index_path: Path, path: Path, *, chosen: bool, hash_file: HashFn)
 
 
 def set_cover(
-    index_path: Path, path: Path, picture: Path | None, *, hash_file: HashFn
+    index_path: Path,
+    path: Path,
+    picture: Path | None,
+    *,
+    hash_file: HashFn,
+    image_limit: int,
 ) -> LibraryIndex:
-    """Make `picture` the cover of the training of the file at `path`; None forgets it."""
+    """Make `picture` the cover of the training of the file at `path` (an image of Civitai up
+    to `image_limit` too); None forgets it."""
     with index_lock(index_path):
         index = load_index(index_path)
         if picture is None:
             changed = clear_cover(index, path)
         else:
-            changed = choose_cover(index, path, picture, hash_file)
+            root = RuntimePaths(index_path.parent).civitai_images_dir
+            extra = file_civitai_pictures(index, path, root, image_limit)
+            changed = choose_cover(index, path, picture, hash_file, extra=extra)
         save_index(index_path, changed)
     return changed
 

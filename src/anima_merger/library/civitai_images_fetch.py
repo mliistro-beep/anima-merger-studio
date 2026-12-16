@@ -10,11 +10,12 @@ picture, is a problem of that image only.
 `prune_images` deletes what is no longer wanted: the folder of a file without an answer that
 found it, and the images above the limit or replaced by another image at their place. Only
 files with names written by the app are deleted; links are removed, never followed; an entry
-that cannot be removed is counted and skipped.
+that cannot be removed is counted and skipped; a recent `.partial` (a download that runs) stays.
 """
 
 import contextlib
 import os
+import time
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -38,6 +39,8 @@ from anima_merger.library.model import CivitaiFacts, CivitaiImage, LibraryIndex
 
 FetchBytesFn = Callable[[str], bytes | None]
 _PARTIAL: Final = ".partial"
+# A `.partial` file younger than this may be written by a download that runs: it is left alone
+STALE_PARTIAL_SECONDS: Final = 600
 _SHA256_CHARS: Final = frozenset("0123456789abcdef")
 _SHA256_LENGTH: Final = 64
 
@@ -182,18 +185,22 @@ def _kept_names(index: LibraryIndex, sha256: str, limit: int) -> set[tuple[str, 
     }
 
 
-def _unwanted(entry: os.DirEntry[str], kept: set[tuple[str, int, str]]) -> bool:
+def _unwanted(entry: os.DirEntry[str], kept: set[tuple[str, int, str]], now: float) -> bool:
     if not (entry.is_symlink() or entry.is_file(follow_symlinks=False)):
         return False  # a folder or a device with such a name: not written by the app
-    partial = entry.name.endswith(_PARTIAL)
     parsed = parse_image_name(entry.name.removesuffix(_PARTIAL))
-    return parsed is not None and (partial or parsed not in kept)
+    if parsed is None:
+        return False
+    if entry.name.endswith(_PARTIAL):
+        return now - entry.stat(follow_symlinks=False).st_mtime > STALE_PARTIAL_SECONDS
+    return parsed not in kept
 
 
 def _prune_folder(folder: Path, kept: set[tuple[str, int, str]]) -> PruneOutcome:
     removed = failed = 0
+    now = time.time()
     with os.scandir(folder) as entries:
-        unwanted = [entry.path for entry in entries if _unwanted(entry, kept)]
+        unwanted = [entry.path for entry in entries if _unwanted(entry, kept, now)]
     for path in unwanted:
         try:
             os.unlink(path)  # a link is removed itself, never what it points to
