@@ -4538,6 +4538,10 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
   fa subito dopo M5c, come parte a sé, con un bozzetto da approvare prima.
 - Richiesta dell'utente del 2026-12-13: le voci delle pagine nella barra a sinistra devono sembrare pulsanti; ora sono
   testo semplice. Da fare con il riordino della Libreria.
+- Dalla prova a schermo di M5c (utente, 2026-12-16): nelle Impostazioni il riquadro "File recenti" con "Svuota i
+  recenti" sta sotto il bordo della finestra (1100x700) e non si trova senza scorrere fino in fondo; la barra di
+  scorrimento si nota poco. Da sistemare con il riordino della Libreria, ripensando la disposizione di tutta la pagina
+  Impostazioni nello stesso bozzetto (decisione dell'utente).
 - Limiti noti da correggere prima della release (priorità bassa, annotati il 2026-10-31):
   - M0.6: una LoHa/LoKr che tocca solo blocchi oltre il 27 risulta "non Anima" invece di
     "generazione non supportata" (`count_anima_modules` conta zero moduli perché quei blocchi
@@ -4637,7 +4641,14 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
     preset), `ui/widgets/saved_presets.py`. Nell'editor dei pesi (Merge, finestra dei pesi di una LoRA, epoche della
     Compatibilità) i preset dell'utente stanno nella stessa tendina, sotto quelli dell'app, con "Salva come preset..." ed
     "Elimina preset..."; valore basso e alto spenti quando se ne sceglie uno. Scheda nuova `anima.limit.saved-presets`.
-- Stato: iniziata il 2026-12-12; M5a e M5b complete; M5c in corso, c1 e c2 fatte, da fare la prova a schermo (c3).
+  - c3 fatta il 2026-12-16, prova a schermo dell'utente con l'app reinstallata, otto punti su nove positivi: Recenti
+    in Merge LoRA con la LoRA scelta in Resize; gruppi Checkpoint e LoRA in Converti; copia rinominata spenta con "ora
+    non c'è"; preset salvato sotto quelli dell'app; Applica che riporta i pesi salvati con basso e alto spenti;
+    conferma sullo stesso nome e nome `flat` rifiutato; preset spento con il motivo su un altro numero di blocchi;
+    Elimina con conferma e pesi lasciati nelle caselle. Il punto su "Svuota i recenti" nelle Impostazioni non è
+    riuscito perché il pulsante è fuori vista (c'è, ma bisogna scorrere); annotato sopra, si sistema con il riordino.
+- Stato: iniziata il 2026-12-12; M5a, M5b e M5c complete; prossima parte il riordino di Libreria LoRA, barra a sinistra e
+  Impostazioni, con un bozzetto da approvare prima.
 
 ## Dopo la 0.1
 
