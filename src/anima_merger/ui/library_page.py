@@ -61,6 +61,7 @@ from anima_merger.viewmodel.library_edit import (
     forget_waiting,
     save_form,
     set_choice,
+    set_cover,
     waiting_entries,
 )
 from anima_merger.viewmodel.library_folders import scan_end_text, scan_job
@@ -195,6 +196,7 @@ class LibraryPage(QWidget):
         civitai_tab.look_up_all_clicked.connect(lambda: self.look_up(every_file=True))
         civitai_tab.use_words_clicked.connect(self.use_words)
         self.detail.pictures_tab.use_in_preview.connect(self.picture_in_preview)
+        self.detail.pictures_tab.cover_chosen.connect(self.choose_cover)
         self.action_bar = LibraryActions(language, parent=self)
         self.action_bar.send_clicked.connect(self.send)
         self.action_bar.compare_clicked.connect(self.compare_epochs)
@@ -434,6 +436,17 @@ class LibraryPage(QWidget):
         self._write(
             lambda: set_choice(state.index_path, path, chosen=chosen, hash_file=sha256_of_file),
             done,
+        )
+
+    def choose_cover(self, picture: object) -> None:
+        """Save `picture` as the cover of the selected training; None forgets the choice."""
+        state, path = self.state, self.detail.selected_path()
+        if state is None or path is None or not self._can_write():
+            return
+        cover = picture if isinstance(picture, Path) else None
+        done = t("The cover is saved.") if cover is not None else t("The automatic cover is back.")
+        self._write(
+            lambda: set_cover(state.index_path, path, cover, hash_file=sha256_of_file), done
         )
 
     def forget(self, place: object) -> None:

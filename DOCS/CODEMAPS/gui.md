@@ -100,8 +100,8 @@ Parts of the page groups:
   Blocks, Explore and Grid modes), `SheetResultBox` (the images, "Save this merge").
 - **LoRA Library** (`library_*.py`): `library_user_box.py` (`LibraryUserBox`), `library_scan.py`
   (`LibraryJob`), `library_waiting.py`, `library_actions.py` (`LibraryActions`: `send_bar`, `epoch_bar`), `library_filters.py`,
-  `library_tables.py`, `library_detail_view.py` (`LibraryDetailView`: epoch drop-down, tabs from Your data), `library_civitai_tab.py`,
-  `library_pictures_tab.py`, `library_send.py` (`send_lora`, `send_epochs`: Analyze all epochs).
+  `library_tables.py`, `library_detail_view.py` (`LibraryDetailView`: cover beside the title, epoch drop-down, tabs from Your data), `library_civitai_tab.py`,
+  `library_pictures_tab.py` (Use as cover, Automatic cover), `library_send.py` (`send_lora`, `send_epochs`: Analyze all epochs).
 - **History**: `history_send.py` (Load into the page), `history_filters.py` (`HistoryFilterBar`),
   `history_detail_view.py` (`HistoryDetailView`).
 - **Runtime and models window**: `runtime_dialog.py` (`RuntimeDialog`), opened by

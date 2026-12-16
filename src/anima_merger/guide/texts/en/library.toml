@@ -173,3 +173,11 @@ what = "Before Move to the trash or Keep only this epoch asks, the History is re
 effect = "Only a warning: you can move the file all the same, and put it back from the trash. While it is in the trash, Load into the page and Resume of the History will not find it, and the recipes that name it cannot be made again. A file is matched by its SHA-256 when both the Library and the History know it (certain, even when the file was moved or renamed); otherwise by the same path (probable: another file may have taken that path since). Operations whose files are all gone are counted apart."
 details = "The SHA-256 of a Library file is known once some step hashed it (a Civitai look-up, a match with a picture); the History knows it from the recipe of the file made. No file is hashed when you press the button, so the question comes at once. When the History cannot be read the question says so. Files made outside this app are not known unless you added them to the History with Add files."
 reliability = "probabile"
+
+[[card]]
+key = "library.limit.cover"
+kind = "limit"
+title = "Cover, Use as cover, Automatic cover"
+what = "The picture shown beside the name of a training, above the tabs. Use as cover makes the picture selected in the Pictures tab the cover; Automatic cover forgets your choice. A click on the cover opens the Pictures tab at it."
+effect = "Without a choice the cover is the best picture Scan found for the training: one beside a file first, then a sample of the training tool, then an image made with the LoRA; among those, one of the epoch shown, and a certain match before a probable one. Your choice belongs to the training (every epoch shares it) and is saved as soon as you press the button (while a scan runs the Library asks you to wait and saves nothing); it follows the training when its folder is moved or renamed. A picture you chose that is gone (moved, deleted) is said under the cover, which goes back to the automatic one; Automatic cover forgets that choice. The cover only shows: nothing is written beside your files and no picture is changed. From the terminal: anima-merger library set FILE --cover PICTURE, or --no-cover."
+reliability = "certo"

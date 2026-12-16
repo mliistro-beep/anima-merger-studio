@@ -4718,7 +4718,14 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
     `--cover` trova l'immagine anche attraverso un collegamento, come il file della LoRA; l'elenco dei dati in attesa
     nel terminale dice "solo la copertina".
     Committata il 2026-12-16 (suite 12706 passati, 64 saltati, copertura 99%).
-- Stato: iniziata il 2026-12-12; M5a, M5b e M5c complete; M5r in corso, r1, r2, r3a, r3b e r4a fatte, prossima r4b.
+  - r4b scritta il 2026-12-16: copertina di 96 pixel accanto al titolo nel pannello, con la didascalia (da dove viene,
+    quante immagini); la miniatura si fa subito dopo, senza bloccare la finestra; un clic apre la scheda Immagini
+    sull'immagine. Nella scheda Immagini "Usa come copertina" e "Copertina automatica", salvati subito. La finestra
+    scende ancora a 700 pixel. Scheda della guida `library.limit.cover` (italiano e inglese, certo).
+    Dalla revisione: nessun nuovo caricamento della miniatura dopo un salvataggio; una scelta sparita si dimentica con
+    Copertina automatica; clic al rilascio del mouse; guida precisata. Committata il 2026-12-16 (suite 12715 passati,
+    64 saltati; i 2 test del testo semplice, corretti dopo, passano).
+- Stato: iniziata il 2026-12-12; M5a, M5b e M5c complete; M5r in corso, r1, r2, r3, r4 fatte, prossima r5.
 
 ## Dopo la 0.1
 

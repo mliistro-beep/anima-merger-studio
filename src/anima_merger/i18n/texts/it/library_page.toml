@@ -1048,3 +1048,39 @@ text = "solo l'epoca scelta e la copertina"
 [[text]]
 source = "the cover only"
 text = "solo la copertina"
+
+[[text]]
+source = "Use as cover"
+text = "Usa come copertina"
+
+[[text]]
+source = "Show the selected picture as the cover of this training, above the tabs."
+text = "Mostra l'immagine selezionata come copertina di questo addestramento, sopra le schede."
+
+[[text]]
+source = "Automatic cover"
+text = "Copertina automatica"
+
+[[text]]
+source = "Forget the cover you chose: the best picture found is shown again."
+text = "Dimentica la copertina che hai scelto: torna la migliore immagine trovata."
+
+[[text]]
+source = "Cover"
+text = "Copertina"
+
+[[text]]
+source = "Show the pictures of this training."
+text = "Mostra le immagini di questo addestramento."
+
+[[text]]
+source = "(no preview)"
+text = "(nessuna anteprima)"
+
+[[text]]
+source = "The cover is saved."
+text = "La copertina è salvata."
+
+[[text]]
+source = "The automatic cover is back."
+text = "È tornata la copertina automatica."

@@ -222,6 +222,7 @@ EXPECTED_LABELS = {
     "library.limit.trash": "certo",
     "library.limit.trash-sources": "probabile",
     "library.limit.pictures": "certo",
+    "library.limit.cover": "certo",
     "library.limit.civitai": "certo",
     "generate.model": "probabile",
     "generate.merge": "probabile",
