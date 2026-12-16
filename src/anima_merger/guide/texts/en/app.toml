@@ -43,7 +43,7 @@ kind = "limit"
 title = "The settings file"
 what = "The Settings page is saved in settings.json, in the folder anima-merger-studio of the config folder (~/.config on Linux, AppData/Roaming on Windows, Library/Application Support on macOS). The size and position of the window, its last page and the mode are in window.ini beside it."
 effect = "A settings file that cannot be read, or that a newer version of the app wrote, is never replaced: the page says what is wrong and its fields stay off. Correct the file by hand, or rename it to start again from the defaults, then press Reload."
-details = "The data folder can be anywhere; the settings file always stays in the config folder."
+details = "The data folder can be anywhere; the settings file always stays in the config folder. Save and Reload are for the General tab. In the other tabs nothing waits for Save: a folder for new models is saved when you leave its field or press Enter, a Library folder and the Civitai choice as soon as you change them, Clear the recent files empties the list at once, and the Preview models tab only shows the links."
 reliability = "certo"
 
 [[card]]

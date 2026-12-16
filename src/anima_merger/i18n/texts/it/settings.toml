@@ -416,3 +416,15 @@ text = "questo file non si può tenere tra i recenti ({problems})"
 [[text]]
 source = "Rename it or its folder to have it there; it can be used all the same"
 text = "Rinomina il file o la sua cartella per averlo lì; si può usare comunque"
+
+[[text]]
+source = "Preview models"
+text = "Modelli delle anteprime"
+
+[[text]]
+source = "Folders and recent files"
+text = "Cartelle e recenti"
+
+[[text]]
+source = "Library and Civitai"
+text = "Libreria e Civitai"

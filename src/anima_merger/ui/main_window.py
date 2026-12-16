@@ -372,6 +372,7 @@ class MainWindow(QWidget):
         page = self._pages.get("settings")
         if isinstance(page, SettingsPage):
             self.show_page("settings")
+            page.show_tab("general")
             page.images_dir_picker.edit.setFocus()
 
     def change_library_folders(self) -> None:
@@ -379,6 +380,7 @@ class MainWindow(QWidget):
         page = self._pages.get("settings")
         if isinstance(page, SettingsPage):
             self.show_page("settings")
+            page.show_tab("library")
             page.library_box.add_button.setFocus()
 
     def send_from_library(self, target: SendTarget, path: Path) -> str:

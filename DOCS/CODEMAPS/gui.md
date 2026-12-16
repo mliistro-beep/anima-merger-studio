@@ -92,7 +92,7 @@ remap), Checks (Analysis to Preview), Archive (Library, History, Queue), and Set
 | LoRA Library | `library` | `library_page.py` and its parts, below | `library_state`, `library_table`, `library_detail`, `library_edit`, `library_trash`, `library_trash_sources`, `library_civitai`, `library_pictures`, `library_folders`, `library_handoff` |
 | History | `history` | `history_page.py`, `history_detail_view.py`, `history_filters.py`, `history_send.py` | `history_state`, `history_table`, `history_detail`, `history_add`, `history_resume` |
 | Queue | `queue` | `queue_page.py` (`QueuePage`) | `job_reason`; `jobs/selection.py` |
-| Settings | `settings` | `settings_page.py` (`SettingsPage`), `runtime_dialog.py`, `runtime_model_box.py` | `runtime_state`, `runtime_models`, `images_folder`, `output_folders`, `runtime/settings_edit.py`, `runtime/recent_files.py` |
+| Settings | `settings` | `settings_page.py` (`SettingsPage`, tabs General, Preview models, Folders and recent files, Library and Civitai; `show_tab`), `runtime_dialog.py`, `runtime_model_box.py` | `runtime_state`, `runtime_models`, `images_folder`, `output_folders`, `runtime/settings_edit.py`, `runtime/recent_files.py` |
 
 Parts of the page groups:
 

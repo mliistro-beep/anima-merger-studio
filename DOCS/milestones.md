@@ -4669,7 +4669,14 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
     alla pagina prima o dopo nell'ordine delle pagine (non con la ricerca per posizione di Qt), la pagina mostrata
     dall'app scorre in vista, colori presi dalla palette (tema scuro leggibile). La pagina ricordata è salvata per
     chiave, quindi il nuovo ordine non la cambia.
-- Stato: iniziata il 2026-12-12; M5a, M5b e M5c complete; M5r in corso, r1 scritta.
+  - r1 committata `6929d85` il 2026-12-16 (suite 12624 passati, 64 saltati, copertura 99,76%).
+  - r2 scritta il 2026-12-16: Impostazioni in quattro schede (`SettingsPage.tabs`, `show_tab`), ognuna in un'area che
+    scorre; i messaggi del file sotto le schede, visibili da tutte; "Cambia cartella" della Libreria apre la scheda
+    Libreria e Civitai, quello delle immagini apre Generale. Scheda `app.limit.settings-file`: Salva e Ricarica valgono
+    per la scheda Generale, il resto si salva subito.
+  - r2 committata il 2026-12-16 (suite 12635 passati, 64 saltati, copertura 99,76%; un test delle cartelle di uscita
+    ora apre la scheda Cartelle e recenti).
+- Stato: iniziata il 2026-12-12; M5a, M5b e M5c complete; M5r in corso, r1 e r2 fatte, prossima r3.
 
 ## Dopo la 0.1
 

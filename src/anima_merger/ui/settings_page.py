@@ -19,11 +19,13 @@ from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
     QHeaderView,
+    QLayout,
     QPushButton,
     QScrollArea,
     QSpinBox,
     QTableWidget,
     QTableWidgetItem,
+    QTabWidget,
     QVBoxLayout,
     QWidget,
 )
@@ -178,6 +180,16 @@ class SettingsPage(QWidget):
         self.gpu_spin.setToolTip(t(_TIPS["gpu"]))
         self.language_combo.setToolTip(t(_TIPS["language"]))
         self.models_table = self._build_models_table()
+        self._assemble_tabs(self._general_form(), self._models_title())
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.addWidget(self.tabs, 1)
+        # Below the tabs: what saving or reading the file said is seen from every tab.
+        outer.addWidget(self.message_label)
+        outer.addWidget(self.warning_label)
+
+    def _general_form(self) -> QVBoxLayout:
+        """The fields of the General tab, with Save and Reload under them."""
         form = QFormLayout()
         form.addRow(
             plain_label(t("Data folder")), self._with_help(self.data_dir_picker, "setup.data-dir")
@@ -198,20 +210,13 @@ class SettingsPage(QWidget):
         buttons.addWidget(self.reload_button)
         buttons.addWidget(HelpButton("app.limit.settings-file", self._language))
         buttons.addStretch(1)
-        # In a scroll area: the page may be taller than a small window (decision of M4.8d2).
-        content = QWidget()
-        scroll = QScrollArea()
-        scroll.setWidgetResizable(True)
-        scroll.setFrameShape(QFrame.Shape.NoFrame)
-        scroll.setWidget(content)
-        outer = QVBoxLayout(self)
-        outer.setContentsMargins(0, 0, 0, 0)
-        outer.addWidget(scroll)
-        layout = QVBoxLayout(content)
-        layout.addLayout(form)
-        layout.addLayout(buttons)
-        layout.addWidget(self.message_label)
-        layout.addWidget(self.warning_label)
+        general = QVBoxLayout()
+        general.addLayout(form)
+        general.addLayout(buttons)
+        return general
+
+    def _models_title(self) -> QHBoxLayout:
+        """The title of the Preview models tab, with the Runtime and models button."""
         self.runtime_button = QPushButton(t("Runtime and models..."))
         self.runtime_button.setToolTip(
             t(
@@ -230,12 +235,49 @@ class SettingsPage(QWidget):
         )
         models_title.addWidget(HelpButton("models.limit.states", self._language))
         models_title.addWidget(self.runtime_button)
-        layout.addLayout(models_title)
-        layout.addWidget(self.models_table, 1)
-        layout.addWidget(self.output_box)
-        layout.addWidget(self.recent_box)
-        layout.addWidget(self.library_box)
-        layout.addWidget(self.civitai_box)
+        return models_title
+
+    def _assemble_tabs(self, general: QVBoxLayout, models_title: QHBoxLayout) -> None:
+        self.tabs = QTabWidget()
+        self._tab_keys: list[str] = []
+        self._add_tab("general", t("General"), general)
+        self._add_tab(
+            "models",
+            t("Preview models"),
+            models_title,
+            self.models_table,
+            expanding=self.models_table,
+        )
+        self._add_tab("folders", t("Folders and recent files"), self.output_box, self.recent_box)
+        self._add_tab("library", t("Library and Civitai"), self.library_box, self.civitai_box)
+
+    def _add_tab(
+        self, key: str, title: str, *parts: QWidget | QLayout, expanding: QWidget | None = None
+    ) -> None:
+        """A tab with these parts from the top, in a scroll area: a small window still reaches
+        all of them (decision of M4.8d2). The `expanding` part takes the free height; without
+        one the parts stay at the top."""
+        content = QWidget()
+        layout = QVBoxLayout(content)
+        for part in parts:
+            if isinstance(part, QLayout):
+                layout.addLayout(part)
+            else:
+                layout.addWidget(part, 1 if part is expanding else 0)
+        if expanding is None:
+            layout.addStretch(1)
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.Shape.NoFrame)
+        scroll.setWidget(content)
+        self.tabs.addTab(scroll, title)
+        self._tab_keys.append(key)
+
+    def show_tab(self, key: str) -> None:
+        """Show the tab with this key: general, models, folders or library; another key leaves
+        the tab shown."""
+        if key in self._tab_keys:
+            self.tabs.setCurrentIndex(self._tab_keys.index(key))
 
     def _with_help(self, field: QWidget, key: str, *, stretch: bool = False) -> QHBoxLayout:
         """The field with the ? of its card beside it (a short field keeps its own width)."""

@@ -154,6 +154,7 @@ def test_a_saved_folder_that_is_gone_has_a_warning(
     window = make_window()
     window.show()
     window.show_page("settings")
+    window.settings_page.show_tab("folders")  # the box is in this tab (M5r2)
     note = window.settings_page.output_box.notes[OutputKind.LORA]
 
     qtbot.waitUntil(note.isVisible, timeout=3000)
