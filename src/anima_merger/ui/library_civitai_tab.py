@@ -78,6 +78,7 @@ class LibraryCivitaiTab(QWidget):
         search.addWidget(self.again_button)
         search.addStretch(1)
         search.addWidget(HelpButton("library.limit.civitai", language))
+        search.addWidget(HelpButton("library.limit.civitai-info", language))
         answer = QHBoxLayout()
         answer.addWidget(self.open_button)
         answer.addWidget(self.words_button)

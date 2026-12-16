@@ -122,6 +122,7 @@ def scan_lines(outcome: ScanOutcome, runs: int) -> list[str]:
             f"{plural(files_waiting, 'file with your data is', 'files with your data are')} gone:"
             " the data wait (see 'list --missing')."
         )
+    lines += _info_lines(outcome)
     if outcome.pictures is not None:
         lines.append(
             f"{plural(outcome.pictures, 'picture of the LoRAs', 'pictures of the LoRAs')} "
@@ -134,6 +135,23 @@ def scan_lines(outcome: ScanOutcome, runs: int) -> list[str]:
         )
     if outcome.cancelled:
         lines.append(SCAN_CANCELLED)
+    return lines
+
+
+def _info_lines(outcome: ScanOutcome) -> list[str]:
+    """What the scan read from the .civitai.info files other programs leave beside a LoRA."""
+    lines = []
+    if outcome.civitai_infos:
+        count = plural(outcome.civitai_infos, ".civitai.info file", ".civitai.info files")
+        lines.append(f"Civitai data read from {count} (no network).")
+    if outcome.infos_refused:
+        count = plural(len(outcome.infos_refused), ".civitai.info file", ".civitai.info files")
+        lines.append(
+            f"{count} could not be used (not readable, not an answer of Civitai with the SHA-256 "
+            "of the file, about another file, or its LoRA could not be read); the Civitai tab "
+            "can look the file up instead:"
+        )
+        lines += [f"  {safe_text(str(path))}" for path in outcome.infos_refused]
     return lines
 
 

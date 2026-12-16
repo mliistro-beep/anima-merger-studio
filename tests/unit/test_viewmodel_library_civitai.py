@@ -75,6 +75,21 @@ def test_found_shows_rows_link_and_words() -> None:
     assert all(row.reliability for row in view.rows if row.label != "Checked")
 
 
+def test_an_answer_read_from_an_info_file_says_so() -> None:
+    from_file = found().model_copy(update={"source": "file", "site": "com"})
+
+    values = {row.label: row.value for row in civitai_view((from_file,), "off", FILE).rows}
+
+    assert values["Source"] == "the .civitai.info file beside the LoRA (no network)"
+    assert "File date" in values and "Checked" not in values
+
+
+def test_an_answer_of_a_search_says_so() -> None:
+    values = {row.label: row.value for row in civitai_view((found(),), "both", FILE).rows}
+
+    assert values["Source"] == "a search of this app" and "Checked" in values
+
+
 def test_another_base_model_is_a_warning() -> None:
     view = civitai_view((found(baseModel="Pony"),), "both", FILE)
     assert "not Anima" in view.note

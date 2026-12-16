@@ -23,8 +23,9 @@ from anima_merger.core.escape import FORBIDDEN_CATEGORIES
 from anima_merger.i18n import t
 from anima_merger.runtime.settings import AbsolutePath
 
-# 2: last complete scan; 3: pictures; 4: Civitai; 5: cover of a training (older ones are read)
-INDEX_VERSION: Final = 5
+# 2: last complete scan; 3: pictures; 4: Civitai; 5: cover of a training; 6: Civitai answers read
+# from a .civitai.info file (older ones are read)
+INDEX_VERSION: Final = 6
 # Raised whenever what is read from a header changes: every file is then read again.
 READER_VERSION: Final = 2
 
@@ -178,6 +179,8 @@ class PictureFacts(BaseModel):
 
 
 CivitaiSite = Literal["com", "red"]
+# network: a search of this app; file: a .civitai.info file left beside the LoRA by another program
+CivitaiSource = Literal["network", "file"]
 CIVITAI_SITES: Final[tuple[CivitaiSite, ...]] = ("com", "red")
 
 
@@ -185,7 +188,9 @@ class CivitaiFacts(BaseModel):
     """What one Civitai site said about the file with this SHA-256 (`library.civitai_parse`).
 
     `found` False keeps the "not found" of that site, so that it is not asked again until the
-    user does. The texts come from the site: escaped and shortened. The link is built from the
+    user does. `source` says where the answer was read: a search of this app, or the
+    `.civitai.info` file beside the LoRA (`library.civitai_info`; `checked_at_ns` is then the time
+    of that file). The texts come from the site: escaped and shortened. The link is built from the
     ids, never taken from the answer.
     """
 
@@ -209,6 +214,7 @@ class CivitaiFacts(BaseModel):
     model_checked: bool = True
     trained_words: tuple[Word, ...] = Field(default=(), max_length=MAX_WORDS)
     tags: tuple[Word, ...] = Field(default=(), max_length=MAX_WORDS)
+    source: CivitaiSource = "network"
 
     @property
     def url(self) -> str | None:

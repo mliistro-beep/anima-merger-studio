@@ -1084,3 +1084,19 @@ text = "La copertina è salvata."
 [[text]]
 source = "The automatic cover is back."
 text = "È tornata la copertina automatica."
+
+[[text]]
+source = "Source"
+text = "Provenienza"
+
+[[text]]
+source = "the .civitai.info file beside the LoRA (no network)"
+text = "il file .civitai.info accanto alla LoRA (senza rete)"
+
+[[text]]
+source = "File date"
+text = "Data del file"
+
+[[text]]
+source = "a search of this app"
+text = "una ricerca di questa app"

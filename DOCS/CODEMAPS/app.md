@@ -139,6 +139,7 @@ chunks of the pictures.
 | Trainings | `runs.py`, `search.py`, `edit.py`, `moves.py`, `labels_import.py` | group files by training and epoch; search; the user's changes (data, chosen epoch, cover of a training); a moved file follows its data; import of a types file | `search`, `LibraryQuery`, `reattach`, `reanchor`, `import_labels` |
 | Pictures | `picture_facts.py`, `pictures_scan.py`, `pictures_match.py`, `png_text.py` | the samples and generated pictures beside a LoRA; PNG text chunks without decoding the image | `scan_pictures`, `pictures_of_run`, `read_png_texts` |
 | Civitai (only when the user turns it on) | `civitai_client.py`, `civitai_lookup.py`, `civitai_parse.py` | ask Civitai about a file by SHA-256; the answer is untrusted data | `look_up`, `CivitaiFacts` |
+| Civitai info files (after a scan, no network) | `civitai_info.py` | read the `name.civitai.info` other programs leave beside a LoRA; a search of this app wins | `read_civitai_infos`, `CivitaiFacts.source` |
 
 Tests: `test_library_*.py` (unit), `tests/e2e/test_library_*.py` (window).
 

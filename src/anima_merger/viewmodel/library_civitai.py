@@ -85,7 +85,13 @@ def _found_rows(item: CivitaiFacts) -> tuple[DetailRow, ...]:
         (t("Tags"), ", ".join(item.tags) or None),
     )
     rows += [DetailRow(label, value, how) for label, value in optional if value]
-    rows.append(DetailRow(t("Checked"), _date(item.checked_at_ns)))
+    if item.source == "file":
+        source = t("the .civitai.info file beside the LoRA (no network)")
+        rows.append(DetailRow(t("Source"), source, CERTAIN))
+        rows.append(DetailRow(t("File date"), _date(item.checked_at_ns)))
+    else:
+        rows.append(DetailRow(t("Source"), t("a search of this app"), CERTAIN))
+        rows.append(DetailRow(t("Checked"), _date(item.checked_at_ns)))
     return tuple(rows)
 
 

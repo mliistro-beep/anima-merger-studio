@@ -56,6 +56,7 @@ from anima_merger.cli_run import guarded
 from anima_merger.core.blockmap.labels import read_labels
 from anima_merger.core.hashing import sha256_of_file
 from anima_merger.library.civitai_client import fetch_json
+from anima_merger.library.civitai_info import read_civitai_infos
 from anima_merger.library.civitai_lookup import (
     civitai_of,
     look_up,
@@ -243,7 +244,14 @@ def _scan() -> int:
                 cancel=stop,
                 progress=moved,
             )
-            pictures = None
+            pictures, infos = None, None
+            if not outcome.cancelled and not stop():
+                infos = read_civitai_infos(
+                    index,
+                    cancel=stop,
+                    progress=progress_for(sys.stderr, "Reading .civitai.info files (SHA-256)"),
+                )
+                index = infos.index
             if not outcome.cancelled and not stop():
                 found = scan_pictures(
                     index,
@@ -267,6 +275,8 @@ def _scan() -> int:
         index=index,
         pictures=pictures,
         pictures_stopped=not outcome.cancelled and pictures is None,
+        civitai_infos=None if infos is None or infos.cancelled else infos.read,
+        infos_refused=() if infos is None else infos.refused,
     )
     print_lines(scan_lines(saved, len(runs_of(index))))
     return EXIT_OK

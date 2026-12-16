@@ -25,7 +25,13 @@ from pydantic import ValidationError
 from anima_merger.core.hashing import sha256_of_file
 from anima_merger.core.jobs import CancelFn, ProgressFn
 from anima_merger.library.facts import read_file_facts
-from anima_merger.library.model import READER_VERSION, FileFacts, LibraryIndex
+from anima_merger.library.model import (
+    MAX_CIVITAI,
+    READER_VERSION,
+    CivitaiFacts,
+    FileFacts,
+    LibraryIndex,
+)
 from anima_merger.library.moves import HashFn, reanchor, reattach
 from anima_merger.library.walk import find_lora_files
 
@@ -47,6 +53,8 @@ class ScanOutcome:
     skipped: tuple[Path, ...] = ()  # files whose name cannot be kept (control characters)
     pictures: int | None = None  # pictures of the LoRAs found after the files; None: not looked
     pictures_stopped: bool = False  # the search of pictures was stopped: the old ones are kept
+    civitai_infos: int | None = None  # .civitai.info files read after the files; None: not looked
+    infos_refused: tuple[Path, ...] = ()  # .civitai.info files that could not be used
 
 
 def _unchanged(old: FileFacts | None, path: Path) -> FileFacts | None:
@@ -136,6 +144,30 @@ def _with_hashes(
     )
 
 
+def _laid_answers(
+    start: LibraryIndex, scanned: LibraryIndex, current: LibraryIndex
+) -> tuple[CivitaiFacts, ...]:
+    """The answers of Civitai of `current` with what the scan did to those of the info files
+    (`library.civitai_info`): the ones it read are laid over, unless a search made meanwhile
+    answered for the same file and site; the ones it dropped leave."""
+    before = set(start.civitai)
+    read = {
+        (a.sha256, a.site): a for a in scanned.civitai if a.source == "file" and a not in before
+    }
+    dropped = {a for a in before if a.source == "file"} - set(scanned.civitai)
+    kept: dict[tuple[str, str], CivitaiFacts] = {}
+    for answer in current.civitai:
+        if answer in dropped:
+            continue
+        key = (answer.sha256, answer.site)
+        if key in read and answer.source == "file":
+            continue  # the newer reading of the same info file replaces it
+        kept[key] = answer
+    for key, answer in read.items():
+        kept.setdefault(key, answer)  # a search made meanwhile wins
+    return tuple(kept.values())[-MAX_CIVITAI:]
+
+
 def rebase_scan(
     start: LibraryIndex,
     scanned: LibraryIndex,
@@ -148,7 +180,8 @@ def rebase_scan(
     """The scan result `scanned` (made from `start`) laid over `current`, the index as it is now.
 
     When something changed while the scan ran (another command, the window), the files and the
-    pictures of the scan are kept with the answers of Civitai and the hashes of `current`. When
+    pictures of the scan are kept with the answers of Civitai and the hashes of `current` (with
+    the answers the scan read from the info files, `_laid_answers`). When
     the user's data changed too, those of `current` are kept, and they are given to moved files
     again. Otherwise `scanned` is the answer as it is.
     """
@@ -156,9 +189,11 @@ def rebase_scan(
         return scanned
     files = _with_hashes(scanned.files, current.files)
     if (current.runs, current.file_data) == (start.runs, start.file_data):
-        return scanned.model_copy(update={"files": files, "civitai": current.civitai})
+        civitai = _laid_answers(start, scanned, current)
+        return scanned.model_copy(update={"files": files, "civitai": civitai})
     laid = {
         "files": files,
+        "civitai": _laid_answers(start, scanned, current),
         "pictures": scanned.pictures,
         "scanned_folders": scanned.scanned_folders,
         "scanned_at_ns": scanned.scanned_at_ns,

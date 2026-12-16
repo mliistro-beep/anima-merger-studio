@@ -181,3 +181,11 @@ title = "Cover, Use as cover, Automatic cover"
 what = "The picture shown beside the name of a training, above the tabs. Use as cover makes the picture selected in the Pictures tab the cover; Automatic cover forgets your choice. A click on the cover opens the Pictures tab at it."
 effect = "Without a choice the cover is the best picture Scan found for the training: one beside a file first, then a sample of the training tool, then an image made with the LoRA; among those, one of the epoch shown, and a certain match before a probable one. Your choice belongs to the training (every epoch shares it) and is saved as soon as you press the button (while a scan runs the Library asks you to wait and saves nothing); it follows the training when its folder is moved or renamed. A picture you chose that is gone (moved, deleted) is said under the cover, which goes back to the automatic one; Automatic cover forgets that choice. The cover only shows: nothing is written beside your files and no picture is changed. From the terminal: anima-merger library set FILE --cover PICTURE, or --no-cover."
 reliability = "certo"
+
+[[card]]
+key = "library.limit.civitai-info"
+kind = "limit"
+title = "Civitai data from a .civitai.info file"
+what = "Programs that download LoRAs from Civitai (for example Civitai Helper for A1111 and Forge) save beside name.safetensors a file name.civitai.info: what civitai.com said about that file. Scan reads it, without any network, also when Civitai is off in Settings."
+effect = "The Civitai tab then shows those facts, with Source: the .civitai.info file beside the LoRA, and the date of that file. To read it, Scan computes the SHA-256 of that LoRA once (it takes a moment for a large file; the hash is kept), and keeps the facts only when the file names that same SHA-256: an info file about another file, not readable, or larger than 8 MB is not used, and Scan names it. A search made with this app wins over the info file, because it is more recent; Ask again in the Civitai tab asks the site. An info file changed since is read again at the next Scan; the facts of an info file you delete leave the Library at the next Scan (when a LoRA with an info file cannot be read during that Scan, they stay until a Scan that reads it). Nothing is written beside your files."
+reliability = "certo"

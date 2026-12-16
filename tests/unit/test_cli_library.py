@@ -14,10 +14,12 @@ import pytest
 
 from anima_merger import cli_library
 from anima_merger.cli import main
+from anima_merger.core.hashing import sha256_of_file
 from anima_merger.library.index_file import index_lock, load_index, save_index
 from anima_merger.library.model import Anchor, RunRecord, UserData
 from anima_merger.library.pictures_scan import scan_pictures
 from anima_merger.library.scan import rebase_scan
+from tests.unit.civitai_helpers import version_answer
 from tests.unit.library_helpers import make_epoch
 from tests.unit.picture_helpers import merger_texts, write_png
 
@@ -605,3 +607,23 @@ def test_a_cover_given_through_a_link_is_the_picture_scan_found(
     assert (
         f"Cover: yours, {picture}" in run(capsys, "show", str(lib / "acl" / "acl.safetensors"))[1]
     )
+
+
+def test_a_scan_reads_the_civitai_info_files_and_show_says_where_from(
+    home: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    lib = ready(home, capsys)
+    final = lib / "acl" / "acl.safetensors"
+    (lib / "acl" / "acl.civitai.info").write_text(
+        json.dumps(version_answer(sha256_of_file(final))), encoding="utf-8"
+    )
+    (lib / "ink" / "ink.civitai.info").write_text("{broken", encoding="utf-8")
+
+    code, out, _ = run(capsys, "scan")
+
+    assert code == 0
+    assert "Civitai data read from 1 .civitai.info file (no network)." in out
+    assert "1 .civitai.info file could not be used" in out and "ink.civitai.info" in out
+    shown = run(capsys, "show", str(final))[1]
+    assert "Civitai (civitai.com, from the .civitai.info file of" in shown
+    assert "Not Artists Styles" in shown

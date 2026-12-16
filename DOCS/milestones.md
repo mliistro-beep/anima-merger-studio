@@ -4725,6 +4725,13 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
     Dalla revisione: nessun nuovo caricamento della miniatura dopo un salvataggio; una scelta sparita si dimentica con
     Copertina automatica; clic al rilascio del mouse; guida precisata. Committata il 2026-12-16 (suite 12715 passati,
     64 saltati; i 2 test del testo semplice, corretti dopo, passano).
+- r5 scritta il 2026-12-16: `library/civitai_info.py` legge dopo la Scansione, senza rete, il `nome.civitai.info` lasciato
+  accanto alla LoRA da altri programmi (Civitai Helper e simili): calcola una volta lo SHA-256 della LoRA e tiene la
+  risposta solo se il file indica quello SHA-256, con gli stessi controlli di una risposta del sito e al massimo 8 MB.
+  `CivitaiFacts.source` (`network` o `file`, indice versione 6). Una ricerca dell'app vince; un file info invariato non
+  si rilegge; i dati di un file info cancellato escono (non quando una LoRA con un file info non dà il suo SHA-256: allora restano). Dalla revisione: una copia della LoRA con il file info rifiutato non nasconde più quello buono di un'altra copia. L'unione con la Libreria cambiata nel frattempo tiene le
+  risposte lette (`_laid_answers`). Il riepilogo della Scansione dice quanti file info ha letto e nomina quelli non
+  usati; la scheda Civitai e `library show` dicono la provenienza. Scheda della guida `library.limit.civitai-info`.
 - Stato: iniziata il 2026-12-12; M5a, M5b e M5c complete; M5r in corso, r1, r2, r3, r4 fatte, prossima r5.
 
 ## Dopo la 0.1

@@ -326,3 +326,34 @@ def test_a_rebase_keeps_the_answers_and_hashes_written_meanwhile(tmp_path: Path)
 
     assert merged.civitai == (answer,) and merged.scanned_at_ns == 42
     assert [item.sha256 for item in merged.files] == [sha] * len(files)
+
+
+def test_a_rebase_keeps_the_answers_of_info_files_read_by_the_scan(tmp_path: Path) -> None:
+    lib = library(tmp_path)
+    start = scan_library(LibraryIndex(), [lib]).index
+    from_file = CivitaiFacts(
+        sha256="b" * 64, site="com", checked_at_ns=2, found=False, source="file"
+    )
+    gone = CivitaiFacts(sha256="c" * 64, site="com", checked_at_ns=3, found=False, source="file")
+    start = start.model_copy(update={"civitai": (gone,)})
+    scanned = start.model_copy(update={"civitai": (from_file,)})  # read one, dropped one
+    searched = CivitaiFacts(sha256="a" * 64, site="com", checked_at_ns=1, found=False)
+    current = start.model_copy(update={"civitai": (gone, searched)})
+
+    merged = rebase_scan(start, scanned, current)
+
+    assert set(merged.civitai) == {searched, from_file}
+
+
+def test_a_search_made_meanwhile_wins_over_an_info_file_read_by_the_scan(tmp_path: Path) -> None:
+    lib = library(tmp_path)
+    start = scan_library(LibraryIndex(), [lib]).index
+    sha = "b" * 64
+    from_file = CivitaiFacts(sha256=sha, site="com", checked_at_ns=2, found=False, source="file")
+    scanned = start.model_copy(update={"civitai": (from_file,)})
+    searched = CivitaiFacts(sha256=sha, site="com", checked_at_ns=1, found=False)
+    current = start.model_copy(update={"civitai": (searched,)})
+
+    merged = rebase_scan(start, scanned, current)
+
+    assert merged.civitai == (searched,)

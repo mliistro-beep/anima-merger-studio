@@ -224,6 +224,7 @@ EXPECTED_LABELS = {
     "library.limit.pictures": "certo",
     "library.limit.cover": "certo",
     "library.limit.civitai": "certo",
+    "library.limit.civitai-info": "certo",
     "generate.model": "probabile",
     "generate.merge": "probabile",
     "generate.method": "da_verificare",
@@ -595,3 +596,12 @@ def test_the_help_of_the_terminal_names_the_default_folder_of_the_images(
     text = " ".join(capsys.readouterr().out.split())
     assert IMAGES_FOLDER_NAME in text
     assert "else in the 'generated' folder" not in text
+
+
+def test_the_info_file_card_gives_the_size_limit_of_the_code() -> None:
+    from anima_merger.library.civitai_info import MAX_INFO_BYTES
+
+    mib = MAX_INFO_BYTES // (1024 * 1024)
+    for language in available_languages():
+        card = load_guide(language).card("library.limit.civitai-info")
+        assert f"{mib} MB" in card.effect
