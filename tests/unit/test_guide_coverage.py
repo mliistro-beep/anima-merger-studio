@@ -52,6 +52,7 @@ WRITTEN_COMMANDS = frozenset(
         "models",
         "library",
         "history",
+        "license",
     }
 )
 

@@ -1,0 +1,11 @@
+# The command license (M5r8): the license, the notice Before you start and the credits.
+
+[[card]]
+key = "license.full"
+kind = "option"
+title = "Full text of the license"
+what = "Also prints the whole text of the GNU General Public License, version 3, after the version, the author, the notice Before you start and the credits."
+effect = "Without it the command shows the short notice of the GPL (free software, without any warranty), the notice Before you start and the credits, and points to this option; with it the output is about 700 lines longer. Nothing is asked nor saved: the terminal needs no acceptance."
+when = "To read or keep the exact terms under which you may use, share and change the app; the same text is in Information, tab License."
+details = "The notice Before you start is shown in the language of the explanations (Settings, else the language of the system). It summarises the license of the Anima models as read on 2026-12-16: the text of that license counts, not the summary."
+reliability = "certo"

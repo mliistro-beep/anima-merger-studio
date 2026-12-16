@@ -18,6 +18,7 @@ Last updated: 2026-12-12
 | `heatmap/` | 14 | 1332 | heat maps as data, terminal text, and the geometry of the GUI maps |
 | `runtime/` | 12 | 2153 | data folder, settings file, models, language, Images folder |
 | `bootstrap/` | 8 | 1063 | install planner, runner, lock, hardware check, launch of the app |
+| `about/` | 2 | 80 | the notice Before you start (it, en), the license and the credits as package data; acceptance by version in the settings (M5r8) |
 | `runtime_scripts/` | 6 | 1145 | run in the runtime venv (torch, sd-scripts, Pillow), not measured |
 
 Top level: `launcher.py` (repository root: the start script, system Python and standard library only; after

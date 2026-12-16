@@ -4786,6 +4786,33 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
     una rinomina), così la finestra non aspetta una ricerca o una Scansione; la pulizia lascia i `.partial` con meno di
     10 minuti (uno scaricamento in corso); l'indice rifiuta immagini di tipo `civitai`; `set_cover` vuole sempre il
     limite; `library set --cover` riconosce anche attraverso un collegamento un'immagine di Civitai.
+  - r6b committata `d0e77d9` il 2026-12-16 (suite 12804 passati, 64 saltati, copertura 99,65%): r6 completa.
+- r8 dettaglio approvato il 2026-12-16, in due commit. r8a (senza Qt): testo "Prima di cominciare" (it, en) con
+  versione (GPL-3.0 senza garanzia; licenza dei modelli Anima, termini verificati sulla pagina ufficiale e segnati
+  "da verificare"; immagini di Civitai dei loro autori; responsabilità di chi usa l'app, limite per adulti);
+  accettazione nelle impostazioni con la versione del testo; `THIRD_PARTY_NOTICES.md` completato (sd-scripts,
+  Kneedle, ER-SDE di ComfyUI GPL-3.0, Anima LoRA Studio, modelli Anima, Qwen3, VAE Qwen-Image, Civitai, librerie
+  con licenze lette dai pacchetti installati, anche quelle dell'ambiente dell'app), test che ogni dipendenza sia
+  elencata; copie di `LICENSE` e dei crediti nel pacchetto con test di uguaglianza; `anima-merger license` (con
+  `--full` il testo della GPL). r8b: "Prima di cominciare" al primo avvio prima della finestra, Accetto/Esci (Esci
+  non scrive nulla; il terminale non la chiede); pulsante Informazioni in fondo alla barra a sinistra con schede
+  Informazioni, Licenza, Crediti; schede della guida; E2E. Decisioni: A) autore "Mauro Liistro", senza email; B)
+  nessun link al progetto fino alla 0.1; C) il testo "Prima di cominciare" si rivede con l'utente prima del commit.
+  - r8a scritta il 2026-12-16: `about/notice.py` (testi come dati del pacchetto in `about/texts`: avviso "Prima di
+    cominciare" in it e en, copie di `LICENSE` e `THIRD_PARTY_NOTICES.md` tenute uguali da un test; `NOTICE_VERSION`
+    1; `notice_accepted` e `accept_notice` con il campo `accepted_notice` delle impostazioni: un testo nuovo chiede di
+    nuovo; un file di impostazioni illeggibile vale non accettato), `THIRD_PARTY_NOTICES.md` completato (sd-scripts,
+    ER-SDE di ComfyUI GPL-3.0, Anima LoRA Studio, Kneedle, modelli Anima con le due licenze, Qwen3 0.6B e VAE di
+    Qwen-Image Apache-2.0, Civitai, librerie dell'app e dell'ambiente con le licenze lette dai metadati dei pacchetti
+    installati; un test controlla che ogni dipendenza dichiarata sia elencata), `anima-merger license [--full]` (nella
+    lingua delle spiegazioni, non chiede né salva nulla; non è un lavoro della Coda), scheda `license.full`. Termini di
+    Anima letti sulla pagina del modello e su LICENSE.md il 2026-12-16 (etichetta "da verificare" nel testo); i
+    termini di servizio di Civitai non si sono potuti leggere (la pagina rifiuta lo scaricamento automatico): il
+    testo non ne riassume il contenuto.
+    Dalla revisione: la vendita dei derivati da privato riguarda solo i pesi; lo sblocco dei livelli per adulti è un
+    dovere di chi usa l'app, non un controllo; tolto "Comfy Org" tra gli autori di Anima (non verificato); per r8b la
+    finestra dovrà mostrare l'errore se l'accettazione non si salva (impostazioni danneggiate o di una versione più
+    nuova).
 - Stato: iniziata il 2026-12-12; M5a, M5b e M5c complete; M5r in corso, r1-r6 fatte (r5 02556d7, r6a a673af2, r6b committata il 2026-12-16), prossima r8 poi r7.
 
 ## Dopo la 0.1

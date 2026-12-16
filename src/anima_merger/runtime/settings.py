@@ -40,6 +40,7 @@ SETTINGS_SUFFIX: Final = ".json"
 MAX_LINKED_MODELS: Final = 64
 MAX_GPU_INDEX: Final = 63
 MAX_LIBRARY_DIRS: Final = 32
+MAX_NOTICE_VERSION: Final = 1000
 MODEL_SUFFIX: Final = ".safetensors"
 # Where the Library asks Civitai about a file (M4.8d): nowhere until the user chooses; "both"
 # asks civitai.com, then civitai.red when .com does not have it.
@@ -154,6 +155,8 @@ class Settings(BaseModel):
     # Where Browse of an Output file opens, by kind of file (None: beside the input).
     checkpoint_output_dir: AbsolutePath | None = None
     lora_output_dir: AbsolutePath | None = None
+    # The version of the notice "Before you start" the user accepted (M5r8; None: not yet)
+    accepted_notice: int | None = Field(default=None, ge=1, le=MAX_NOTICE_VERSION)
 
     @field_validator("version")
     @classmethod
