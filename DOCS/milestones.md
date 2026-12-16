@@ -4647,11 +4647,34 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
     conferma sullo stesso nome e nome `flat` rifiutato; preset spento con il motivo su un altro numero di blocchi;
     Elimina con conferma e pesi lasciati nelle caselle. Il punto su "Svuota i recenti" nelle Impostazioni non è
     riuscito perché il pulsante è fuori vista (c'è, ma bisogna scorrere); annotato sopra, si sistema con il riordino.
-- Stato: iniziata il 2026-12-12; M5a, M5b e M5c complete; prossima parte il riordino di Libreria LoRA, barra a sinistra e
-  Impostazioni, con un bozzetto da approvare prima.
+- M5r, riordino di Libreria LoRA, barra a sinistra e Impostazioni: bozzetto e dettaglio approvati il 2026-12-16. r1 pagine
+  della barra a sinistra come pulsanti, in gruppi (Modelli, Controlli, Archivio, Impostazioni in fondo); r2 Impostazioni
+  in quattro schede (Generale, Modelli delle anteprime, Cartelle e recenti, Libreria e Civitai), "Svuota i recenti" in
+  vista; r3 Libreria: tabella a 5 colonne (Formato e Cartella nella scheda Generale), tendina delle epoche, "Tieni solo
+  questa epoca..." in evidenza accanto a "Sposta nel cestino...", azioni su una riga con "Analizza tutte le epoche"
+  (confronto delle epoche in Compatibilità), schede a partire da I tuoi dati e scheda Epoche, nessuno scorrimento a
+  1100x700; r4 copertina scelta dall'utente nella scheda Immagini, salvata nei suoi dati, con proposta automatica
+  (accanto al file, Civitai, sample, generate dall'app); r5 lettura di `nome.civitai.info` accanto alla LoRA (forma
+  della risposta per SHA-256, dato non fidato, senza rete); r6 immagini scaricate da Civitai durante la ricerca; r7
+  prova a schermo dell'utente. Decisioni: 1) nome M5r, le lettere M5d-M5g restano; 2) per le immagini di Civitai,
+  cambiando la decisione di M4.8d: al massimo 4 per LoRA, solo immagini, https verso civitai.com e civitai.red (e
+  sotto-domini), al massimo 10 MB ciascuna, contenuto controllato (PNG, JPEG, WebP), nella cartella dei dati dell'app,
+  mai accanto ai modelli, scaricamento spegnibile nelle Impostazioni; 3) limite del livello delle immagini (PG, PG-13,
+  R, X, XXX) scelto nelle Impostazioni: sopra il limite non si scaricano. Per la distribuzione pubblica (ripensamento
+  dell'utente del 2026-12-16, al posto di "R all'inizio") il limite parte da PG-13 e i livelli R, X e XXX restano
+  bloccati finché l'utente non mette la spunta e conferma un avviso (contenuti per adulti, solo maggiorenni); 4)
+  copertine dei checkpoint dopo la 0.1.
+  - r1 scritta il 2026-12-16: `ui/widgets/page_buttons.py` (`PageButtons`, area che scorre con un pulsante per pagina in
+    un gruppo esclusivo), campo `group` in `PageSpec`, Converti e rimappa spostata dopo Estrai LoRA. Su e Giù passano
+    alla pagina prima o dopo nell'ordine delle pagine (non con la ricerca per posizione di Qt), la pagina mostrata
+    dall'app scorre in vista, colori presi dalla palette (tema scuro leggibile). La pagina ricordata è salvata per
+    chiave, quindi il nuovo ordine non la cambia.
+- Stato: iniziata il 2026-12-12; M5a, M5b e M5c complete; M5r in corso, r1 scritta.
 
 ## Dopo la 0.1
 
+- Copertina anche per i checkpoint (decisione dell'utente del 2026-12-16, M5r): una miniatura nel riepilogo del
+  campo del modello quando accanto al file c'è un'immagine (`nome.preview.png`).
 - TUI in Textual (richiesta dell'utente del 2026-11-11), per usare l'app da terminale anche su
   una macchina remota senza desktop: le stesse operazioni della GUI, chiamate come fanno CLI e GUI
   (funzioni pure del core, job fuori dal thread dell'interfaccia con avanzamento e annullamento),

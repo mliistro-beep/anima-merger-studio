@@ -559,8 +559,8 @@ def test_the_sidebar_in_italian_names_remap_and_tells_what_convert_does(
     make_window: MakeWindow,
 ) -> None:
     window, _fake = italian_window(make_window)
-    titles = [window.sidebar.item(row).text() for row in range(window.sidebar.count())]
-    entry = window.sidebar.item(titles.index("Converti e rimappa"))
+    titles = [window.sidebar.button(row).text() for row in range(window.sidebar.count())]
+    entry = window.sidebar.button(titles.index("Converti e rimappa"))
 
     assert entry.toolTip() == (
         "Cambia la precisione, il formato o il prefisso di un file, oppure rimappa una LoRA su "

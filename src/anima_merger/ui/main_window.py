@@ -18,8 +18,6 @@ from PySide6.QtWidgets import (
     QApplication,
     QCheckBox,
     QHBoxLayout,
-    QListWidget,
-    QListWidgetItem,
     QStackedWidget,
     QVBoxLayout,
     QWidget,
@@ -44,6 +42,7 @@ from anima_merger.ui.widgets.help_card import HelpButton
 from anima_merger.ui.widgets.labels import plain_label
 from anima_merger.ui.widgets.message_box import ask_yes_no, tell
 from anima_merger.ui.widgets.mode_switch import ModeController
+from anima_merger.ui.widgets.page_buttons import PageButtons
 from anima_merger.viewmodel.bake_form import BakeLoraRow
 from anima_merger.viewmodel.compat_fix_handoff import FixPair, replaced_files
 from anima_merger.viewmodel.compat_run import dropped_loras
@@ -128,7 +127,7 @@ class MainWindow(QWidget):
         self._notify = notify or (lambda text: tell_still_stopping(self, text))
         self._confirm_replace = confirm_replace or (lambda text: ask_to_replace(self, text))
         self.setWindowTitle(APP_NAME)
-        self.sidebar = QListWidget()
+        self.sidebar = PageButtons()
         self.sidebar.setFixedWidth(_SIDEBAR_WIDTH)
         self.sidebar.setAccessibleName(t("Pages"))
         self.stack = QStackedWidget()
@@ -159,9 +158,9 @@ class MainWindow(QWidget):
         self._pages: dict[str, QWidget] = {}
         for spec in specs:
             self._pages[spec.key] = spec.build(context)
-            entry = QListWidgetItem(t(spec.title))
-            entry.setToolTip(t(spec.summary))  # what the page does, also before it is opened
-            self.sidebar.addItem(entry)
+            self.sidebar.add_page(
+                t(spec.title), t(spec.summary), t(spec.group) if spec.group else ""
+            )
             self.stack.addWidget(self._pages[spec.key])
         settings, preview = self._pages.get("settings"), self._pages.get("preview")
         if isinstance(settings, SettingsPage) and isinstance(preview, PreviewPage):

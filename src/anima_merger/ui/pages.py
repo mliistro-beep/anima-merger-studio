@@ -89,12 +89,19 @@ class PageContext:
 type PageFactory = Callable[[PageContext], QWidget]
 
 
+# The groups of the sidebar (M5r1): what a page works on.
+MODELS_GROUP = N_("Models")
+CHECKS_GROUP = N_("Checks")
+ARCHIVE_GROUP = N_("Archive")
+
+
 @dataclass(frozen=True)
 class PageSpec:
     key: str  # what is remembered between runs: never change one
     title: str  # the text of the sidebar, an `N_` text: `t` translates it when it is shown
     summary: str  # one line on what the page does (an `N_` text, shown while it is not built)
     factory: PageFactory | None = None  # None: not built yet
+    group: str = ""  # the title of its group in the sidebar (an `N_` text); empty for none
 
     def build(self, context: PageContext) -> QWidget:
         if self.factory is None:
@@ -169,78 +176,91 @@ PAGES: tuple[PageSpec, ...] = (
         N_("Merge"),
         N_("Merge two or more checkpoints into one, with weights per block."),
         _merge_page,
+        group=MODELS_GROUP,
     ),
     PageSpec(
         "bake",
         N_("Bake LoRA"),
         N_("Apply one or more LoRA into a checkpoint."),
         _bake_page,
+        group=MODELS_GROUP,
     ),
     PageSpec(
         "lora-merge",
         N_("Merge LoRA"),
         N_("Combine several LoRA into a single LoRA file."),
         _lora_merge_page,
+        group=MODELS_GROUP,
     ),
     PageSpec(
         "lora-resize",
         N_("Resize LoRA"),
         N_("Lower the rank of a LoRA to get a smaller file."),
         _lora_resize_page,
+        group=MODELS_GROUP,
     ),
     PageSpec(
         "extract",
         N_("Extract LoRA"),
         N_("Make a LoRA from the difference between two checkpoints."),
         _lora_extract_page,
-    ),
-    PageSpec(
-        "analysis",
-        N_("Analysis"),
-        N_("Look inside a checkpoint or a LoRA, or compare two checkpoints."),
-        _analysis_page,
-    ),
-    PageSpec(
-        "compatibility",
-        N_("Compatibility"),
-        N_("Check whether LoRA fight each other, and send a pair to Fix conflict."),
-        _compat_page,
-    ),
-    PageSpec(
-        "compat-fix",
-        N_("Fix conflict"),
-        N_("Write a LoRA again without the part it has in common with another one."),
-        _compat_fix_page,
-    ),
-    PageSpec(
-        "preview",
-        N_("Preview"),
-        N_("Generate sample images and grids to see what a change does."),
-        _preview_page,
+        group=MODELS_GROUP,
     ),
     PageSpec(
         "convert",
         CONVERT_TITLE,
         CONVERT_SUMMARY,
         _convert_page,
+        group=MODELS_GROUP,
+    ),
+    PageSpec(
+        "analysis",
+        N_("Analysis"),
+        N_("Look inside a checkpoint or a LoRA, or compare two checkpoints."),
+        _analysis_page,
+        group=CHECKS_GROUP,
+    ),
+    PageSpec(
+        "compatibility",
+        N_("Compatibility"),
+        N_("Check whether LoRA fight each other, and send a pair to Fix conflict."),
+        _compat_page,
+        group=CHECKS_GROUP,
+    ),
+    PageSpec(
+        "compat-fix",
+        N_("Fix conflict"),
+        N_("Write a LoRA again without the part it has in common with another one."),
+        _compat_fix_page,
+        group=CHECKS_GROUP,
+    ),
+    PageSpec(
+        "preview",
+        N_("Preview"),
+        N_("Generate sample images and grids to see what a change does."),
+        _preview_page,
+        group=CHECKS_GROUP,
     ),
     PageSpec(
         "library",
         N_("LoRA Library"),
         N_("Browse your LoRA with their trigger words, tags and previews."),
         _library_page,
+        group=ARCHIVE_GROUP,
     ),
     PageSpec(
         "history",
         N_("History"),
         N_("Find what you made before and bring back its settings."),
         _history_page,
+        group=ARCHIVE_GROUP,
     ),
     PageSpec(
         "queue",
         N_("Queue"),
         N_("The jobs that wait, run or ended, with their log."),
         _queue_page,
+        group=ARCHIVE_GROUP,
     ),
     PageSpec(
         "settings",

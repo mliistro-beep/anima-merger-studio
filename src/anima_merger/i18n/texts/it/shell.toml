@@ -18,6 +18,18 @@ source = "Pages"
 text = "Pagine"
 
 [[text]]
+source = "Models"
+text = "Modelli"
+
+[[text]]
+source = "Checks"
+text = "Controlli"
+
+[[text]]
+source = "Archive"
+text = "Archivio"
+
+[[text]]
 source = "Advanced mode"
 text = "Modalità avanzata"
 

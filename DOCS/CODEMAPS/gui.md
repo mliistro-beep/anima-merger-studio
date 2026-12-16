@@ -54,7 +54,7 @@ Exit: the job's result is decided by the real exit code (`jobs/runner.py`), not 
 
 | Module | Purpose | Main names |
 |--------|---------|------------|
-| `main_window.py` | sidebar and page stack; hand-overs between pages; size, position and last page in QSettings; close asks when jobs run | `MainWindow`, `ask_to_stop_jobs`, `close_question_text` |
+| `main_window.py` | sidebar (`widgets/page_buttons.py::PageButtons`) and page stack; hand-overs between pages; size, position and last page in QSettings; close asks when jobs run | `MainWindow`, `ask_to_stop_jobs`, `close_question_text` |
 | `pages.py` | the registry: one `PageSpec` per page (key, title, summary, factory) | `PageSpec`, `PageContext`, `PAGES`, `PAGE_KEYS` |
 | `placeholder_page.py` | page shown for a spec without a factory | `PlaceholderPage` |
 | `operation_page.py` | base of the operation pages: check, start, result, recipe; hooks `_compute`, `_submission`, `_check_headline`, `_start_headline`, `_recipe_kind` | `OperationPage`, `OperationFields` |
@@ -74,6 +74,9 @@ Exit: the job's result is decided by the real exit code (`jobs/runner.py`), not 
 
 ## Pages (`PAGES`, sidebar order)
 
+In the sidebar the pages are buttons in groups (`PageSpec.group`): Models (Merge to Convert and
+remap), Checks (Analysis to Preview), Archive (Library, History, Queue), and Settings alone.
+
 | Sidebar title | Key | Page and field modules (`ui/`) | Viewmodel (`viewmodel/`) |
 |---------------|-----|-------------------------------|--------------------------|
 | Merge | `merge` | `merge_page.py` (`MergePage`), `merge_fields.py` (`MergeFields`) | `merge_form`, `merge_validation`, `merge_recipe`, `merge_result`, `merge_choices`, `merge_bounds`, `merge_hidden` |
@@ -81,11 +84,11 @@ Exit: the job's result is decided by the real exit code (`jobs/runner.py`), not 
 | Merge LoRA | `lora-merge` | `lora_merge_page.py`, `lora_merge_fields.py` | `lora_merge_form`, `lora_merge_validation`, `lora_merge_recipe`, `lora_merge_result`, `lora_merge_generations`, `lora_merge_hidden` |
 | Resize LoRA | `lora-resize` | `lora_resize_page.py`, `lora_resize_fields.py`, `rank_rule_widgets.py` | `lora_resize_form`, `lora_resize_validation`, `lora_resize_recipe`, `lora_resize_result`, `lora_resize_hidden`; `rank_numbers` |
 | Extract LoRA | `extract` | `lora_extract_page.py`, `lora_extract_fields.py` | `lora_extract_form` (`lora_extract_args`), `lora_extract_validation`, `lora_extract_recipe`, `lora_extract_result`, `lora_extract_hidden` |
+| Convert and remap | `convert` | `convert_page.py`, `convert_fields.py` | `convert_form` (`convert_args`), `convert_choices`, `convert_validation`, `convert_result`, `convert_unavailable`, `convert_hidden` |
 | Analysis | `analysis` | `analysis_page.py`, `analysis_fields.py` | `analysis_form`, `analysis_run` (`analyze_file`, `compare_files`), `analysis_failure` |
 | Compatibility | `compatibility` | `compat_page.py`, `compat_fields.py`, `epochs_fields.py`, `epochs_result.py` (`EpochsResultView`) | `compat_form`, `compat_run`, `epochs_form`, `epochs_run`, `lora_row_checks`, `lora_target_checks` |
 | Fix conflict | `compat-fix` | `compat_fix_page.py`, `compat_fix_fields.py` | `compat_fix_form` (`compat_fix_args`), `compat_fix_validation`, `compat_fix_recipe`, `compat_fix_result`, `compat_fix_handoff`, `compat_fix_hidden` |
 | Preview | `preview` | `preview_page.py`, `preview_fields.py`, `preview_blocks_fields.py`, `preview_explore_fields.py`, `preview_grid_fields.py`, `preview_sheet_modes.py`, `preview_sheet_run.py`, `preview_sheet_result.py` | `preview_form` (`generate_args`), `preview_grid_form` (`grid_args`), `preview_blocks_form`, `preview_explore_form`, `preview_picture`, `preview_handoff`, `preview_merge`, `preview_memory`, `preview_grid_merge`, `preview_*_result`, `preview_*_validation`, `preview_connector` |
-| Convert and remap | `convert` | `convert_page.py`, `convert_fields.py` | `convert_form` (`convert_args`), `convert_choices`, `convert_validation`, `convert_result`, `convert_unavailable`, `convert_hidden` |
 | LoRA Library | `library` | `library_page.py` and its parts, below | `library_state`, `library_table`, `library_detail`, `library_edit`, `library_trash`, `library_trash_sources`, `library_civitai`, `library_pictures`, `library_folders`, `library_handoff` |
 | History | `history` | `history_page.py`, `history_detail_view.py`, `history_filters.py`, `history_send.py` | `history_state`, `history_table`, `history_detail`, `history_add`, `history_resume` |
 | Queue | `queue` | `queue_page.py` (`QueuePage`) | `job_reason`; `jobs/selection.py` |
@@ -142,6 +145,7 @@ Each callback returns `""` when it did something, otherwise the reason why nothi
 | Folders | `images_folder.py` (`ImagesFolderBar` in Preview, `ImagesFolderBox` in Settings), `library_folders.py` (`LibraryFoldersBox`), `output_folders.py` (`OutputFoldersBox`, where Browse of an output opens) |
 | Results | `heatmap_view.py` (`HeatmapView`), `image_view.py` (`ImageView`), `thumbnail.py`, `civitai_sites.py` (`CivitaiSitesBox`) |
 | Style | `styles.py` (shared style strings) |
+| Window | `page_buttons.py` (`PageButtons`, the sidebar: a button per page, group titles, arrow keys, scrolls in a short window) |
 
 ## Viewmodel (`viewmodel/`, no Qt)
 

@@ -17,11 +17,11 @@ TITLES = [
     "Merge LoRA",
     "Resize LoRA",
     "Extract LoRA",
+    "Convert and remap",
     "Analysis",
     "Compatibility",
     "Fix conflict",
     "Preview",
-    "Convert and remap",
     "LoRA Library",
     "History",
     "Queue",
@@ -46,7 +46,7 @@ BUILT = {
 
 
 def titles(window: MainWindow) -> list[str]:
-    return [window.sidebar.item(row).text() for row in range(window.sidebar.count())]
+    return [window.sidebar.button(row).text() for row in range(window.sidebar.count())]
 
 
 def select(window: MainWindow, title: str) -> None:
@@ -103,7 +103,7 @@ def test_show_page_selects_it_by_key(make_window: MakeWindow) -> None:
     window.show_page("convert")
 
     assert window.current_page_title() == "Convert and remap"
-    assert window.sidebar.currentRow() == 9
+    assert window.sidebar.currentRow() == 5
 
 
 def test_the_last_page_is_remembered(make_window: MakeWindow, store: QSettings) -> None:
@@ -114,7 +114,7 @@ def test_the_last_page_is_remembered(make_window: MakeWindow, store: QSettings) 
     second = make_window()
 
     assert second.current_page_title() == "Convert and remap"
-    assert second.sidebar.currentRow() == 9
+    assert second.sidebar.currentRow() == 5
 
 
 def test_the_size_and_position_are_remembered(make_window: MakeWindow) -> None:
