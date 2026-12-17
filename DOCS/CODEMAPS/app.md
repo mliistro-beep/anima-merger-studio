@@ -17,7 +17,7 @@ Last updated: 2026-12-12
 | `preview/` | 43 | 6343 | generation requests and commands, grids, blocks, explore, memory |
 | `heatmap/` | 14 | 1332 | heat maps as data, terminal text, and the geometry of the GUI maps |
 | `runtime/` | 12 | 2153 | data folder, settings file, models, language, Images folder |
-| `bootstrap/` | 8 | 1063 | install planner, runner, lock, hardware check, launch of the app |
+| `bootstrap/` | 11 | 2111 | install planner, runner, lock, hardware check, launch of the app, old data, uninstall |
 | `about/` | 2 | 80 | the notice Before you start (it, en), the license and the credits as package data; acceptance by version in the settings (M5r8) |
 | `runtime_scripts/` | 6 | 1145 | run in the runtime venv (torch, sd-scripts, Pillow), not measured |
 
@@ -208,7 +208,8 @@ Tests: `test_heatmap_*.py`; the widget is `ui/widgets/heatmap_view.py` ([gui.md]
 
 | Module | Purpose | Main names |
 |--------|---------|------------|
-| `data_dir.py` | the data and config folders per operating system; `ANIMA_MERGER_DATA_DIR` overrides (stdlib only) | `APP_DIR_NAME`, `DATA_DIR_ENV`, `SETTINGS_FILE_NAME`, `DataDirError` |
+| `data_dir.py` | the data and config folders: `data` (and `data/config`) in the folder of the app when the launcher sets `ANIMA_MERGER_HOME`, the system folders otherwise; `ANIMA_MERGER_DATA_DIR` overrides (stdlib only) | `APP_DIR_NAME`, `APP_HOME_ENV`, `DATA_DIR_ENV`, `SETTINGS_FILE_NAME`, `system_data_dir`, `check_app_home_writable`, `DataDirError` |
+| `cache_env.py` | the variables that keep the caches of pip, HuggingFace, torch, triton, CUDA and XDG in `data/cache` (stdlib only) | `cache_environment` |
 | `data_dir_access.py` | makes the data folder ready; who may write in it (stdlib only) | `prepare_data_dir`, `check_data_dir_access` |
 | `paths.py` | the layout: `venv/`, `sd-scripts/`, `models/`, `markers/`, `generated/`, `work/`, `logs/` (stdlib only) | `RuntimePaths`, `create_folders` |
 | `settings.py` | the settings file, validated as untrusted input (strict frozen pydantic models) | `Settings`, `LinkedModel`, `load_settings`, `save_settings`, `with_linked_model`, `with_data_dir`, `with_civitai_sites`, `with_civitai_images`, `with_output_dir`, `SettingsError` |
@@ -227,7 +228,8 @@ Tests: `test_runtime_*.py` (unit), `tests/e2e/test_runtime_dialog.py`, `test_ima
 
 ## bootstrap/ - install and launch
 
-The launcher (`launcher.py`) runs with the system Python. It finds the data folder, installs what is
+The launcher (`launcher.py`) runs with the system Python. It finds the data folder (`data` beside it),
+offers to copy the data of an earlier version, installs what is
 missing into `venv/` and starts the app from the venv. The planner decides which steps are missing;
 each step writes a marker with a version hash, so a version change repeats only what it needs.
 
@@ -240,6 +242,9 @@ each step writes a marker with a version hash, so a version change repeats only 
 | `lock.py` | one installation at a time in a data folder (stdlib only) | `install_lock`, `SetupAlreadyRunning` |
 | `hardware.py` | NVIDIA cards, memory, free disk, as warnings | `Hardware`, `Gpu`, `parse_nvidia_smi`, `detect_gpus` |
 | `tools.py` | a Python able to create the venv, and git | `find_python`, `find_git` |
+| `old_data.py` | finds, copies (paths rewritten) and removes the data an earlier version left in the system folders (stdlib only) | `find_old_data`, `copy_old_data`, `remove_old_data`, `tool_caches`, `OldData`, `OldDataError` |
+| `old_data_prompt.py` | the launcher's question about them and `--move-old-data`, `--start-fresh`, `--remove-old-data` (stdlib only) | `settle_old_data`, `remove_command`, `Console`, `OPTIONS` |
+| `uninstall.py` | `--uninstall`: lists, asks for the word delete, removes the app and its data, names the user's folders (stdlib only) | `plan_uninstall`, `uninstall_command`, `external_folders`, `APP_ITEMS`, `UninstallError` |
 
 Tests: `test_bootstrap_*.py` (unit), `tests/integration/test_bootstrap_real_venv.py`.
 

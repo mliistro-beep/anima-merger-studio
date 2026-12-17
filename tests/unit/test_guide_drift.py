@@ -414,6 +414,8 @@ EXPECTED_LABELS = {
     "app.limit.language": "certo",
     "app.limit.events": "certo",
     "setup.limit.data-folder": "probabile",
+    "setup.limit.old-data": "probabile",
+    "setup.limit.uninstall": "probabile",
     "setup.limit.output-folders": "certo",
     "setup.limit.recent-files": "certo",
     "anima.limit.saved-presets": "certo",

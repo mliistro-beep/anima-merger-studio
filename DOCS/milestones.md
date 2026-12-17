@@ -4899,7 +4899,13 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
     Suite completa: 12972 passati, 64 saltati, copertura 99,6% (un primo giro aveva 178 fallimenti perché un
     test lasciava il processo in una cartella cancellata: ora la cartella corrente si cambia solo se sta dentro
     la cartella dell'app, e i test la ripristinano).
-- Stato: iniziata il 2026-12-12; M5a, M5b e M5c complete; M5r in corso, r1-r8 fatte, r7 prova a schermo fatta il 2026-12-17 con correzioni r7a; M5r9 approvato, r9a fatta (5de602d), r9b fatta (5bf7a00), r9c fatta (ec35d1f), r9d fatta, prossima r9e.
+    Committata il 2026-12-17 (a5f23bc).
+  - r9e: schede della guida (it, en) `setup.limit.old-data` (dati di una versione precedente, le tre opzioni) e
+    `setup.limit.uninstall` (cosa toglie e cosa lascia), etichetta probabile; la scheda della cartella dati
+    rimanda a `--uninstall`. `CLAUDE.md`: variabili d'ambiente (`ANIMA_MERGER_HOME`, cache in `data/cache`),
+    opzioni del launcher, chiave futura di Civitai in `data/config`; `PLAN.md` punto 9 aggiornato (decisione C);
+    CODEMAPS con `cache_env.py`, `old_data.py`, `old_data_prompt.py`, `uninstall.py`. Prova a schermo da fare.
+- Stato: iniziata il 2026-12-12; M5a, M5b e M5c complete; M5r in corso, r1-r8 fatte, r7 prova a schermo fatta il 2026-12-17 con correzioni r7a; M5r9 approvato, r9a fatta (5de602d), r9b fatta (5bf7a00), r9c fatta (ec35d1f), r9d fatta (a5f23bc), r9e testi e documenti fatti, manca la prova a schermo.
 
 ## Dopo la 0.1
 

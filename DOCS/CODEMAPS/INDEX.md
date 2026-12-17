@@ -81,7 +81,8 @@ Rules visible in the code:
 - `viewmodel/` imports 30 `cli_*` modules (57 imports): the parsers and formats of the command line are
   shared with the window, so `cli_*` is not a leaf layer.
 - `launcher.py` and the modules it runs before the venv exists use the standard library only:
-  `runtime/data_dir.py`, `runtime/data_dir_access.py`, `runtime/paths.py`, `bootstrap/lock.py`,
+  `runtime/data_dir.py`, `runtime/data_dir_access.py`, `runtime/paths.py`, `runtime/cache_env.py`,
+  `bootstrap/lock.py`, `bootstrap/old_data.py`, `bootstrap/old_data_prompt.py`, `bootstrap/uninstall.py`,
   `core/file_lock.py`.
 - Torch: 27 modules import it (25 under `core/`, 2 under `preview/`: `samplers.py`, `merge_source.py`),
   some inside functions. `grep -rln "import torch" src/anima_merger` lists them.
@@ -124,7 +125,7 @@ QT_QPA_PLATFORM=offscreen .venv/bin/pytest -m e2e                    # the windo
 | `runtime_scripts/` | 6 | 1,145 |
 | `history/` | 9 | 1,216 |
 | `heatmap/` | 14 | 1,332 |
-| `bootstrap/` | 8 | 1,063 |
+| `bootstrap/` | 11 | 2,111 |
 | `jobs/` | 9 | 917 |
 | `guide/` | 10 | 852 |
 | `i18n/` | 5 | 338 |
