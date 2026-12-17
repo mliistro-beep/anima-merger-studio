@@ -4839,7 +4839,7 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
   usa chiavi), con la spiegazione che è in chiaro; D i dati attuali si copiano e il venv si reinstalla, le vecchie
   cartelle si cancellano solo dopo conferma; E una cartella dell'app in cui non si può scrivere ferma l'app con cosa
   fare, senza ripiegare sulle cartelle del sistema; F le immagini di `~/Immagini/Anima Merger Studio` si spostano
-  in `data/generated`. Parti: r9a posizioni, r9b cache, r9c `setup --move-old-data`, r9d `launcher.py
+  in `data/generated`. Parti: r9a posizioni, r9b cache, r9c trasferimento dei dati vecchi dal launcher, r9d `launcher.py
   --uninstall`, r9e testi, documenti e prova a schermo.
   - r9a (suite 12861 passati, 64 saltati, copertura 99%): `launcher.py` dà all'app la propria cartella
     (ANIMA_MERGER_HOME, `bootstrap/launch.py`); `runtime/data_dir.py`: cartella dati predefinita `data` e
@@ -4857,7 +4857,29 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
     dell'installazione; `clean_environment` tiene PIP_CACHE_DIR; scheda della cartella dati (it, en) con `cache`.
     Valgono quando l'app parte da launcher.py (il modo previsto); un `anima-merger` lanciato a mano da un venv di
     sviluppo usa ancora le cartelle del sistema. Sostituiscono anche valori impostati dall'utente, per scelta.
-- Stato: iniziata il 2026-12-12; M5a, M5b e M5c complete; M5r in corso, r1-r8 fatte, r7 prova a schermo fatta il 2026-12-17 con correzioni r7a; M5r9 approvato, r9a fatta (5de602d), r9b fatta, prossima r9c.
+    Committata il 2026-12-17 (5bf7a00).
+  - r9c (piano approvato il 2026-12-17, decisioni G e H): il trasferimento lo fa il launcher, non `setup` (senza
+    venv l'app non parte). `bootstrap/old_data.py` (solo libreria standard): trova le cartelle del sistema,
+    copia Libreria, Storico, log, `models`, `generated`, `library/` e le impostazioni (per ultime: dicono che la
+    copia è completa; una copia interrotta si rifà), non venv, sd-scripts, marker, `work`, cache e lock; nei file
+    JSON i percorsi nella vecchia cartella dati diventano quelli nuovi, `data_dir` uguale alla nuova predefinita
+    torna vuoto; controllo dello spazio libero; cancellazione mai della cartella in uso; elenco delle cache degli
+    strumenti fuori dall'app, mai cancellate. `bootstrap/old_data_prompt.py`: G al primo avvio elenca e chiede
+    [y/n] (anche s/sì), "n" si ricorda (`data/config/old-data-skipped`), senza terminale si ferma e nomina
+    `--move-old-data` e `--start-fresh`; H dopo la copia chiede se cancellare le cartelle vecchie, predefinito
+    no, poi anche con `--remove-old-data`. Testi in inglese: il launcher non può leggere le traduzioni (pydantic).
+    Prova sui dati veri copiati in una cartella di prova: 402 file della Libreria, 48 voci dello Storico, nessun
+    riferimento alla vecchia cartella rimasto, le copertine scelte puntano alle immagini copiate.
+    Dopo la revisione (2 HIGH, corretti): cancellare dati mai copiati chiede di scrivere "delete" e dice cosa si
+    perde; su macOS dati e impostazioni stanno in una sola cartella, contata una volta. Corretti anche: segno
+    `old-data-copied` scritto per ultimo, file copiati attraverso `.partial`, righe dello Storico divise solo
+    su "\n", JSON con NaN copiato com'è, percorsi anche nella forma risolta, margine di 64 MB sullo spazio,
+    cancellazione mai della cartella dell'app né con collegamenti copiati che puntano nelle cartelle vecchie,
+    elenco di ciò che non si copia prima di cancellare, avviso per chi usa ancora un'altra installazione,
+    un'opzione del launcher sola e `--move-old-data` ripetibile. Suite completa: 12912 passati, 64 saltati,
+    1 fallito (`OldDataError` senza gruppo di spiegazioni, aggiunto a "setup"); dopo le correzioni 605 test del
+    launcher, dell'installazione e delle guide passati.
+- Stato: iniziata il 2026-12-12; M5a, M5b e M5c complete; M5r in corso, r1-r8 fatte, r7 prova a schermo fatta il 2026-12-17 con correzioni r7a; M5r9 approvato, r9a fatta (5de602d), r9b fatta (5bf7a00), r9c fatta, prossima r9d.
 
 ## Dopo la 0.1
 
