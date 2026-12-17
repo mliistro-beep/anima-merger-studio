@@ -4879,7 +4879,27 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
     un'opzione del launcher sola e `--move-old-data` ripetibile. Suite completa: 12912 passati, 64 saltati,
     1 fallito (`OldDataError` senza gruppo di spiegazioni, aggiunto a "setup"); dopo le correzioni 605 test del
     launcher, dell'installazione e delle guide passati.
-- Stato: iniziata il 2026-12-12; M5a, M5b e M5c complete; M5r in corso, r1-r8 fatte, r7 prova a schermo fatta il 2026-12-17 con correzioni r7a; M5r9 approvato, r9a fatta (5de602d), r9b fatta (5bf7a00), r9c fatta, prossima r9d.
+    Committata il 2026-12-17 (ec35d1f).
+  - r9d (piano approvato il 2026-12-17, decisioni I e J): `python3 launcher.py --uninstall`, solo libreria
+    standard (`bootstrap/uninstall.py`). Elenca `data` con le dimensioni, i file dell'app e le cartelle vecchie
+    del sistema; nomina senza toccarle le cartelle delle impostazioni fuori da `data` (LoRA della Libreria,
+    immagini, output, una cartella dati scelta altrove), le cose nella cartella dell'app che non sono dell'app
+    e le cache degli strumenti; cancella solo dopo la parola "delete" scritta in un terminale. I: in un
+    checkout git va solo `data`; altrimenti vanno `data`, i file dell'app (`APP_ITEMS`) e la cartella quando
+    resta vuota. J: una cartella dell'utente che è, o sta dentro, qualcosa da cancellare ferma tutto prima
+    della domanda. Si rifiuta la cartella home e una cartella senza `launcher.py` e `src/anima_merger/bootstrap`.
+    Dopo la revisione (BLOCK, 3 HIGH corretti): le cartelle dell'utente dentro la cartella dell'app ma fuori da
+    `data` restano (si cancellano solo i file noti dell'app, non tutta la cartella); una cartella dell'utente
+    dentro una cartella vecchia ferma la cancellazione; i file di sola lettura (oggetti git di sd-scripts) si
+    rendono scrivibili e si cancellano, la cartella corrente esce dalla cartella dell'app prima di toglierla,
+    una junction di Windows perde solo sé stessa. Corretti anche: un errore a metà dice cosa è già cancellato e
+    cosa resta, Ctrl-C alla domanda vale no e durante la cancellazione dice cosa resta, avviso esplicito su
+    immagini, Libreria, Storico e modelli in `data`, variabile o impostazione della cartella dati rovinata non
+    blocca, test che ogni cartella delle impostazioni sia nominata.
+    Suite completa: 12972 passati, 64 saltati, copertura 99,6% (un primo giro aveva 178 fallimenti perché un
+    test lasciava il processo in una cartella cancellata: ora la cartella corrente si cambia solo se sta dentro
+    la cartella dell'app, e i test la ripristinano).
+- Stato: iniziata il 2026-12-12; M5a, M5b e M5c complete; M5r in corso, r1-r8 fatte, r7 prova a schermo fatta il 2026-12-17 con correzioni r7a; M5r9 approvato, r9a fatta (5de602d), r9b fatta (5bf7a00), r9c fatta (ec35d1f), r9d fatta, prossima r9e.
 
 ## Dopo la 0.1
 

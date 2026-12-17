@@ -53,7 +53,7 @@ class Console:
     caches: tuple[Path, ...] = ()
 
 
-def _megabytes(size: int) -> str:
+def size_text(size: int) -> str:
     return f"{size / 2**20:,.0f} MB" if size < 2**30 else f"{size / 2**30:,.1f} GB"
 
 
@@ -121,7 +121,7 @@ def _describe(old: OldData, new_root: Path, console: Console) -> None:
         console.out(f"  {folder}")
     console.out(
         f"The app now keeps all its data in its own folder, {str(new_root)!r}. The Library, the "
-        f"History, the logs, the downloaded models and the settings ({_megabytes(old.copy_size)}) "
+        f"History, the logs, the downloaded models and the settings ({size_text(old.copy_size)}) "
         "can be copied there. The Python environment is not copied: it is installed again "
         "(several GB to download). Images you generated stay where they are."
     )
@@ -170,7 +170,7 @@ def _offer_removal(
         return False
     copied = was_copied(new_root)
     _list_removal(old, console, copied=copied)
-    size = _megabytes(old.total_size)
+    size = size_text(old.total_size)
     if copied:
         question = f"Delete the old folders now ({size})? This cannot be undone. [y/N] "
         if not _answer(console, question, False):

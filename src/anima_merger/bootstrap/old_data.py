@@ -86,11 +86,11 @@ class OldData:
 
     @property
     def copy_size(self) -> int:
-        return sum(_size(source) for source, _ in self.copied_items())
+        return sum(folder_size(source) for source, _ in self.copied_items())
 
     @property
     def total_size(self) -> int:
-        return sum(_size(folder) for folder in self.folders)
+        return sum(folder_size(folder) for folder in self.folders)
 
     def not_copied(self) -> tuple[Path, ...]:
         """What is in the old folders and is neither copied nor installed again: files the
@@ -138,7 +138,7 @@ def mark_skipped(new_root: Path) -> None:
     (config / SKIPPED_MARKER).write_text(text, encoding="utf-8")
 
 
-def _size(path: Path) -> int:
+def folder_size(path: Path) -> int:
     """Bytes in `path`, links not followed."""
     if not path.is_dir() or path.is_symlink():
         return path.lstat().st_size if os.path.lexists(path) else 0

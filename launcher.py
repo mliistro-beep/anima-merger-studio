@@ -15,6 +15,11 @@ first, answer without the question:
     python3 launcher.py --move-old-data     copy them into `data`, then start
     python3 launcher.py --start-fresh       start without them (they stay where they are)
     python3 launcher.py --remove-old-data   delete the old folders, after a question
+
+To remove the app and everything it wrote (its folder with `data`, and the old folders of the
+system), leaving the LoRA, model, image and output folders of your own:
+
+    python3 launcher.py --uninstall
 """
 
 import os

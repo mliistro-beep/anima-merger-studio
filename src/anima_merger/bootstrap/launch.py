@@ -13,7 +13,8 @@ The app, and every process it starts, keeps the caches of its tools in the data 
 On the first start from the app folder, the data of an earlier version kept in the folders
 of the system are copied in, or left, as the user answers (`bootstrap.old_data_prompt`, M5r9c);
 the launcher's own options for them (--move-old-data, --start-fresh, --remove-old-data) come
-first among the arguments and are not passed to the app.
+first among the arguments and are not passed to the app. --uninstall removes the app and all
+it wrote, after the word "delete" is typed (`bootstrap.uninstall`, M5r9d).
 
 The GPU check alone never starts an installation: on a machine without a usable graphics card
 it fails every time, and the app must start all the same.
@@ -39,6 +40,7 @@ from anima_merger.bootstrap.old_data_prompt import (
 from anima_merger.bootstrap.plan import InstallRequest, plan_install
 from anima_merger.bootstrap.session import gpu_check_failed_lines, install, prepare
 from anima_merger.bootstrap.tools import find_git, find_python
+from anima_merger.bootstrap.uninstall import UNINSTALL, uninstall_command
 from anima_merger.core.errors import AnimaMergerError
 from anima_merger.core.jobs import Cancelled
 from anima_merger.runtime.cache_env import cache_environment
@@ -56,6 +58,7 @@ from anima_merger.runtime.data_dir import (
 from anima_merger.runtime.data_dir_access import check_data_dir_access
 from anima_merger.runtime.paths import RuntimePaths
 
+_OPTIONS = (*OPTIONS, UNINSTALL)
 EXIT_FAILED = 1
 EXIT_CANCELLED = 130
 CANCELLED = "Cancelled. Start the app again to resume the installation."
@@ -103,11 +106,14 @@ def launch(  # noqa: PLR0913 - the outside world is passed in, so the tests can 
 ) -> int:
     """Install what is missing, start the app with `arguments` and return its exit code."""
     told = {**environment, APP_HOME_ENV: str(app_source)}
-    option = arguments[0] if arguments and arguments[0] in OPTIONS else None
+    option = arguments[0] if arguments and arguments[0] in _OPTIONS else None
     rest = tuple(arguments[1:] if option else arguments)
     try:
         _check_options(option, rest)
         console = Console(out, err, ask, interactive(), tool_caches(told, home))
+        if option == UNINSTALL:
+            uninstall_command(app_source, told, home, platform, console)
+            return 0
         if option == REMOVE:
             protected = (_data_dir(told, home, platform), app_source)
             old = find_old_data(platform, told, home)
@@ -125,13 +131,13 @@ def launch(  # noqa: PLR0913 - the outside world is passed in, so the tests can 
 
 
 def _check_options(option: str | None, rest: tuple[str, ...]) -> None:
-    """One launcher option, first; nothing after --remove-old-data, which starts no app."""
-    if any(argument in OPTIONS for argument in rest):
+    """One launcher option, first; nothing after those that start no app."""
+    if any(argument in _OPTIONS for argument in rest):
         raise OldDataError(
-            f"Give one of {', '.join(OPTIONS)} at most, as the first argument of the launcher."
+            f"Give one of {', '.join(_OPTIONS)} at most, as the first argument of the launcher."
         )
-    if option == REMOVE and rest:
-        raise OldDataError(f"{REMOVE} does not start the app: give it alone.")
+    if option in (REMOVE, UNINSTALL) and rest:
+        raise OldDataError(f"{option} does not start the app: give it alone.")
 
 
 @dataclass(frozen=True, slots=True)
