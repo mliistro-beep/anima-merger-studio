@@ -199,6 +199,13 @@ def test_the_environment_of_the_steps_is_cleaned(tmp_path: Path) -> None:
     assert seen.lines == ["['KEPT_FOR_TEST']"]
 
 
+def test_clean_environment_keeps_the_pip_cache_of_the_data_folder() -> None:
+    cleaned = clean_environment({"PIP_CACHE_DIR": "/app/data/cache/pip", "PIP_INDEX_URL": "x"})
+
+    assert cleaned["PIP_CACHE_DIR"] == "/app/data/cache/pip"
+    assert "PIP_INDEX_URL" not in cleaned
+
+
 def test_clean_environment_drops_what_would_change_python_and_pip() -> None:
     cleaned = clean_environment(
         {

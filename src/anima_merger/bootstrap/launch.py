@@ -7,6 +7,8 @@ started from the venv, reads it again in full.
 The app is told the folder of the launcher (ANIMA_MERGER_HOME): it keeps all it writes in `data`
 there (r9a). When that is the data folder, a folder of the app that cannot be written stops the
 launch with what to do, before anything is made: the app never falls back to hidden folders.
+The app, and every process it starts, keeps the caches of its tools in the data folder too
+(`runtime.cache_env`, M5r9b).
 
 The GPU check alone never starts an installation: on a machine without a usable graphics card
 it fails every time, and the app must start all the same.
@@ -24,6 +26,7 @@ from anima_merger.bootstrap.session import gpu_check_failed_lines, install, prep
 from anima_merger.bootstrap.tools import find_git, find_python
 from anima_merger.core.errors import AnimaMergerError
 from anima_merger.core.jobs import Cancelled
+from anima_merger.runtime.cache_env import cache_environment
 from anima_merger.runtime.data_dir import (
     APP_DATA_FOLDER,
     APP_HOME_ENV,
@@ -79,7 +82,7 @@ def launch(  # noqa: PLR0913 - the outside world is passed in, so the tests can 
     told = {**environment, APP_HOME_ENV: str(app_source)}
     try:
         paths = _ready_runtime(app_source, told, home, platform, out, err)
-        return run_app(app_command(paths, arguments), told)
+        return run_app(app_command(paths, arguments), {**told, **cache_environment(paths)})
     except (KeyboardInterrupt, Cancelled):
         err(CANCELLED)
         return EXIT_CANCELLED

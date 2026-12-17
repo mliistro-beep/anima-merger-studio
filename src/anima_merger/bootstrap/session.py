@@ -33,6 +33,7 @@ from anima_merger.bootstrap.runner import (
 )
 from anima_merger.core.jobs import CancelFn
 from anima_merger.core.messages import message
+from anima_merger.runtime.cache_env import cache_environment
 from anima_merger.runtime.data_dir_access import prepare_data_dir
 from anima_merger.runtime.paths import RuntimePaths
 
@@ -99,7 +100,9 @@ def install(
     plan: InstallPlan, paths: RuntimePaths, show: ShowFn, cancel: CancelFn = _never
 ) -> InstallOutcome:
     """Run `plan` in the data folder made ready by `prepare`; every line goes to `show` and to
-    a new log file. Raises `InstallFailed`, `SetupAlreadyRunning` or `core.jobs.Cancelled`."""
+    a new log file. Raises `InstallFailed`, `SetupAlreadyRunning` or `core.jobs.Cancelled`.
+    The steps keep their caches (pip) in the data folder (`runtime.cache_env`)."""
+    environment = {**os.environ, **cache_environment(paths)}
     with install_lock(paths):
         log_path, log = _open_log(paths)
         with log:
@@ -111,7 +114,7 @@ def install(
                 log.flush()
 
             try:
-                run_plan(plan, report=report, cancel=cancel)
+                run_plan(plan, report=report, cancel=cancel, environment=environment)
             except StepFailed as exc:
                 # The check ran and said no: not a command that could not start (None), not a
                 # marker that could not be written after a check that passed (0).

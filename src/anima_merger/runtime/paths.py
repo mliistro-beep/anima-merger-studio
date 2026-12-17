@@ -7,6 +7,7 @@ markers/     one file per finished install step
 generated/   preview images, when there is no folder of pictures (`default_images_dir`)
 work/        temporary files of a job (never in /tmp, which may be in RAM)
 logs/        logs of the installer and of the generations
+cache/       caches of pip, torch, triton and the other tools the app runs (`runtime.cache_env`)
 """
 
 import sys
@@ -84,6 +85,12 @@ class RuntimePaths:
     @property
     def logs_dir(self) -> Path:
         return self.root / "logs"
+
+    @property
+    def cache_dir(self) -> Path:
+        """The caches of the tools the app runs (`runtime.cache_env`): they can be deleted when
+        no job runs, at the price of slower first runs and downloads made again."""
+        return self.root / "cache"
 
     @property
     def civitai_images_dir(self) -> Path:

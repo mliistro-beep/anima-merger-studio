@@ -4848,8 +4848,16 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
     `images_dir.pictures_dir` nessuna cartella delle immagini con la variabile (A); `/data/` in `.gitignore`;
     testi della guida (it, en), aiuto di `generate`, `grid`, `setup`, suggerimento delle Impostazioni.
     Attenzione: fino a r9c il launcher non legge più le impostazioni e il venv in `~/.local/share` e installerebbe
-    tutto da capo in `data/`: non avviare l'app con launcher.py prima di r9c.
-- Stato: iniziata il 2026-12-12; M5a, M5b e M5c complete; M5r in corso, r1-r8 fatte, r7 prova a schermo fatta il 2026-12-17 con correzioni r7a; M5r9 approvato, r9a fatta, prossima r9b.
+    tutto da capo in `data/`: non avviare l'app con launcher.py prima di r9c. Committata il 2026-12-17 (5de602d).
+  - Decisione F cambiata dall'utente il 2026-12-17 ("lascia le immagini"): le immagini già in
+    `~/Immagini/Anima Merger Studio` restano dove sono; le nuove vanno in `data/generated`.
+  - r9b: `runtime/cache_env.py` (solo libreria standard) porta in `data/cache` le cache di XDG (Qt, font, Mesa),
+    pip, HuggingFace, torch (anche inductor ed estensioni), triton (cache e TRITON_HOME), CUDA e degli shader
+    NVIDIA; il launcher le dà all'app e quindi a ogni processo che avvia, `session.install` ai passi
+    dell'installazione; `clean_environment` tiene PIP_CACHE_DIR; scheda della cartella dati (it, en) con `cache`.
+    Valgono quando l'app parte da launcher.py (il modo previsto); un `anima-merger` lanciato a mano da un venv di
+    sviluppo usa ancora le cartelle del sistema. Sostituiscono anche valori impostati dall'utente, per scelta.
+- Stato: iniziata il 2026-12-12; M5a, M5b e M5c complete; M5r in corso, r1-r8 fatte, r7 prova a schermo fatta il 2026-12-17 con correzioni r7a; M5r9 approvato, r9a fatta (5de602d), r9b fatta, prossima r9c.
 
 ## Dopo la 0.1
 

@@ -12,6 +12,7 @@ from anima_merger.bootstrap.hardware import Gpu, Hardware
 from anima_merger.bootstrap.launch import CANCELLED, app_command, launch
 from anima_merger.bootstrap.plan import InstallPlan, InstallStep
 from anima_merger.runtime import data_dir_access
+from anima_merger.runtime.cache_env import cache_environment
 from anima_merger.runtime.paths import RuntimePaths
 
 PYTHON = sys.executable
@@ -389,7 +390,23 @@ def test_the_app_is_told_its_folder_and_keeps_its_data_there(
     start(home, screen, PATH="/usr/bin", ANIMA_MERGER_HOME="/elsewhere")
 
     assert screen.commands[0][0] == str(data_dir(home) / "venv" / "bin" / "python")
-    assert screen.environments == [{"PATH": "/usr/bin", "ANIMA_MERGER_HOME": str(app_folder(home))}]
+    (environment,) = screen.environments
+    assert environment["PATH"] == "/usr/bin"
+    assert environment["ANIMA_MERGER_HOME"] == str(app_folder(home))
+
+
+def test_the_app_and_what_it_runs_keep_their_caches_in_the_data_folder(
+    home: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake_plan(monkeypatch)
+    screen = Screen()
+
+    start(home, screen, XDG_CACHE_HOME="/home/someone/.cache")
+
+    (environment,) = screen.environments
+    expected = cache_environment(RuntimePaths(data_dir(home), "linux"))
+    assert {name: environment[name] for name in expected} == expected
+    assert environment["XDG_CACHE_HOME"] == str(data_dir(home) / "cache")
 
 
 @pytest.mark.skipif(

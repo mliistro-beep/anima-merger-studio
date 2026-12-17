@@ -43,6 +43,8 @@ _MARKER_SUFFIX = ".stamp"
 # Variables that would make Python, pip or git behave differently from a fresh terminal. GIT_*
 # matters when the setup is started from a git hook: GIT_DIR would point git at another repository.
 _DROPPED_PREFIXES = ("PYTHON", "PIP_", "CONDA_", "VIRTUAL_ENV", "GIT_")
+# Dropped by its prefix but kept: only where pip keeps its cache, in the data folder (M5r9b).
+_KEPT = frozenset({"PIP_CACHE_DIR"})
 _FORCED = {
     "PYTHONUNBUFFERED": "1",
     "PYTHONUTF8": "1",
@@ -98,7 +100,7 @@ def clean_environment(environment: Mapping[str, str]) -> dict[str, str]:
     kept = {
         name: value
         for name, value in environment.items()
-        if not name.upper().startswith(_DROPPED_PREFIXES)
+        if name.upper() in _KEPT or not name.upper().startswith(_DROPPED_PREFIXES)
     }
     return {**kept, **_FORCED}
 

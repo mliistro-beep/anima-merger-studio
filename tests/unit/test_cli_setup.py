@@ -172,6 +172,19 @@ def test_setup_runs_the_steps_and_writes_a_log(
     assert f"Log: {logs[0]}" in out
 
 
+def test_the_steps_keep_their_caches_in_the_data_folder(
+    home: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = data_dir(home)
+    monkeypatch.setenv("XDG_CACHE_HOME", str(home / ".cache"))
+    code = "import os; print(os.environ['PIP_CACHE_DIR'], os.environ['XDG_CACHE_HOME'])"
+    fake_plan(monkeypatch, python_step(root, "one", code))
+
+    assert main(["setup"]) == 0
+
+    assert f"    {root / 'cache' / 'pip'} {root / 'cache'}" in capsys.readouterr().out
+
+
 def test_setup_with_nothing_to_do_says_so(
     home: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
