@@ -77,6 +77,9 @@ def test_they_come_after_the_pictures_beside_and_before_the_samples(tmp_path: Pa
         epoch=1,
     )
     index, root = setup(tmp_path, pictures=(sample, beside))
+    for picture in (beside, sample):
+        picture.path.parent.mkdir(parents=True, exist_ok=True)
+        picture.path.write_bytes(PNG)
     (run,) = runs_of(index)
 
     found = run_pictures(index, run, root, limit=1)
@@ -94,6 +97,40 @@ def test_an_image_gone_from_the_disk_is_not_shown(tmp_path: Path) -> None:
         path.unlink()
     (run,) = runs_of(index)
     assert run_pictures(index, run, root, limit=4) == ()
+
+
+def test_an_indexed_picture_gone_since_the_last_scan_is_neither_shown_nor_the_cover(
+    tmp_path: Path,
+) -> None:
+    lib = tmp_path / "l"
+    gone = PictureFacts(path=lib / "acl.png", size=1, mtime_ns=1, kind="beside")
+    index, root = setup(tmp_path, pictures=(gone,))
+    (run,) = runs_of(index)
+
+    found = run_pictures(index, run, root, limit=1)
+
+    assert [item.picture.kind for item in found] == ["civitai"]
+    cover = cover_of(run, found)
+    assert cover.picture is not None and cover.picture.picture.kind == "civitai"
+
+
+def test_a_chosen_cover_gone_since_the_last_scan_is_said_lost(tmp_path: Path) -> None:
+    lib = tmp_path / "l"
+    kept = PictureFacts(path=lib / "acl.png", size=1, mtime_ns=1, kind="beside")
+    index, root = setup(tmp_path, pictures=(kept,))
+    lib.mkdir()
+    kept.path.write_bytes(PNG)
+    (run,) = runs_of(index)
+    covered = choose_cover(
+        index, run.files[0].path, kept.path, Hasher(), extra=run_pictures(index, run, root, 1)
+    )
+    kept.path.unlink()
+    (run,) = runs_of(covered)
+
+    cover = cover_of(run, run_pictures(covered, run, root, limit=1))
+
+    assert cover.lost and not cover.chosen
+    assert cover.picture is not None and cover.picture.picture.kind == "civitai"
 
 
 def test_a_civitai_image_can_be_the_cover(tmp_path: Path) -> None:

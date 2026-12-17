@@ -29,7 +29,7 @@ others, which keeps its own license. The same text is shown by Information, tab 
 
 ### Anima LoRA Studio
 
-- Project: Anima LoRA Studio, by the same author (`anima_lora_trainer_app`)
+- Project: Anima LoRA Studio, by the same author
 - License: GPL-3.0-or-later
 - Used in: the generation script `src/anima_merger/runtime_scripts/generate.py`, the memory
   profiles and the commands of the previews (`src/anima_merger/preview/`), the catalogue of the

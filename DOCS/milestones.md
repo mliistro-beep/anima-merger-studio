@@ -4822,7 +4822,17 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
     Dalla revisione: Ctrl+C nel terminale con l'avviso aperto vale Esci (gestore installato solo per l'avviso,
     `run_notice`); impostazioni di una versione più nuova: il messaggio dice di avviare quella versione e di non
     togliere il file; stile d'errore condiviso (`ERROR_STYLE`); prova E2E dell'avvio completo con l'avviso.
-- Stato: iniziata il 2026-12-12; M5a, M5b e M5c complete; M5r in corso, r1-r6 fatte (r5 02556d7, r6a a673af2, r6b d0e77d9), r8a 8743cc2, r8b committata il 2026-12-17: r8 completa, prossima r7 (prova a schermo).
+  - r7 prova a schermo del 2026-12-17: tutto a posto tranne due punti, corretti in r7a. (1) Crediti: tolto il nome
+    della cartella (`anima_lora_trainer_app`) dalla riga di Anima LoRA Studio. (2) Libreria: le immagini trovate
+    dall'ultima Scansione e poi cancellate o spostate restavano nella scheda Immagini con la miniatura vuota e
+    potevano diventare la copertina automatica; ora `run_pictures` lascia fuori quelle il cui file non c'è più (una
+    copertina scelta che non c'è più è detta persa, come prima). Trovato prima della reinstallazione: una cartella
+    `build/` vecchia di setuptools rimetteva nel pacchetto un modulo tolto (`history/journal_lock.py`); il pacchetto
+    della 0.1 va costruito senza `build/`. Larghezza delle immagini Civitai: `width=1024` dà 1200 px (Civitai arrotonda
+    alla sua misura e ingrandisce gli originali più piccoli).
+    Richiesta dell'utente dalla prova: dati e immagini nella cartella dell'app, non in cartelle nascoste del sistema
+    (da pianificare).
+- Stato: iniziata il 2026-12-12; M5a, M5b e M5c complete; M5r in corso, r1-r6 fatte (r5 02556d7, r6a a673af2, r6b d0e77d9), r8a 8743cc2, r8b committata il 2026-12-17: r8 completa; r7 prova a schermo fatta il 2026-12-17, correzioni r7a; prossima: dati nella cartella dell'app (piano da approvare).
 
 ## Dopo la 0.1
 

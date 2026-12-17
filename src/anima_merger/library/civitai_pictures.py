@@ -4,6 +4,9 @@ An image saved by the app (`library.civitai_images`) shows the file whose SHA-25
 answered for: certain when the answer gave that SHA-256, probable otherwise. They come after the
 pictures beside the files and before the samples, as the cover takes them. They are made when
 shown, from the files on disk, and never kept in the index.
+
+A picture of the index whose file is gone since the last Scan (deleted or moved) is left out too:
+it could show only an empty thumbnail, and it must not become the automatic cover.
 """
 
 from pathlib import Path
@@ -53,9 +56,16 @@ def file_civitai_pictures(
     return () if run is None else civitai_pictures(index, run, root, limit)
 
 
+def _still_there(found: FoundPicture) -> bool:
+    try:
+        return found.picture.path.is_file()
+    except OSError:
+        return False  # a path the system refuses (too long, no permission): not shown
+
+
 def run_pictures(index: LibraryIndex, run: Run, root: Path, limit: int) -> tuple[FoundPicture, ...]:
-    """The pictures of `run` (`pictures_of_run`) with its images of Civitai after those beside."""
-    found = pictures_of_run(index, run)
+    """The pictures of `run` still on disk, its images of Civitai after those beside."""
+    found = tuple(item for item in pictures_of_run(index, run) if _still_there(item))
     beside = tuple(item for item in found if item.picture.kind == "beside")
     rest = tuple(item for item in found if item.picture.kind != "beside")
     return (*beside, *civitai_pictures(index, run, root, limit), *rest)
