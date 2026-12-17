@@ -4798,7 +4798,7 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
   non scrive nulla; il terminale non la chiede); pulsante Informazioni in fondo alla barra a sinistra con schede
   Informazioni, Licenza, Crediti; schede della guida; E2E. Decisioni: A) autore "Mauro Liistro", senza email; B)
   nessun link al progetto fino alla 0.1; C) il testo "Prima di cominciare" si rivede con l'utente prima del commit.
-  - r8a scritta il 2026-12-16: `about/notice.py` (testi come dati del pacchetto in `about/texts`: avviso "Prima di
+  - r8a committata `8743cc2` (suite 12840 passati, 64 saltati, copertura 99,65%): `about/notice.py` (testi come dati del pacchetto in `about/texts`: avviso "Prima di
     cominciare" in it e en, copie di `LICENSE` e `THIRD_PARTY_NOTICES.md` tenute uguali da un test; `NOTICE_VERSION`
     1; `notice_accepted` e `accept_notice` con il campo `accepted_notice` delle impostazioni: un testo nuovo chiede di
     nuovo; un file di impostazioni illeggibile vale non accettato), `THIRD_PARTY_NOTICES.md` completato (sd-scripts,
@@ -4813,7 +4813,16 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
     dovere di chi usa l'app, non un controllo; tolto "Comfy Org" tra gli autori di Anima (non verificato); per r8b la
     finestra dovrà mostrare l'errore se l'accettazione non si salva (impostazioni danneggiate o di una versione più
     nuova).
-- Stato: iniziata il 2026-12-12; M5a, M5b e M5c complete; M5r in corso, r1-r6 fatte (r5 02556d7, r6a a673af2, r6b committata il 2026-12-16), prossima r8 poi r7.
+  - r8b committata il 2026-12-17 (suite 12849 passati, 64 saltati, copertura 99,65%): `ui/notice_dialog.py` (`ensure_notice` in `main.start_gui` prima della finestra:
+    Accetto salva la versione e apre l'app, Esci esce con 0 senza scrivere nulla, un salvataggio non riuscito dice
+    perché e resta aperto), `ui/about_dialog.py` (schede Informazioni con versione, autore, licenza e avviso; Licenza
+    con il testo completo; Crediti), pulsante Informazioni sotto l'elenco delle pagine; schede della guida
+    `app.limit.notice` e `app.limit.about` (it, en); E2E in `tests/e2e/test_about.py`; i due test che avviano tutta
+    la GUI accettano prima l'avviso.
+    Dalla revisione: Ctrl+C nel terminale con l'avviso aperto vale Esci (gestore installato solo per l'avviso,
+    `run_notice`); impostazioni di una versione più nuova: il messaggio dice di avviare quella versione e di non
+    togliere il file; stile d'errore condiviso (`ERROR_STYLE`); prova E2E dell'avvio completo con l'avviso.
+- Stato: iniziata il 2026-12-12; M5a, M5b e M5c complete; M5r in corso, r1-r6 fatte (r5 02556d7, r6a a673af2, r6b d0e77d9), r8a 8743cc2, r8b committata il 2026-12-17: r8 completa, prossima r7 (prova a schermo).
 
 ## Dopo la 0.1
 

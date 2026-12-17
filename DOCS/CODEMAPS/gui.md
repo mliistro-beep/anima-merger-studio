@@ -108,6 +108,11 @@ Parts of the page groups:
   `MainWindow.open_runtime_dialog` and handed to Settings and Preview as `PageContext.open_runtime`;
   `runtime_model_box.py` (`ModelBox`); `viewmodel/runtime_state.py` (`read_runtime`, read off the window's
   thread; installs nothing).
+- **Before you start and Information** (M5r8b): `notice_dialog.py` (`NoticeDialog`, `ensure_notice`:
+  called by `main.start_gui` before the window; Accept saves `accepted_notice` through `about.notice`,
+  Exit returns 0 and writes nothing; a save that fails shows why and stays); `about_dialog.py`
+  (`AboutDialog`, tabs Information, License, Credits), opened by the Information button under the
+  page list (`MainWindow.about_button`, `open_about_dialog`, made once and kept).
 
 ## Hand-overs between pages
 

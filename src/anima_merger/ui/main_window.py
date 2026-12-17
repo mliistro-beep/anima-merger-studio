@@ -18,12 +18,14 @@ from PySide6.QtWidgets import (
     QApplication,
     QCheckBox,
     QHBoxLayout,
+    QPushButton,
     QStackedWidget,
     QVBoxLayout,
     QWidget,
 )
 
 from anima_merger.i18n import N_, current_language, t
+from anima_merger.ui.about_dialog import AboutDialog
 from anima_merger.ui.background_call import wait_for_calls
 from anima_merger.ui.compat_fix_page import CompatFixPage
 from anima_merger.ui.compat_page import CompatPage
@@ -156,6 +158,7 @@ class MainWindow(QWidget):
             compare_epochs=self.compare_epochs_from_library,
         )
         self.runtime_dialog: RuntimeDialog | None = None
+        self.about_dialog: AboutDialog | None = None
         self._pages: dict[str, QWidget] = {}
         for spec in specs:
             self._pages[spec.key] = spec.build(context)
@@ -170,8 +173,15 @@ class MainWindow(QWidget):
         if isinstance(settings, SettingsPage) and isinstance(library, LibraryPage):
             settings.settings_saved.connect(library.settings_changed)
         self.sidebar.currentRowChanged.connect(self.stack.setCurrentIndex)
+        self.about_button = QPushButton(t("Information"))
+        self.about_button.setToolTip(t("Version, license and credits of the app"))
+        self.about_button.setFixedWidth(_SIDEBAR_WIDTH)
+        self.about_button.clicked.connect(self.open_about_dialog)
+        side = QVBoxLayout()
+        side.addWidget(self.sidebar, 1)
+        side.addWidget(self.about_button)
         body = QHBoxLayout()
-        body.addWidget(self.sidebar)
+        body.addLayout(side)
         body.addWidget(self.stack, 1)
         layout = QVBoxLayout(self)
         self.advanced_check = QCheckBox(t("Advanced mode"))
@@ -191,6 +201,15 @@ class MainWindow(QWidget):
         layout.addLayout(body, 1)
         layout.addLayout(bottom)
         self._restore()
+
+    def open_about_dialog(self) -> AboutDialog:
+        """Show Information (version, license, credits), made once and kept."""
+        if self.about_dialog is None:
+            self.about_dialog = AboutDialog(parent=self)
+        self.about_dialog.show()
+        self.about_dialog.raise_()
+        self.about_dialog.activateWindow()
+        return self.about_dialog
 
     def open_runtime_dialog(self) -> RuntimeDialog:
         """Show the Runtime and models window, made once and kept: a job it started keeps its

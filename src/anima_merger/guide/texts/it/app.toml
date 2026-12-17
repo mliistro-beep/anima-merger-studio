@@ -69,3 +69,21 @@ title = "Carica la ricetta..."
 what = "Ogni file fatto dall'app tiene la sua ricetta nei metadati: le sorgenti con il nome del file e il loro SHA-256, il metodo o l'operazione, i pesi e le opzioni. Carica la ricetta... legge solo l'intestazione di un file fatto da questa app e mette la sua ricetta nel modulo; non parte niente."
 effect = "Una ricetta contiene nomi di file, mai cartelle: le sorgenti sono cercate per nome nelle cartelle dei modelli già scelti e accanto al file. Un file trovato per nome non è per forza lo stesso, quindi la pagina confronta lo SHA-256 in secondo piano e dice quando è diverso. I pesi tornano come testo esatto; nella pagina Merge un seme casuale è mostrato, ma i pesi vengono dal testo. Nella pagina Bake la generazione di una LoRA torna solo se non era una supposizione. Un file senza ricetta, con la ricetta di un'altra operazione o con una rovinata riceve un messaggio che dice cosa fare."
 reliability = "certo"
+
+[[card]]
+key = "app.limit.notice"
+kind = "limit"
+title = "Prima di cominciare"
+what = "Al primo avvio, prima della finestra, l'app mostra un avviso: l'app è software libero senza alcuna garanzia, i modelli Anima hanno una licenza propria (non commerciale), e quello che scarichi da Civitai e crei con l'app è sotto la tua responsabilità."
+effect = "Accetto salva nelle impostazioni che hai letto questa versione dell'avviso, e apre l'app; non viene chiesto di nuovo finché il testo non cambia in una nuova versione dell'app. Esci chiude l'app senza scrivere nulla. Se il file delle impostazioni non si può leggere o scrivere, l'avviso dice che cosa non va e resta aperto: correggi o togli il file, poi premi di nuovo Accetto."
+details = "Una volta, al primo avvio, e di nuovo solo quando l'avviso cambia. Puoi rileggerlo in Informazioni. Accettare l'avviso non è accettare la GPL: la GPL non va accettata per usare il programma. I comandi da terminale non lo chiedono mai. Il riassunto della licenza dei modelli Anima è stato letto sulla pagina del modello il 2026-12-16 ed è da verificare: conta il testo di quella licenza."
+reliability = "certo"
+
+[[card]]
+key = "app.limit.about"
+kind = "limit"
+title = "Informazioni"
+what = "Il pulsante Informazioni, in fondo all'elenco delle pagine, apre una finestra con tre schede: Informazioni (versione, autore, licenza e l'avviso Prima di cominciare), Licenza (il testo completo della GNU General Public License, versione 3) e Crediti (il codice, i modelli, i servizi e le librerie di altri che l'app segue, usa o scarica, con le loro licenze)."
+effect = "Mostra solo testi: non chiede né cambia nulla. I link si aprono nel tuo browser."
+details = "Per sapere quale versione hai, per leggere la licenza prima di condividere l'app o quello che hai creato con essa, o per vedere sul lavoro di chi si basa l'app. Gli stessi testi sono stampati da terminale da anima-merger license (e la GPL intera, a richiesta). Le licenze delle librerie sono state lette dai pacchetti installati il 2026-12-16."
+reliability = "certo"

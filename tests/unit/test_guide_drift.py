@@ -228,6 +228,8 @@ EXPECTED_LABELS = {
     "library.limit.civitai-images": "certo",
     "library.warning.civitai-adult": "certo",
     "license.full": "certo",
+    "app.limit.notice": "certo",
+    "app.limit.about": "certo",
     "generate.model": "probabile",
     "generate.merge": "probabile",
     "generate.method": "da_verificare",

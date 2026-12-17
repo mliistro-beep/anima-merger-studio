@@ -7,6 +7,7 @@ from PySide6.QtCore import QSettings
 from PySide6.QtWidgets import QLabel, QStackedWidget
 from pytestqt.qtbot import QtBot
 
+from anima_merger.about.notice import accept_notice
 from anima_merger.ui.main_window import MainWindow
 
 from .conftest import MakeWindow
@@ -191,7 +192,7 @@ def test_the_real_window_reads_the_settings_file_of_the_config_folder(
 
 
 def test_the_gui_command_opens_the_window_and_returns_the_exit_code_of_the_loop(
-    qtbot: QtBot, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    qtbot: QtBot, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, settings_path: Path
 ) -> None:
     import argparse
 
@@ -200,6 +201,7 @@ def test_the_gui_command_opens_the_window_and_returns_the_exit_code_of_the_loop(
     from anima_merger.main import run_gui
 
     monkeypatch.setattr(QApplication, "exec", lambda *_args: 7)
+    accept_notice(settings_path)  # the notice was accepted at an earlier start
     before = set(QApplication.topLevelWidgets())
 
     code = run_gui(argparse.Namespace(command="gui"))

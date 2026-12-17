@@ -69,3 +69,21 @@ title = "Load recipe..."
 what = "Every file made by the app holds its recipe in its metadata: the sources by file name with their SHA-256, the method or operation, the weights and the options. Load recipe... reads only the header of a file made by this app and puts its recipe in the form; nothing starts."
 effect = "A recipe holds file names, never folders: the sources are looked for by name in the folders of the models already chosen and beside the file. A file found by name is not proved to be the same one, so the page compares the SHA-256 in the background and says when it differs. The weights come back as their exact text; on the Merge page a random seed is shown, but the weights come from the text. On the Bake page the generation of a LoRA comes back only when it was not a guess. A file without a recipe, with the recipe of another operation or with a damaged one gets a message that says what to do."
 reliability = "certo"
+
+[[card]]
+key = "app.limit.notice"
+kind = "limit"
+title = "Before you start"
+what = "At the first start, before the window, the app shows a notice: the app is free software without any warranty, the Anima models have a license of their own (non-commercial), and what you download from Civitai and make with the app is your responsibility."
+effect = "Accept saves in the settings that you read this version of the notice, and opens the app; it is not asked again until the text changes in a new version of the app. Exit closes the app without writing anything. If the settings file cannot be read or written, the notice says what is wrong and stays open: fix or remove the file, then Accept again."
+details = "Once, at the first start, and again only when the notice changes. You can read it again in Information. Accepting the notice is not accepting the GPL: the GPL does not have to be accepted to use the program. The commands of the terminal never ask for it. The summary of the license of the Anima models was read on the page of the model on 2026-12-16 and is to be verified: the text of that license counts."
+reliability = "certo"
+
+[[card]]
+key = "app.limit.about"
+kind = "limit"
+title = "Information"
+what = "The button Information, at the bottom of the list of pages, opens a window with three tabs: Information (version, author, license and the notice Before you start), License (the full text of the GNU General Public License, version 3) and Credits (the code, models, services and libraries of others the app follows, runs or downloads, with their licenses)."
+effect = "It only shows texts: nothing is asked nor changed. The links open in your web browser."
+details = "To know which version you have, to read the license before sharing the app or what you made with it, or to see whose work the app builds on. The same texts are printed in the terminal by anima-merger license (and the whole GPL, on request). The licenses of the libraries were read from the installed packages on 2026-12-16."
+reliability = "certo"

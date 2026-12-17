@@ -136,3 +136,51 @@ text = "Disponibile in una versione successiva."
 [[text]]
 source = "The app is closing, so no new job can start. Wait until the window has closed, then start the app again and run the job"
 text = "L'app si sta chiudendo, quindi non può partire nessun nuovo lavoro. Aspetta che la finestra sia chiusa, poi riavvia l'app e avvia di nuovo il lavoro"
+
+[[text]]
+source = "Accept"
+text = "Accetto"
+
+[[text]]
+source = "Author: {author}"
+text = "Autore: {author}"
+
+[[text]]
+source = "Before you start"
+text = "Prima di cominciare"
+
+[[text]]
+source = "Credits"
+text = "Crediti"
+
+[[text]]
+source = "Exit"
+text = "Esci"
+
+[[text]]
+source = "Information"
+text = "Informazioni"
+
+[[text]]
+source = "License"
+text = "Licenza"
+
+[[text]]
+source = "License: {name}. Free software, without any warranty: see the tab License."
+text = "Licenza: {name}. Software libero, senza alcuna garanzia: vedi la scheda Licenza."
+
+[[text]]
+source = "Version, license and credits of the app"
+text = "Versione, licenza e crediti dell'app"
+
+[[text]]
+source = "Your choice could not be saved: {reason}. Fix or remove the settings file ({path}) and press Accept again, or press Exit."
+text = "La tua scelta non è stata salvata: {reason}. Correggi o togli il file delle impostazioni ({path}) e premi di nuovo Accetto, oppure premi Esci."
+
+[[text]]
+source = "Problem"
+text = "Problema"
+
+[[text]]
+source = "Your choice could not be saved: {reason}. Start the newer version of the app that wrote it, or press Exit; do not remove the file, it holds your settings."
+text = "La tua scelta non è stata salvata: {reason}. Avvia la versione più nuova dell'app che l'ha scritto, oppure premi Esci; non togliere il file, contiene le tue impostazioni."
