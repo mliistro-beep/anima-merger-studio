@@ -1,5 +1,6 @@
 """What the launcher does: complete the runtime, then start the app from its venv."""
 
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -22,9 +23,11 @@ class Screen:
         self.out: list[str] = []
         self.err: list[str] = []
         self.commands: list[tuple[str, ...]] = []
+        self.environments: list[dict[str, str]] = []
 
-    def run_app(self, command: object) -> int:
+    def run_app(self, command: object, environment: object) -> int:
         self.commands.append(tuple(command))  # type: ignore[arg-type]
+        self.environments.append(dict(environment))  # type: ignore[call-overload]
         return 7
 
 
@@ -37,8 +40,12 @@ def home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     return tmp_path
 
 
+def app_folder(home: Path) -> Path:
+    return home / "app"
+
+
 def data_dir(home: Path) -> Path:
-    return home / ".local" / "share" / "anima-merger-studio"
+    return app_folder(home) / "data"
 
 
 def fake_plan(monkeypatch: pytest.MonkeyPatch, *steps: InstallStep, problems: tuple[str, ...] = ()):  # type: ignore[no-untyped-def]
@@ -54,7 +61,7 @@ def python_step(folder: Path, key: str, code: str) -> InstallStep:
 def start(home: Path, screen: Screen, *arguments: str, **environment: str) -> int:
     return launch(
         arguments,
-        REPO,
+        app_folder(home),
         environment,
         home,
         platform="linux",
@@ -232,7 +239,7 @@ def test_the_data_folder_comes_from_the_variable_or_the_settings(
     home: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     fake_plan(monkeypatch)
-    settings = home / ".config" / "anima-merger-studio" / "settings.json"
+    settings = data_dir(home) / "config" / "settings.json"
     settings.parent.mkdir(parents=True)
     settings.write_text('{"version": 1, "data_dir": "/saved/data"}')
     screen = Screen()
@@ -248,7 +255,7 @@ def test_broken_settings_stop_the_launch_with_what_to_do(
     home: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     fake_plan(monkeypatch)
-    settings = home / ".config" / "anima-merger-studio" / "settings.json"
+    settings = data_dir(home) / "config" / "settings.json"
     settings.parent.mkdir(parents=True)
     settings.write_text("{broken")
     screen = Screen()
@@ -263,10 +270,12 @@ def test_ctrl_c_during_the_install_or_the_app_is_exit_code_130(
     fake_plan(monkeypatch)
     screen = Screen()
 
-    def interrupted(command: object) -> int:
+    def interrupted(command: object, environment: object) -> int:
         raise KeyboardInterrupt
 
-    code = launch((), REPO, {}, home, platform="linux", run_app=interrupted, err=screen.err.append)
+    code = launch(
+        (), app_folder(home), {}, home, platform="linux", run_app=interrupted, err=screen.err.append
+    )
 
     assert code == 130
     assert screen.err == [CANCELLED]
@@ -283,7 +292,7 @@ def test_the_real_plan_is_asked_for_this_app(home: Path, monkeypatch: pytest.Mon
     start(home, Screen())
     paths, request = seen[0]
     assert paths.root == data_dir(home)
-    assert request.app_source == REPO  # type: ignore[attr-defined]
+    assert request.app_source == app_folder(home)  # type: ignore[attr-defined]
     assert request.python == "/usr/bin/python3.12"  # type: ignore[attr-defined]
     assert request.reinstall_app is False  # type: ignore[attr-defined]
 
@@ -296,7 +305,8 @@ def test_the_default_writers_and_runner_use_the_real_streams(
     captured = capsys.readouterr()
     assert captured.out == "to out\n"
     assert captured.err == "to err\n"
-    assert launch_module._run_app([PYTHON, "-c", "raise SystemExit(5)"]) == 5
+    code = "import os, sys; sys.exit(int(os.environ['X_CODE']))"
+    assert launch_module._run_app([PYTHON, "-c", code], {"X_CODE": "5"}) == 5
 
 
 def test_the_launch_modules_need_only_the_standard_library() -> None:
@@ -368,3 +378,51 @@ def test_the_launcher_refuses_an_old_python_with_what_to_do(
     err = capsys.readouterr().err
     assert "needs Python 3.12 or newer, and this is Python 3.9" in err
     assert "python3-venv" in err
+
+
+def test_the_app_is_told_its_folder_and_keeps_its_data_there(
+    home: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake_plan(monkeypatch)
+    screen = Screen()
+
+    start(home, screen, PATH="/usr/bin", ANIMA_MERGER_HOME="/elsewhere")
+
+    assert screen.commands[0][0] == str(data_dir(home) / "venv" / "bin" / "python")
+    assert screen.environments == [{"PATH": "/usr/bin", "ANIMA_MERGER_HOME": str(app_folder(home))}]
+
+
+@pytest.mark.skipif(
+    sys.platform == "win32" or os.geteuid() == 0, reason="POSIX permissions, not root"
+)
+def test_an_app_folder_that_cannot_be_written_stops_before_anything_is_made(
+    home: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake_plan(monkeypatch, python_step(data_dir(home), "requirements", "pass"))
+    app_folder(home).mkdir()
+    app_folder(home).chmod(0o555)
+    screen = Screen()
+    try:
+        code = start(home, screen)
+    finally:
+        app_folder(home).chmod(0o755)
+
+    assert code == 1
+    assert "Copy the app" in screen.err[-1]
+    assert screen.commands == []
+    assert not data_dir(home).exists()
+
+
+def test_a_data_folder_chosen_elsewhere_does_not_need_the_app_folder_writable(
+    home: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake_plan(monkeypatch)
+    app_folder(home).mkdir()
+    app_folder(home).chmod(0o555)  # proves the check is skipped (root ignores the mode)
+    screen = Screen()
+    try:
+        code = start(home, screen, ANIMA_MERGER_DATA_DIR=str(home / "elsewhere"))
+    finally:
+        app_folder(home).chmod(0o755)
+
+    assert code == 7

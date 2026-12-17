@@ -4830,9 +4830,26 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
     `build/` vecchia di setuptools rimetteva nel pacchetto un modulo tolto (`history/journal_lock.py`); il pacchetto
     della 0.1 va costruito senza `build/`. Larghezza delle immagini Civitai: `width=1024` dà 1200 px (Civitai arrotonda
     alla sua misura e ingrandisce gli originali più piccoli).
-    Richiesta dell'utente dalla prova: dati e immagini nella cartella dell'app, non in cartelle nascoste del sistema
-    (da pianificare).
-- Stato: iniziata il 2026-12-12; M5a, M5b e M5c complete; M5r in corso, r1-r6 fatte (r5 02556d7, r6a a673af2, r6b d0e77d9), r8a 8743cc2, r8b committata il 2026-12-17: r8 completa; r7 prova a schermo fatta il 2026-12-17, correzioni r7a; prossima: dati nella cartella dell'app (piano da approvare).
+    Richiesta dell'utente dalla prova: dati e immagini nella cartella dell'app, non in cartelle nascoste del sistema.
+    r7a committata il 2026-12-17 (9ec8a14).
+- M5r9 Tutto nella cartella dell'app (approvato il 2026-12-17). Obiettivo: chi cancella l'app (anche con uno script
+  di disinstallazione) toglie tutto, senza cercare residui. Decisioni: A immagini generate in `data/generated`; B
+  cache di pip, HuggingFace, torch, triton, Qt e font in `data/cache`; C una futura chiave di Civitai in
+  `data/config` (non nel portachiavi: va cambiato il punto 9 di PLAN.md e CLAUDE.md quando servirà; oggi l'app non
+  usa chiavi), con la spiegazione che è in chiaro; D i dati attuali si copiano e il venv si reinstalla, le vecchie
+  cartelle si cancellano solo dopo conferma; E una cartella dell'app in cui non si può scrivere ferma l'app con cosa
+  fare, senza ripiegare sulle cartelle del sistema; F le immagini di `~/Immagini/Anima Merger Studio` si spostano
+  in `data/generated`. Parti: r9a posizioni, r9b cache, r9c `setup --move-old-data`, r9d `launcher.py
+  --uninstall`, r9e testi, documenti e prova a schermo.
+  - r9a (suite 12861 passati, 64 saltati, copertura 99%): `launcher.py` dà all'app la propria cartella
+    (ANIMA_MERGER_HOME, `bootstrap/launch.py`); `runtime/data_dir.py`: cartella dati predefinita `data` e
+    impostazioni in `data/config` nella cartella dell'app, `system_data_dir`/`system_config_dir` per le cartelle
+    del sistema (le altre app in `model_search`, i dati vecchi per r9c), `check_app_home_writable` (decisione E);
+    `images_dir.pictures_dir` nessuna cartella delle immagini con la variabile (A); `/data/` in `.gitignore`;
+    testi della guida (it, en), aiuto di `generate`, `grid`, `setup`, suggerimento delle Impostazioni.
+    Attenzione: fino a r9c il launcher non legge più le impostazioni e il venv in `~/.local/share` e installerebbe
+    tutto da capo in `data/`: non avviare l'app con launcher.py prima di r9c.
+- Stato: iniziata il 2026-12-12; M5a, M5b e M5c complete; M5r in corso, r1-r8 fatte, r7 prova a schermo fatta il 2026-12-17 con correzioni r7a; M5r9 approvato, r9a fatta, prossima r9b.
 
 ## Dopo la 0.1
 

@@ -19,8 +19,8 @@ from anima_merger.runtime.data_dir import WINDOWS, DataDirError
 IMAGES_FOLDER_NAME = "Anima Merger Studio"
 # For the help of the terminal, after "the folder of the images of the settings, else".
 DEFAULT_IMAGES_HELP = (
-    f"the folder '{IMAGES_FOLDER_NAME}' among your pictures ('generated' in the data folder when "
-    "there is no folder of pictures, or when ANIMA_MERGER_DATA_DIR is set)"
+    "the folder 'generated' of the data folder (inside the folder of the app when started with "
+    f"launcher.py; '{IMAGES_FOLDER_NAME}' among your pictures for a development install)"
 )
 
 

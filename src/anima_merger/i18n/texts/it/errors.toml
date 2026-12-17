@@ -232,3 +232,15 @@ text = "{path}: non può essere una cartella della Libreria ({problem}). Indica 
 [[text]]
 source = "the Library already has {limit} folders, the most the app keeps. Remove one you do not use, or choose a folder above several of them"
 text = "la Libreria ha già {limit} cartelle, il massimo che l'app conserva. Togline una che non usi, oppure scegli una cartella che ne contenga diverse"
+
+[[text]]
+source = "the app cannot write in its own folder, where it keeps all its data (settings, Library, images, the Python environment)"
+text = "l'app non può scrivere nella propria cartella, dove tiene tutti i suoi dati (impostazioni, Libreria, immagini, l'ambiente Python)"
+
+[[text]]
+source = "Copy the app, without its data folder, into a folder of yours, for example in your home folder, and start it from there with launcher.py"
+text = "Copia l'app, senza la sua cartella data, in una cartella tua, per esempio nella tua cartella personale, e avviala da lì con launcher.py"
+
+[[text]]
+source = "The variable {variable} is not the full path of a folder ({value}). Start the app with launcher.py, which sets it, or unset it"
+text = "La variabile {variable} non è il percorso completo di una cartella ({value}). Avvia l'app con launcher.py, che la imposta, oppure toglila"

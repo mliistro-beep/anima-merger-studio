@@ -1,5 +1,5 @@
 """Where the settings and the data folder of `generate` are, found as the other commands do
-(`setup`, `models`): the variable, the settings file, else the default of the system.
+(`setup`, `models`): the variable, the settings file, else the default (`default_data_dir`).
 
 Nothing is created. The data folder holds the Python the image is made with, so it is checked
 for who owns and who may write it before that Python is started.

@@ -78,7 +78,7 @@ _TIPS = {
     ),
     "images": N_(
         "Where the generated preview images are saved. Leave it empty to use the folder "
-        "Anima Merger Studio among your pictures. The line below says which folder is in use. "
+        "generated in the data folder. The line below says which folder is in use. "
         "A folder chosen with Browse, or written and confirmed with Enter, is saved at once; "
         "otherwise press Save."
     ),

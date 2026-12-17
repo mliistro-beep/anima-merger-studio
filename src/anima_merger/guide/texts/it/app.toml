@@ -41,9 +41,9 @@ reliability = "certo"
 key = "app.limit.settings-file"
 kind = "limit"
 title = "Il file delle impostazioni"
-what = "La pagina Impostazioni si salva in settings.json, nella cartella anima-merger-studio della cartella di configurazione (~/.config su Linux, AppData/Roaming su Windows, Library/Application Support su macOS). Dimensione e posizione della finestra, ultima pagina e modo stanno in window.ini, accanto."
+what = "La pagina Impostazioni si salva in settings.json, in data/config dentro la cartella dell'app (quella con launcher.py). Dimensione e posizione della finestra, ultima pagina e modo stanno in window.ini, accanto."
 effect = "Un file delle impostazioni che non si riesce a leggere, o che ha scritto una versione più nuova dell'app, non viene mai sostituito: la pagina dice che cosa non va e i suoi campi restano spenti. Correggi il file a mano, oppure rinominalo per ripartire dai valori di base, poi premi Ricarica."
-details = "La cartella dati può stare ovunque; il file delle impostazioni resta sempre nella cartella di configurazione. Salva e Ricarica valgono per la scheda Generale. Nelle altre schede niente aspetta Salva: una cartella dei nuovi modelli si salva quando lasci il campo o premi Invio, una cartella della Libreria e la scelta di Civitai appena le cambi, Svuota i recenti svuota subito l'elenco, e la scheda Modelli delle anteprime mostra soltanto i collegamenti."
+details = "La cartella dati si può spostare ovunque; il file delle impostazioni resta sempre in data/config dentro la cartella dell'app, perché è lui a dire dov'è la cartella dati. Salva e Ricarica valgono per la scheda Generale. Nelle altre schede niente aspetta Salva: una cartella dei nuovi modelli si salva quando lasci il campo o premi Invio, una cartella della Libreria e la scelta di Civitai appena le cambi, Svuota i recenti svuota subito l'elenco, e la scheda Modelli delle anteprime mostra soltanto i collegamenti."
 reliability = "certo"
 
 [[card]]

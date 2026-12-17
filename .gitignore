@@ -11,6 +11,9 @@ dist/
 htmlcov/
 .reports/
 
+# Everything the app writes when started with launcher.py from this folder (r9a)
+/data/
+
 # Model files and unfinished outputs never go into the repository
 *.safetensors
 *.ckpt

@@ -4,6 +4,10 @@ Standard library only: it runs with the system Python, before the venv exists. T
 file is read here without pydantic, only for the data folder (`saved_data_dir`); the app, once
 started from the venv, reads it again in full.
 
+The app is told the folder of the launcher (ANIMA_MERGER_HOME): it keeps all it writes in `data`
+there (r9a). When that is the data folder, a folder of the app that cannot be written stops the
+launch with what to do, before anything is made: the app never falls back to hidden folders.
+
 The GPU check alone never starts an installation: on a machine without a usable graphics card
 it fails every time, and the app must start all the same.
 """
@@ -21,6 +25,9 @@ from anima_merger.bootstrap.tools import find_git, find_python
 from anima_merger.core.errors import AnimaMergerError
 from anima_merger.core.jobs import Cancelled
 from anima_merger.runtime.data_dir import (
+    APP_DATA_FOLDER,
+    APP_HOME_ENV,
+    check_app_home_writable,
     check_data_dir,
     chosen_data_dir,
     default_data_dir,
@@ -35,11 +42,11 @@ EXIT_CANCELLED = 130
 CANCELLED = "Cancelled. Start the app again to resume the installation."
 
 WriteFn = Callable[[str], None]  # one line, without the line end
-RunApp = Callable[[Sequence[str]], int]
+RunApp = Callable[[Sequence[str], Mapping[str, str]], int]
 
 
-def _run_app(command: Sequence[str]) -> int:
-    return subprocess.call(list(command))  # nosec B603 - the venv Python, argument list
+def _run_app(command: Sequence[str], environment: Mapping[str, str]) -> int:
+    return subprocess.call(list(command), env=dict(environment))  # nosec B603 - venv Python, list
 
 
 def app_command(paths: RuntimePaths, arguments: Sequence[str]) -> tuple[str, ...]:
@@ -69,9 +76,10 @@ def launch(  # noqa: PLR0913 - the outside world is passed in, so the tests can 
     err: WriteFn = _stderr,
 ) -> int:
     """Install what is missing, start the app with `arguments` and return its exit code."""
+    told = {**environment, APP_HOME_ENV: str(app_source)}
     try:
-        paths = _ready_runtime(app_source, environment, home, platform, out, err)
-        return run_app(app_command(paths, arguments))
+        paths = _ready_runtime(app_source, told, home, platform, out, err)
+        return run_app(app_command(paths, arguments), told)
     except (KeyboardInterrupt, Cancelled):
         err(CANCELLED)
         return EXIT_CANCELLED
@@ -90,7 +98,10 @@ def _ready_runtime(  # noqa: PLR0913 - see `launch`
 ) -> RuntimePaths:
     saved = saved_data_dir(settings_file(platform, environment, home))
     default = default_data_dir(platform, environment, home)
-    paths = RuntimePaths(check_data_dir(chosen_data_dir(environment, saved, default)), platform)
+    chosen = check_data_dir(chosen_data_dir(environment, saved, default))
+    if chosen == app_source / APP_DATA_FOLDER:
+        check_app_home_writable(app_source)
+    paths = RuntimePaths(chosen, platform)
     # Before the markers are trusted and the venv is run: the folder may have changed hands
     # or permissions since the runtime was installed.
     for warning in check_data_dir_access(paths):

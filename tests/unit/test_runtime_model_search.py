@@ -41,6 +41,13 @@ def test_the_known_folders_follow_the_xdg_data_folder() -> None:
     assert Path("/x/krita/ai_diffusion/server/models") in roots
 
 
+def test_the_folders_of_other_apps_are_those_of_the_system_with_data_in_the_app_folder() -> None:
+    env = {"ANIMA_MERGER_HOME": "/opt/app"}
+    roots = search_roots(RuntimePaths(Path("/opt/app/data")), "linux", env, Path("/home/someone"))
+
+    assert Path("/home/someone/.local/share/krita/ai_diffusion/server/models") in roots
+
+
 def test_a_file_with_the_name_and_the_size_is_found_in_a_root_and_its_subfolders(
     tmp_path: Path,
 ) -> None:

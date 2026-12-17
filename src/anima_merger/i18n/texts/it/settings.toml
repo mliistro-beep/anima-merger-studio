@@ -106,8 +106,8 @@ source = "Where the app keeps its Python environment, models and generated files
 text = "Dove l'app tiene il suo ambiente Python, i modelli e i file generati. Può occupare più di 10 GB, quindi scegli un disco con abbastanza spazio. Una modifica ha effetto dal prossimo avvio dell'app."
 
 [[text]]
-source = "Where the generated preview images are saved. Leave it empty to use the folder Anima Merger Studio among your pictures. The line below says which folder is in use. A folder chosen with Browse, or written and confirmed with Enter, is saved at once; otherwise press Save."
-text = "Dove vengono salvate le immagini di anteprima generate. Lascia vuoto per usare la cartella Anima Merger Studio tra le tue immagini. La riga sotto dice quale cartella è in uso. Una cartella scelta con Sfoglia, o scritta e confermata con Invio, si salva subito; altrimenti premi Salva."
+source = "Where the generated preview images are saved. Leave it empty to use the folder generated in the data folder. The line below says which folder is in use. A folder chosen with Browse, or written and confirmed with Enter, is saved at once; otherwise press Save."
+text = "Dove vengono salvate le immagini di anteprima generate. Lascia vuoto per usare la cartella generated nella cartella dati. La riga sotto dice quale cartella è in uso. Una cartella scelta con Sfoglia, o scritta e confermata con Invio, si salva subito; altrimenti premi Salva."
 
 [[text]]
 source = "Which graphics card makes the previews, when the computer has more than one (0 is the first). Automatic uses the first. Merging and analysis do not use it."

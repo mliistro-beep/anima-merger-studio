@@ -2,6 +2,7 @@
 
 import re
 from collections import Counter
+from pathlib import Path
 
 import pytest
 
@@ -27,7 +28,7 @@ from anima_merger.preview.grid_sheet_job import TILE_SIDE
 from anima_merger.preview.request import MAX_LORAS as GENERATE_MAX_LORAS
 from anima_merger.preview.request import MAX_SEED, MAX_TEXT_TOKENS
 from anima_merger.runtime.model_catalog import CATALOG
-from anima_merger.runtime.paths import IMAGES_FOLDER_NAME
+from anima_merger.runtime.paths import IMAGES_FOLDER_NAME, RuntimePaths
 from anima_merger.viewmodel.images_folder import MAX_COUNTED
 from anima_merger.viewmodel.preview_blocks_form import MAX_GROUPS
 from anima_merger.viewmodel.preview_explore_form import MAX_EXPLORE_MODELS
@@ -585,11 +586,12 @@ def test_the_images_folder_cards_use_the_name_and_the_limit_of_the_code(language
     guide = load_guide(language)
     card = guide.card("setup.limit.images-folder")
 
-    assert IMAGES_FOLDER_NAME in card.what
+    # r9a: started by the launcher the images stay in `generated` of the data folder of the app
+    default = RuntimePaths(Path("/app/data")).default_images_dir.name
+    assert default in card.what
     assert str(MAX_COUNTED) in card.effect
-    assert "ANIMA_MERGER_DATA_DIR" in card.what
     for key in ("generate.out", "grid.out", "blocks.out", "explore.out"):
-        assert IMAGES_FOLDER_NAME in guide.card(key).what
+        assert default in guide.card(key).what
 
 
 @pytest.mark.parametrize("command", ["generate", "grid", "blocks", "explore"])

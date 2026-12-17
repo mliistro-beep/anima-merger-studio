@@ -117,8 +117,9 @@ message says where; rename it to a .png name of your choice to keep it, or run a
 
 Where it goes. With --out FILE (a new .png in an existing folder) the image is written there.
 Without it, in the folder of the images of the settings, else in the folder
-'Anima Merger Studio' among your pictures ('generated' in the data folder when there is no
-folder of pictures, or when the variable ANIMA_MERGER_DATA_DIR is set),
+'generated' of the data folder, inside the folder of the app when it is started with
+launcher.py or when the variable ANIMA_MERGER_DATA_DIR is set ('Anima Merger Studio' among your
+pictures for a development install),
 as MODEL_sSEED_YYYYMMDD-HHMMSS.png; if that name exists, -2, -3 and so on are added.
 
 Metadata. The PNG holds the values in the format that Civitai and image viewers read, and a JSON
