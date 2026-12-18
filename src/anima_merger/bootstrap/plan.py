@@ -24,10 +24,12 @@ The runner must refuse to run a plan that has problems: the commands then hold p
 """
 
 import os
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
 from anima_merger.core.messages import message
+from anima_merger.runtime.data_dir import app_home
 from anima_merger.runtime.paths import RuntimePaths
 
 SD_SCRIPTS_URL = "https://github.com/kohya-ss/sd-scripts.git"
@@ -133,10 +135,13 @@ def verified_marker(paths: RuntimePaths) -> Path:
     return paths.markers_dir / "verified.stamp"
 
 
-def running_app_source() -> Path:
-    """The folder with the app's pyproject.toml when the app runs from its own folder (in the
-    venv of the runtime it is not one: the plan then says so, if the app must be installed)."""
-    return Path(__file__).resolve().parents[3]
+def running_app_source(env: Mapping[str, str]) -> Path:
+    """The folder with the app's pyproject.toml: the one `launcher.py` gives in ANIMA_MERGER_HOME
+    (the app then runs from the venv of the runtime, which is not its own folder), else the
+    folder of the running code (an app started by hand from a development venv). The plan says
+    so when that folder has no pyproject.toml; DataDirError when the variable is not usable."""
+    home = app_home(env)
+    return home if home is not None else Path(__file__).resolve().parents[3]
 
 
 def install_pending(paths: RuntimePaths, app_source: Path, app_version: str) -> bool:

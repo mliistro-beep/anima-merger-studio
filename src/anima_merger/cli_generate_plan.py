@@ -183,7 +183,9 @@ def make_plan(args: argparse.Namespace, hooks: Hooks, destination: Destination =
     request = generation_request(_values(args, model, merge))
     loras = inspect_loras(getattr(args, GROUPS_DEST), model.block_count)
     text_encoder, vae = model_statuses(context.settings)
-    pending = install_pending(context.paths, running_app_source(), anima_merger.__version__)
+    pending = install_pending(
+        context.paths, running_app_source(os.environ), anima_merger.__version__
+    )
     output, output_problem = destination(args, context, request, hooks)
     free_gpu = hooks.free_gpu_mib(context.settings.gpu_index)
     available_ram = hooks.available_ram_mib()

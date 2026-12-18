@@ -4924,7 +4924,16 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
     copertina) resta sempre elencato. Corretti anche: copie nella stessa cartella non nominate come "altrove",
     cartelle della Libreria annidate (conta la più profonda) e percorsi normalizzati, conteggio dei file solo
     di quelli elencati, `Copies` senza dict mutabile; la guida dice che `library list` mostra anche le copie.
-- Stato: iniziata il 2026-12-12; M5a, M5b e M5c complete; M5r in corso, r1-r8 fatte, r7 prova a schermo fatta il 2026-12-17 con correzioni r7a; M5r9 approvato, r9a fatta (5de602d), r9b fatta (5bf7a00), r9c fatta (ec35d1f), r9d fatta (a5f23bc), r9e fatta (9febbc7), prova a schermo superata: M5r9 completo; r9f copie identiche nella Libreria fatta.
+    Prova a schermo superata il 2026-12-18, fatta (9fc17d5).
+  - r9g (2026-12-18): reinstallare l'app dall'app avviata con il launcher. Preparando la prova di r9f,
+    `./launcher.py setup --reinstall-app` si fermava con "the folder of the app has no pyproject.toml":
+    `running_app_source()` cercava la cartella dei sorgenti partendo dal codice in esecuzione, che con il
+    launcher sta nella venv di `data/`. Lo stesso valeva per Reinstalla nella finestra Runtime e modelli e per
+    il controllo dell'installazione prima delle anteprime. Ora la funzione usa la cartella che il launcher dà
+    in ANIMA_MERGER_HOME (già controllata all'avvio) e, senza la variabile, quella del codice (app avviata a
+    mano da una venv di sviluppo). Test in `test_bootstrap_app_source.py`; prova reale:
+    `./launcher.py setup --reinstall-app` installa e la copia installata è uguale a `src/`.
+- Stato: iniziata il 2026-12-12; M5a, M5b e M5c complete; M5r in corso, r1-r8 fatte, r7 prova a schermo fatta il 2026-12-17 con correzioni r7a; M5r9 approvato, r9a fatta (5de602d), r9b fatta (5bf7a00), r9c fatta (ec35d1f), r9d fatta (a5f23bc), r9e fatta (9febbc7), prova a schermo superata: M5r9 completo; r9f copie identiche nella Libreria fatta (9fc17d5); r9g reinstallazione dal launcher fatta.
 
 ## Dopo la 0.1
 

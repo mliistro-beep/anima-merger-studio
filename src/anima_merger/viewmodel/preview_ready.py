@@ -6,6 +6,7 @@ something is missing, says what and offers the Runtime and models window (M4.7a)
 does not count here: without a usable GPU it never passes, and `generate --check` says so.
 """
 
+import os
 from dataclasses import dataclass
 
 import anima_merger
@@ -41,7 +42,9 @@ def read_readiness() -> Readiness:
 
 def _read() -> Readiness:
     context = load_context()
-    pending = install_pending(context.paths, running_app_source(), anima_merger.__version__)
+    pending = install_pending(
+        context.paths, running_app_source(os.environ), anima_merger.__version__
+    )
     missing = tuple(
         status.model.label
         for status in model_statuses(context.settings)
