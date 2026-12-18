@@ -4958,7 +4958,20 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
     sono detti anche con una notifica del desktop (`notify-send` se c'è, altrimenti niente; il log tiene tutto).
     Scheda della guida `setup.limit.menu` (it, en), schede cartella dati e disinstallazione aggiornate. Prova
     reale: voce aggiunta e valida, copia installata uguale a `src`.
-- Stato: iniziata il 2026-12-12; M5a, M5b e M5c complete; M5r in corso, r1-r8 fatte, r7 prova a schermo fatta il 2026-12-17 con correzioni r7a; M5r9 approvato, r9a fatta (5de602d), r9b fatta (5bf7a00), r9c fatta (ec35d1f), r9d fatta (a5f23bc), r9e fatta (9febbc7), prova a schermo superata: M5r9 completo; r9f copie identiche nella Libreria fatta (9fc17d5); r9g reinstallazione dal launcher fatta (ad2b09d); r9h file temporanei dell'installazione nella cartella dati fatta (64aa2b3). Release pubblica: scelte approvate il 2026-12-18 (README e manuale in inglese con versione italiana, M5d e M5e dopo la 0.1 come limiti noti, manuale in Markdown nel repository, autore Mauro Liistro); M5f divisa in f1 avvio dal menu, f2 ordine, f3 screenshot, f4 README, f5 manuale, f6 CHANGELOG; f1 fatta.
+  - f2 (2026-12-18): ordine prima della release. Versioni del runtime: sd-scripts lasciava senza versione
+    torch, torchvision, numpy, bitsandbytes e tensorboard, quindi un'installazione nuova avrebbe preso le ultime,
+    mai provate. Ora `bootstrap/runtime-constraints.txt` (da `pip freeze` del runtime provato: 95 pacchetti,
+    Linux x86_64, Python 3.13, driver NVIDIA 595; si risolve anche su 3.14, 3.12 non provato) va a pip con `-c` nel passo dei requisiti, e l'hash dei soli vincoli (non dei
+    commenti) entra nel marcatore dei requisiti: cambiare un vincolo reinstalla le librerie; se il file manca il
+    piano lo dice come problema, invece di fermare il launcher. Prima di installare l'app il runner
+    cancella `build/` nella cartella dell'app (`InstallStep.remove_first`; un link perde solo sé stesso), così un
+    modulo cancellato non torna nell'app installata. `THIRD_PARTY_NOTICES.md`: le due mappe dei blocchi tra
+    generazioni con la loro provenienza e licenza (Anima 2.9B: licenza di Anima; Anima 3.8B: nessuna licenza
+    propria, chiede di seguire quelle di Anima e di Anima 2.9B) e il rimando al file dei vincoli. Prova reale:
+    `./launcher.py setup` con i vincoli, nessun download, `build/` ricreata pulita, `pip check` pulito, GPU vista;
+    `pip-audit` sul runtime: nessuna vulnerabilità nota. Il cambio a 0.1.0 è spostato in g, ultimo commit prima
+    del tag.
+- Stato: iniziata il 2026-12-12; M5a, M5b e M5c complete; M5r in corso, r1-r8 fatte, r7 prova a schermo fatta il 2026-12-17 con correzioni r7a; M5r9 approvato, r9a fatta (5de602d), r9b fatta (5bf7a00), r9c fatta (ec35d1f), r9d fatta (a5f23bc), r9e fatta (9febbc7), prova a schermo superata: M5r9 completo; r9f copie identiche nella Libreria fatta (9fc17d5); r9g reinstallazione dal launcher fatta (ad2b09d); r9h file temporanei dell'installazione nella cartella dati fatta (64aa2b3). Release pubblica: scelte approvate il 2026-12-18 (README e manuale in inglese con versione italiana, M5d e M5e dopo la 0.1 come limiti noti, manuale in Markdown nel repository, autore Mauro Liistro); M5f divisa in f1 avvio dal menu, f2 ordine, f3 screenshot, f4 README, f5 manuale, f6 CHANGELOG; f1 fatta (d0fdf44); f2 fatta.
 
 ## Dopo la 0.1
 

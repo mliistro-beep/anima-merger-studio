@@ -59,6 +59,20 @@ images are not bound by that limit. Read the license before sharing a model made
 https://huggingface.co/circlestone-labs/Anima/blob/main/LICENSE.md. Licenses read on the pages
 of the models on 2026-12-16.
 
+### Block maps between generations
+
+The two files in `src/anima_merger/core/arch/manifests/` say where the blocks of one generation
+of Anima go in the next one (which new block each old block becomes); the app uses them to remap
+LoRAs and checkpoints. They are lists of block numbers taken from the models below, not their
+weights.
+
+| File | Taken from | License of that model |
+| --- | --- | --- |
+| `anima_28_to_40.json` | `expand_manifest.json` of Anima 2.9B (https://huggingface.co/Gazingstars123/Anima-2.9B), by Gazingstars123 | CircleStone Labs Non-Commercial License (the license of Anima, as its page states) |
+| `anima_40_to_52.json` | the metadata of Anima 3.8B (https://huggingface.co/lylogummy/Anima-3.8B), by lylogummy | no license of its own: its page asks to follow the licenses of Anima and of Anima 2.9B |
+
+Licenses read on the pages of the models on 2026-12-18.
+
 ## Civitai
 
 When the user turns it on, the app asks Civitai (civitai.com, civitai.red) for the data of a
@@ -68,7 +82,9 @@ never shares them. Anima Merger Studio is not made by Civitai nor endorsed by it
 
 ## Python libraries
 
-Licenses read from the metadata of the installed packages on 2026-12-16.
+Licenses read from the metadata of the installed packages on 2026-12-16. The versions the app
+installs into its environment, every package included, are listed in
+`src/anima_merger/bootstrap/runtime-constraints.txt`.
 
 Installed with the app:
 

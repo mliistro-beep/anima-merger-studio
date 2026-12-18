@@ -235,8 +235,8 @@ each step writes a marker with a version hash, so a version change repeats only 
 
 | Module | Purpose | Main names |
 |--------|---------|------------|
-| `plan.py` | the steps still missing, and the problems that stop them (no run) | `plan_install`, `InstallPlan`, `InstallStep`, `SD_SCRIPTS_COMMIT`, `EXTRA_PACKAGES` |
-| `runner.py` | runs the steps one after the other and reports their output | `run_plan`, `StepStarted`, `OutputLine`, `InstallError`, `StepFailed`, `PlanNotReady` |
+| `plan.py` | the steps still missing, and the problems that stop them (no run); runtime versions pinned by `runtime-constraints.txt` | `plan_install`, `InstallPlan`, `InstallStep`, `SD_SCRIPTS_COMMIT`, `EXTRA_PACKAGES`, `CONSTRAINTS_FILE` |
+| `runner.py` | runs the steps one after the other (removing `remove_first` before each) and reports their output | `run_plan`, `StepStarted`, `OutputLine`, `InstallError`, `StepFailed`, `PlanNotReady` |
 | `session.py` | one installation from start to end: checks, lock, log | `prepare`, `install`, `InstallOutcome` |
 | `launch.py` | the launcher's work: complete the runtime, then start the app from the venv; desktop notices without a terminal | `launch`, `app_command`, `desktop_notice` |
 | `lock.py` | one installation at a time in a data folder (stdlib only) | `install_lock`, `SetupAlreadyRunning` |

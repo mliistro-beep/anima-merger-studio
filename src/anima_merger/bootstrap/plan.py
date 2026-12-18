@@ -13,7 +13,10 @@ for modules, so a file named like a module in the data folder or in sd-scripts c
 place.
 
 torch comes from the sd-scripts requirements; torchvision is added to the same pip run because
-sd-scripts imports it but does not list it, so pip picks a version that matches torch. The app
+sd-scripts imports it but does not list it. sd-scripts leaves torch, numpy and a few others
+without a version, so the same run gets `runtime-constraints.txt` (`-c`): every package of the
+venv at the version the app was tested with; a change to that file reinstalls the requirements.
+The app
 itself is installed in the venv because the generation script uses the merge math of `core`:
 without its dependencies (`--no-deps`), so that pip can never replace the torch that sd-scripts
 chose; what the app needs beyond torch and numpy is in EXTRA_PACKAGES.
@@ -23,7 +26,9 @@ a machine without a usable GPU it fails every time, and merging and analysis sti
 The runner must refuse to run a plan that has problems: the commands then hold placeholders.
 """
 
+import hashlib
 import os
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -37,8 +42,48 @@ SD_SCRIPTS_URL = "https://github.com/kohya-ss/sd-scripts.git"
 SD_SCRIPTS_COMMIT = "690ea7f96c23182352ec63def76d431c6120bd2f"
 # PySide6 is here because the launcher runs the GUI from the runtime venv, not the system Python.
 EXTRA_PACKAGES = ("torchvision", "pydantic>=2.14", "pillow==13.0.0", "PySide6==6.12.0")
-# The requirements marker names the extra packages too, so adding one reinstalls them.
-REQUIREMENTS_STAMP = " ".join((SD_SCRIPTS_COMMIT, *(f"+{name}" for name in EXTRA_PACKAGES)))
+# Every package of the venv at the version the app was tested with (see the file's header).
+CONSTRAINTS_FILE = Path(__file__).resolve().parent / "runtime-constraints.txt"
+_CONSTRAINTS_DIGEST_CHARS = 16
+
+
+CONSTRAINTS_MISSING_MESSAGE = (
+    "the list of the versions to install is missing or unreadable, so the libraries cannot be "
+    "installed at the versions the app was tested with"
+)
+
+
+def read_constraints(path: Path) -> str:
+    """The text of the constraints file, or "" when it cannot be read: the plan then says so
+    (a problem of the requirements step) instead of the launcher stopping at import."""
+    try:
+        return path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return ""
+
+
+def _pins(constraints: str) -> str:
+    """The pins alone, one per line, sorted and with the names normalized: a comment or a new
+    order must not reinstall several GB."""
+    pins = set()
+    for line in constraints.splitlines():
+        text = line.split("#", 1)[0].strip()
+        if not text:
+            continue
+        name, _, version = text.partition("==")
+        pins.add(f"{re.sub(r'[-_.]+', '-', name.strip()).lower()}=={version.strip()}")
+    return "\n".join(sorted(pins))
+
+
+def requirements_stamp(constraints: str) -> str:
+    """What the requirements step is done for: the pinned commit, the extra packages and the
+    pins of the constraints, so a change to any of them reinstalls the requirements."""
+    digest = hashlib.sha256(_pins(constraints).encode()).hexdigest()[:_CONSTRAINTS_DIGEST_CHARS]
+    extras = (f"+{name}" for name in EXTRA_PACKAGES)
+    return " ".join((SD_SCRIPTS_COMMIT, *extras, f"constraints:{digest}"))
+
+
+REQUIREMENTS_STAMP = requirements_stamp(read_constraints(CONSTRAINTS_FILE))
 # The venv marker does not name the commit: a new pinned commit keeps the venv.
 VENV_STAMP = "ready"
 
@@ -98,6 +143,9 @@ class InstallStep:
     # marker holds that stamp.
     marker: Path | None = None
     stamp: str = ""
+    # Removed by the runner before the command (a link loses only itself): what an earlier run
+    # left there must not get into this one.
+    remove_first: Path | None = None
 
 
 @dataclass(frozen=True)
@@ -168,9 +216,17 @@ def plan_install(paths: RuntimePaths, request: InstallRequest) -> InstallPlan:
     problems = (
         *((NO_PYTHON_MESSAGE,) if venv and request.python is None else ()),
         *((NO_GIT_MESSAGE,) if scripts and request.git is None else ()),
+        *_constraints_problems(bool(requirements)),
         *_app_source_problems(request.app_source if app else None),
     )
     return InstallPlan(steps, problems)
+
+
+def _constraints_problems(needed: bool) -> tuple[str, ...]:
+    if not needed or read_constraints(CONSTRAINTS_FILE):
+        return ()
+    advice = "Download the app again: the file is part of it"
+    return (message(CONSTRAINTS_FILE, CONSTRAINTS_MISSING_MESSAGE, advice),)
 
 
 def _app_source_problems(app_source: Path | None) -> tuple[str, ...]:
@@ -254,7 +310,7 @@ def _requirements_steps(paths: RuntimePaths, *, redo: bool) -> tuple[InstallStep
         InstallStep(
             REQUIREMENTS_KEY,
             "Install torch and the sd-scripts requirements (several GB, can take a while)",
-            (*_pip(paths), "-r", "requirements.txt", *EXTRA_PACKAGES),
+            (*_pip(paths), "-r", "requirements.txt", "-c", str(CONSTRAINTS_FILE), *EXTRA_PACKAGES),
             paths.sd_scripts_dir,
             marker,
             REQUIREMENTS_STAMP,
@@ -277,6 +333,9 @@ def _app_steps(
             paths.root,
             marker,
             request.app_version,
+            # setuptools builds in the folder of the app and copies from `build` what an earlier
+            # build left there, a module deleted since then too.
+            remove_first=request.app_source / "build",
         ),
     )
 

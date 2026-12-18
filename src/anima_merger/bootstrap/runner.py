@@ -22,6 +22,7 @@ from dataclasses import dataclass
 from typing import IO, cast
 
 from anima_merger.bootstrap.plan import InstallPlan, InstallStep
+from anima_merger.bootstrap.uninstall import remove_path
 from anima_merger.core.child_output import (
     CANCELLED,
     DONE,
@@ -127,6 +128,7 @@ def run_plan(
         if cancel():
             raise Cancelled("the installation was cancelled")
         report(StepStarted(index + 1, len(plan.steps), step))
+        _remove_first(step)
         _run_step(step, report, cancel, cleaned, grace_s)
         _write_marker(step)
 
@@ -135,6 +137,19 @@ def check_ready(plan: InstallPlan) -> None:
     """Raise PlanNotReady when `plan` has problems: its commands then hold placeholders."""
     if plan.problems:
         raise PlanNotReady("The installation cannot start. " + " ".join(plan.problems))
+
+
+def _remove_first(step: InstallStep) -> None:
+    if step.remove_first is None:
+        return
+    try:
+        remove_path(step.remove_first)
+    except OSError as exc:
+        reason = (
+            f"could not start: {step.remove_first} could not be deleted "
+            f"({exc.strerror or exc}); close what may use it or delete it by hand"
+        )
+        raise StepFailed(step, None, reason) from exc
 
 
 def _write_marker(step: InstallStep) -> None:
