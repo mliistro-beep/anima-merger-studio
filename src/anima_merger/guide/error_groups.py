@@ -115,6 +115,7 @@ _GROUPS: dict[str, tuple[str, ...]] = {
         "runtime.data_dir.DataDirError",
         "bootstrap.old_data.OldDataError",
         "bootstrap.uninstall.UninstallError",
+        "bootstrap.menu_entry.MenuEntryError",
         "runtime.settings.SettingsError",
         "runtime.recent_files.RecentFilesError",
         "viewmodel.output_folders.OutputFolderRefused",

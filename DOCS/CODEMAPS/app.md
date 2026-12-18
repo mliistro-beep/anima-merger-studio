@@ -17,7 +17,7 @@ Last updated: 2026-12-12
 | `preview/` | 43 | 6343 | generation requests and commands, grids, blocks, explore, memory |
 | `heatmap/` | 14 | 1332 | heat maps as data, terminal text, and the geometry of the GUI maps |
 | `runtime/` | 12 | 2153 | data folder, settings file, models, language, Images folder |
-| `bootstrap/` | 12 | 2256 | install planner, runner, lock, temporary folder, hardware check, launch of the app, old data, uninstall |
+| `bootstrap/` | 13 | 2488 | install planner, runner, lock, temporary folder, hardware check, launch of the app, old data, uninstall, menu entry |
 | `about/` | 2 | 80 | the notice Before you start (it, en), the license and the credits as package data; acceptance by version in the settings (M5r8) |
 | `runtime_scripts/` | 6 | 1145 | run in the runtime venv (torch, sd-scripts, Pillow), not measured |
 
@@ -238,14 +238,15 @@ each step writes a marker with a version hash, so a version change repeats only 
 | `plan.py` | the steps still missing, and the problems that stop them (no run) | `plan_install`, `InstallPlan`, `InstallStep`, `SD_SCRIPTS_COMMIT`, `EXTRA_PACKAGES` |
 | `runner.py` | runs the steps one after the other and reports their output | `run_plan`, `StepStarted`, `OutputLine`, `InstallError`, `StepFailed`, `PlanNotReady` |
 | `session.py` | one installation from start to end: checks, lock, log | `prepare`, `install`, `InstallOutcome` |
-| `launch.py` | the launcher's work: complete the runtime, then start the app from the venv | `launch`, `app_command` |
+| `launch.py` | the launcher's work: complete the runtime, then start the app from the venv; desktop notices without a terminal | `launch`, `app_command`, `desktop_notice` |
 | `lock.py` | one installation at a time in a data folder (stdlib only) | `install_lock`, `SetupAlreadyRunning` |
 | `install_temp.py` | the temporary folder of an installation, `tmp` in the data folder, emptied at the start and removed at the end (stdlib only) | `install_temp_folder`, `temp_environment`, `TEMP_VARIABLES` |
 | `hardware.py` | NVIDIA cards, memory, free disk, as warnings | `Hardware`, `Gpu`, `parse_nvidia_smi`, `detect_gpus` |
 | `tools.py` | a Python able to create the venv, and git | `find_python`, `find_git` |
 | `old_data.py` | finds, copies (paths rewritten) and removes the data an earlier version left in the system folders (stdlib only) | `find_old_data`, `copy_old_data`, `remove_old_data`, `tool_caches`, `OldData`, `OldDataError` |
 | `old_data_prompt.py` | the launcher's question about them and `--move-old-data`, `--start-fresh`, `--remove-old-data` (stdlib only) | `settle_old_data`, `remove_command`, `Console`, `OPTIONS` |
-| `uninstall.py` | `--uninstall`: lists, asks for the word delete, removes the app and its data, names the user's folders (stdlib only) | `plan_uninstall`, `uninstall_command`, `external_folders`, `remove_path`, `APP_ITEMS`, `UninstallError` |
+| `uninstall.py` | `--uninstall`: lists, asks for the word delete, removes the app, its data and its menu entry, names the user's folders (stdlib only) | `plan_uninstall`, `uninstall_command`, `external_folders`, `remove_path`, `APP_ITEMS`, `UninstallError` |
+| `menu_entry.py` | `--add-to-menu`: the desktop entry in `~/.local/share/applications`, Linux only, never over a file of others (stdlib only) | `add_to_menu`, `entry_text`, `menu_entry_path`, `our_entry`, `ICON_FILE`, `MenuEntryError` |
 
 Tests: `test_bootstrap_*.py` (unit), `tests/integration/test_bootstrap_real_venv.py`.
 

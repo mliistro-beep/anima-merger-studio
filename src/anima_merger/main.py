@@ -35,6 +35,8 @@ def create_application(argv: list[str] | None = None) -> QApplication:
     app.setApplicationDisplayName(APP_NAME)
     app.setStyle(STYLE)
     app.setWindowIcon(app_icon())
+    # The menu entry (bootstrap.menu_entry): the dock shows its icon for the window.
+    app.setDesktopFileName(APPLICATION)
     return app
 
 

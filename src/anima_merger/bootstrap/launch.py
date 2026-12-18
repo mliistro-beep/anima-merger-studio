@@ -14,12 +14,19 @@ On the first start from the app folder, the data of an earlier version kept in t
 of the system are copied in, or left, as the user answers (`bootstrap.old_data_prompt`, M5r9c);
 the launcher's own options for them (--move-old-data, --start-fresh, --remove-old-data) come
 first among the arguments and are not passed to the app. --uninstall removes the app and all
-it wrote, after the word "delete" is typed (`bootstrap.uninstall`, M5r9d).
+it wrote, after the word "delete" is typed (`bootstrap.uninstall`, M5r9d). --add-to-menu adds
+the app to the menu of the applications on Linux (`bootstrap.menu_entry`, M5f1).
+
+Started from the menu (`bootstrap.menu_entry`) there is no terminal: an installation and an
+error are then told by a notice of the desktop as well (`desktop_notice`, notify-send when the
+system has it), and the progress goes to the log in the data folder as always.
 
 The GPU check alone never starts an installation: on a machine without a usable graphics card
 it fails every time, and the app must start all the same.
 """
 
+import html
+import shutil
 import subprocess  # nosec B404 - the app is started from its venv
 import sys
 from collections.abc import Callable, Mapping, Sequence
@@ -28,6 +35,7 @@ from pathlib import Path
 
 import anima_merger
 from anima_merger.bootstrap.hardware import detect_hardware
+from anima_merger.bootstrap.menu_entry import ADD_TO_MENU, add_to_menu
 from anima_merger.bootstrap.old_data import OldDataError, find_old_data, tool_caches
 from anima_merger.bootstrap.old_data_prompt import (
     OPTIONS,
@@ -58,10 +66,14 @@ from anima_merger.runtime.data_dir import (
 from anima_merger.runtime.data_dir_access import check_data_dir_access
 from anima_merger.runtime.paths import RuntimePaths
 
-_OPTIONS = (*OPTIONS, UNINSTALL)
+_OPTIONS = (*OPTIONS, UNINSTALL, ADD_TO_MENU)
+_ALONE = (REMOVE, UNINSTALL, ADD_TO_MENU)  # they start no app
 EXIT_FAILED = 1
 EXIT_CANCELLED = 130
 CANCELLED = "Cancelled. Start the app again to resume the installation."
+_APP_TITLE = "Anima Merger Studio"
+_NOTICE_SECONDS = 10
+_ICON = Path(__file__).resolve().parents[1] / "ui" / "assets" / "app-icon.svg"
 
 WriteFn = Callable[[str], None]  # one line, without the line end
 RunApp = Callable[[Sequence[str], Mapping[str, str]], int]
@@ -79,6 +91,23 @@ def _interactive() -> bool:
 def app_command(paths: RuntimePaths, arguments: Sequence[str]) -> tuple[str, ...]:
     """The app started from its venv, isolated from the folder the user is in."""
     return (str(paths.venv_python), "-I", "-m", "anima_merger", *arguments)
+
+
+def desktop_notice(text: str) -> None:
+    """A notice on the desktop, when the system has notify-send; nothing otherwise."""
+    tool = shutil.which("notify-send")
+    if tool is None:
+        return
+    # Notification servers read a little markup in the body: signs stay signs.
+    body = html.escape(text, quote=False)
+    command = [tool, f"--app-name={_APP_TITLE}", f"--icon={_ICON}", "--", _APP_TITLE, body]
+    try:
+        subprocess.run(command, check=False, timeout=_NOTICE_SECONDS, capture_output=True)  # nosec B603 - found tool, list
+    except (OSError, subprocess.TimeoutExpired):
+        return  # only a courtesy: the log keeps everything
+
+
+default_notice: WriteFn = desktop_notice  # the tests replace it: no notices on the real desktop
 
 
 def _stdout(line: str) -> None:
@@ -103,14 +132,21 @@ def launch(  # noqa: PLR0913 - the outside world is passed in, so the tests can 
     err: WriteFn = _stderr,
     ask: AskFn = input,
     interactive: Interactive = _interactive,
+    python: str | None = None,
+    notify: WriteFn | None = None,
 ) -> int:
     """Install what is missing, start the app with `arguments` and return its exit code."""
     told = {**environment, APP_HOME_ENV: str(app_source)}
+    in_terminal = interactive()
+    notice = None if in_terminal else (notify or default_notice)
     option = arguments[0] if arguments and arguments[0] in _OPTIONS else None
     rest = tuple(arguments[1:] if option else arguments)
     try:
         _check_options(option, rest)
-        console = Console(out, err, ask, interactive(), tool_caches(told, home))
+        console = Console(out, err, ask, in_terminal, tool_caches(told, home))
+        if option == ADD_TO_MENU:
+            add_to_menu(app_source, told, home, platform, python or sys.executable, out, err)
+            return 0
         if option == UNINSTALL:
             uninstall_command(app_source, told, home, platform, console)
             return 0
@@ -119,7 +155,7 @@ def launch(  # noqa: PLR0913 - the outside world is passed in, so the tests can 
             old = find_old_data(platform, told, home)
             remove_command(old, app_source / APP_DATA_FOLDER, console, protected)
             return 0
-        start = _Start(app_source, told, home, platform)
+        start = _Start(app_source, told, home, platform, notice)
         paths = _ready_runtime(start, console, option)
         return run_app(app_command(paths, rest), {**told, **cache_environment(paths)})
     except (KeyboardInterrupt, Cancelled):
@@ -127,6 +163,8 @@ def launch(  # noqa: PLR0913 - the outside world is passed in, so the tests can 
         return EXIT_CANCELLED
     except AnimaMergerError as exc:
         err(f"Error: {exc}")
+        if notice is not None:
+            notice(f"Error: {exc}")
         return EXIT_FAILED
 
 
@@ -136,7 +174,7 @@ def _check_options(option: str | None, rest: tuple[str, ...]) -> None:
         raise OldDataError(
             f"Give one of {', '.join(_OPTIONS)} at most, as the first argument of the launcher."
         )
-    if option in (REMOVE, UNINSTALL) and rest:
+    if option in _ALONE and rest:
         raise OldDataError(f"{option} does not start the app: give it alone.")
 
 
@@ -146,6 +184,7 @@ class _Start:
     environment: Mapping[str, str]
     home: Path
     platform: str
+    notice: WriteFn | None = None  # no terminal: tell the desktop too
 
 
 def _data_dir(environment: Mapping[str, str], home: Path, platform: str) -> Path:
@@ -188,6 +227,12 @@ def _ready_runtime(start: _Start, console: Console, option: str | None) -> Runti
     if not plan.install_steps:
         return paths
     out(f"Installing what the app needs in {str(paths.root)!r} ({len(plan.steps)} steps).")
+    if start.notice is not None:
+        start.notice(
+            f"Installing what the app needs in {str(paths.root)!r}: the first time it takes a "
+            f"while and downloads several GB. The window opens at the end; the progress is in "
+            f"{str(paths.logs_dir)!r}."
+        )
     for warning in prepare(plan, paths, platform, detect_hardware(paths.root)):
         err(f"Warning: {warning}")
     outcome = install(plan, paths, out)

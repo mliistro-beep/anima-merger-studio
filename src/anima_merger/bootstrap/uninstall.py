@@ -9,6 +9,8 @@ What goes, after the word "delete" is typed in a terminal:
 - the files of the app itself (`APP_ITEMS`), then its folder when nothing else is left in it;
   when that folder is a git checkout only `data` goes, so the code and its history stay;
 - the folders an earlier version left in the folders of the system.
+- the entry of the app in the menu of the applications, when it starts this copy
+  (`bootstrap.menu_entry`, M5f1).
 
 What stays and is only named: anything else found in the folder of the app, the folders the
 settings point at outside `data` (LoRA folders of the Library, images, outputs, a data folder
@@ -29,6 +31,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Final
 
+from anima_merger.bootstrap.menu_entry import our_entry
 from anima_merger.bootstrap.old_data import (
     OldData,
     OldDataError,
@@ -102,6 +105,7 @@ class UninstallPlan:
     foreign: tuple[Path, ...]
     kept: tuple[Path, ...]
     caches: tuple[Path, ...]
+    menu_entry: Path | None = None  # in the menu of the applications, for this copy only
 
     @property
     def data_folder(self) -> Path:
@@ -233,6 +237,7 @@ def plan_uninstall(
         foreign=foreign,
         kept=kept,
         caches=tool_caches(environment, home),
+        menu_entry=our_entry(app_folder, environment, home),
     )
     _check_kept(plan.kept, plan.deleted)
     return plan
@@ -269,6 +274,8 @@ def _list_plan(plan: UninstallPlan, console: Console) -> None:
         console.out(f"Then the files of the app in {str(plan.app_folder)!r}:")
         for item in plan.app_items:
             console.out(f"  {item.name}")
+    if plan.menu_entry is not None:
+        console.out(f"And the entry of the app in the menu of the applications: {plan.menu_entry}")
     if plan.old.found:
         console.out("It also deletes what an earlier version left in the folders of the system:")
         for folder in plan.old.folders:
@@ -355,7 +362,20 @@ def _delete(plan: UninstallPlan, console: Console) -> None:
         left = tuple(path for path in left if path not in gone)
         raise UninstallError(_left_message("Deleting was interrupted.", gone, left)) from exc
     console.out("Deleted: " + ", ".join(str(path) for path in gone) + ".")
+    _remove_menu_entry(plan, console)
     _remove_empty_app_folder(plan, console)
+
+
+def _remove_menu_entry(plan: UninstallPlan, console: Console) -> None:
+    """Last, and never a reason to stop: the app is gone, a dead entry is only untidy."""
+    if plan.menu_entry is None:
+        return
+    try:
+        remove_path(plan.menu_entry)
+    except OSError as exc:
+        console.out(f"The menu entry {str(plan.menu_entry)!r} stayed ({exc}): delete it by hand.")
+        return
+    console.out(f"Deleted the menu entry: {plan.menu_entry}.")
 
 
 def _remove_empty_app_folder(plan: UninstallPlan, console: Console) -> None:

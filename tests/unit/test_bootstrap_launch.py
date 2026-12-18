@@ -1,6 +1,7 @@
 """What the launcher does: complete the runtime, then start the app from its venv."""
 
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -10,6 +11,7 @@ import pytest
 from anima_merger.bootstrap import launch as launch_module
 from anima_merger.bootstrap.hardware import Gpu, Hardware
 from anima_merger.bootstrap.launch import CANCELLED, app_command, launch
+from anima_merger.bootstrap.menu_entry import ICON_FILE
 from anima_merger.bootstrap.plan import InstallPlan, InstallStep
 from anima_merger.runtime import data_dir_access
 from anima_merger.runtime.cache_env import cache_environment
@@ -443,3 +445,121 @@ def test_a_data_folder_chosen_elsewhere_does_not_need_the_app_folder_writable(
         app_folder(home).chmod(0o755)
 
     assert code == 7
+
+
+def from_the_menu(home: Path, screen: Screen, notes: list[str], *, interactive: bool) -> int:
+    return launch(
+        (),
+        app_folder(home),
+        {},
+        home,
+        platform="linux",
+        run_app=screen.run_app,
+        out=screen.out.append,
+        err=screen.err.append,
+        interactive=lambda: interactive,
+        notify=notes.append,
+    )
+
+
+def test_an_install_without_a_terminal_is_told_on_the_desktop(
+    home: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = data_dir(home)
+    fake_plan(monkeypatch, python_step(root, "app", "print('installing')"))
+    notes: list[str] = []
+
+    assert from_the_menu(home, Screen(), notes, interactive=False) == 7
+
+    assert len(notes) == 1
+    assert "Installing" in notes[0]
+    assert str(root / "logs") in notes[0]
+
+
+def test_an_install_in_a_terminal_is_not_notified(
+    home: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake_plan(monkeypatch, python_step(data_dir(home), "app", "print('installing')"))
+    notes: list[str] = []
+
+    assert from_the_menu(home, Screen(), notes, interactive=True) == 7
+
+    assert notes == []
+
+
+def test_a_complete_runtime_started_from_the_menu_is_not_notified(
+    home: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake_plan(monkeypatch)
+    notes: list[str] = []
+
+    assert from_the_menu(home, Screen(), notes, interactive=False) == 7
+
+    assert notes == []
+
+
+def test_an_error_without_a_terminal_is_told_on_the_desktop(
+    home: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake_plan(monkeypatch, python_step(data_dir(home), "app", "raise SystemExit(3)"))
+    notes: list[str] = []
+    screen = Screen()
+
+    assert from_the_menu(home, screen, notes, interactive=False) == launch_module.EXIT_FAILED
+
+    assert notes[-1] == screen.err[-1]
+    assert notes[-1].startswith("Error:")
+
+
+def test_the_desktop_notice_uses_notify_send_when_there_is_one(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    calls: list[tuple[list[str], dict[str, object]]] = []
+    monkeypatch.setattr(shutil, "which", lambda name: f"/usr/bin/{name}")
+    monkeypatch.setattr(subprocess, "run", lambda command, **kw: calls.append((command, kw)))
+
+    launch_module.desktop_notice("Installing")
+
+    assert calls[0][0] == [
+        "/usr/bin/notify-send",
+        "--app-name=Anima Merger Studio",
+        f"--icon={REPO / ICON_FILE}",
+        "--",
+        "Anima Merger Studio",
+        "Installing",
+    ]
+    assert calls[0][1]["check"] is False
+    assert calls[0][1]["timeout"]
+
+
+def test_the_desktop_notice_is_skipped_without_notify_send(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(shutil, "which", lambda name: None)
+    monkeypatch.setattr(subprocess, "run", lambda *a, **kw: pytest.fail("ran"))
+
+    launch_module.desktop_notice("Installing")
+
+
+@pytest.mark.parametrize("problem", [OSError("gone"), subprocess.TimeoutExpired("x", 1)])
+def test_a_failing_desktop_notice_does_not_stop_the_launcher(
+    monkeypatch: pytest.MonkeyPatch, problem: Exception
+) -> None:
+    monkeypatch.setattr(shutil, "which", lambda name: "/usr/bin/notify-send")
+
+    def fail(*args: object, **kwargs: object) -> None:
+        raise problem
+
+    monkeypatch.setattr(subprocess, "run", fail)
+
+    launch_module.desktop_notice("Installing")
+
+
+def test_the_desktop_notice_shows_signs_as_text(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls: list[list[str]] = []
+    monkeypatch.setattr(shutil, "which", lambda name: "/usr/bin/notify-send")
+    monkeypatch.setattr(subprocess, "run", lambda command, **kw: calls.append(command))
+
+    launch_module.desktop_notice("Error: <a> & b")
+
+    assert calls[0][-1] == "Error: &lt;a&gt; &amp; b"

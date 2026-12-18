@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 
+from anima_merger.bootstrap import launch as launch_module
 from anima_merger.i18n import set_language
 
 REAL_MODELS_ENV = "ANIMA_MERGER_TEST_MODELS"
@@ -50,3 +51,13 @@ def scratch_data_dir(tmp_path_factory: pytest.TempPathFactory) -> Iterator[None]
         os.environ.pop(DATA_DIR_ENV, None)
     else:
         os.environ[DATA_DIR_ENV] = saved
+
+
+@pytest.fixture(autouse=True)
+def no_desktop_notices() -> Iterator[None]:
+    """The launcher tells the desktop when it runs without a terminal, as under pytest: the
+    tests never show a notice on the real desktop (a test passes its own `notify`)."""
+    saved = launch_module.default_notice
+    launch_module.default_notice = lambda text: None
+    yield
+    launch_module.default_notice = saved

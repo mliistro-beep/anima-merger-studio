@@ -4947,7 +4947,18 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
     l'avviso finale e l'errore che ferma l'installazione vanno nel log; una cartella il cui segno non si può
     scrivere si toglie subito. Prova reale: durante `./launcher.py setup --reinstall-app` nessun `pip-*` in
     `/tmp`, i file in `data/tmp`, che alla fine non c'è più.
-- Stato: iniziata il 2026-12-12; M5a, M5b e M5c complete; M5r in corso, r1-r8 fatte, r7 prova a schermo fatta il 2026-12-17 con correzioni r7a; M5r9 approvato, r9a fatta (5de602d), r9b fatta (5bf7a00), r9c fatta (ec35d1f), r9d fatta (a5f23bc), r9e fatta (9febbc7), prova a schermo superata: M5r9 completo; r9f copie identiche nella Libreria fatta (9fc17d5); r9g reinstallazione dal launcher fatta (ad2b09d); r9h file temporanei dell'installazione nella cartella dati fatta.
+  - f1 (2026-12-18): avvio dal menu delle applicazioni. Icona vera (`ui/assets/app-icon.svg`, bozza A scelta
+    dall'utente: due cerchi che si fondono) per la finestra e per il menu; la finestra ha `desktopFileName`, così
+    la dock mostra la stessa icona. `bootstrap/menu_entry.py`: `python3 launcher.py --add-to-menu` scrive
+    `anima-merger-studio.desktop` in `$XDG_DATA_HOME/applications` (`.partial` poi rinomina, 0644; Exec con le
+    regole di quotatura della specifica, caratteri di controllo rifiutati; valida per `desktop-file-validate`).
+    La voce porta la cartella dell'app che avvia: un file con lo stesso nome non scritto dall'app resta intatto,
+    quello di un'altra copia viene sostituito e nominato. `--uninstall` la elenca e la toglie solo se avvia la
+    sua copia. Solo Linux: altrove un messaggio. Avvio dal menu senza terminale: un'installazione e un errore
+    sono detti anche con una notifica del desktop (`notify-send` se c'è, altrimenti niente; il log tiene tutto).
+    Scheda della guida `setup.limit.menu` (it, en), schede cartella dati e disinstallazione aggiornate. Prova
+    reale: voce aggiunta e valida, copia installata uguale a `src`.
+- Stato: iniziata il 2026-12-12; M5a, M5b e M5c complete; M5r in corso, r1-r8 fatte, r7 prova a schermo fatta il 2026-12-17 con correzioni r7a; M5r9 approvato, r9a fatta (5de602d), r9b fatta (5bf7a00), r9c fatta (ec35d1f), r9d fatta (a5f23bc), r9e fatta (9febbc7), prova a schermo superata: M5r9 completo; r9f copie identiche nella Libreria fatta (9fc17d5); r9g reinstallazione dal launcher fatta (ad2b09d); r9h file temporanei dell'installazione nella cartella dati fatta (64aa2b3). Release pubblica: scelte approvate il 2026-12-18 (README e manuale in inglese con versione italiana, M5d e M5e dopo la 0.1 come limiti noti, manuale in Markdown nel repository, autore Mauro Liistro); M5f divisa in f1 avvio dal menu, f2 ordine, f3 screenshot, f4 README, f5 manuale, f6 CHANGELOG; f1 fatta.
 
 ## Dopo la 0.1
 

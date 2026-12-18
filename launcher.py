@@ -20,6 +20,10 @@ To remove the app and everything it wrote (its folder with `data`, and the old f
 system), leaving the LoRA, model, image and output folders of your own:
 
     python3 launcher.py --uninstall
+
+On Linux, to start it from the menu of the applications like any other program:
+
+    python3 launcher.py --add-to-menu
 """
 
 import os

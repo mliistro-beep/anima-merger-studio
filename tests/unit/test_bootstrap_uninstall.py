@@ -7,7 +7,9 @@ from pathlib import Path
 
 import pytest
 
+from anima_merger.bootstrap import uninstall as uninstall_module
 from anima_merger.bootstrap.launch import EXIT_FAILED, launch
+from anima_merger.bootstrap.menu_entry import entry_text, menu_entry_path
 from anima_merger.bootstrap.uninstall import (
     FOLDER_FIELDS,
     FOLDER_LISTS,
@@ -518,3 +520,64 @@ def test_deleting_from_inside_the_app_folder_leaves_it_first(
 
     assert not app.exists()
     assert Path.cwd() == tmp_path.resolve()
+
+
+def menu_entry_of(home: Path, app: Path) -> Path:
+    entry = menu_entry_path({}, home)
+    entry.parent.mkdir(parents=True, exist_ok=True)
+    entry.write_text(entry_text(app, "/usr/bin/python3"), encoding="utf-8")
+    return entry
+
+
+@pytest.mark.parametrize("git", [False, True])
+def test_the_menu_entry_of_this_app_is_listed_and_deleted(tmp_path: Path, git: bool) -> None:
+    app = an_app(tmp_path, git=git)
+    entry = menu_entry_of(tmp_path, app)
+    console = Console("delete")
+
+    assert run(tmp_path, console) == 0
+
+    assert not entry.exists()
+    assert str(entry) in console.text.split("Type")[0]
+
+
+def test_the_menu_entry_of_another_copy_stays(tmp_path: Path) -> None:
+    an_app(tmp_path)
+    entry = menu_entry_of(tmp_path, tmp_path / "other")
+    console = Console("delete")
+
+    assert run(tmp_path, console) == 0
+
+    assert entry.exists()
+    assert str(entry) not in console.text
+
+
+def test_no_answer_keeps_the_menu_entry(tmp_path: Path) -> None:
+    app = an_app(tmp_path)
+    entry = menu_entry_of(tmp_path, app)
+
+    assert run(tmp_path, Console("no")) == 0
+
+    assert entry.exists()
+
+
+def test_a_menu_entry_that_cannot_be_removed_does_not_stop_uninstalling(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    app = an_app(tmp_path)
+    entry = menu_entry_of(tmp_path, app)
+    real = uninstall_module.remove_path
+
+    def refuse_the_entry(path: Path) -> None:
+        if path == entry:
+            raise PermissionError("read-only")
+        real(path)
+
+    monkeypatch.setattr(uninstall_module, "remove_path", refuse_the_entry)
+    console = Console("delete")
+
+    assert run(tmp_path, console) == 0
+
+    assert not app.exists()
+    assert entry.exists()
+    assert any(str(entry) in line and "by hand" in line for line in console.out)

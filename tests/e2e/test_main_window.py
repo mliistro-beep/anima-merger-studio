@@ -174,6 +174,17 @@ def test_the_organisation_and_application_names_are_set(qtbot: QtBot) -> None:
     assert app.organizationName() == "AnimaMergerStudio"
     assert app.style().objectName().lower() == "fusion"
     assert not app.windowIcon().isNull()
+    assert app.windowIcon().availableSizes() or app.windowIcon().pixmap(48).width() == 48
+    # The window joins the menu entry (Wayland app id, M5f1): the dock shows the same icon.
+    assert app.desktopFileName() == "anima-merger-studio"
+
+
+def test_the_window_icon_is_the_file_of_the_menu_entry() -> None:
+    from anima_merger.bootstrap.menu_entry import ENTRY_NAME, ICON_FILE
+    from anima_merger.ui.app_icon import ICON_PATH
+
+    assert Path(__file__).parents[2] / ICON_FILE == ICON_PATH
+    assert ENTRY_NAME == "anima-merger-studio.desktop"
 
 
 def test_the_real_window_reads_the_settings_file_of_the_config_folder(
