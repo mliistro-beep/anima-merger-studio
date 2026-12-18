@@ -3,13 +3,14 @@ the installed app.
 
 Usage, from the folder of the app, with the development venv and a graphical session:
 
-    .venv/bin/python tools/screenshots.py [--demo ~/AnimaDemo] [--out DOCS/images] [shot ...]
+    .venv/bin/python tools/screenshots.py [--demo demo] [--out DOCS/images] [shot ...]
 
 It opens the real window, fills the pages with real files and saves each page with `grab()` at a
 fixed size. The files are reached through links with plain names in `<demo>/models` (the real
 files are only read); the settings, the Library and the History of the run live in `<demo>` too
 (XDG_CONFIG_HOME and XDG_DATA_HOME), so the user's own setup is never touched. Outputs go to
-`<demo>/output`. Delete `<demo>` when done.
+`<demo>/output`. The default `<demo>` is `demo/` in the folder of the app, ignored by git: it holds
+links to the user's model files and the outputs, and stays private.
 
 The previews need the runtime: `venv` and `sd-scripts` of `data/` are copied into the demo data
 folder as hard links (same disk needed; the app refuses a runtime that is a symbolic link), the
@@ -49,7 +50,8 @@ LINKS: dict[str, Path] = {
 }
 TIMEOUT_S = 120.0
 GENERATION_TIMEOUT_S = 1800.0
-REAL_DATA = Path(__file__).resolve().parent.parent / "data"
+APP_FOLDER = Path(__file__).resolve().parent.parent
+REAL_DATA = APP_FOLDER / "data"
 # Folders of the installed runtime, copied into the demo data folder: the app refuses a data
 # folder whose runtime is a symbolic link, so the large ones are copied as hard links (no space
 # used; nothing writes into them) and the markers as small real files.
@@ -109,7 +111,7 @@ def set_environment(demo: Path) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Screenshots of the app.")
-    parser.add_argument("--demo", type=Path, default=Path.home() / "AnimaDemo")
+    parser.add_argument("--demo", type=Path, default=APP_FOLDER / "demo")
     parser.add_argument("--out", type=Path, default=Path("DOCS/images"))
     parser.add_argument("shots", nargs="*")
     args = parser.parse_args(argv)

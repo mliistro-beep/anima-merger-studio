@@ -20,3 +20,6 @@ htmlcov/
 *.pt
 *.bin
 *.partial
+
+# Demo data of tools/screenshots.py (links to models, outputs, runtime copy): private
+/demo/

@@ -4978,7 +4978,8 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
     checkpoint Anima e a 4 LoRA pubbliche di Civitai (nessuna LoRA privata), impostazioni, Libreria e Storico
     isolati con XDG_CONFIG_HOME e XDG_DATA_HOME; il runtime copiato con hard link (l'app rifiuta un runtime che
     sia un link). Immagini generate dall'app (4 copertine, griglia di Watercolor Inks a forza 0, 0,5 e 1 su 2
-    seed) sotto limite di memoria. Percorsi dei modelli dell'utente fuori dagli scatti (Runtime tagliato al
+    seed) sotto limite di memoria. La cartella dimostrativa sta poi in `demo/` nella cartella del progetto,
+    esclusa da git (privata: collegamenti ai modelli dell'utente e output). Percorsi dei modelli dell'utente fuori dagli scatti (Runtime tagliato al
     riquadro, report di Preview fuori vista). Immagini e manuale in `DOCS/` e non in `docs/`: su Windows e macOS
     le due cartelle sarebbero la stessa (decisione dell'utente).
 - Stato: iniziata il 2026-12-12; M5a, M5b e M5c complete; M5r in corso, r1-r8 fatte, r7 prova a schermo fatta il 2026-12-17 con correzioni r7a; M5r9 approvato, r9a fatta (5de602d), r9b fatta (5bf7a00), r9c fatta (ec35d1f), r9d fatta (a5f23bc), r9e fatta (9febbc7), prova a schermo superata: M5r9 completo; r9f copie identiche nella Libreria fatta (9fc17d5); r9g reinstallazione dal launcher fatta (ad2b09d); r9h file temporanei dell'installazione nella cartella dati fatta (64aa2b3). Release pubblica: scelte approvate il 2026-12-18 (README e manuale in inglese con versione italiana, M5d e M5e dopo la 0.1 come limiti noti, manuale in Markdown nel repository, autore Mauro Liistro); M5f divisa in f1 avvio dal menu, f2 ordine, f3 screenshot, f4 README, f5 manuale, f6 CHANGELOG; f1 fatta (d0fdf44); f2 fatta (b83cb89); f3 fatta.
