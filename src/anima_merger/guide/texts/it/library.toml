@@ -86,6 +86,14 @@ effect = "Le sottocartelle e le cartelle a cui rimandano i collegamenti sono com
 reliability = "certo"
 
 [[card]]
+key = "library.limit.copies"
+kind = "limit"
+title = "La stessa LoRA in due cartelle"
+what = "Quando lo stesso file sta in due cartelle della Libreria (per esempio la tua cartella delle LoRA e la cartella loras di Krita), Scansiona se ne accorge: calcola lo SHA-256 solo dei file che si somigliano in un'altra cartella (stessa dimensione, nome dell'addestramento, epoca, passi, rank, alpha, moduli, blocchi) e li chiama copie quando gli hash sono uguali. Un addestramento fatto solo di copie di un addestramento elencato prima non viene elencato di nuovo: quello elencato è nella cartella che viene prima nell'elenco della Libreria (nelle Impostazioni), altrimenti il primo per percorso."
+effect = "L'addestramento elencato è segnato copie in altre cartelle, la riga di stato conta gli addestramenti lasciati fuori, e la scheda Generale di ogni file copiato ha una riga Copia identica per ogni altra copia: un doppio clic apre la sua cartella, per cancellare lì le copie che non ti servono. L'app non sposta né cancella mai un file LoRA. I file con lo stesso nome ma contenuto diverso (due addestramenti salvati con lo stesso nome) non sono copie e restano elencati separati. Un addestramento su cui hai scritto dati tuoi (tipo, parole chiave, tag, una nota, un'epoca scelta o una copertina) resta elencato, così puoi ancora vederli e cambiarli. Il comando anima-merger library list mostra tutti gli addestramenti, copie comprese."
+reliability = "certo"
+
+[[card]]
 key = "library.limit.type"
 kind = "limit"
 title = "Tipo"

@@ -213,6 +213,7 @@ EXPECTED_LABELS = {
     "library.limit.app-files": "certo",
     "library.limit.names": "certo",
     "library.limit.folders": "certo",
+    "library.limit.copies": "certo",
     "library.limit.type": "certo",
     "library.limit.triggers": "probabile",
     "library.limit.tags-note": "certo",

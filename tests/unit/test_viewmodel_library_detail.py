@@ -133,3 +133,13 @@ def test_the_less_common_facts_are_shown_too() -> None:
     )
     assert training_rows(long)[1].value == "x (shortened)"
     assert tag_rows(facts("/l/x.safetensors", "x")) == ()
+
+
+def test_identical_copies_are_named_with_their_folder() -> None:
+    copy = Path("/krita/x/acl.safetensors")
+
+    rows = general_rows(facts("/l/acl/acl.safetensors"), (copy,))
+
+    assert rows[-1].value == str(copy)
+    assert rows[-1].folder == Path("/krita/x")
+    assert rows[-1].label.startswith("Identical copy")

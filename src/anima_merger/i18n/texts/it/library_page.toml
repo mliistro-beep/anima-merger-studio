@@ -1166,3 +1166,16 @@ text = "Scelta delle immagini di Civitai salvata, ma le immagini sopra il limite
 [[text]]
 source = "Civitai images choice saved. Deleting the images above the limit..."
 text = "Scelta delle immagini di Civitai salvata. Cancello le immagini sopra il limite..."
+
+[[text]]
+source = "copies in other folders"
+text = "copie in altre cartelle"
+
+[[text]]
+source = "Identical copy (double-click opens its folder)"
+text = "Copia identica (doppio clic apre la sua cartella)"
+
+[[plural]]
+source = "{count} training is only an identical copy of one listed: its files are named in the detail of the one listed."
+plural = "{count} trainings are only identical copies of ones listed: their files are named in the detail of the ones listed."
+forms = ["{count} addestramento è solo una copia identica di uno elencato: i suoi file sono nominati nel dettaglio di quello elencato.", "{count} addestramenti sono solo copie identiche di altri elencati: i loro file sono nominati nel dettaglio di quelli elencati."]

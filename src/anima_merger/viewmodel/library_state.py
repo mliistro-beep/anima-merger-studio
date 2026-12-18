@@ -15,6 +15,7 @@ from datetime import datetime
 from pathlib import Path
 
 from anima_merger.i18n import t, tn
+from anima_merger.library.copies import Copies, find_copies, listed_runs
 from anima_merger.library.index_file import index_path_for, load_index
 from anima_merger.library.model import LibraryIndex
 from anima_merger.library.runs import Run, pending_files, pending_runs, runs_of
@@ -29,9 +30,10 @@ class LibraryState:
     folders: tuple[Path, ...]
     index: LibraryIndex
     index_path: Path
-    runs: tuple[Run, ...]
+    runs: tuple[Run, ...]  # those listed: a training made only of copies is left out
     civitai: CivitaiChoice = "off"  # the sites the Library may ask
     image_limit: int = IMAGE_LEVELS[SAFE_LIMIT]  # the highest level of Civitai images shown
+    copies: Copies = Copies()
 
     @classmethod
     def of(
@@ -42,7 +44,12 @@ class LibraryState:
         civitai: CivitaiChoice = "off",
         image_limit: int = IMAGE_LEVELS[SAFE_LIMIT],
     ) -> "LibraryState":
-        return cls(folders, index, index_path, runs_of(index), civitai, image_limit)
+        runs = runs_of(index)
+        with_records = frozenset(record.path for record in index.file_data)
+        copies = find_copies(runs, folders, with_records)
+        return cls(
+            folders, index, index_path, listed_runs(runs, copies), civitai, image_limit, copies
+        )
 
     @property
     def images_root(self) -> Path:
@@ -91,7 +98,7 @@ def status_lines(state: LibraryState) -> tuple[str, ...]:
         ]
     else:
         trainings = tn("{count} training", "{count} trainings", len(state.runs))
-        files = tn("{count} file", "{count} files", len(state.index.files))
+        files = tn("{count} file", "{count} files", sum(len(run.files) for run in state.runs))
         lines = [t("{trainings}, {files} in the Library.", trainings=trainings, files=files)]
         scanned = state.index.scanned_at_ns
         if scanned is None:
@@ -100,6 +107,17 @@ def status_lines(state: LibraryState) -> tuple[str, ...]:
             lines.append(t("Last scan: {when}.", when=_when(scanned)))
             if folders_changed(state):
                 lines.append(t("The folders changed since the last scan: press Scan."))
+    hidden = len(state.copies.hidden)
+    if hidden:
+        lines.append(
+            tn(
+                "{count} training is only an identical copy of one listed: its files are named "
+                "in the detail of the one listed.",
+                "{count} trainings are only identical copies of ones listed: their files are "
+                "named in the detail of the ones listed.",
+                hidden,
+            )
+        )
     waiting = len(pending_runs(state.index)) + len(pending_files(state.index))
     if waiting:
         lines.append(

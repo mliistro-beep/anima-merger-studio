@@ -4904,8 +4904,27 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
     `setup.limit.uninstall` (cosa toglie e cosa lascia), etichetta probabile; la scheda della cartella dati
     rimanda a `--uninstall`. `CLAUDE.md`: variabili d'ambiente (`ANIMA_MERGER_HOME`, cache in `data/cache`),
     opzioni del launcher, chiave futura di Civitai in `data/config`; `PLAN.md` punto 9 aggiornato (decisione C);
-    CODEMAPS con `cache_env.py`, `old_data.py`, `old_data_prompt.py`, `uninstall.py`. Prova a schermo da fare.
-- Stato: iniziata il 2026-12-12; M5a, M5b e M5c complete; M5r in corso, r1-r8 fatte, r7 prova a schermo fatta il 2026-12-17 con correzioni r7a; M5r9 approvato, r9a fatta (5de602d), r9b fatta (5bf7a00), r9c fatta (ec35d1f), r9d fatta (a5f23bc), r9e testi e documenti fatti, manca la prova a schermo.
+    CODEMAPS con `cache_env.py`, `old_data.py`, `old_data_prompt.py`, `uninstall.py`. Committata il
+    2026-12-17 (9febbc7). Prova a schermo del 2026-12-17 superata: il primo `./launcher.py` ha copiato i dati
+    vecchi e reinstallato il venv in `data/` (download lento ma regolare), Libreria, Storico e impostazioni
+    come prima; l'utente ha poi cancellato le cartelle vecchie. M5r9 completo.
+  - r9f (scelta B dell'utente, 2026-12-17): copie identiche nella Libreria. Alla prova l'utente ha visto LoRA
+    doppie: non era il trasferimento (l'indice vecchio aveva le stesse 402 voci) ma file davvero in due
+    cartelle (`soba_anima`, epoche 8-10, in `~/LoRA/Anima` e nella cartella di Krita, SHA-256 uguali) e un
+    addestramento salvato con un nome vecchio (`jym...test1` in `@bosrisv_anima_test3`, un errore di
+    configurazione dell'utente). `library/copies.py`: dopo la Scansione si calcola lo SHA-256 solo dei file
+    che si somigliano in un'altra cartella (dimensione, nome, epoca, passi, moduli, rank, alpha, blocchi: le
+    epoche di un addestramento hanno la stessa dimensione, quindi la sola dimensione farebbe leggere quasi
+    tutto); un addestramento fatto solo di copie di uno che viene prima (cartella prima nell'elenco della
+    Libreria, poi percorso) non si elenca; la tabella segna "copie in altre cartelle", la riga di stato conta
+    quelli lasciati fuori, la scheda Generale ha una riga "Copia identica" per ogni copia, doppio clic apre la
+    cartella. Nessun file toccato. Scheda `library.limit.copies` (it, en). Sui dati veri: 6 file da leggere,
+    1 addestramento lasciato fuori, 100 elencati su 101.
+    Dopo la revisione (1 HIGH corretto): un addestramento con dati dell'utente (record, file, epoca scelta,
+    copertina) resta sempre elencato. Corretti anche: copie nella stessa cartella non nominate come "altrove",
+    cartelle della Libreria annidate (conta la più profonda) e percorsi normalizzati, conteggio dei file solo
+    di quelli elencati, `Copies` senza dict mutabile; la guida dice che `library list` mostra anche le copie.
+- Stato: iniziata il 2026-12-12; M5a, M5b e M5c complete; M5r in corso, r1-r8 fatte, r7 prova a schermo fatta il 2026-12-17 con correzioni r7a; M5r9 approvato, r9a fatta (5de602d), r9b fatta (5bf7a00), r9c fatta (ec35d1f), r9d fatta (a5f23bc), r9e fatta (9febbc7), prova a schermo superata: M5r9 completo; r9f copie identiche nella Libreria fatta.
 
 ## Dopo la 0.1
 

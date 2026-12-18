@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Literal
 
 from anima_merger.i18n import N_, t
+from anima_merger.library.copies import Copies
 from anima_merger.library.model import LORA_TYPES, FileFormat, LoraType
 from anima_merger.library.runs import Run, trigger_words
 from anima_merger.library.search import LibraryQuery, search
@@ -87,9 +88,11 @@ def _triggers(run: Run) -> str:
     return t("{words} (proposed)", words=shown) if words else ""
 
 
-def _row(run: Run) -> TableRow:
+def _row(run: Run, copies: Copies) -> TableRow:
     shown = run.shown
     marks = []
+    if any(copies.others(item.path) for item in run.files):
+        marks.append(t("copies in other folders"))
     if shown.problem is not None:
         marks.append(t("not readable"))
     if shown.made_by_app:
@@ -104,8 +107,9 @@ def _row(run: Run) -> TableRow:
     return TableRow((run.folder, run.name), cells, tuple(marks))
 
 
-def table_rows(runs: Sequence[Run]) -> tuple[TableRow, ...]:
-    return tuple(_row(run) for run in runs)
+def table_rows(runs: Sequence[Run], copies: Copies | None = None) -> tuple[TableRow, ...]:
+    known = Copies() if copies is None else copies
+    return tuple(_row(run, known) for run in runs)
 
 
 def filtered(runs: Sequence[Run], filters: Filters) -> tuple[Run, ...]:

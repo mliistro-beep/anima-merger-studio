@@ -100,3 +100,18 @@ def test_the_civitai_choice_is_read_with_the_folders_and_kept_after_a_save(
     state = read_library(settings_path)
     assert state.civitai == "red"
     assert state.with_index(LibraryIndex()).civitai == "red"
+
+
+def test_a_training_made_only_of_copies_is_not_listed_and_the_status_says_so() -> None:
+    sha = "a" * 64
+    shown = state(
+        ("/mine", "/krita"),
+        files=[
+            facts("/mine/x/x.safetensors", "x", sha256=sha).model_dump(mode="json"),
+            facts("/krita/x/x.safetensors", "x", sha256=sha).model_dump(mode="json"),
+        ],
+    )
+
+    assert [run.folder for run in shown.runs] == [Path("/mine/x")]
+    assert shown.copies.others(Path("/mine/x/x.safetensors")) == (Path("/krita/x/x.safetensors"),)
+    assert any("identical cop" in line for line in status_lines(shown))

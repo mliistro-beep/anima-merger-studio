@@ -173,6 +173,7 @@ class LibraryPage(QWidget):
         top.addWidget(self.scan_button)
         top.addWidget(self.folders_button)
         top.addWidget(HelpButton("library.action", language))
+        top.addWidget(HelpButton("library.limit.copies", language))
         self.filter_bar = LibraryFilterBar()
         self.filter_bar.changed.connect(self._fill_table)
         self.scanner = LibraryJob(self._worker, scan_end_text, self)
@@ -284,6 +285,7 @@ class LibraryPage(QWidget):
 
     def _show_state(self, state: LibraryState) -> None:
         self.state = state
+        self.detail.copies = state.copies
         self.status_label.setText("\n".join(status_lines(state)))
         self.status_label.setStyleSheet("")
         self._read_failed = False
@@ -296,7 +298,7 @@ class LibraryPage(QWidget):
         return () if self.state is None else filtered(self.state.runs, self.filter_bar.filters())
 
     def _fill_table(self) -> None:
-        rows = table_rows(self.shown_runs())
+        rows = table_rows(self.shown_runs(), None if self.state is None else self.state.copies)
         self.table.blockSignals(True)
         self.table.clearSelection()  # rows may have moved: only the selected training is marked
         self.table.setRowCount(len(rows))

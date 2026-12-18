@@ -15,8 +15,8 @@ to forget the choice (False): the page saves it.
 from collections.abc import Callable
 from pathlib import Path
 
-from PySide6.QtCore import Qt, QTimer, Signal
-from PySide6.QtGui import QMouseEvent, QPixmap
+from PySide6.QtCore import Qt, QTimer, QUrl, Signal
+from PySide6.QtGui import QDesktopServices, QMouseEvent, QPixmap
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QComboBox,
@@ -31,6 +31,7 @@ from PySide6.QtWidgets import (
 )
 
 from anima_merger.i18n import t
+from anima_merger.library.copies import Copies
 from anima_merger.library.model import FileFacts
 from anima_merger.library.pictures_match import FoundPicture
 from anima_merger.library.runs import Run
@@ -42,6 +43,7 @@ from anima_merger.ui.widgets.labels import plain_label
 from anima_merger.ui.widgets.thumbnail import thumbnail_image
 from anima_merger.viewmodel.library_cover import cover_caption, cover_of
 from anima_merger.viewmodel.library_detail import (
+    DetailRow,
     epoch_label,
     epoch_rows,
     general_rows,
@@ -72,6 +74,9 @@ class LibraryDetailView(QWidget):
     def __init__(self, language: Callable[[], str], parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.run: Run | None = None
+        self.copies = Copies()  # identical copies in other folders, from the page
+        self.open_url: Callable[[QUrl], object] = QDesktopServices.openUrl
+        self._general: tuple[DetailRow, ...] = ()
         self._pictures: tuple[FoundPicture, ...] = ()
         self._cover: Path | None = None
         self._cover_loaded: Path | None = None  # the picture whose thumbnail is shown
@@ -113,6 +118,7 @@ class LibraryDetailView(QWidget):
         self.choose_button.clicked.connect(lambda: self._choose(chosen=True))
         self.last_button.clicked.connect(lambda: self._choose(chosen=False))
         self.general_table = detail_table((t("What"), t("Value"), t("Reliability")), stretch=1)
+        self.general_table.cellDoubleClicked.connect(self._open_copy_folder)
         self.training_table = detail_table((t("Setting"), t("Value"), t("Reliability")), stretch=1)
         self.tags_table = detail_table((t("Tag"), t("Images"), t("Reliability")), stretch=0)
         self.tabs = QTabWidget()
@@ -260,13 +266,21 @@ class LibraryDetailView(QWidget):
             self.file_selected.emit(facts.path)
 
     def _show_facts(self, facts: FileFacts | None) -> None:
-        fill_rows(self.general_table, () if facts is None else general_rows(facts))
+        copies = () if facts is None else self.copies.others(facts.path)
+        self._general = () if facts is None else general_rows(facts, copies)
+        fill_rows(self.general_table, self._general)
         fill_rows(self.training_table, () if facts is None else training_rows(facts))
         fill_rows(self.tags_table, () if facts is None else tag_rows(facts))
         self.pictures_tab.show_pictures(self._pictures, None if facts is None else facts.path)
         chosen = None if self.run is None else self.run.chosen
         self.choose_button.setEnabled(facts is not None and facts != chosen)
         self.last_button.setEnabled(chosen is not None)
+
+    def _open_copy_folder(self, row: int, _column: int) -> None:
+        """A double-click on an identical copy opens its folder in the file manager."""
+        folder = self._general[row].folder if 0 <= row < len(self._general) else None
+        if folder is not None and folder.is_dir():
+            self.open_url(QUrl.fromLocalFile(str(folder)))
 
     def _choose(self, *, chosen: bool) -> None:
         path = self.selected_path()

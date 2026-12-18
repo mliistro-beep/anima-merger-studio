@@ -86,6 +86,14 @@ effect = "Their sub-folders and the folders they link to are included; a file re
 reliability = "certo"
 
 [[card]]
+key = "library.limit.copies"
+kind = "limit"
+title = "The same LoRA in two folders"
+what = "When the same file is kept in two folders of the Library (for example your LoRA folder and the loras folder of Krita), Scan tells it: it computes the SHA-256 only of the files that look alike in another folder (same size, name of the training, epoch, steps, rank, alpha, modules, blocks) and calls them copies when the hashes are equal. A training made only of copies of a training listed first is not listed again: the one listed is in the folder that comes first in the Library's list (in the Settings), else the first by path."
+effect = "The training listed is marked copies in other folders, the status line counts the trainings left out, and the General tab of each copied file has a row Identical copy for each other copy: a double-click opens its folder, to delete there the copies you do not need. The app never moves or deletes a LoRA file. Files with the same name but different contents (two trainings saved under the same name) are no copies and stay listed apart. A training on which you wrote your own data (type, trigger words, tags, a note, a chosen epoch or a cover) stays listed, so you can still see and change them. The command anima-merger library list shows every training, copies included."
+reliability = "certo"
+
+[[card]]
 key = "library.limit.type"
 kind = "limit"
 title = "Type"
