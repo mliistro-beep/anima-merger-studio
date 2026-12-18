@@ -83,6 +83,12 @@ class RuntimePaths:
         return self.root / "work"
 
     @property
+    def temp_dir(self) -> Path:
+        """The temporary files of an installation (`bootstrap.install_temp`): there only while
+        one runs."""
+        return self.root / "tmp"
+
+    @property
     def logs_dir(self) -> Path:
         return self.root / "logs"
 

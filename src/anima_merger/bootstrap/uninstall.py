@@ -314,7 +314,7 @@ def _writable_then_again(function: Callable[..., object], path: str, _: BaseExce
     function(path)
 
 
-def _remove(path: Path) -> None:
+def remove_path(path: Path) -> None:
     """Delete `path`: a link (or a Windows junction) loses only itself, never its target."""
     if path.is_symlink():
         path.unlink()
@@ -346,7 +346,7 @@ def _delete(plan: UninstallPlan, console: Console) -> None:
             remove_old_data(plan.old, (plan.app_folder,))
             gone += plan.old.folders
         for path in (plan.data_folder, *plan.app_items):
-            _remove(path)
+            remove_path(path)
             gone.append(path)
     except (OSError, OldDataError) as exc:
         left = tuple(path for path in left if path not in gone)

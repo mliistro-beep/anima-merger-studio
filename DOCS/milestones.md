@@ -4933,7 +4933,21 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
     in ANIMA_MERGER_HOME (già controllata all'avvio) e, senza la variabile, quella del codice (app avviata a
     mano da una venv di sviluppo). Test in `test_bootstrap_app_source.py`; prova reale:
     `./launcher.py setup --reinstall-app` installa e la copia installata è uguale a `src/`.
-- Stato: iniziata il 2026-12-12; M5a, M5b e M5c complete; M5r in corso, r1-r8 fatte, r7 prova a schermo fatta il 2026-12-17 con correzioni r7a; M5r9 approvato, r9a fatta (5de602d), r9b fatta (5bf7a00), r9c fatta (ec35d1f), r9d fatta (a5f23bc), r9e fatta (9febbc7), prova a schermo superata: M5r9 completo; r9f copie identiche nella Libreria fatta (9fc17d5); r9g reinstallazione dal launcher fatta.
+  - r9h (2026-12-18): file temporanei dell'installazione nella cartella dati. pip scaricava, scompattava e
+    costruiva i pacchetti (torch, cudnn: centinaia di MB) in `/tmp`, che qui è tmpfs, cioè RAM.
+    `bootstrap/install_temp.py`: `session.install` dà ai passi una cartella `data/tmp` (TMPDIR; TEMP e TMP per
+    Windows), solo dell'utente (0700), svuotata all'inizio sotto il lock dell'installazione (residui di
+    un'installazione uccisa) e cancellata alla fine comunque vada; se all'inizio non si può svuotare o creare
+    l'installazione non parte e il messaggio dice cosa fare; se alla fine non si può cancellare l'installazione
+    vale lo stesso e un avviso nomina la cartella. Cancellazione con `uninstall.remove_path` (link tolti senza
+    seguirli, file in sola lettura). Schede della guida (it, en): contenuto della cartella dati e spazio libero.
+    Dopo la revisione (1 HIGH corretto): una cartella dati scelta dall'utente può contenere un `tmp` suo, che
+    sarebbe stato cancellato. Ora la cartella dell'installazione ha un file segno (`.anima-merger-install-tmp`):
+    un `tmp` senza segno (o un file) ferma l'installazione e resta intatto; un link perde solo sé stesso. Anche
+    l'avviso finale e l'errore che ferma l'installazione vanno nel log; una cartella il cui segno non si può
+    scrivere si toglie subito. Prova reale: durante `./launcher.py setup --reinstall-app` nessun `pip-*` in
+    `/tmp`, i file in `data/tmp`, che alla fine non c'è più.
+- Stato: iniziata il 2026-12-12; M5a, M5b e M5c complete; M5r in corso, r1-r8 fatte, r7 prova a schermo fatta il 2026-12-17 con correzioni r7a; M5r9 approvato, r9a fatta (5de602d), r9b fatta (5bf7a00), r9c fatta (ec35d1f), r9d fatta (a5f23bc), r9e fatta (9febbc7), prova a schermo superata: M5r9 completo; r9f copie identiche nella Libreria fatta (9fc17d5); r9g reinstallazione dal launcher fatta (ad2b09d); r9h file temporanei dell'installazione nella cartella dati fatta.
 
 ## Dopo la 0.1
 

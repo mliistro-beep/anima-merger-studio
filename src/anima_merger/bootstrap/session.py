@@ -20,6 +20,7 @@ from anima_merger.bootstrap.hardware import (
     hardware_warnings,
     platform_warnings,
 )
+from anima_merger.bootstrap.install_temp import install_temp_folder
 from anima_merger.bootstrap.lock import install_lock
 from anima_merger.bootstrap.plan import REQUIREMENTS_KEY, VERIFY_KEY, InstallPlan
 from anima_merger.bootstrap.runner import (
@@ -101,11 +102,16 @@ def install(
 ) -> InstallOutcome:
     """Run `plan` in the data folder made ready by `prepare`; every line goes to `show` and to
     a new log file. Raises `InstallFailed`, `SetupAlreadyRunning` or `core.jobs.Cancelled`.
-    The steps keep their caches (pip) in the data folder (`runtime.cache_env`)."""
-    environment = {**os.environ, **cache_environment(paths)}
+    The steps keep their caches (pip) and their temporary files in the data folder
+    (`runtime.cache_env`, `bootstrap.install_temp`)."""
     with install_lock(paths):
         log_path, log = _open_log(paths)
         with log:
+
+            def note(line: str) -> None:
+                show(line)
+                log.write(line + "\n")
+                log.flush()
 
             def report(event: Event) -> None:
                 for line in event_lines(event):
@@ -114,13 +120,29 @@ def install(
                 log.flush()
 
             try:
-                run_plan(plan, report=report, cancel=cancel, environment=environment)
-            except StepFailed as exc:
-                # The check ran and said no: not a command that could not start (None), not a
-                # marker that could not be written after a check that passed (0).
-                if exc.step.key == VERIFY_KEY and exc.exit_code not in (None, 0):
-                    return InstallOutcome(log_path, gpu_check_passed=False)
-                raise InstallFailed(f"{exc}. Log: {clean_line(str(log_path))}") from exc
+                with install_temp_folder(paths.temp_dir, note) as temp:
+                    environment = {**os.environ, **cache_environment(paths), **temp}
+                    return _run(plan, report, cancel, environment, log_path)
+            except InstallError as exc:  # what the user is told is in the log too
+                log.write(f"{exc}\n")
+                raise
+
+
+def _run(
+    plan: InstallPlan,
+    report: Callable[[Event], None],
+    cancel: CancelFn,
+    environment: dict[str, str],
+    log_path: Path,
+) -> InstallOutcome:
+    try:
+        run_plan(plan, report=report, cancel=cancel, environment=environment)
+    except StepFailed as exc:
+        # The check ran and said no: not a command that could not start (None), not a marker
+        # that could not be written after a check that passed (0).
+        if exc.step.key == VERIFY_KEY and exc.exit_code not in (None, 0):
+            return InstallOutcome(log_path, gpu_check_passed=False)
+        raise InstallFailed(f"{exc}. Log: {clean_line(str(log_path))}") from exc
     return InstallOutcome(log_path, gpu_check_passed=True)
 
 
