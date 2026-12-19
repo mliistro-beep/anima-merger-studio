@@ -5043,7 +5043,21 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
     `chmod` sui link. Un test lega la regex dei nomi di Civitai a `MAX_CIVITAI_IMAGES`; i file recenti e i preset
     senza blocco sono nel CHANGELOG tra i difetti noti; le due corse teoriche restano (servono un attaccante
     locale nell'istante esatto).
-- Stato: iniziata il 2026-12-12; M5a, M5b e M5c complete; M5r in corso, r1-r8 fatte, r7 prova a schermo fatta il 2026-12-17 con correzioni r7a; M5r9 approvato, r9a fatta (5de602d), r9b fatta (5bf7a00), r9c fatta (ec35d1f), r9d fatta (a5f23bc), r9e fatta (9febbc7), prova a schermo superata: M5r9 completo; r9f copie identiche nella Libreria fatta (9fc17d5); r9g reinstallazione dal launcher fatta (ad2b09d); r9h file temporanei dell'installazione nella cartella dati fatta (64aa2b3). Release pubblica: scelte approvate il 2026-12-18 (README e manuale in inglese con versione italiana, M5d e M5e dopo la 0.1 come limiti noti, manuale in Markdown nel repository, autore Mauro Liistro); M5f divisa in f1 avvio dal menu, f2 ordine, f3 screenshot, f4 README, f5 manuale, f6 CHANGELOG; f1 fatta (d0fdf44); f2 fatta (b83cb89); f3 fatta (6bd07a3, 19be61e); f4 fatta (376f57b); f5 fatta (76abf28); f6 fatta.
+  - Correzioni nel commit e6c6bda (suite completa: 13.110 test passati, copertura 99%); copia di prova aggiornata e
+    app reinstallata prima di g3.
+  - g3 (2026-12-19), prova a schermo dell'utente sulla copia nuova: 8 punti su 8 (Prima di cominciare con Esci e
+    Accetto; italiano, barra a gruppi, Informazioni; modelli collegati; Coda con un merge annullato mentre gira,
+    nessun `.partial`, il lavoro in attesa parte da solo; Copia il comando e Rimuovi i lavori conclusi; Libreria e
+    schede ?; `--add-to-menu` e avvio dal menu).
+  - g4 (2026-12-19), `--uninstall` della copia nuova: tolti `data`, la voce del menu e un residuo in
+    `~/.config/anima-merger-studio` (impostazioni vuote create dal generatore del manuale prima della correzione di
+    f5d); restano il codice della copia git (con `build/` e `egg-info`, ignorati da git), i modelli, le LoRA e le
+    uscite. Voce del menu della copia di sviluppo rimessa con `--add-to-menu`. Pulizia approvata dall'utente:
+    cancellati `~/AnimaReleaseTest` (21 GB), i file temporanei della sessione e le cartelle temporanee dei test in `/tmp`.
+  - g6 (2026-12-19): versione 0.1.0 in `pyproject.toml` e `__init__.py`, CHANGELOG `[0.1.0] - 2026-12-19` (con
+    `Unreleased` vuota sopra), codemaps aggiornate. Ultimo commit prima del tag; poi g7, ogni passo con un sì
+    esplicito: push e PR verso `main`, unione, tag `v0.1.0`, repository pubblico, GitHub Release.
+- Stato: iniziata il 2026-12-12; M5a, M5b e M5c complete; M5r in corso, r1-r8 fatte, r7 prova a schermo fatta il 2026-12-17 con correzioni r7a; M5r9 approvato, r9a fatta (5de602d), r9b fatta (5bf7a00), r9c fatta (ec35d1f), r9d fatta (a5f23bc), r9e fatta (9febbc7), prova a schermo superata: M5r9 completo; r9f copie identiche nella Libreria fatta (9fc17d5); r9g reinstallazione dal launcher fatta (ad2b09d); r9h file temporanei dell'installazione nella cartella dati fatta (64aa2b3). Release pubblica: scelte approvate il 2026-12-18 (README e manuale in inglese con versione italiana, M5d e M5e dopo la 0.1 come limiti noti, manuale in Markdown nel repository, autore Mauro Liistro); M5f divisa in f1 avvio dal menu, f2 ordine, f3 screenshot, f4 README, f5 manuale, f6 CHANGELOG; f1 fatta (d0fdf44); f2 fatta (b83cb89); f3 fatta (6bd07a3, 19be61e); f4 fatta (376f57b); f5 fatta (76abf28); f6 fatta (926e264). M5g: g1-g5 fatte (correzioni e6c6bda), g6 versione 0.1.0 fatta.
 
 ## Dopo la 0.1
 

@@ -2,7 +2,7 @@ Last updated: 2026-12-12
 
 # Codemap index - Anima Merger Studio
 
-Package `anima-merger` 0.1.0.dev0, Python 3.12+ (developed on 3.14). Branch `feat/m4-gui`: M4 (GUI and
+Package `anima-merger` 0.1.0, Python 3.12+ (developed on 3.14). Branch `feat/m4-gui`: M4 (GUI and
 guide) closed on 2026-12-12. Source of truth: the code under `src/anima_merger/`.
 
 ## What the app is today
@@ -94,7 +94,7 @@ Rules visible in the code:
 - `python -m anima_merger` runs `__main__.py`, which calls the same `main`.
 - Window: `main.py::run_gui` (imports PySide6 only when it runs); `main.py::create_window`.
 - Start script: `launcher.py` at the repository root (system Python).
-- Package version: `anima_merger.__version__` = `0.1.0.dev0`.
+- Package version: `anima_merger.__version__` = `0.1.0`.
 
 ## Running the checks
 

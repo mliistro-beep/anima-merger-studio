@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "anima-merger"
-version = "0.1.0.dev0"
+version = "0.1.0"
 description = "Anima Merger Studio: desktop app to merge, bake, extract, convert and analyze Anima checkpoints and LoRAs with per-block weights"
 readme = "README.md"
 license = "GPL-3.0-or-later"

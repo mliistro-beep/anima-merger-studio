@@ -6,7 +6,9 @@ All notable changes to Anima Merger Studio are written here. The format follows
 
 ## [Unreleased]
 
-The first public release, 0.1.0.
+## [0.1.0] - 2026-12-19
+
+The first public release.
 
 ### Added
 

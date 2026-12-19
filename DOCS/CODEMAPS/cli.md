@@ -105,7 +105,7 @@ anima-merger
 ```
 
 Usage errors (argparse): `--overwrite` without `--csv`; `--hash` without `--out`. Running with no
-command prints the help and exits 2. `--version` prints `anima-merger 0.1.0.dev0`. Help texts with
+command prints the help and exits 2. `--version` prints `anima-merger 0.1.0`. Help texts with
 exit codes are in `cli.py` (`_EXIT_CODES_HELP`, `_BLOCKMAP_EXIT_CODES_HELP`) and in the
 descriptions `_INSPECT_DESCRIPTION` and `_BLOCKMAP_DESCRIPTION`.
 
