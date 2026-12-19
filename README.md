@@ -75,6 +75,8 @@ in `data/`.
 4. **Check** tries a job without writing anything; **Start** runs it. Outputs are written to a
    temporary file and renamed only when the job is complete: your source files are never changed.
 
+The [user manual](DOCS/manual/en/index.md) shows every page step by step, with all its options.
+
 ## Known limits
 
 - Tested on Linux only. Windows and macOS are not supported yet.

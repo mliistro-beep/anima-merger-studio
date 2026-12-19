@@ -140,6 +140,7 @@ Each callback returns `""` when it did something, otherwise the reason why nothi
 | `ui/widgets/help_card.py` | `HelpButton` (the ? next to a field), `HelpCardDialog` (the card, from `guide/`) |
 | `ui/widgets/help_follow.py` | `follow_command`: the ? of a form shared by commands opens the card of the command shown |
 | `ui/widgets/command_view.py` | `CommandView`: the equivalent command line, copyable |
+| `ui/manual_keys.py` | `page_help_keys`: the card keys of the ? buttons of every page, in order (for the user manual, `tools/manual.py`) |
 
 ## Shared widgets (`ui/widgets/`)
 

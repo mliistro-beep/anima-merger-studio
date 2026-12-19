@@ -80,6 +80,8 @@ Libreria, Storico) resta in `data/`.
    scritti in un file temporaneo e rinominati solo quando il lavoro è completo: i tuoi file di
    partenza non vengono mai modificati.
 
+Il [manuale d'uso](DOCS/manual/it/index.md) mostra ogni pagina passo per passo, con tutte le sue opzioni.
+
 ## Limiti noti
 
 - Provata solo su Linux. Windows e macOS non sono ancora supportati.

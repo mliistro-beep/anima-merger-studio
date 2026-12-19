@@ -9,7 +9,7 @@ Last updated: 2026-12-12
 
 | Package | Files (with `__init__`) | Lines | Role |
 |---------|-------------------------|-------|------|
-| `guide/` | 10 | 852 | explanation cards (TOML data, en and it), reliability labels, error groups |
+| `guide/` | 11 | 1038 | explanation cards (TOML data, en and it), reliability labels, error groups, the generated part of the user manual |
 | `i18n/` | 5 | 338 | the Italian catalogue of the interface texts, `t`, `tn`, `N_` |
 | `jobs/` | 9 | 917 | the job runner: child `--events` process, queue, events |
 | `library/` | 19 | 2819 | LoRA Library: index, scan, search, pictures, Civitai lookup |
@@ -73,6 +73,14 @@ whole once per language. Topics: one file per command, plus `anima`, `app`, `che
 | `findings.py` | the card of a finding of the safety checks | (functions in the module) |
 | `topics.py` | the topics that belong to no command | `TOPICS`, `ANIMA`, `APP`, `CHECKS`, `ERRORS` |
 | `errors.py` | `GuideError` and subclasses | `UnknownGuideLanguage`, `UnknownGuideKey`, `MalformedGuideFile` |
+| `manual.py` | the option cards of a page as Markdown, put between two markers of a manual page; which pages are out of date | `render_options`, `splice_generated`, `pages_out_of_date`, `MANUAL_START`, `MANUAL_END`, `MANUAL_LANGUAGES`, `ManualError` |
+
+User manual: `DOCS/manual/{en,it}/`, one Markdown file per page of the window (named after the page keys of
+`ui/pages.py`) plus `index.md`, `runtime.md`, `problems.md`, `command-line.md`. The text above the markers is
+written by hand; the part between them is generated from the option cards by `tools/manual.py`, which builds
+the real window offscreen and reads the cards of each page (`ui/manual_keys.py`). `tools/manual.py --check`
+writes nothing and exits 1 when a page is out of date; `tests/e2e/test_manual_drift.py` fails in that case.
+After changing an option card, run `.venv/bin/python tools/manual.py`.
 
 Reliability labels (a card gets the weakest label of its claims): `certo` (known), `probabile` (known to
 work elsewhere or read from other code), `da_verificare` (not yet checked on Anima; shown as "da verificare

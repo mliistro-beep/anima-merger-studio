@@ -79,7 +79,8 @@ Marker `integration` (set with `pytestmark` in each file). Most files read real 
 - 852 tests in 51 files: every page in both languages and both modes (`test_every_page.py`), hand-overs
   (`test_journeys.py`, `test_preview_handoff.py`), the jobs (`test_queue_page.py`, `test_shutdown.py`),
   the Library, History and Runtime windows, Settings, and each operation page (check, start, recipe,
-  help, problems).
+  help, problems). `test_manual_drift.py` fails when the generated part of the user manual
+  (`DOCS/manual/`) no longer matches the option cards of the pages.
 - The `e2e` marker is added to every test under `tests/e2e/` by `pytest_collection_modifyitems`
   (`tests/e2e/conftest.py`), so `pytest -m e2e` selects them.
 - Jobs run with fake children: `fakes.py` (`run_script`, `ev`) writes small Python programs that speak the

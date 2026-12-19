@@ -4989,7 +4989,21 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
     installazione da `git clone` e `python3 launcher.py`, `--add-to-menu` e `--uninstall`, primi passi, limiti
     noti, licenza. Nella versione italiana i nomi dell'interfaccia sono quelli del catalogo italiano. Il link a
     `CHANGELOG.md` resta, anche se il file arriva con f6 (decisione dell'utente). Niente video o GIF per la 0.1.
-- Stato: iniziata il 2026-12-12; M5a, M5b e M5c complete; M5r in corso, r1-r8 fatte, r7 prova a schermo fatta il 2026-12-17 con correzioni r7a; M5r9 approvato, r9a fatta (5de602d), r9b fatta (5bf7a00), r9c fatta (ec35d1f), r9d fatta (a5f23bc), r9e fatta (9febbc7), prova a schermo superata: M5r9 completo; r9f copie identiche nella Libreria fatta (9fc17d5); r9g reinstallazione dal launcher fatta (ad2b09d); r9h file temporanei dell'installazione nella cartella dati fatta (64aa2b3). Release pubblica: scelte approvate il 2026-12-18 (README e manuale in inglese con versione italiana, M5d e M5e dopo la 0.1 come limiti noti, manuale in Markdown nel repository, autore Mauro Liistro); M5f divisa in f1 avvio dal menu, f2 ordine, f3 screenshot, f4 README, f5 manuale, f6 CHANGELOG; f1 fatta (d0fdf44); f2 fatta (b83cb89); f3 fatta (6bd07a3, 19be61e); f4 fatta.
+  - f5 (2026-12-19): manuale d'uso in `DOCS/manual/en` e `DOCS/manual/it`, gli stessi 18 file: `index.md`
+    (installazione, cartella `data`, come funziona la finestra, etichette di affidabilità, elenco delle pagine),
+    un file per pagina della finestra con il nome della chiave di `ui/pages.py`, `runtime.md`, `problems.md`
+    (gli errori comuni in parole semplici, dalle schede di errore), `command-line.md` (breve: elenco dei comandi
+    e `--help`). Ogni pagina ha una parte scritta a mano (a cosa serve, un esempio tipico passo per passo, lo
+    screenshot di f3 se c'è) e sotto la parte generata: le schede OPTION della pagina, tra due marcatori, scritte
+    da `tools/manual.py` (costruisce la finestra vera offscreen con impostazioni temporanee, legge i `?` di ogni
+    pagina con `ui/manual_keys.py`, rende le schede con `guide/manual.py`, senza Qt). Decisioni dell'utente:
+    manuale ibrido con test di allineamento; solo le opzioni (avvisi, limiti ed errori restano nella guida
+    dell'app); pagina della riga di comando breve. `tools/manual.py --check` non scrive ed esce con 1 se una
+    pagina è vecchia; `tests/e2e/test_manual_drift.py` (4 test) fallisce nello stesso caso, così cambiare una
+    scheda senza rigenerare il manuale si vede; 24 test unitari per `guide/manual.py`. Testi italiani con i nomi
+    del catalogo italiano e la virgola decimale. Link al manuale nei due README; `DOCS/CONTRIBUTING.md` dice di
+    rigenerarlo dopo aver cambiato una scheda. Circa 23.000 parole per lingua, quasi tutte generate.
+- Stato: iniziata il 2026-12-12; M5a, M5b e M5c complete; M5r in corso, r1-r8 fatte, r7 prova a schermo fatta il 2026-12-17 con correzioni r7a; M5r9 approvato, r9a fatta (5de602d), r9b fatta (5bf7a00), r9c fatta (ec35d1f), r9d fatta (a5f23bc), r9e fatta (9febbc7), prova a schermo superata: M5r9 completo; r9f copie identiche nella Libreria fatta (9fc17d5); r9g reinstallazione dal launcher fatta (ad2b09d); r9h file temporanei dell'installazione nella cartella dati fatta (64aa2b3). Release pubblica: scelte approvate il 2026-12-18 (README e manuale in inglese con versione italiana, M5d e M5e dopo la 0.1 come limiti noti, manuale in Markdown nel repository, autore Mauro Liistro); M5f divisa in f1 avvio dal menu, f2 ordine, f3 screenshot, f4 README, f5 manuale, f6 CHANGELOG; f1 fatta (d0fdf44); f2 fatta (b83cb89); f3 fatta (6bd07a3, 19be61e); f4 fatta (376f57b); f5 fatta.
 
 ## Dopo la 0.1
 

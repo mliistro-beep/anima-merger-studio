@@ -127,7 +127,7 @@ QT_QPA_PLATFORM=offscreen .venv/bin/pytest -m e2e                    # the windo
 | `heatmap/` | 14 | 1,332 |
 | `bootstrap/` | 11 | 2,111 |
 | `jobs/` | 9 | 917 |
-| `guide/` | 10 | 852 |
+| `guide/` | 11 | 1,038 |
 | `i18n/` | 5 | 338 |
 | top level (`cli*.py`, `main.py`, `display.py`, ...) | 126 | 16,826 |
 | `tests/**/*.py` (all) | 670 | 126,708 |
