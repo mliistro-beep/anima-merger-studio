@@ -5003,7 +5003,16 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
     scheda senza rigenerare il manuale si vede; 24 test unitari per `guide/manual.py`. Testi italiani con i nomi
     del catalogo italiano e la virgola decimale. Link al manuale nei due README; `DOCS/CONTRIBUTING.md` dice di
     rigenerarlo dopo aver cambiato una scheda. Circa 23.000 parole per lingua, quasi tutte generate.
-- Stato: iniziata il 2026-12-12; M5a, M5b e M5c complete; M5r in corso, r1-r8 fatte, r7 prova a schermo fatta il 2026-12-17 con correzioni r7a; M5r9 approvato, r9a fatta (5de602d), r9b fatta (5bf7a00), r9c fatta (ec35d1f), r9d fatta (a5f23bc), r9e fatta (9febbc7), prova a schermo superata: M5r9 completo; r9f copie identiche nella Libreria fatta (9fc17d5); r9g reinstallazione dal launcher fatta (ad2b09d); r9h file temporanei dell'installazione nella cartella dati fatta (64aa2b3). Release pubblica: scelte approvate il 2026-12-18 (README e manuale in inglese con versione italiana, M5d e M5e dopo la 0.1 come limiti noti, manuale in Markdown nel repository, autore Mauro Liistro); M5f divisa in f1 avvio dal menu, f2 ordine, f3 screenshot, f4 README, f5 manuale, f6 CHANGELOG; f1 fatta (d0fdf44); f2 fatta (b83cb89); f3 fatta (6bd07a3, 19be61e); f4 fatta (376f57b); f5 fatta.
+  - f6 (2026-12-19): `CHANGELOG.md` nella radice, solo in inglese (decisione dell'utente A), formato Keep a
+    Changelog: sezione `Unreleased` (data e 0.1.0 si scrivono in g), Added con le funzioni e i rimandi al manuale,
+    Known limits (solo Linux, mappa dei blocchi di M5e non misurata, generazione delle vecchie LoRA spesso un'ipotesi,
+    niente Semantic Connector nelle anteprime, solo LoRA low-rank semplici) e Known defects: i difetti minori di M5d
+    in un elenco breve per pagina (decisione B), quelli non riprodotti segnati *(not reproduced)*. Visti nel codice:
+    "Look up" e "Search" sono ancora tutti e due "Cerca" in italiano; i due limiti di M0.6 erano stati osservati
+    davvero. Esclusi perché interni e non visibili a chi usa l'app: `import_labels` quadratico, `size_format`
+    sconosciuto, numero di byte enorme in `human_size`, timer dopo un arresto scaduto, righe del diario oltre il
+    limite di lettura. Niente corretto: tutto resta per dopo la 0.1.
+- Stato: iniziata il 2026-12-12; M5a, M5b e M5c complete; M5r in corso, r1-r8 fatte, r7 prova a schermo fatta il 2026-12-17 con correzioni r7a; M5r9 approvato, r9a fatta (5de602d), r9b fatta (5bf7a00), r9c fatta (ec35d1f), r9d fatta (a5f23bc), r9e fatta (9febbc7), prova a schermo superata: M5r9 completo; r9f copie identiche nella Libreria fatta (9fc17d5); r9g reinstallazione dal launcher fatta (ad2b09d); r9h file temporanei dell'installazione nella cartella dati fatta (64aa2b3). Release pubblica: scelte approvate il 2026-12-18 (README e manuale in inglese con versione italiana, M5d e M5e dopo la 0.1 come limiti noti, manuale in Markdown nel repository, autore Mauro Liistro); M5f divisa in f1 avvio dal menu, f2 ordine, f3 screenshot, f4 README, f5 manuale, f6 CHANGELOG; f1 fatta (d0fdf44); f2 fatta (b83cb89); f3 fatta (6bd07a3, 19be61e); f4 fatta (376f57b); f5 fatta (76abf28); f6 fatta.
 
 ## Dopo la 0.1
 
