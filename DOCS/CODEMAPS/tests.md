@@ -139,16 +139,16 @@ written into `tmp_path`, never into the repository.
 - Checks: `QT_QPA_PLATFORM=offscreen .venv/bin/pytest --cov` (unit, integration and e2e together).
 - Run only the window tests: `QT_QPA_PLATFORM=offscreen .venv/bin/pytest -m e2e`.
 
-## Surprises and deviations from CLAUDE.md
+## Surprises and deviations from the project rules
 
-- CLAUDE.md lists `tests/fixtures/`. It does not exist; the synthetic generator lives in `tests/synthetic/`.
-- CLAUDE.md asks for unit tests on tiny synthetic models in `tests/unit/`. The generator itself is outside
+- The planned layout lists `tests/fixtures/`. It does not exist; the synthetic generator lives in `tests/synthetic/`.
+- The project rules ask for unit tests on tiny synthetic models in `tests/unit/`. The generator itself is outside
   both `unit/` and `integration/`.
 - `test_blockmap_labels_real.py` takes its real files from a developer-local cache path, not from
   `ANIMA_MERGER_TEST_MODELS`.
 - Marker `integration` is documented as "read real model files or touch the filesystem"; `test_cli_script.py`
   touches the filesystem only and is not skipped without the models variable.
-- The `ui/` package and `main.py` are excluded from coverage, as CLAUDE.md asks; their behaviour is checked
+- The `ui/` package and `main.py` are excluded from coverage, as the project rules ask; their behaviour is checked
   by `tests/e2e/`, which is not measured either.
 
 ## Related areas

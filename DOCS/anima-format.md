@@ -33,7 +33,7 @@ tensors, all BF16, no metadata.
 
 ## Other Anima generations (verified on real files on 2026-10-30)
 
-First found in the survey of 2026-10-30 ([ricerca-app-simili-2026-10-30.txt](ricerca-app-simili-2026-10-30.txt)),
+First found in a survey of similar tools (2026-10-30, not published),
 then checked on the downloaded files in `~/Modelli/Anima/` (sizes and SHA-256 equal to Hugging
 Face):
 

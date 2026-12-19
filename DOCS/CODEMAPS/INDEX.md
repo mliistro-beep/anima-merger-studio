@@ -98,7 +98,7 @@ Rules visible in the code:
 
 ## Running the checks
 
-Commands from `CLAUDE.md` and `DOCS/CONTRIBUTING.md`, run from the repository root:
+Commands from `DOCS/CONTRIBUTING.md`, run from the repository root:
 
 ```bash
 QT_QPA_PLATFORM=offscreen .venv/bin/pytest --cov     # tests, coverage fail_under = 80
@@ -148,6 +148,6 @@ From `DOCS/milestones.md` (M5 and "Dopo la 0.1"), not built yet:
   and the cards of `guide/`; TIES, DARE, DELLA, train difference; automatic per-block weight optimisation;
   a LoRA active only for part of the steps; "Adjust" of detail, contrast and colour; a paper on the block
   map (not a priority).
-- **CLAUDE.md layout, not present:** `tests/fixtures/` (the synthetic generator is in `tests/synthetic/`) and
+- **Planned layout, not present:** `tests/fixtures/` (the synthetic generator is in `tests/synthetic/`) and
   `tui/` (after 0.1). The rest of the planned tree exists: `core/remap` is the `remap_*.py` modules, and
   `core/lora_merge` the `lora_merge*.py` modules.

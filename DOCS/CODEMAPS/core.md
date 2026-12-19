@@ -4,7 +4,7 @@ Last updated: 2026-11-14
 
 **Entry points:** `core/inspect/run.py::inspect_paths`, `core/blockmap/run.py::block_map_paths`,
 `core/lora_format/parse.py::parse_lora`, `core/arch/detect.py::detect_anima`.
-Rule (CLAUDE.md): no Qt in `core/`; every operation is callable from the CLI and from tests.
+Rule (DOCS/CONTRIBUTING.md): no Qt in `core/`; every operation is callable from the CLI and from tests.
 
 ## Packages and modules
 

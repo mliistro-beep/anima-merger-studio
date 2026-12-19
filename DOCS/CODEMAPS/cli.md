@@ -208,9 +208,9 @@ Other codes are not produced by the CLI. Any uncaught exception other than `Anim
   unencodable file name is shown escaped instead of crashing.
 - Progress goes to stderr and only on a terminal (`\r` line, cleared at the end).
 
-## Surprises and deviations from CLAUDE.md
+## Surprises and deviations from the project rules
 
-- CLAUDE.md says `print()` is allowed only in `cli.py`. `cli_blockmap.py` also prints; the
+- The project rules once allowed `print()` only in `cli.py`. `cli_blockmap.py` also prints; the
   exception is written in `pyproject.toml` (`per-file-ignores` for `T20`), and the file comment
   says it is "the blockmap run".
 - `cli.py` also holds helpers that `cli_blockmap.py` imports (`print_error`, `progress_for`,

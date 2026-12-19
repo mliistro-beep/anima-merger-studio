@@ -3,10 +3,10 @@
 Estratte da [PLAN.md](../PLAN.md) (sessione del 2026-10-30). Impostazione del progetto (regole
 ECC, documenti, repository) approvata il 2026-10-30. Lo stesso giorno il piano è stato esteso due
 volte: spiegazioni pratiche dei parametri, compatibilità tra LoRA (F6) e anteprime anticipate (F7);
-poi, dopo la ricerca su app simili ([ricerca-app-simili-2026-10-30.txt](ricerca-app-simili-2026-10-30.txt),
+poi, dopo la ricerca su app simili (documento interno, non pubblicato,
 approvata per intero), generazioni di Anima a 40 e 52 blocchi, rimappatura e conversione (F8),
 rimedi ai conflitti, confronto tra epoche, griglie XYZ, Effective Block Analyzer, Libreria LoRA e
-Storico. Regole di progetto in [CLAUDE.md](../CLAUDE.md). Le durate sono stime iniziali, da
+Storico. Regole di progetto in [CONTRIBUTING.md](CONTRIBUTING.md). Le durate sono stime iniziali, da
 rivedere dopo M0.
 
 ## M0. Ricognizione del modello (Fase 0, circa 1,5-2 giorni)

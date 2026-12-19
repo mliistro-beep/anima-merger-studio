@@ -2,7 +2,7 @@
 
 App desktop (PySide6) per unire, applicare, estrarre, convertire e analizzare checkpoint e LoRA del modello di diffusione **Anima**, in tutte le sue generazioni (28, 40 e 52 blocchi), con controllo per blocco e runtime auto-installato. Vuole essere completa ma adatta anche ai meno esperti: spiega in modo pratico l'effetto dei parametri, prevede quali LoRA si mescolano male e propone rimedi, e permette di verificare tutto con anteprime generate.
 
-Il confronto con gli strumenti esistenti (SuperMerger, Model Mixer, LoRA Block Weight, Merge Studio, ComfyUI-Anima-Remap, LoRA Manager, sd-scripts, mergekit e altri) è in [DOCS/ricerca-app-simili-2026-10-30.txt](DOCS/ricerca-app-simili-2026-10-30.txt); tutte le proposte sono state approvate il 2026-10-30.
+Il confronto con gli strumenti esistenti (SuperMerger, Model Mixer, LoRA Block Weight, Merge Studio, ComfyUI-Anima-Remap, LoRA Manager, sd-scripts, mergekit e altri) è in una ricerca interna del 2026-10-30, non pubblicata; tutte le proposte sono state approvate il 2026-10-30.
 
 ## 1. Funzionalità
 

@@ -87,7 +87,7 @@ src = ["src", "tests"]
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "SIM", "T20", "TID251"]
 
-# CLAUDE.md, Security: model files are read only as .safetensors; pickle-based loading is never
+# Project rules (DOCS/CONTRIBUTING.md), Security: model files are read only as .safetensors; pickle-based loading is never
 # used. bandit flags `pickle` but not torch's loaders, so the linter enforces the rule (TID251).
 [tool.ruff.lint.flake8-tidy-imports.banned-api]
 "pickle".msg = "Never load pickle data: model files are read only as .safetensors"
