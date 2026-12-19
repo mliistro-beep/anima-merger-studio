@@ -4982,7 +4982,14 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
     esclusa da git (privata: collegamenti ai modelli dell'utente e output). Percorsi dei modelli dell'utente fuori dagli scatti (Runtime tagliato al
     riquadro, report di Preview fuori vista). Immagini e manuale in `DOCS/` e non in `docs/`: su Windows e macOS
     le due cartelle sarebbero la stessa (decisione dell'utente).
-- Stato: iniziata il 2026-12-12; M5a, M5b e M5c complete; M5r in corso, r1-r8 fatte, r7 prova a schermo fatta il 2026-12-17 con correzioni r7a; M5r9 approvato, r9a fatta (5de602d), r9b fatta (5bf7a00), r9c fatta (ec35d1f), r9d fatta (a5f23bc), r9e fatta (9febbc7), prova a schermo superata: M5r9 completo; r9f copie identiche nella Libreria fatta (9fc17d5); r9g reinstallazione dal launcher fatta (ad2b09d); r9h file temporanei dell'installazione nella cartella dati fatta (64aa2b3). Release pubblica: scelte approvate il 2026-12-18 (README e manuale in inglese con versione italiana, M5d e M5e dopo la 0.1 come limiti noti, manuale in Markdown nel repository, autore Mauro Liistro); M5f divisa in f1 avvio dal menu, f2 ordine, f3 screenshot, f4 README, f5 manuale, f6 CHANGELOG; f1 fatta (d0fdf44); f2 fatta (b83cb89); f3 fatta.
+  - f4 (2026-12-19): README riscritto per la release. `README.md` in inglese e `README.it.md` in italiano, con
+    la stessa struttura e un link reciproco: cosa fa l'app (sei riquadri con screenshot), le etichette di
+    affidabilità (restano in italiano in ogni lingua), requisiti (Linux x86_64, Python 3.12+, circa 7 GB per il
+    runtime, driver NVIDIA serie 580 o più recente solo per le anteprime: CUDA 13, provato con il 595),
+    installazione da `git clone` e `python3 launcher.py`, `--add-to-menu` e `--uninstall`, primi passi, limiti
+    noti, licenza. Nella versione italiana i nomi dell'interfaccia sono quelli del catalogo italiano. Il link a
+    `CHANGELOG.md` resta, anche se il file arriva con f6 (decisione dell'utente). Niente video o GIF per la 0.1.
+- Stato: iniziata il 2026-12-12; M5a, M5b e M5c complete; M5r in corso, r1-r8 fatte, r7 prova a schermo fatta il 2026-12-17 con correzioni r7a; M5r9 approvato, r9a fatta (5de602d), r9b fatta (5bf7a00), r9c fatta (ec35d1f), r9d fatta (a5f23bc), r9e fatta (9febbc7), prova a schermo superata: M5r9 completo; r9f copie identiche nella Libreria fatta (9fc17d5); r9g reinstallazione dal launcher fatta (ad2b09d); r9h file temporanei dell'installazione nella cartella dati fatta (64aa2b3). Release pubblica: scelte approvate il 2026-12-18 (README e manuale in inglese con versione italiana, M5d e M5e dopo la 0.1 come limiti noti, manuale in Markdown nel repository, autore Mauro Liistro); M5f divisa in f1 avvio dal menu, f2 ordine, f3 screenshot, f4 README, f5 manuale, f6 CHANGELOG; f1 fatta (d0fdf44); f2 fatta (b83cb89); f3 fatta (6bd07a3, 19be61e); f4 fatta.
 
 ## Dopo la 0.1
 
