@@ -367,3 +367,13 @@ def test_remove_old_data_with_more_arguments_is_refused(home: Path) -> None:
     assert start(home, console, "--remove-old-data", "gui") == EXIT_FAILED
 
     assert old_root(home).is_dir()
+
+
+def test_the_question_says_the_generated_images_are_copied_too(home: Path) -> None:
+    an_old_install(home)
+    console = Console("n")
+
+    start(home, console)
+
+    assert "the images you generated" in console.text
+    assert "Images you generated stay" not in console.text

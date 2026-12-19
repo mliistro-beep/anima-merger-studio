@@ -162,10 +162,28 @@ def launch(  # noqa: PLR0913 - the outside world is passed in, so the tests can 
         err(CANCELLED)
         return EXIT_CANCELLED
     except AnimaMergerError as exc:
-        err(f"Error: {exc}")
-        if notice is not None:
-            notice(f"Error: {exc}")
-        return EXIT_FAILED
+        return _failed(str(exc), err, notice)
+    except OSError as exc:
+        # A file or folder that cannot be used (permissions, full disk, a missing drive, a
+        # program that does not start): told like the other errors, so a start from the menu
+        # does not end without a word.
+        return _failed(_system_problem(exc), err, notice)
+
+
+def _system_problem(exc: OSError) -> str:
+    cause = exc.strerror or str(exc) or type(exc).__name__
+    where = f" ({exc.filename})" if exc.filename else ""
+    return (
+        f"the system refused an operation{where}: {cause}. Check that the file or folder "
+        "exists, that you can use it and that the disk is not full, then start the app again."
+    )
+
+
+def _failed(problem: str, err: WriteFn, notice: WriteFn | None) -> int:
+    err(f"Error: {problem}")
+    if notice is not None:
+        notice(f"Error: {problem}")
+    return EXIT_FAILED
 
 
 def _check_options(option: str | None, rest: tuple[str, ...]) -> None:

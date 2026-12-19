@@ -29,6 +29,8 @@ IMAGE_KINDS: Final = ("png", "jpeg", "webp")
 LEVEL_NAMES: Final = {level: name for name, level in IMAGE_LEVELS.items()}  # 2: "PG-13"
 _IMAGE_HOST: Final = "image.civitai.com"
 _SIZE_PART = re.compile(r"width=(\d{1,6})|original=true")
+# Two digits for the place of the image: enough for MAX_CIVITAI_IMAGES (20); widen them
+# together (a test checks it).
 _NAME = re.compile(r"(com|red)-(\d{1,2})-([0-9a-f]{8})\.(png|jpeg|webp)")
 _MARK_CHARS: Final = 8
 

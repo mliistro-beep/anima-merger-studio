@@ -121,9 +121,9 @@ def _describe(old: OldData, new_root: Path, console: Console) -> None:
         console.out(f"  {folder}")
     console.out(
         f"The app now keeps all its data in its own folder, {str(new_root)!r}. The Library, the "
-        f"History, the logs, the downloaded models and the settings ({size_text(old.copy_size)}) "
-        "can be copied there. The Python environment is not copied: it is installed again "
-        "(several GB to download). Images you generated stay where they are."
+        "History, the logs, the downloaded models, the images you generated and the settings "
+        f"({size_text(old.copy_size)}) can be copied there. The Python environment is not "
+        "copied: it is installed again (several GB to download)."
     )
 
 

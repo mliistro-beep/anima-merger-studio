@@ -563,3 +563,41 @@ def test_the_desktop_notice_shows_signs_as_text(monkeypatch: pytest.MonkeyPatch)
     launch_module.desktop_notice("Error: <a> & b")
 
     assert calls[0][-1] == "Error: &lt;a&gt; &amp; b"
+
+
+def test_a_file_system_error_is_a_clear_message_not_a_traceback(
+    home: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def refused(*_: object) -> None:
+        raise PermissionError(13, "Permission denied", str(data_dir(home)))
+
+    monkeypatch.setattr(launch_module, "_ready_runtime", refused)
+    notes: list[str] = []
+    screen = Screen()
+
+    assert from_the_menu(home, screen, notes, interactive=False) == launch_module.EXIT_FAILED
+
+    assert screen.err[-1].startswith("Error:")
+    assert str(data_dir(home)) in screen.err[-1]
+    assert "Permission denied" in screen.err[-1]
+    assert "start the app again" in screen.err[-1]
+    assert notes == [screen.err[-1]]
+
+
+def test_a_program_that_does_not_start_is_a_clear_message_in_the_terminal(
+    home: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake_plan(monkeypatch)
+    notes: list[str] = []
+    screen = Screen()
+
+    def missing(command: object, environment: object) -> int:
+        raise FileNotFoundError(2, "No such file or directory", "venv/bin/python")
+
+    screen.run_app = missing  # type: ignore[method-assign]
+
+    assert from_the_menu(home, screen, notes, interactive=True) == launch_module.EXIT_FAILED
+
+    assert "venv/bin/python" in screen.err[-1]
+    assert "No such file or directory" in screen.err[-1]
+    assert notes == []

@@ -315,9 +315,11 @@ def _confirmed(console: Console) -> bool:
 def _writable_then_again(function: Callable[..., object], path: str, _: BaseException) -> None:
     """A read-only file or folder (git objects in sd-scripts) is made writable, with the folder
     that holds it, and removed again: Windows refuses read-only files, Unix files in read-only
-    folders. A second refusal stops the deletion with what is left."""
+    folders. A second refusal stops the deletion with what is left. A link keeps its mode:
+    chmod would follow it and change the file it points to, outside the app folder."""
     os.chmod(os.path.dirname(path), stat.S_IRWXU)
-    os.chmod(path, stat.S_IRWXU if os.path.isdir(path) else stat.S_IWRITE | stat.S_IREAD)
+    if not os.path.islink(path):
+        os.chmod(path, stat.S_IRWXU if os.path.isdir(path) else stat.S_IWRITE | stat.S_IREAD)
     function(path)
 
 

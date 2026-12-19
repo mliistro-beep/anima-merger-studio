@@ -69,6 +69,8 @@ review of the code and have not been seen in use yet.
 - **Convert and remap** does not say why a file is "made for" a given generation; in
   **Compatibility**, typing the folder of the epochs starts a new reading at each key press
   *(not reproduced)*.
+- **Settings**: with two copies of the app open, the recent files and the weight presets saved
+  at the same moment can lose one entry *(not reproduced)*.
 - A LoHa or LoKr that touches only blocks past 27 is called "not Anima" instead of "a generation
   this version cannot use".
 - A file name with bytes that are not UTF-8 is written in two different forms in the terminal and

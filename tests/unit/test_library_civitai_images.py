@@ -272,3 +272,12 @@ def test_a_recent_partial_file_is_left_to_the_download_that_writes_it(tmp_path: 
     prune_images(index, tmp_path, limit=1)
 
     assert fresh.exists() and not stale.exists()
+
+
+def test_the_saved_names_hold_the_place_of_every_image_kept() -> None:
+    from anima_merger.library import civitai_images
+    from anima_merger.library.model import MAX_CIVITAI_IMAGES
+
+    for place in (0, MAX_CIVITAI_IMAGES - 1, MAX_CIVITAI_IMAGES):
+        name = f"com-{place}-0123abcd.png"
+        assert civitai_images._NAME.fullmatch(name) is not None

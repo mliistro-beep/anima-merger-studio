@@ -98,11 +98,22 @@ class OldData:
         copied = {source for source, _ in self.copied_items()}
         left: list[Path] = []
         for folder in self.folders:
-            for item in sorted(folder.iterdir()):
+            for item in _items(folder):
                 kept = item in copied or item.name in REINSTALLED
                 if not kept and not item.name.endswith(_LOCK_SUFFIX):
                     left.append(item)
         return tuple(left)
+
+
+def _items(folder: Path) -> list[Path]:
+    """What `folder` holds, sorted; a folder that cannot be listed is an `OldDataError`."""
+    try:
+        return sorted(folder.iterdir())
+    except OSError as exc:
+        raise OldDataError(
+            f"The folder {str(folder)!r} of the earlier version cannot be read "
+            f"({exc.strerror or exc}): check its permissions, then start the app again."
+        ) from exc
 
 
 def _real_folder(path: Path) -> Path | None:
@@ -141,7 +152,10 @@ def mark_skipped(new_root: Path) -> None:
 def folder_size(path: Path) -> int:
     """Bytes in `path`, links not followed."""
     if not path.is_dir() or path.is_symlink():
-        return path.lstat().st_size if os.path.lexists(path) else 0
+        try:
+            return path.lstat().st_size
+        except OSError:  # gone or unreadable: counted as nothing, like the files below
+            return 0
     total = 0
     for folder, _, files in os.walk(path):
         for name in files:

@@ -425,3 +425,31 @@ def test_removing_never_touches_a_folder_that_holds_the_app(tmp_path: Path) -> N
         remove_old_data(old, (new_root(tmp_path), app))
 
     assert old_config(tmp_path).is_dir()
+
+
+@pytest.mark.skipif(
+    sys.platform == "win32" or os.geteuid() == 0, reason="needs Unix permissions, not as root"
+)
+def test_an_old_folder_that_cannot_be_read_is_a_clear_error(tmp_path: Path) -> None:
+    an_old_install(tmp_path)
+    old = find_old_data("linux", ENV, tmp_path)
+    old_config(tmp_path).chmod(0o000)
+    try:
+        with pytest.raises(OldDataError, match="cannot be read"):
+            old.not_copied()
+    finally:
+        old_config(tmp_path).chmod(0o755)
+
+
+def test_an_entry_that_cannot_be_measured_counts_as_nothing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    item = tmp_path / "library.json"
+    item.write_text("{}", encoding="utf-8")
+
+    def refused(self: Path) -> os.stat_result:
+        raise PermissionError(13, "Permission denied", str(self))
+
+    monkeypatch.setattr(Path, "lstat", refused)
+
+    assert old_data.folder_size(item) == 0

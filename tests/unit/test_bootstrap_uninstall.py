@@ -3,6 +3,7 @@
 import json
 import os
 import shutil
+import sys
 from pathlib import Path
 
 import pytest
@@ -581,3 +582,21 @@ def test_a_menu_entry_that_cannot_be_removed_does_not_stop_uninstalling(
     assert not app.exists()
     assert entry.exists()
     assert any(str(entry) in line and "by hand" in line for line in console.out)
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="folder permissions are a Unix matter")
+def test_a_link_in_a_read_only_folder_never_changes_its_target(tmp_path: Path) -> None:
+    app = an_app(tmp_path)
+    outside = tmp_path / "outside.txt"
+    outside.write_text("keep", encoding="utf-8")
+    outside.chmod(0o444)
+    locked = app / "data" / "locked"
+    locked.mkdir()
+    (locked / "link").symlink_to(outside)
+    locked.chmod(0o555)
+
+    assert run(tmp_path, Console("delete")) == 0
+
+    assert not app.exists()
+    assert outside.read_text(encoding="utf-8") == "keep"
+    assert outside.stat().st_mode & 0o777 == 0o444

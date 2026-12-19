@@ -5012,6 +5012,37 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
     davvero. Esclusi perché interni e non visibili a chi usa l'app: `import_labels` quadratico, `size_format`
     sconosciuto, numero di byte enorme in `human_size`, timer dopo un arresto scaduto, righe del diario oltre il
     limite di lettura. Niente corretto: tutto resta per dopo la 0.1.
+- M5g, chiusura della 0.1 (dettaglio approvato il 2026-12-19: g1 installazione da zero, g2 prove reali, g3 prova a
+  schermo dell'utente, g4 disinstallazione, g5 revisione, g6 versione 0.1.0, g7 pubblicazione con un sì esplicito per
+  ogni passo; decisioni: A modelli delle anteprime collegati dai file che ci sono, B prova dell'installazione interrotta,
+  D uscite cancellate alla fine con conferma; dopo, pulizia del sistema da ogni file temporaneo):
+  - g1 (2026-12-19): `git clone` del repository locale (926e264) in `~/AnimaReleaseTest/anima-merger-studio`,
+    `python3 launcher.py --start-fresh --version` (Python di sistema 3.14; il venv usa 3.13): 8 passi. Interrotta
+    con SIGINT al launcher durante il passo di torch: pip si ferma con il launcher, messaggio "Cancelled. Start the
+    app again to resume the installation."; al riavvio restano 3 passi (torch e requisiti, app, GPU), tutto
+    completato, GPU vista (RTX 3060), `data` 11 GB, `data/tmp` tolta alla fine. Text encoder e VAE collegati con
+    `models link` dai file di Krita (SHA-256 giusti). La finestra "Prima di cominciare" e l'avvio della GUI restano
+    per la prova a schermo g3.
+  - g2 (2026-12-19), dalla copia nuova con `python3 launcher.py`, sotto `systemd-run` con MemoryMax 10-12 GB, uscite
+    in `~/AnimaReleaseTest/output`: merge a 28 blocchi (baseV10 + aestheticV11, `global=0.3, blocks.8-19=0.7`,
+    4,2 GB); bake di WatercolorInks a 0,8 nel merge; remap della LoRA a 40 e a 52 blocchi e bake in Anima-2.9B
+    (5,8 GB) e Anima-3.8B (7,5 GB). `analyze` su ogni file: generazione e chiavi giuste, integrità senza problemi;
+    ricette complete con gli SHA-256. Anteprime 1024x1024, 30 passi, profilo standard: 28 blocchi 104 s,
+    40 blocchi 132 s, 52 blocchi 165 s, immagini corrette con lo stile della LoRA; griglia 2x2 a 52 blocchi
+    (forza 0 e 1, semi 1 e 2, 20 passi) in 364 s: l'effetto della LoRA rimappata è netto. Nessun `.partial`, nessun
+    processo rimasto, GPU libera, nessun file dell'app fuori da `~/AnimaReleaseTest`.
+  - g5 (2026-12-19), revisione del diff da `main` (revisore Python e di sicurezza): nessun problema critico o alto.
+    Medi: `launch()` gestisce solo gli errori dell'app, un `OSError` (dati vecchi illeggibili, copia) finisce come
+    traceback, invisibile se l'app parte dal menu; `OldData.not_copied()` e le misure non gestiscono `OSError`.
+    Bassi: il testo della copia dei dati vecchi dice che le immagini generate restano dove sono, ma `generated` è
+    copiata; il gestore d'errore della disinstallazione fa `chmod` seguendo i link; regex dei nomi delle immagini di
+    Civitai legata a meno di 100 immagini; file recenti e preset senza blocco tra due istanze; due corse teoriche in
+    disinstallazione e migrazione. Correzioni approvate dall'utente (2026-12-19), con un test ciascuna: `launch()`
+    dice anche un `OSError` come errore chiaro (e sul desktop senza terminale); una cartella vecchia illeggibile
+    diventa `OldDataError`; il testo dice che le immagini generate vengono copiate; la disinstallazione non fa più
+    `chmod` sui link. Un test lega la regex dei nomi di Civitai a `MAX_CIVITAI_IMAGES`; i file recenti e i preset
+    senza blocco sono nel CHANGELOG tra i difetti noti; le due corse teoriche restano (servono un attaccante
+    locale nell'istante esatto).
 - Stato: iniziata il 2026-12-12; M5a, M5b e M5c complete; M5r in corso, r1-r8 fatte, r7 prova a schermo fatta il 2026-12-17 con correzioni r7a; M5r9 approvato, r9a fatta (5de602d), r9b fatta (5bf7a00), r9c fatta (ec35d1f), r9d fatta (a5f23bc), r9e fatta (9febbc7), prova a schermo superata: M5r9 completo; r9f copie identiche nella Libreria fatta (9fc17d5); r9g reinstallazione dal launcher fatta (ad2b09d); r9h file temporanei dell'installazione nella cartella dati fatta (64aa2b3). Release pubblica: scelte approvate il 2026-12-18 (README e manuale in inglese con versione italiana, M5d e M5e dopo la 0.1 come limiti noti, manuale in Markdown nel repository, autore Mauro Liistro); M5f divisa in f1 avvio dal menu, f2 ordine, f3 screenshot, f4 README, f5 manuale, f6 CHANGELOG; f1 fatta (d0fdf44); f2 fatta (b83cb89); f3 fatta (6bd07a3, 19be61e); f4 fatta (376f57b); f5 fatta (76abf28); f6 fatta.
 
 ## Dopo la 0.1
