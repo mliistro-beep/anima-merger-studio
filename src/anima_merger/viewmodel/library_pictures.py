@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Final
 
 from anima_merger.i18n import t, tn
+from anima_merger.library.civitai_images import LEVEL_NAMES
 from anima_merger.library.pictures_match import FoundPicture
 from anima_merger.viewmodel.library_detail import CERTAIN, PROBABLE
 
@@ -24,7 +25,8 @@ class PictureCard:
     certain: bool
 
 
-def _caption(found: FoundPicture) -> str:
+def picture_caption(found: FoundPicture) -> str:
+    """What a picture is, in a few words (the caption of its card)."""
     picture = found.picture
     if picture.kind == "beside":
         return t("Beside the file")
@@ -32,11 +34,39 @@ def _caption(found: FoundPicture) -> str:
         return t("Sample of epoch {epoch}", epoch=picture.epoch)
     if picture.kind == "sample":
         return t("Sample of step {steps}", steps=picture.steps)
+    if picture.kind == "civitai":
+        return t(
+            "From Civitai ({site}), level {level}",
+            site=picture.generator or "Civitai",
+            level=_level(found),
+        )
     return t("Made by {generator}", generator=picture.generator or "?")
+
+
+def _level(found: FoundPicture) -> str:
+    return "?" if found.level is None else LEVEL_NAMES.get(found.level, "?")
+
+
+def _civitai_what(found: FoundPicture) -> str:
+    site = found.picture.generator or "Civitai"
+    if found.certain:
+        return t(
+            "Image published on {site} for the model version that has this very file (Civitai "
+            "gave its SHA-256), downloaded by a search of this app.",
+            site=site,
+        )
+    return t(
+        "Image published on {site} for the model version Civitai answered for this file; the "
+        "answer gave no SHA-256 to compare, so it is probably this file. Downloaded by a search "
+        "of this app.",
+        site=site,
+    )
 
 
 def _what(found: FoundPicture) -> str:
     picture = found.picture
+    if picture.kind == "civitai":
+        return _civitai_what(found)
     if picture.kind == "beside":
         return t(
             "Beside the file: a picture with the name of the LoRA file, put there by you or by "
@@ -72,6 +102,8 @@ def _what(found: FoundPicture) -> str:
 def _details(found: FoundPicture) -> str:
     picture = found.picture
     lines = [_what(found)]
+    if picture.kind == "civitai":
+        lines.append(t("Level: {level} (the one Civitai gives the image)", level=_level(found)))
     if picture.prompt is not None:
         lines.append(t("Prompt: {prompt}", prompt=picture.prompt))
     if picture.seed is not None and picture.kind == "generated":
@@ -82,7 +114,7 @@ def _details(found: FoundPicture) -> str:
 
 
 def _card(found: FoundPicture, *, with_file: bool) -> PictureCard:
-    caption = _caption(found)
+    caption = picture_caption(found)
     if with_file:
         owner = t("the training") if found.file is None else found.file.name
         caption = f"{caption}\n{owner}"

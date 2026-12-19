@@ -32,6 +32,7 @@ from anima_merger.cli_run import failure_text
 from anima_merger.core.arch import detect_anima
 from anima_merger.core.errors import AnimaMergerError
 from anima_merger.core.io import read_header, refuse_scaled_fp8
+from anima_merger.preview.connector import refuse_connector
 from anima_merger.preview.grid_axes import Axis
 from anima_merger.preview.grid_cells import Cell, expand_cells, group_cells
 from anima_merger.preview.grid_estimate import estimate_seconds, latents_mib
@@ -119,14 +120,15 @@ def _axis_models(
         try:
             header = read_header(path)
             refuse_scaled_fp8(header)
-            blocks = detect_anima(header).block_count
+            model = detect_anima(header)
+            refuse_connector(model)
         except (AnimaMergerError, OSError) as exc:
             problems.append(
                 f"The model {name} of the model axis cannot be used: {failure_text(exc)}"
             )
             blocks_of[path] = plan.request.blocks  # so that the cells can still be listed
             continue
-        blocks_of[path] = blocks
+        blocks = blocks_of[path] = model.block_count
         if path == plan.request.checkpoint:
             continue  # the LoRAs were checked against it with the base
         loras = inspect_loras(getattr(args, GROUPS_DEST), blocks)
@@ -210,7 +212,8 @@ def make_grid_plan(
     extra = latents_mib(heaviest, len(to_make))
     gpu = hooks.free_gpu_mib(plan.context.settings.gpu_index)
     ram = hooks.available_ram_mib()
-    memory = memory_with_merge_advice(heaviest, memory_plan(heaviest, gpu, ram, extra), gpu, ram)
+    needed = memory_plan(heaviest, gpu, ram, extra)
+    memory = memory_with_merge_advice(heaviest, needed, gpu, ram, extra)
     base_problems = [p for p in plan.problems if p != plan.memory.problem]
     found = [*base_problems, *problems, *merge_problems, folder_problem, memory.problem]
     loads = len(group_cells(to_make, lambda cell: cell.request))

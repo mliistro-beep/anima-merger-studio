@@ -127,7 +127,7 @@ def test_your_data_are_saved_and_shown_in_the_table(
     assert not box.is_dirty() and page.message_label.text() == "Saved."
     row = names(page).index("acl")
     assert cell(page.table, row, 1) == "Character"
-    assert cell(page.table, row, 5) == "acl, alice"
+    assert cell(page.table, row, 4) == "acl, alice"
     (record,) = load_index(index_file(tmp_path)).runs
     assert record.data.note == "best one" and record.data.tags == ("red",)
 
@@ -336,3 +336,35 @@ def test_a_write_that_fails_says_what_to_do(
     _, page, _ = scanned_window(make_window, qtbot, settings_path, tmp_path)
     page._on_written(OSError(28, "No space left on device"))
     assert "free space" in page.message_label.text()
+
+
+def test_an_identical_copy_in_another_folder_is_listed_once(
+    make_window: MakeWindow, qtbot: QtBot, settings_path: Path, tmp_path: Path
+) -> None:
+    lib = loras(tmp_path)
+    other = tmp_path / "krita"
+    shutil.copytree(lib / "ink", other / "ink")
+    save_settings(settings_path, Settings(library_dirs=(lib, other)))
+    window = make_window(run_library)
+    window.show()
+    page = library_page(window)
+    wait_idle(qtbot, page)
+    page.scan()
+    wait_idle(qtbot, page)
+    opened: list[object] = []
+
+    def open_url(url: object) -> bool:
+        opened.append(url)
+        return True
+
+    page.detail.open_url = open_url
+
+    assert names(page) == ["acl", "ink [copies in other folders]"]
+    assert "identical copy" in page.status_label.text()
+    select(page, "ink [copies in other folders]")
+    general = page.detail.general_table
+    rows = [cell(general, row, 0) for row in range(general.rowCount())]
+    copy_row = next(row for row, label in enumerate(rows) if label.startswith("Identical copy"))
+    assert cell(general, copy_row, 1).startswith(str(other / "ink"))
+    page.detail._open_copy_folder(copy_row, 1)
+    assert len(opened) == 1

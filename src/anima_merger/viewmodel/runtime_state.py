@@ -11,6 +11,7 @@ calls it off its thread. It creates nothing; it raises `SettingsError` or `DataD
 settings or the data folder cannot be used, with the message to show.
 """
 
+import os
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -98,7 +99,7 @@ def read_runtime(
     paths = RuntimePaths(data_dir)
     warnings = check_data_dir_access(paths)
     request = InstallRequest(
-        probes.python(), probes.git(), running_app_source(), anima_merger.__version__
+        probes.python(), probes.git(), running_app_source(os.environ), anima_merger.__version__
     )
     return RuntimeReport(
         settings_path=settings_path,

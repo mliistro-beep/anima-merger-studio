@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <title>Anima Merger Studio</title>
+  <rect x="8" y="8" width="240" height="240" rx="52" fill="#1f2547"/>
+  <circle cx="100" cy="128" r="64" fill="#4f6bff" fill-opacity="0.9"/>
+  <circle cx="156" cy="128" r="64" fill="#ff8a3d" fill-opacity="0.9"/>
+  <path d="M128 70.45 A64 64 0 0 1 128 185.55 A64 64 0 0 1 128 70.45 Z" fill="#f4e9ff"/>
+</svg>

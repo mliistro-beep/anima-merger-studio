@@ -14,7 +14,7 @@ from collections.abc import Mapping
 from enum import StrEnum
 from pathlib import Path
 
-from anima_merger.runtime.data_dir import DATA_DIR_ENV, WINDOWS, read_settings_bytes
+from anima_merger.runtime.data_dir import APP_HOME_ENV, DATA_DIR_ENV, WINDOWS, read_settings_bytes
 from anima_merger.runtime.paths import IMAGES_FOLDER_NAME, RuntimePaths
 from anima_merger.runtime.settings import Settings
 
@@ -76,8 +76,9 @@ def _desktop_pictures(env: Mapping[str, str], home: Path) -> Path | None:
 def pictures_dir(platform: str, env: Mapping[str, str], home: Path) -> Path | None:
     """The folder of pictures of the user when it is there (`platform` as in `sys.platform`).
     A desktop that names the home folder itself has none. A data folder given by the variable is
-    an isolated run: it keeps its images inside, so it has none either."""
-    if env.get(DATA_DIR_ENV):
+    an isolated run: it keeps its images inside, so it has none either; nor has the app started
+    by the launcher, which keeps all it writes in its own folder (r9a)."""
+    if env.get(DATA_DIR_ENV) or env.get(APP_HOME_ENV):
         return None
     folder = home / "Pictures"
     if platform not in (WINDOWS, _MACOS):

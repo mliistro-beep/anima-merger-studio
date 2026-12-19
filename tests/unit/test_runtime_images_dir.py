@@ -261,3 +261,16 @@ def test_without_any_part_that_is_there_a_folder_is_not_usable(
     monkeypatch.setattr("anima_merger.runtime.images_dir.os.lstat", gone)
 
     assert unusable_reason(tmp_path) == errno.ENOENT
+
+
+def test_started_from_the_launcher_the_images_stay_in_the_app_folder(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.delenv("ANIMA_MERGER_DATA_DIR", raising=False)
+    monkeypatch.setenv("ANIMA_MERGER_HOME", str(tmp_path / "app"))
+    (tmp_path / "Pictures").mkdir()
+
+    context = load_context()
+
+    assert images_folder(context.settings, context.paths) == tmp_path / "app" / "data" / "generated"

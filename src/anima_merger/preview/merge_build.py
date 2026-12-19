@@ -11,6 +11,7 @@ from anima_merger.core.io import read_header, refuse_scaled_fp8
 from anima_merger.core.merge_request import MergeRequest
 from anima_merger.core.precision import Precision
 from anima_merger.core.weights_options import build_weights
+from anima_merger.preview.connector import refuse_connector
 from anima_merger.preview.request import MergeUse
 
 MERGE_PRECISION = Precision.BF16
@@ -18,10 +19,12 @@ MERGE_PRECISION = Precision.BF16
 
 def build_merge_request(use: MergeUse) -> tuple[AnimaModel, MergeRequest]:
     """Model A and the request that merges the sources of `use`; the typed errors of the files
-    (a ComfyUI fp8 scaled file, a file that is not a checkpoint) and of the weights go on."""
+    (a ComfyUI fp8 scaled file, a file that is not a checkpoint, a model A with the Semantic
+    Connector) and of the weights go on."""
     headers = tuple(read_header(path) for path in use.sources)
     refuse_scaled_fp8(headers[0])
     model = detect_anima(headers[0])
+    refuse_connector(model)
     weights = build_weights(
         model.profile,
         weights=use.weights,

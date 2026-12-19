@@ -84,7 +84,7 @@ def _setup(args: argparse.Namespace) -> int:
     request = InstallRequest(
         find_python(),
         find_git(),
-        running_app_source(),
+        running_app_source(os.environ),
         anima_merger.__version__,
         reinstall_app=args.reinstall_app,
     )

@@ -22,7 +22,7 @@ from anima_merger.preview.script_run import Profile
 
 A = Path("/m/a.safetensors")
 B = Path("/m/b.safetensors")
-PROFILE = Profile("block_swap", True, 26, False, 1024, 1024, 1, 1)
+PROFILE = Profile("block_swap", True, 26, False, 1024, 1024, 1, 1, 1)
 
 
 def cell(number: int, **values: object) -> GridJobCell:
@@ -173,7 +173,7 @@ def test_the_loras_are_listed_once_by_file() -> None:
 def test_a_model_with_fewer_blocks_swaps_fewer_and_a_profile_without_swap_stays() -> None:
     assert profile_for(PROFILE, 40).blocks_to_swap == 38
     assert profile_for(PROFILE, 28).blocks_to_swap == 26
-    standard = Profile("standard", False, 0, False, 1024, 1024, 1, 1)
+    standard = Profile("standard", False, 0, False, 1024, 1024, 1, 1, 1)
     assert profile_for(standard, 40) is standard
     assert json.dumps(profile_for(PROFILE, 3).blocks_to_swap) == "1"
 

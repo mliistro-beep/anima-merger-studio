@@ -33,7 +33,7 @@ text = "A training with its epochs and everything one of its files says: real na
 [[card.values]]
 name = "set"
 reliability = "certo"
-text = "Writes your data on the training of a file. On the page: the box Your data (Type; Trigger words, which replace the proposed words, and Use the proposed words to go back to them; Your tags; Note; then Save), Use this epoch to make that file the chosen epoch, Show the last epoch to forget it. With Only this file the data go on that file alone and win over those of its training."
+text = "Writes your data on the training of a file. On the page: the Epoch drop-down (or the Epochs tab) picks the file; the tab Your data, the first one (Type; Trigger words, which replace the proposed words, and Use the proposed words to go back to them; Your tags; Note; then Save), Use this epoch to make that file the chosen epoch, Show the last epoch to forget it. With Only this file the data go on that file alone and win over those of its training."
 
 [[card.values]]
 name = "forget"
@@ -83,6 +83,14 @@ kind = "limit"
 title = "Folders of the LoRA Library"
 what = "The folders where you keep LoRA files: your trainings, the loras folder of Krita or ComfyUI, a download folder."
 effect = "Their sub-folders and the folders they link to are included; a file reached in two ways is listed once. A change is saved at once. After the first folder the Library scans by itself; after that, press Scan on the Library page when you add or change files. Removing a folder touches no file: its trainings leave the Library and your data on them wait. Add each place where LoRA files you use are kept."
+reliability = "certo"
+
+[[card]]
+key = "library.limit.copies"
+kind = "limit"
+title = "The same LoRA in two folders"
+what = "When the same file is kept in two folders of the Library (for example your LoRA folder and the loras folder of Krita), Scan tells it: it computes the SHA-256 only of the files that look alike in another folder (same size, name of the training, epoch, steps, rank, alpha, modules, blocks) and calls them copies when the hashes are equal. A training made only of copies of a training listed first is not listed again: the one listed is in the folder that comes first in the Library's list (in the Settings), else the first by path."
+effect = "The training listed is marked copies in other folders, the status line counts the trainings left out, and the General tab of each copied file has a row Identical copy for each other copy: a double-click opens its folder, to delete there the copies you do not need. The app never moves or deletes a LoRA file. Files with the same name but different contents (two trainings saved under the same name) are no copies and stay listed apart. A training on which you wrote your own data (type, trigger words, tags, a note, a chosen epoch or a cover) stays listed, so you can still see and change them. The command anima-merger library list shows every training, copies included."
 reliability = "certo"
 
 [[card]]
@@ -136,9 +144,9 @@ reliability = "certo"
 [[card]]
 key = "library.limit.send"
 kind = "limit"
-title = "Analyze, Try in Preview, Add to Compatibility"
-what = "They hand the epoch selected to another page: Analysis gets it as its file; Preview and Compatibility get it added to their list of LoRAs, at the default strength (a file already there is not added twice)."
-effect = "Nothing starts: the page is shown, filled, and you press its button. The Preview puts the trigger words you wrote in the Library first; without them it proposes those of the file. A page that is working is not changed: wait until it ends, or cancel it. Pick several LoRAs one after the other to try them together."
+title = "Analyze, Analyze all epochs, Try in Preview, Add to Compatibility, Remap"
+what = "They hand the epoch selected to another page: Analysis gets it as its file; Preview and Compatibility get it added to their list of LoRAs, at the default strength (a file already there is not added twice). Convert and remap gets it as the file to remap to a larger generation, in a copy. Analyze all epochs hands the whole training to Compatibility, in its mode Epochs of one LoRA (Some files): every epoch that can be read, in order, to measure them against each other."
+effect = "Nothing starts: the page is shown, filled, and you press its button. The Preview puts the trigger words you wrote in the Library first; without them it proposes those of the file. Analysis and Compatibility are not changed while they work: wait until they end, or cancel. Remap is off when there is no larger generation (a LoRA of 52 blocks) or the blocks are not known; it asks before it replaces another file already chosen in Convert and remap, then empties its output and puts Made for back to Automatic. You choose the generation to go to and the output. A conversion already running goes on with its own values. Pick several LoRAs one after the other to try them together. Analyze all epochs is off for a training with fewer than 2 epochs that can be read, or more than 30 (the limits of the comparison: then choose the epochs yourself in Compatibility); it asks before it replaces other epoch files already on that page. What the comparison measures is told by the cards of that page."
 reliability = "certo"
 
 [[card]]
@@ -161,7 +169,7 @@ reliability = "certo"
 key = "library.limit.civitai"
 kind = "limit"
 title = "Civitai"
-what = "The Library can ask Civitai which model and version have a LoRA file, by its SHA-256: its name, creator, base model, trigger words, tags and the link to its page. It is off until you choose the sites (Settings, or anima-merger library civitai-site). Only the SHA-256 of the files you look up is sent, to the sites you chose; nothing is downloaded, and the search starts only when you ask it, never during Scan."
+what = "The Library can ask Civitai which model and version have a LoRA file, by its SHA-256: its name, creator, base model, trigger words, tags and the link to its page. It is off until you choose the sites (Settings, or anima-merger library civitai-site). Only the SHA-256 of the files you look up is sent, to the sites you chose; the search starts only when you ask it, never during Scan. Besides the facts, a search downloads up to 4 images of the file (see Civitai images)."
 effect = "When Civitai has the file, it is the same file (certain): the facts are those its author published, and the trigger words are shown, not written into yours. civitai.com and civitai.red show different models: civitai.com may hide some, not only adult ones. The choice civitai.com, then civitai.red asks civitai.com first, then civitai.red for the files civitai.com does not have; your SHA-256 then reaches both sites (of the same company). A not found is kept per site, so a file is not asked again unless you ask (Ask again in the Civitai tab); choosing another site later asks it. A base model other than Anima means the LoRA was made for another model: it may not work on Anima (probable). Searching the whole Library sends one request a second; if a request fails (no connection, too many requests) the search stops and keeps the answers received. If the system uses a proxy (proxy settings of the environment), the requests go through it. A site that refuses the request (it may hide the model) is passed over for the next site of your choice. When the answer of Civitai gives no SHA-256 to compare, the match is shown as probable."
 reliability = "certo"
 
@@ -173,3 +181,36 @@ what = "Before Move to the trash or Keep only this epoch asks, the History is re
 effect = "Only a warning: you can move the file all the same, and put it back from the trash. While it is in the trash, Load into the page and Resume of the History will not find it, and the recipes that name it cannot be made again. A file is matched by its SHA-256 when both the Library and the History know it (certain, even when the file was moved or renamed); otherwise by the same path (probable: another file may have taken that path since). Operations whose files are all gone are counted apart."
 details = "The SHA-256 of a Library file is known once some step hashed it (a Civitai look-up, a match with a picture); the History knows it from the recipe of the file made. No file is hashed when you press the button, so the question comes at once. When the History cannot be read the question says so. Files made outside this app are not known unless you added them to the History with Add files."
 reliability = "probabile"
+
+[[card]]
+key = "library.limit.cover"
+kind = "limit"
+title = "Cover, Use as cover, Automatic cover"
+what = "The picture shown beside the name of a training, above the tabs. Use as cover makes the picture selected in the Pictures tab the cover; Automatic cover forgets your choice. A click on the cover opens the Pictures tab at it."
+effect = "Without a choice the cover is the best picture Scan found for the training: one beside a file first, then a sample of the training tool, then an image made with the LoRA; among those, one of the epoch shown, and a certain match before a probable one. Your choice belongs to the training (every epoch shares it) and is saved as soon as you press the button (while a scan runs the Library asks you to wait and saves nothing); it follows the training when its folder is moved or renamed. A picture you chose that is gone (moved, deleted) is said under the cover, which goes back to the automatic one; Automatic cover forgets that choice. The cover only shows: nothing is written beside your files and no picture is changed. From the terminal: anima-merger library set FILE --cover PICTURE, or --no-cover."
+reliability = "certo"
+
+[[card]]
+key = "library.limit.civitai-info"
+kind = "limit"
+title = "Civitai data from a .civitai.info file"
+what = "Programs that download LoRAs from Civitai (for example Civitai Helper for A1111 and Forge) save beside name.safetensors a file name.civitai.info: what civitai.com said about that file. Scan reads it, without any network, also when Civitai is off in Settings."
+effect = "The Civitai tab then shows those facts, with Source: the .civitai.info file beside the LoRA, and the date of that file. To read it, Scan computes the SHA-256 of that LoRA once (it takes a moment for a large file; the hash is kept), and keeps the facts only when the file names that same SHA-256: an info file about another file, not readable, or larger than 8 MB is not used, and Scan names it. A search made with this app wins over the info file, because it is more recent; Ask again in the Civitai tab asks the site. An info file changed since is read again at the next Scan; the facts of an info file you delete leave the Library at the next Scan (when a LoRA with an info file cannot be read during that Scan, they stay until a Scan that reads it). Nothing is written beside your files."
+reliability = "certo"
+
+[[card]]
+key = "library.limit.civitai-images"
+kind = "limit"
+title = "Civitai images and their level"
+what = "During a search on Civitai, the app downloads up to 4 images that the author published with the model version of the file, so you can see what the LoRA makes. They are shown in the Pictures tab of the Library (From Civitai, with their level) and can be the cover. The box turns this off; the list chooses the highest level downloaded: PG, PG-13 (the default), R, X or XXX."
+effect = "Only the first 4 images whose level is within the limit are downloaded, from Civitai only (https), at most 10 MB each, and only when their content is a PNG, JPEG or WebP picture; a copy at most 1024 pixels wide is asked when the site offers one (probable: it depends on the site). They are saved in the data folder of the app (library/civitai-images), never beside your models; an image already saved is not downloaded again. A lower limit deletes at once the images above it; the images of a file no longer found on Civitai are deleted at the next search or Scan. The level is the one Civitai gives each image: it may be wrong. There is no limit on the space used in all: 4 images per LoRA, usually a few hundred KB each with the 1024 pixel copy; a whole Library looked up can take a few hundred MB. Images are downloaded only by a search (Look up, Ask again, Look up the whole Library), never during Scan; the images in a .civitai.info file are downloaded at the next search of that file. From the terminal: anima-merger library civitai-images, and library civitai --no-images to skip them once."
+reliability = "certo"
+
+[[card]]
+key = "library.warning.civitai-adult"
+kind = "warning"
+title = "Adult levels of the Civitai images"
+what = "R, X and XXX images show adult content (nudity, sex). They stay locked until you tick Show the adult levels and confirm that you are an adult."
+effect = "Once unlocked, the limit can be R, X or XXX and the next searches download such images. Unticking the box brings a higher limit back to PG-13 and deletes at once the images above it. The level is the one Civitai gives each image and may be wrong: an image may show more than its level says."
+details = "Unlock them only if you are an adult (18 or older, or the age of your country) and the people who use this computer are too. From the terminal the same choice needs --adult."
+reliability = "certo"

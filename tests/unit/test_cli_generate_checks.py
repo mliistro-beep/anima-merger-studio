@@ -376,7 +376,7 @@ def test_check_says_what_would_be_used_and_starts_nothing(
     assert "warning: The text encoder part of style.safetensors is ignored" in out
     assert "Text encoder Qwen3 0.6B: " in out and "VAE: " in out
     assert "Memory profile: standard" in out
-    assert "it needs about 6366 MiB of GPU memory and 5886 MiB of RAM (probabile)" in out
+    assert "it needs about 6366 MiB of GPU memory and 4150 MiB of RAM (probabile)" in out
     assert "free now: GPU 11000 MiB, RAM 16000 MiB" in out
     assert out.rstrip().endswith("(--check).")
     assert "An image could be made" in out
@@ -473,15 +473,24 @@ def test_not_enough_ram_stops_a_run_before_the_files_are_hashed(
     assert spawner.launches == []
 
 
+@pytest.mark.parametrize(
+    ("gpu", "label"),
+    [(11000, "probabile"), (4000, "da verificare su Anima"), (None, "da verificare su Anima")],
+)
 def test_the_memory_label_of_52_blocks_is_not_a_certainty(
-    home: Path, capsys: pytest.CaptureFixture[str]
+    home: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+    gpu: int | None,
+    label: str,
 ) -> None:
+    hooks(monkeypatch, gpu, 16000)  # measured with the standard profile on a GPU only
     code, out, _ = run(
         capsys, "--check", "--model", str(checkpoint(home, blocks=52)), "--prompt", "p"
     )
 
     assert code == 0
-    assert "(da verificare su Anima)" in out
+    assert f" MiB of RAM ({label})" in out
 
 
 def test_without_a_usable_gpu_the_summary_and_check_warn_that_the_cpu_would_be_used(

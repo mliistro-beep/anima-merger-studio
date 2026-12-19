@@ -23,7 +23,9 @@ from anima_merger.core.escape import FORBIDDEN_CATEGORIES
 from anima_merger.i18n import t
 from anima_merger.runtime.settings import AbsolutePath
 
-INDEX_VERSION: Final = 4  # 2: last complete scan; 3: pictures; 4: Civitai (older ones are read)
+# 2: last complete scan; 3: pictures; 4: Civitai; 5: cover of a training; 6: Civitai answers read
+# from a .civitai.info file; 7: the images of a Civitai answer (older ones are read)
+INDEX_VERSION: Final = 7
 # Raised whenever what is read from a header changes: every file is then read again.
 READER_VERSION: Final = 2
 
@@ -42,6 +44,10 @@ MAX_VARIANTS: Final = 16
 MAX_PICTURES: Final = 50_000
 MAX_PICTURE_LORAS: Final = 32
 MAX_CIVITAI: Final = 50_000
+MAX_CIVITAI_IMAGES: Final = 20  # kept per answer; at most 4 are downloaded (library.civitai_images)
+MAX_URL_CHARS: Final = 2048
+# The levels Civitai gives an image (nsfwLevel): 1 PG, 2 PG-13, 4 R, 8 X, 16 XXX
+CIVITAI_LEVELS: Final = frozenset({1, 2, 4, 8, 16})
 
 _SHA256 = re.compile(r"[0-9a-f]{64}")
 _STRICT = ConfigDict(frozen=True, extra="forbid", strict=True)
@@ -73,6 +79,22 @@ FileName = Annotated[
     str, Field(min_length=1, max_length=MAX_TEXT_CHARS), AfterValidator(_plain_line)
 ]
 Count = Annotated[int, Field(ge=0)]
+
+
+def _https_line(value: str) -> str:
+    """An https address without spaces; the download checks again that it is on Civitai."""
+    if not value.startswith("https://") or any(char.isspace() for char in value):
+        raise ValueError(t("it is not an https address"))
+    return _plain_line(value)
+
+
+def _level(value: int | None) -> int | None:
+    if value is not None and value not in CIVITAI_LEVELS:
+        raise ValueError(t("it is not a level of Civitai"))
+    return value
+
+
+HttpsUrl = Annotated[str, Field(max_length=MAX_URL_CHARS), AfterValidator(_https_line)]
 
 SettingGroup = Literal["training", "dataset", "noise", "base_model", "times", "tool"]
 BlocksHow = Literal["given", "stamp", "guess"]
@@ -141,7 +163,8 @@ class FileFacts(BaseModel):
         return self.path.name
 
 
-PictureKind = Literal["beside", "sample", "generated"]
+# civitai: an image of Civitai saved by the app (M5r6), never kept in the index, made when shown
+PictureKind = Literal["beside", "sample", "generated", "civitai"]
 
 
 class PictureLora(BaseModel):
@@ -176,7 +199,21 @@ class PictureFacts(BaseModel):
     loras: tuple[PictureLora, ...] = Field(default=(), max_length=MAX_PICTURE_LORAS)
 
 
+class CivitaiImage(BaseModel):
+    """An image of a Civitai answer: its address, its level (None: not given, never
+    downloaded) and its size when the answer said it."""
+
+    model_config = _STRICT
+
+    url: HttpsUrl
+    level: Annotated[int | None, AfterValidator(_level)] = None
+    width: int | None = Field(default=None, gt=0)
+    height: int | None = Field(default=None, gt=0)
+
+
 CivitaiSite = Literal["com", "red"]
+# network: a search of this app; file: a .civitai.info file left beside the LoRA by another program
+CivitaiSource = Literal["network", "file"]
 CIVITAI_SITES: Final[tuple[CivitaiSite, ...]] = ("com", "red")
 
 
@@ -184,7 +221,9 @@ class CivitaiFacts(BaseModel):
     """What one Civitai site said about the file with this SHA-256 (`library.civitai_parse`).
 
     `found` False keeps the "not found" of that site, so that it is not asked again until the
-    user does. The texts come from the site: escaped and shortened. The link is built from the
+    user does. `source` says where the answer was read: a search of this app, or the
+    `.civitai.info` file beside the LoRA (`library.civitai_info`; `checked_at_ns` is then the time
+    of that file). The texts come from the site: escaped and shortened. The link is built from the
     ids, never taken from the answer.
     """
 
@@ -208,6 +247,8 @@ class CivitaiFacts(BaseModel):
     model_checked: bool = True
     trained_words: tuple[Word, ...] = Field(default=(), max_length=MAX_WORDS)
     tags: tuple[Word, ...] = Field(default=(), max_length=MAX_WORDS)
+    source: CivitaiSource = "network"
+    images: tuple[CivitaiImage, ...] = Field(default=(), max_length=MAX_CIVITAI_IMAGES)
 
     @property
     def url(self) -> str | None:
@@ -256,6 +297,7 @@ class RunRecord(BaseModel):
     name: Line
     data: UserData = UserData()
     chosen: FileName | None = None  # the file name of the epoch the user chose
+    cover: AbsolutePath | None = None  # the picture the user chose to show the training
     anchor: Anchor
 
 
@@ -298,6 +340,14 @@ class LibraryIndex(BaseModel):
     def _one_entry_per_path(cls, value: tuple[FileFacts, ...]) -> tuple[FileFacts, ...]:
         if len({item.path for item in value}) != len(value):
             raise ValueError(t("a file is listed more than once"))
+        return value
+
+    @field_validator("pictures")
+    @classmethod
+    def _no_civitai_pictures(cls, value: tuple[PictureFacts, ...]) -> tuple[PictureFacts, ...]:
+        """The images of Civitai are made when shown (`library.civitai_pictures`), never kept."""
+        if any(item.kind == "civitai" for item in value):
+            raise ValueError(t("a picture of Civitai cannot be kept in the index"))
         return value
 
     @field_validator("civitai")

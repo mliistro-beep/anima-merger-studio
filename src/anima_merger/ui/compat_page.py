@@ -567,6 +567,14 @@ class CompatPage(QWidget):
         self.loras_button.setChecked(True)
         self.fields.set_rows(rows)
 
+    def compare_epoch_files(self, files: tuple[str, ...]) -> None:
+        """Show the epochs mode with these files to compare (a hand-over: Analyze all epochs of
+        the Library). The order matters: the mode, then the source, then the files. A folder
+        chosen stays in its field; nothing starts."""
+        self.epochs_button.setChecked(True)
+        self.epochs_fields.files_button.setChecked(True)
+        self.epochs_fields.set_files(files)
+
     # -- saving --------------------------------------------------------------------------------
 
     def save(self, kind: SaveKind, dest: str) -> None:

@@ -21,7 +21,10 @@ from anima_merger.library.picture_facts import plain_name
 from anima_merger.library.pictures_scan import SAMPLE_FOLDER, picture_stems
 from anima_merger.library.runs import Run
 
-PictureHow = Literal["beside", "sample", "sha256", "name"]
+# civitai: an image of the Civitai answer about this file (civitai-probable: the answer gave no
+# SHA-256 to compare), `library.civitai_pictures`
+PictureHow = Literal["beside", "sample", "sha256", "name", "civitai", "civitai-probable"]
+_PROBABLE: Final = frozenset({"name", "civitai-probable"})
 
 _LAST: Final = 1 << 62
 
@@ -31,10 +34,11 @@ class FoundPicture:
     picture: PictureFacts
     file: Path | None  # the file it shows; None: the training, no file of it in particular
     how: PictureHow
+    level: int | None = None  # of an image of Civitai: 1 PG, 2 PG-13, 4 R, 8 X, 16 XXX
 
     @property
     def certain(self) -> bool:
-        return self.how != "name"
+        return self.how not in _PROBABLE
 
 
 def _number(facts: FileFacts) -> int | None:

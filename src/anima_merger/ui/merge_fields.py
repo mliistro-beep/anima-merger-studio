@@ -50,6 +50,7 @@ from anima_merger.viewmodel.merge_form import (
 )
 from anima_merger.viewmodel.merge_hidden import hidden_note
 from anima_merger.viewmodel.modes import UiMode
+from anima_merger.viewmodel.output_folders import OutputKind, output_start
 
 if TYPE_CHECKING:
     from anima_merger.ui.pages import PageContext
@@ -190,7 +191,11 @@ class MergeFields(QWidget):
 
     def _build_models(self) -> None:
         self.pickers = [
-            ModelPicker(t("Model {letter}", letter=chr(ord("A") + index)), "checkpoint")
+            ModelPicker(
+                t("Model {letter}", letter=chr(ord("A") + index)),
+                "checkpoint",
+                settings_path=self._context.settings_path,
+            )
             for index in range(MODEL_SLOTS)
         ]
         for index, picker in enumerate(self.pickers):
@@ -237,7 +242,9 @@ class MergeFields(QWidget):
         self.preset_combo.currentIndexChanged.connect(self._on_change)
         self._row("preset", t("Preset"), self.preset_combo, "merge.preset", advanced=False)
         self.preset_words_label = self._note("preset-words")
-        self.weights = BlockWeightsWidget(28, may_be_empty=True)
+        self.weights = BlockWeightsWidget(
+            28, may_be_empty=True, settings_path=self._context.settings_path
+        )
         self.weights.weights_changed.connect(lambda _weights: self._on_change())
         self._row("weights", t("Block weights"), self.weights, "merge.weights", advanced=True)
         self.seed_edit = self._text_row(
@@ -292,7 +299,11 @@ class MergeFields(QWidget):
             t("Where to save the merged model (.safetensors)"),
             t("Safetensors models (*.safetensors)"),
         )
-        self.output.set_start_reference(self.pickers[0].path)
+        self.output.set_start_reference(
+            output_start(
+                self._context.settings_path, lambda: OutputKind.CHECKPOINT, self.pickers[0].path
+            )
+        )
         self.output.edit.textChanged.connect(self._on_change)
         self._row("out", t("Output file"), self.output, "merge.out", advanced=False)
 

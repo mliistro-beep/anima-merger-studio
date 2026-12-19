@@ -188,3 +188,16 @@ def test_a_refused_redirect_closes_the_answer() -> None:
             "http://civitai.com/a",
         )
     assert answer.closed
+
+
+def test_an_image_is_read_as_bytes_up_to_its_limit() -> None:
+    url = "https://image.civitai.com/a/b/width=1024/1.jpeg"
+    assert civitai_client.fetch_bytes(url, max_bytes=4, open_url=_opener(b"abcd")) == b"abcd"
+    assert civitai_client.fetch_bytes(url, max_bytes=4, open_url=_opener(_http_error(404))) is None
+    with pytest.raises(CivitaiError, match="too long"):
+        civitai_client.fetch_bytes(url, max_bytes=3, open_url=_opener(b"abcd"))
+
+
+def test_an_image_elsewhere_is_not_asked() -> None:
+    with pytest.raises(CivitaiError, match="not an address of Civitai"):
+        civitai_client.fetch_bytes("https://elsewhere.example/1.jpeg", max_bytes=9)

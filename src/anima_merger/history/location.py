@@ -1,8 +1,8 @@
 """Where the journal of the History is, for the settings the app uses.
 
 The data folder is the one of `ANIMA_MERGER_DATA_DIR`, else the one saved in the settings, else
-the default of the system; the journal is `history.jsonl` in it. Nothing is made here: reading
-never creates the folder, writing makes it (`cli_history_record`).
+the default (`default_data_dir`); the journal is `history.jsonl` in it. Nothing is made here:
+reading never creates the folder, writing makes it (`cli_history_record`).
 """
 
 from collections.abc import Mapping

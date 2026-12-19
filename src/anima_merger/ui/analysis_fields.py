@@ -99,7 +99,7 @@ class AnalysisFields(OperationFields):
         self._row("mode", t("What to do"), box, "analyze.limit.modes", advanced=False)
 
     def _picker(self, key: str, label: str, expect: Expect, help_key: str) -> ModelPicker:
-        picker = ModelPicker(label, expect)
+        picker = ModelPicker(label, expect, settings_path=self._context.settings_path)
         picker.picker.edit.textChanged.connect(self._on_change)
         picker.facts_changed.connect(self._on_change)
         self._row(key, label, picker, help_key, advanced=False)

@@ -10,6 +10,7 @@ and listed in a note. Nothing is ever chosen for the user: a value that stops fi
 file changes stays selected, and the form check says what is wrong and what to choose instead.
 """
 
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 from PySide6.QtCore import Signal
@@ -46,8 +47,10 @@ from anima_merger.viewmodel.convert_unavailable import (
     unavailable_lines,
     unavailable_text,
 )
+from anima_merger.viewmodel.library_handoff import same_file
 from anima_merger.viewmodel.model_summary import FileFacts
 from anima_merger.viewmodel.modes import UiMode
+from anima_merger.viewmodel.output_folders import OutputKind, kind_of_converted, output_start
 
 if TYPE_CHECKING:
     from anima_merger.ui.pages import PageContext
@@ -106,6 +109,23 @@ class ConvertFields(QWidget):
 
     # -- building -----------------------------------------------------------------------------
 
+    def set_remap(self, path: Path) -> None:
+        """Show the LoRA at `path` ready to be remapped. What was about another file (the output,
+        the generation it was made for) goes away; for the same file it stays."""
+        if not same_file(self.file.path(), path):
+            if self.file.path().strip():
+                self.output.set_path("")
+            self.source_combo.select(AUTOMATIC)
+            self.file.set_path(str(path))
+        self.operation_combo.select(ConvertOperation.REMAP.value)
+
+    def _output_kind(self) -> OutputKind | None:
+        facts = self.facts()
+        return kind_of_converted(
+            is_lora=None if facts is None else facts.is_lora,
+            remap=self.operation_combo.value() == ConvertOperation.REMAP,
+        )
+
     def _row(self, key: str, text: str, widget: QWidget, help_key: str, *, advanced: bool) -> None:
         label = plain_label(text)
         help_button = HelpButton(help_key, self._context.language)
@@ -126,7 +146,9 @@ class ConvertFields(QWidget):
         return label
 
     def _build_inputs(self) -> None:
-        self.file = ModelPicker(t("File to convert"), "any")
+        self.file = ModelPicker(
+            t("File to convert"), "any", settings_path=self._context.settings_path
+        )
         self.file.picker.edit.textChanged.connect(self._on_change)
         self.file.facts_changed.connect(self._on_change)
         self._row("file", t("File"), self.file, "convert.file", advanced=False)
@@ -221,7 +243,9 @@ class ConvertFields(QWidget):
             t("Where to save the new file (.safetensors)"),
             t("Safetensors models (*.safetensors)"),
         )
-        self.output.set_start_reference(self.file.path)
+        self.output.set_start_reference(
+            output_start(self._context.settings_path, self._output_kind, self.file.path)
+        )
         self.output.edit.textChanged.connect(self._on_change)
         self._row("out", t("Output file"), self.output, "convert.out", advanced=False)
         self.hidden_note = self._note("hidden-note")

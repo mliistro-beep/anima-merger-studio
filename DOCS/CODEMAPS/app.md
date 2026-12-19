@@ -9,15 +9,16 @@ Last updated: 2026-12-12
 
 | Package | Files (with `__init__`) | Lines | Role |
 |---------|-------------------------|-------|------|
-| `guide/` | 10 | 852 | explanation cards (TOML data, en and it), reliability labels, error groups |
+| `guide/` | 11 | 1038 | explanation cards (TOML data, en and it), reliability labels, error groups, the generated part of the user manual |
 | `i18n/` | 5 | 338 | the Italian catalogue of the interface texts, `t`, `tn`, `N_` |
 | `jobs/` | 9 | 917 | the job runner: child `--events` process, queue, events |
 | `library/` | 19 | 2819 | LoRA Library: index, scan, search, pictures, Civitai lookup |
 | `history/` | 9 | 1216 | History journal (`history.jsonl`): entries, search, added files |
-| `preview/` | 42 | 6254 | generation requests and commands, grids, blocks, explore, memory |
+| `preview/` | 43 | 6343 | generation requests and commands, grids, blocks, explore, memory |
 | `heatmap/` | 14 | 1332 | heat maps as data, terminal text, and the geometry of the GUI maps |
 | `runtime/` | 12 | 2153 | data folder, settings file, models, language, Images folder |
-| `bootstrap/` | 8 | 1063 | install planner, runner, lock, hardware check, launch of the app |
+| `bootstrap/` | 13 | 2488 | install planner, runner, lock, temporary folder, hardware check, launch of the app, old data, uninstall, menu entry |
+| `about/` | 2 | 80 | the notice Before you start (it, en), the license and the credits as package data; acceptance by version in the settings (M5r8) |
 | `runtime_scripts/` | 6 | 1145 | run in the runtime venv (torch, sd-scripts, Pillow), not measured |
 
 Top level: `launcher.py` (repository root: the start script, system Python and standard library only; after
@@ -72,6 +73,14 @@ whole once per language. Topics: one file per command, plus `anima`, `app`, `che
 | `findings.py` | the card of a finding of the safety checks | (functions in the module) |
 | `topics.py` | the topics that belong to no command | `TOPICS`, `ANIMA`, `APP`, `CHECKS`, `ERRORS` |
 | `errors.py` | `GuideError` and subclasses | `UnknownGuideLanguage`, `UnknownGuideKey`, `MalformedGuideFile` |
+| `manual.py` | the option cards of a page as Markdown, put between two markers of a manual page; which pages are out of date | `render_options`, `splice_generated`, `pages_out_of_date`, `MANUAL_START`, `MANUAL_END`, `MANUAL_LANGUAGES`, `ManualError` |
+
+User manual: `DOCS/manual/{en,it}/`, one Markdown file per page of the window (named after the page keys of
+`ui/pages.py`) plus `index.md`, `runtime.md`, `problems.md`, `command-line.md`. The text above the markers is
+written by hand; the part between them is generated from the option cards by `tools/manual.py`, which builds
+the real window offscreen and reads the cards of each page (`ui/manual_keys.py`). `tools/manual.py --check`
+writes nothing and exits 1 when a page is out of date; `tests/e2e/test_manual_drift.py` fails in that case.
+After changing an option card, run `.venv/bin/python tools/manual.py`.
 
 Reliability labels (a card gets the weakest label of its claims): `certo` (known), `probabile` (known to
 work elsewhere or read from other code), `da_verificare` (not yet checked on Anima; shown as "da verificare
@@ -136,9 +145,12 @@ chunks of the pictures.
 | Model | `model.py` | the data kept in the index | `FileFacts`, `TagEntry`, `PictureFacts`, `PictureLora`, `DeclaredSetting`, `CivitaiFacts` |
 | Index | `index_file.py` | read and write `library.json` | `load_index`, `save_index`, `index_lock`, `index_path_for`, `InvalidLibraryIndex` |
 | Scan | `scan.py`, `walk.py`, `facts.py`, `named_files.py` | find LoRA files, read their facts, bring the index up to date; find a model or LoRA a picture or recipe names | `scan_library`, `ScanOutcome`, `find_lora_files`, `read_file_facts` |
-| Trainings | `runs.py`, `search.py`, `edit.py`, `moves.py`, `labels_import.py` | group files by training and epoch; search; the user's changes; a moved file follows its data; import of a types file | `search`, `LibraryQuery`, `reattach`, `reanchor`, `import_labels` |
+| Trainings | `runs.py`, `search.py`, `edit.py`, `moves.py`, `labels_import.py` | group files by training and epoch; search; the user's changes (data, chosen epoch, cover of a training); a moved file follows its data; import of a types file | `search`, `LibraryQuery`, `reattach`, `reanchor`, `import_labels` |
 | Pictures | `picture_facts.py`, `pictures_scan.py`, `pictures_match.py`, `png_text.py` | the samples and generated pictures beside a LoRA; PNG text chunks without decoding the image | `scan_pictures`, `pictures_of_run`, `read_png_texts` |
 | Civitai (only when the user turns it on) | `civitai_client.py`, `civitai_lookup.py`, `civitai_parse.py` | ask Civitai about a file by SHA-256; the answer is untrusted data | `look_up`, `CivitaiFacts` |
+| Civitai info files (after a scan, no network) | `civitai_info.py` | read the `name.civitai.info` other programs leave beside a LoRA; a search of this app wins | `read_civitai_infos`, `CivitaiFacts.source` |
+| Civitai images (during a search) | `civitai_images.py`, `civitai_images_fetch.py` | up to 4 images of a found file within the level limit, downloaded into `library/civitai-images/<sha256>/` of the data folder, deleted when no longer wanted | `wanted_images`, `fetch_images`, `prune_images`, `saved_images`, `CivitaiImage` |
+| Civitai images among the pictures of a training | `civitai_pictures.py` | the saved images as `FoundPicture` (kind `civitai`, with their level), after those beside the files; the cover may take them | `run_pictures`, `file_civitai_pictures` |
 
 Tests: `test_library_*.py` (unit), `tests/e2e/test_library_*.py` (window).
 
@@ -171,6 +183,7 @@ here loads torch, except `samplers.py` and `merge_source.py`.
 |-------|---------|------------|
 | Request and command | `request.py`, `command.py`, `run_process.py`, `script_run.py`, `output_name.py`, `noise_version.py` | `MAX_LORAS`, `MAX_STEPS`, `generation_launch`, `Launch`, `ChildStartError`, `KILL_GRACE_S` |
 | Picture settings | `image_metadata.py`, `png_parameters.py`, `png_settings.py`, `png_settings_model.py` | `ImageMetadata`, `PARAMETERS_KEY`, `SETTINGS_KEY` (settings read back from a PNG, each value checked) |
+| Refused checkpoints | `connector.py` | `refuse_connector`, `ConnectorNotSupported` (the Semantic Connector of Anima-3.8B v1.1) |
 | Temporary merge | `merge_build.py`, `merge_job.py`, `merge_source.py` | `MergeJob`, `MergeJobError`, `stamps_of` |
 | Memory | `gpu_memory.py`, `memory_plan.py`, `profile_choice.py`, `vram_profile.py` | `usable_profiles`, `MemoryBudget`, `ProfileNeed` (profiles lighter in VRAM when the card is short) |
 | LoRA | `lora_keys.py`, `lora_block_scale.py`, `scale_axis.py` | `lora_block_scale` (scale of some blocks), `scale_axis` (grid axis of the scale) |
@@ -203,10 +216,14 @@ Tests: `test_heatmap_*.py`; the widget is `ui/widgets/heatmap_view.py` ([gui.md]
 
 | Module | Purpose | Main names |
 |--------|---------|------------|
-| `data_dir.py` | the data and config folders per operating system; `ANIMA_MERGER_DATA_DIR` overrides (stdlib only) | `APP_DIR_NAME`, `DATA_DIR_ENV`, `SETTINGS_FILE_NAME`, `DataDirError` |
+| `data_dir.py` | the data and config folders: `data` (and `data/config`) in the folder of the app when the launcher sets `ANIMA_MERGER_HOME`, the system folders otherwise; `ANIMA_MERGER_DATA_DIR` overrides (stdlib only) | `APP_DIR_NAME`, `APP_HOME_ENV`, `DATA_DIR_ENV`, `SETTINGS_FILE_NAME`, `system_data_dir`, `check_app_home_writable`, `DataDirError` |
+| `cache_env.py` | the variables that keep the caches of pip, HuggingFace, torch, triton, CUDA and XDG in `data/cache` (stdlib only) | `cache_environment` |
 | `data_dir_access.py` | makes the data folder ready; who may write in it (stdlib only) | `prepare_data_dir`, `check_data_dir_access` |
 | `paths.py` | the layout: `venv/`, `sd-scripts/`, `models/`, `markers/`, `generated/`, `work/`, `logs/` (stdlib only) | `RuntimePaths`, `create_folders` |
-| `settings.py` | the settings file, validated as untrusted input (strict frozen pydantic models) | `Settings`, `LinkedModel`, `load_settings`, `save_settings`, `with_linked_model`, `with_data_dir`, `with_civitai_sites`, `SettingsError` |
+| `settings.py` | the settings file, validated as untrusted input (strict frozen pydantic models) | `Settings`, `LinkedModel`, `load_settings`, `save_settings`, `with_linked_model`, `with_data_dir`, `with_civitai_sites`, `with_civitai_images`, `with_output_dir`, `SettingsError` |
+| `recent_files.py` | `recent.json` beside the settings file: the last 10 checkpoints and 10 LoRAs chosen, untrusted input too | `RecentFiles`, `load_recent`, `remember_file`, `clear_recent`, `RecentFilesError` |
+| `weight_presets.py` | `weight_presets.json` beside the settings file: the block weights saved by name, each for its block count | `SavedPreset`, `load_presets`, `new_preset`, `save_preset`, `delete_preset`, `WeightPresetError` |
+| `private_json.py` | writes the two files above, private to the user | `save_private_json` |
 | `settings_edit.py` | what the Settings page does with the settings | (functions in the module) |
 | `language.py` | the language of the explanations and the window | `Language`, `language_from_locale`, `effective_language`, `language_of_settings_file` |
 | `model_catalog.py` | the model files the previews need: name, size, SHA-256 | `CatalogModel`, `catalog_model`, `UnknownModel` |
@@ -219,19 +236,25 @@ Tests: `test_runtime_*.py` (unit), `tests/e2e/test_runtime_dialog.py`, `test_ima
 
 ## bootstrap/ - install and launch
 
-The launcher (`launcher.py`) runs with the system Python. It finds the data folder, installs what is
+The launcher (`launcher.py`) runs with the system Python. It finds the data folder (`data` beside it),
+offers to copy the data of an earlier version, installs what is
 missing into `venv/` and starts the app from the venv. The planner decides which steps are missing;
 each step writes a marker with a version hash, so a version change repeats only what it needs.
 
 | Module | Purpose | Main names |
 |--------|---------|------------|
-| `plan.py` | the steps still missing, and the problems that stop them (no run) | `plan_install`, `InstallPlan`, `InstallStep`, `SD_SCRIPTS_COMMIT`, `EXTRA_PACKAGES` |
-| `runner.py` | runs the steps one after the other and reports their output | `run_plan`, `StepStarted`, `OutputLine`, `InstallError`, `StepFailed`, `PlanNotReady` |
+| `plan.py` | the steps still missing, and the problems that stop them (no run); runtime versions pinned by `runtime-constraints.txt` | `plan_install`, `InstallPlan`, `InstallStep`, `SD_SCRIPTS_COMMIT`, `EXTRA_PACKAGES`, `CONSTRAINTS_FILE` |
+| `runner.py` | runs the steps one after the other (removing `remove_first` before each) and reports their output | `run_plan`, `StepStarted`, `OutputLine`, `InstallError`, `StepFailed`, `PlanNotReady` |
 | `session.py` | one installation from start to end: checks, lock, log | `prepare`, `install`, `InstallOutcome` |
-| `launch.py` | the launcher's work: complete the runtime, then start the app from the venv | `launch`, `app_command` |
+| `launch.py` | the launcher's work: complete the runtime, then start the app from the venv; desktop notices without a terminal | `launch`, `app_command`, `desktop_notice` |
 | `lock.py` | one installation at a time in a data folder (stdlib only) | `install_lock`, `SetupAlreadyRunning` |
+| `install_temp.py` | the temporary folder of an installation, `tmp` in the data folder, emptied at the start and removed at the end (stdlib only) | `install_temp_folder`, `temp_environment`, `TEMP_VARIABLES` |
 | `hardware.py` | NVIDIA cards, memory, free disk, as warnings | `Hardware`, `Gpu`, `parse_nvidia_smi`, `detect_gpus` |
 | `tools.py` | a Python able to create the venv, and git | `find_python`, `find_git` |
+| `old_data.py` | finds, copies (paths rewritten) and removes the data an earlier version left in the system folders (stdlib only) | `find_old_data`, `copy_old_data`, `remove_old_data`, `tool_caches`, `OldData`, `OldDataError` |
+| `old_data_prompt.py` | the launcher's question about them and `--move-old-data`, `--start-fresh`, `--remove-old-data` (stdlib only) | `settle_old_data`, `remove_command`, `Console`, `OPTIONS` |
+| `uninstall.py` | `--uninstall`: lists, asks for the word delete, removes the app, its data and its menu entry, names the user's folders (stdlib only) | `plan_uninstall`, `uninstall_command`, `external_folders`, `remove_path`, `APP_ITEMS`, `UninstallError` |
+| `menu_entry.py` | `--add-to-menu`: the desktop entry in `~/.local/share/applications`, Linux only, never over a file of others (stdlib only) | `add_to_menu`, `entry_text`, `menu_entry_path`, `our_entry`, `ICON_FILE`, `MenuEntryError` |
 
 Tests: `test_bootstrap_*.py` (unit), `tests/integration/test_bootstrap_real_venv.py`.
 

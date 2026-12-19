@@ -4,13 +4,16 @@ The spin boxes and the text field are two views of one `WeightsEdit` (see
 `viewmodel/weights_edit.py`): moving one rewrites the other, using the parser and the formatter
 of the core, so the text is exactly the `--weights` syntax of the command line. An invalid text
 shows the parser's message when the field is left (not on every key) and puts the last valid
-weights back.
+weights back. With `settings_path` the list also holds the presets of the user
+(`ui.widgets.saved_presets`), whose weights are taken as they are: the low and high values are
+for the presets of the app.
 """
 
 from collections.abc import Callable
 from pathlib import Path
 
 from PySide6.QtCore import QLocale, Qt, Signal
+from PySide6.QtGui import QShowEvent
 from PySide6.QtWidgets import (
     QApplication,
     QComboBox,
@@ -32,9 +35,11 @@ from anima_merger.core.io import short_text
 from anima_merger.core.weights import BlockWeights
 from anima_merger.core.weights_presets import PRESETS
 from anima_merger.i18n import N_, current_language, t
+from anima_merger.runtime.weight_presets import SavedPreset
 from anima_merger.ui.widgets.help_card import HelpButton
 from anima_merger.ui.widgets.labels import plain_label
 from anima_merger.ui.widgets.message_box import ask_yes_no
+from anima_merger.ui.widgets.saved_presets import SavedPresetsBar
 from anima_merger.ui.widgets.styles import ERROR_STYLE
 from anima_merger.viewmodel.merge_choices import preset_description
 from anima_merger.viewmodel.weights_edit import (
@@ -63,6 +68,9 @@ _PRESET_TIP = N_(
     "A shape of weights over the position of the blocks. Only the position is used: what each "
     "block does on Anima is not verified."
 )
+_LOW_TIP = N_("Value of the preset where its curve is 0")
+_HIGH_TIP = N_("Value of the preset where its curve is 1")
+_OWN_BOUNDS_TIP = N_("Your own presets are used exactly as they were saved: no low or high value.")
 _FILE_FILTER = N_("Text files (*.txt)")
 _CHOOSE_PRESET = N_("Choose a preset...")
 _NOT_SAVED = N_("Not saved: the file that was there is unchanged. Choose another name to save.")
@@ -87,9 +95,12 @@ class BlockWeightsWidget(QWidget):
         *,
         language: Callable[[], str] = current_language,
         may_be_empty: bool = False,
+        settings_path: Path | None = None,
     ) -> None:
         super().__init__(parent)
         self._language = language
+        self._settings_path = settings_path
+        self.saved_presets: SavedPresetsBar | None = None
         profile = build_profile(GENERATIONS[block_count])
         # may_be_empty: no weights until the user gives them (the Merge page, where the neutral
         # weight of 1 everywhere would silently give model B).
@@ -100,6 +111,11 @@ class BlockWeightsWidget(QWidget):
         self._build()
         self._rebuild_spins()
         self._show(self._edit)
+
+    def showEvent(self, event: QShowEvent) -> None:  # noqa: N802 - Qt's name
+        super().showEvent(event)
+        if self.saved_presets is not None:
+            self.saved_presets.refresh()  # another editor may have changed them
 
     # -- reading -------------------------------------------------------------------------
 
@@ -135,6 +151,8 @@ class BlockWeightsWidget(QWidget):
         self._edit = self._edit.for_profile(profile)
         self._rebuild_spins()
         self._show(self._edit)
+        if self.saved_presets is not None:
+            self.saved_presets.set_block_count(block_count)
         self.weights_changed.emit(self._edit.weights)
 
     def set_text(self, text: str) -> bool:
@@ -191,8 +209,8 @@ class BlockWeightsWidget(QWidget):
                 preset_description(name),
                 Qt.ItemDataRole.ToolTipRole,
             )
-        self.low_spin = self._bound_spin(t("Value of the preset where its curve is 0"), 0.0)
-        self.high_spin = self._bound_spin(t("Value of the preset where its curve is 1"), 1.0)
+        self.low_spin = self._bound_spin(t(_LOW_TIP), 0.0)
+        self.high_spin = self._bound_spin(t(_HIGH_TIP), 1.0)
         self.apply_button = QPushButton(t("Apply preset"))
         self.apply_button.clicked.connect(self._apply_preset)
         presets = QHBoxLayout()
@@ -239,9 +257,33 @@ class BlockWeightsWidget(QWidget):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.addLayout(presets)
+        if self._settings_path is not None:
+            layout.addWidget(self._build_saved_presets(self._settings_path))
         layout.addWidget(scroll)
         layout.addLayout(text_row)
         layout.addWidget(self.message_label)
+
+    def _build_saved_presets(self, settings_path: Path) -> SavedPresetsBar:
+        bar = SavedPresetsBar(
+            self.preset_combo, settings_path, self._weights_to_save, self._language
+        )
+        bar.said.connect(self._say)
+        self.preset_combo.currentIndexChanged.connect(lambda _index: self._update_bounds())
+        bar.set_block_count(self._edit.profile.block_count)
+        self.saved_presets = bar
+        return bar
+
+    def _weights_to_save(self) -> tuple[int, str] | None:
+        if self._refuse_when_empty():
+            return None
+        return self._edit.profile.block_count, self._edit.text
+
+    def _update_bounds(self) -> None:
+        """The low and high values are for the curves of the app, not for saved weights."""
+        own = isinstance(self.preset_combo.currentData(), SavedPreset)
+        for spin, tip in ((self.low_spin, t(_LOW_TIP)), (self.high_spin, t(_HIGH_TIP))):
+            spin.setEnabled(not own)
+            spin.setToolTip(t(_OWN_BOUNDS_TIP) if own else tip)
 
     @staticmethod
     def _bound_spin(tip: str, value: float) -> QDoubleSpinBox:
@@ -296,6 +338,10 @@ class BlockWeightsWidget(QWidget):
             return
         self.message_label.setText(text)
         self.message_label.setStyleSheet(ERROR_STYLE if text else "")
+
+    def _say(self, text: str, is_error: bool) -> None:
+        self.message_label.setText(text)
+        self.message_label.setStyleSheet(ERROR_STYLE if is_error else "")
 
     def _refuse_when_empty(self) -> bool:
         """True (and the reason shown) when there are no weights yet to copy or save."""
@@ -356,6 +402,9 @@ class BlockWeightsWidget(QWidget):
     def _apply_preset(self) -> None:
         name = self.preset_combo.currentData()
         if name is None:
+            return
+        if isinstance(name, SavedPreset):
+            self.set_text(name.weights)
             return
         new = self._edit.with_preset(name, low=self.low_spin.value(), high=self.high_spin.value())
         if not self._apply(new, text_is_typed=False):

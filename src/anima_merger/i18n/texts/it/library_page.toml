@@ -951,3 +951,231 @@ text = "Lettura dello Storico, per vedere se questi file sono serviti a fare alt
 [[text]]
 source = "The Library changed while the History was read (a scan, or new folders): nothing was moved. Select the epoch and press the button again."
 text = "La Libreria è cambiata mentre si leggeva lo Storico (una scansione, o cartelle nuove): non è stato spostato nulla. Seleziona l'epoca e premi di nuovo il pulsante."
+
+[[text]]
+source = "Remap..."
+text = "Rimappa..."
+
+[[text]]
+source = "Open the Convert and remap page with this LoRA, to make a copy for a larger generation (40 or 52 blocks). Nothing starts and this file is not changed."
+text = "Apri la pagina Converti e rimappa con questa LoRA, per farne una copia per una generazione più grande (40 o 52 blocchi). Non parte nulla e questo file non cambia."
+
+[[text]]
+source = "The Convert and remap page already has the file {old}. Replace it with {new}?"
+text = "La pagina Converti e rimappa ha già il file {old}. Vuoi sostituirlo con {new}?"
+
+[[text]]
+source = "The Convert and remap page already has the file {old}. Replace it with {new}? The Output file written there is emptied too, because it was for the other file."
+text = "La pagina Converti e rimappa ha già il file {old}. Vuoi sostituirlo con {new}? Viene svuotato anche il File di uscita scritto lì, perché era per l'altro file."
+
+[[text]]
+source = "This window has no Convert and remap page."
+text = "Questa finestra non ha la pagina Converti e rimappa."
+
+[[text]]
+source = "Nothing was changed: the Convert and remap page keeps its file."
+text = "Non è cambiato nulla: la pagina Converti e rimappa tiene il suo file."
+
+[[text]]
+source = "epoch {number}"
+text = "epoca {number}"
+
+[[text]]
+source = "The epoch whose facts the tabs show and that the buttons act on."
+text = "L'epoca di cui le schede mostrano i dati e su cui agiscono i pulsanti."
+
+[[text]]
+source = "The epochs are compared when the training has at least {minimum} epochs that can be read; this one has {count}."
+text = "Le epoche si confrontano quando l'addestramento ha almeno {minimum} epoche leggibili; questo ne ha {count}."
+
+[[text]]
+source = "This training has {count} epochs; a comparison takes up to {maximum}. In the Compatibility page choose Some files and add the epochs you want to compare."
+text = "Questo addestramento ha {count} epoche; un confronto ne accetta al massimo {maximum}. Nella pagina Compatibilità scegli Alcuni file e aggiungi le epoche che vuoi confrontare."
+
+[[text]]
+source = "The Compatibility page already compares {old} other epoch files. Replace them with the {new} epochs of this training?"
+text = "La pagina Compatibilità confronta già {old} altri file di epoche. Vuoi sostituirli con le {new} epoche di questo addestramento?"
+
+[[text]]
+source = "Analyze all epochs"
+text = "Analizza tutte le epoche"
+
+[[text]]
+source = "Select a training first."
+text = "Prima scegli un addestramento."
+
+[[text]]
+source = "Open the Compatibility page with every epoch of this training, to measure them against each other. Nothing starts."
+text = "Apre la pagina Compatibilità con tutte le epoche di questo addestramento, per misurarle tra loro. Non parte nulla."
+
+[[text]]
+source = "The Compatibility page is working. Wait until it ends, or cancel it there, then press Analyze all epochs again."
+text = "La pagina Compatibilità sta lavorando. Aspetta che finisca, o annulla il lavoro lì, poi premi di nuovo Analizza tutte le epoche."
+
+[[text]]
+source = "Nothing was changed: the Compatibility page keeps its epochs."
+text = "Non è cambiato nulla: la pagina Compatibilità tiene le sue epoche."
+
+[[text]]
+source = "The picture you chose is gone and no other picture was found."
+text = "L'immagine che avevi scelto non c'è più e non è stata trovata nessun'altra immagine."
+
+[[text]]
+source = "No picture for this training: Scan looks beside the files, in the sample folder and among the images of this app."
+text = "Nessuna immagine per questo addestramento: Scansiona cerca accanto ai file, nella cartella sample e tra le immagini di questa app."
+
+[[plural]]
+source = "{count} picture"
+plural = "{count} pictures"
+forms = ["{count} immagine", "{count} immagini"]
+
+[[text]]
+source = "The cover you chose. {pictures}."
+text = "La copertina scelta da te. {pictures}."
+
+[[text]]
+source = "The picture you chose is gone; automatic cover: {where}. {pictures}."
+text = "L'immagine che avevi scelto non c'è più; copertina automatica: {where}. {pictures}."
+
+[[text]]
+source = "Automatic cover: {where}. {pictures}."
+text = "Copertina automatica: {where}. {pictures}."
+
+[[text]]
+source = "the chosen epoch and the cover only"
+text = "solo l'epoca scelta e la copertina"
+
+[[text]]
+source = "the cover only"
+text = "solo la copertina"
+
+[[text]]
+source = "Use as cover"
+text = "Usa come copertina"
+
+[[text]]
+source = "Show the selected picture as the cover of this training, above the tabs."
+text = "Mostra l'immagine selezionata come copertina di questo addestramento, sopra le schede."
+
+[[text]]
+source = "Automatic cover"
+text = "Copertina automatica"
+
+[[text]]
+source = "Forget the cover you chose: the best picture found is shown again."
+text = "Dimentica la copertina che hai scelto: torna la migliore immagine trovata."
+
+[[text]]
+source = "Cover"
+text = "Copertina"
+
+[[text]]
+source = "Show the pictures of this training."
+text = "Mostra le immagini di questo addestramento."
+
+[[text]]
+source = "(no preview)"
+text = "(nessuna anteprima)"
+
+[[text]]
+source = "The cover is saved."
+text = "La copertina è salvata."
+
+[[text]]
+source = "The automatic cover is back."
+text = "È tornata la copertina automatica."
+
+[[text]]
+source = "Source"
+text = "Provenienza"
+
+[[text]]
+source = "the .civitai.info file beside the LoRA (no network)"
+text = "il file .civitai.info accanto alla LoRA (senza rete)"
+
+[[text]]
+source = "File date"
+text = "Data del file"
+
+[[text]]
+source = "a search of this app"
+text = "una ricerca di questa app"
+
+[[text]]
+source = "Adult content"
+text = "Contenuti per adulti"
+
+[[text]]
+source = "Civitai images choice saved."
+text = "Scelta delle immagini di Civitai salvata."
+
+[[text]]
+source = "Download up to 4 images of Civitai for each LoRA found"
+text = "Scarica fino a 4 immagini di Civitai per ogni LoRA trovata"
+
+[[text]]
+source = "From Civitai ({site}), level {level}"
+text = "Da Civitai ({site}), livello {level}"
+
+[[text]]
+source = "Highest level of the images"
+text = "Livello più alto delle immagini"
+
+[[text]]
+source = "Image published on {site} for the model version Civitai answered for this file; the answer gave no SHA-256 to compare, so it is probably this file. Downloaded by a search of this app."
+text = "Immagine pubblicata su {site} per la versione del modello che Civitai ha indicato per questo file; la risposta non dava uno SHA-256 da confrontare, quindi è probabilmente questo file. Scaricata da una ricerca di questa app."
+
+[[text]]
+source = "Image published on {site} for the model version that has this very file (Civitai gave its SHA-256), downloaded by a search of this app."
+text = "Immagine pubblicata su {site} per la versione del modello che ha proprio questo file (Civitai ha dato il suo SHA-256), scaricata da una ricerca di questa app."
+
+[[text]]
+source = "Level: {level} (the one Civitai gives the image)"
+text = "Livello: {level} (quello che Civitai dà all'immagine)"
+
+[[text]]
+source = "Only during a search on Civitai, into the data folder of the app, never beside your models. Off: a search downloads no image."
+text = "Solo durante una ricerca su Civitai, nella cartella dei dati dell'app, mai accanto ai tuoi modelli. Spenta: una ricerca non scarica immagini."
+
+[[text]]
+source = "R, X and XXX images show adult content (nudity, sex). Unlock them only if you are an adult (18 or older, or the age of your country) and the people who use this computer are too. The level is the one Civitai gives each image and may be wrong. Unlock the adult levels?"
+text = "Le immagini R, X e XXX mostrano contenuti per adulti (nudità, sesso). Sbloccale solo se sei maggiorenne (18 anni o l'età del tuo paese) e lo sono anche le persone che usano questo computer. Il livello è quello che Civitai dà a ogni immagine e può essere sbagliato. Sbloccare i livelli per adulti?"
+
+[[text]]
+source = "Show the adult levels (R, X, XXX)"
+text = "Mostra i livelli per adulti (R, X, XXX)"
+
+[[text]]
+source = "Up to {limit}"
+text = "Fino a {limit}"
+
+[[plural]]
+source = "{count} image could not be deleted: check the permissions of the data folder."
+plural = "{count} images could not be deleted: check the permissions of the data folder."
+forms = ["{count} immagine non è stata cancellata: controlla i permessi della cartella dei dati.", "{count} immagini non sono state cancellate: controlla i permessi della cartella dei dati."]
+
+[[plural]]
+source = "{count} image deleted."
+plural = "{count} images deleted."
+forms = ["{count} immagine cancellata.", "{count} immagini cancellate."]
+
+[[text]]
+source = "Civitai images choice saved, but the images above the limit could not be deleted ({reason}); they are not shown, and the next search deletes them."
+text = "Scelta delle immagini di Civitai salvata, ma le immagini sopra il limite non sono state cancellate ({reason}); non vengono mostrate, e la prossima ricerca le cancella."
+
+[[text]]
+source = "Civitai images choice saved. Deleting the images above the limit..."
+text = "Scelta delle immagini di Civitai salvata. Cancello le immagini sopra il limite..."
+
+[[text]]
+source = "copies in other folders"
+text = "copie in altre cartelle"
+
+[[text]]
+source = "Identical copy (double-click opens its folder)"
+text = "Copia identica (doppio clic apre la sua cartella)"
+
+[[plural]]
+source = "{count} training is only an identical copy of one listed: its files are named in the detail of the one listed."
+plural = "{count} trainings are only identical copies of ones listed: their files are named in the detail of the ones listed."
+forms = ["{count} addestramento è solo una copia identica di uno elencato: i suoi file sono nominati nel dettaglio di quello elencato.", "{count} addestramenti sono solo copie identiche di altri elencati: i loro file sono nominati nel dettaglio di quelli elencati."]

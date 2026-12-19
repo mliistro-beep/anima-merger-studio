@@ -7,6 +7,7 @@ markers/     one file per finished install step
 generated/   preview images, when there is no folder of pictures (`default_images_dir`)
 work/        temporary files of a job (never in /tmp, which may be in RAM)
 logs/        logs of the installer and of the generations
+cache/       caches of pip, torch, triton and the other tools the app runs (`runtime.cache_env`)
 """
 
 import sys
@@ -19,8 +20,8 @@ from anima_merger.runtime.data_dir import WINDOWS, DataDirError
 IMAGES_FOLDER_NAME = "Anima Merger Studio"
 # For the help of the terminal, after "the folder of the images of the settings, else".
 DEFAULT_IMAGES_HELP = (
-    f"the folder '{IMAGES_FOLDER_NAME}' among your pictures ('generated' in the data folder when "
-    "there is no folder of pictures, or when ANIMA_MERGER_DATA_DIR is set)"
+    "the folder 'generated' of the data folder (inside the folder of the app when started with "
+    f"launcher.py; '{IMAGES_FOLDER_NAME}' among your pictures for a development install)"
 )
 
 
@@ -82,8 +83,25 @@ class RuntimePaths:
         return self.root / "work"
 
     @property
+    def temp_dir(self) -> Path:
+        """The temporary files of an installation (`bootstrap.install_temp`): there only while
+        one runs."""
+        return self.root / "tmp"
+
+    @property
     def logs_dir(self) -> Path:
         return self.root / "logs"
+
+    @property
+    def cache_dir(self) -> Path:
+        """The caches of the tools the app runs (`runtime.cache_env`): they can be deleted when
+        no job runs, at the price of slower first runs and downloads made again."""
+        return self.root / "cache"
+
+    @property
+    def civitai_images_dir(self) -> Path:
+        """The images of Civitai the Library downloaded (M5r6), one folder per SHA-256."""
+        return self.root / "library" / "civitai-images"
 
 
 def create_folders(paths: RuntimePaths) -> None:

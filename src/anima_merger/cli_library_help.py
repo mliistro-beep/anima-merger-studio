@@ -69,7 +69,8 @@ exit codes:
 SET_DESCRIPTION = """\
 Write your data on the training of FILE: every epoch of it shares them. With --only-this-file
 they go on FILE alone and win over those of its training, field by field (for example a note
-on the best epoch). A field you do not name is left as it is; an empty text clears it.
+on the best epoch). A field you do not name is left as it is; an empty text clears it. The
+chosen epoch and the cover always belong to the training.
 """
 TYPE_HELP = "character, style, concept, detail or other; 'none' clears it"
 TRIGGERS_HELP = (
@@ -84,6 +85,11 @@ CHOSEN_HELP = (
     "make FILE the chosen epoch of its training: the Library shows it and the other pages use it"
 )
 NO_CHOSEN_HELP = "forget the chosen epoch: the last epoch is shown again"
+COVER_HELP = (
+    "make PICTURE the cover of the training: one of the pictures 'show' lists for it (found by "
+    "'scan')"
+)
+NO_COVER_HELP = "forget the cover chosen: the best picture found is shown again"
 
 LIST_SEARCH_HELP = (
     "words to find (all of them, case ignored) in the names, trigger words, tags, type and note"
@@ -110,10 +116,12 @@ IMPORT_HELP = (
 CIVITAI_DESCRIPTION = """\
 Looks the file up on Civitai by its SHA-256: the model and version that have this very file, its
 creator, base model, trigger words and tags, and the link to its page (certain when found: the
-same file). Only the SHA-256 is sent, to the sites chosen with 'library civitai-site'; nothing is
-downloaded. Answers are kept in the Library, a "not found" too (per site), so a file is not asked
-again unless --refresh. With --all, every LoRA of the Library (not those made by this app) is
-looked up, one request a second; Ctrl+C stops and keeps the answers received.
+same file). Only the SHA-256 is sent, to the sites chosen with 'library civitai-site'. Answers
+are kept in the Library, a "not found" too (per site), so a file is not asked again unless
+--refresh. Up to 4 images of a found file are downloaded, within the level chosen with 'library
+civitai-images' (PG-13 at first), into the data folder of the app, never beside your models;
+--no-images skips them this time. With --all, every LoRA of the Library (not those made by this
+app) is looked up, one request a second; Ctrl+C stops and keeps the answers received.
 
 civitai.red shows models that civitai.com may hide, not only adult ones: 'both' asks .com first,
 then .red for the files .com does not have."""
@@ -128,3 +136,14 @@ CIVITAI_SITE_DESCRIPTION = """\
 Shows the Civitai sites the Library may ask, or chooses them: off (nothing is ever sent, the
 default), com (civitai.com), red (civitai.red, which shows models civitai.com may hide) or both
 (.com first, then .red). The same choice is in the Settings of the window."""
+CIVITAI_NO_IMAGES_HELP = "do not download the images of Civitai this time"
+CIVITAI_IMAGES_DESCRIPTION = """\
+Shows or chooses what 'library civitai' does with the images of Civitai: on (the default) or off,
+and the highest level downloaded (PG, PG-13, R, X, XXX; PG-13 at first). The level is the one
+Civitai gives each image. Up to 4 images of a found file are kept, at most 10 MB each, only PNG,
+JPEG or WebP, in the data folder of the app. R, X and XXX show adult content: they need --adult,
+only if you are an adult. Lowering the limit, or --no-adult, deletes at once the images above
+it. The same choices are in the Settings of the window."""
+CIVITAI_IMAGES_LIMIT_HELP = "the highest level of the images downloaded"
+CIVITAI_ADULT_HELP = "unlock R, X and XXX (adult content: only if you are an adult)"
+CIVITAI_NO_ADULT_HELP = "lock R, X and XXX again: a higher limit goes back to PG-13"

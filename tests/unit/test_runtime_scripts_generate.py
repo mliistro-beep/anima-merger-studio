@@ -28,6 +28,7 @@ PROFILE = {
     "height": 1024,
     "estimate_mib": 1,
     "ram_mib": 1,
+    "cpu_ram_mib": 1,
 }
 LIGHT = PROFILE | {"name": "low_vram", "blocks_to_swap": 26}
 

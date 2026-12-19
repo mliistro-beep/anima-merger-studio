@@ -13,6 +13,7 @@ from anima_merger.viewmodel.bake_form import BakeLoraRow
 from anima_merger.viewmodel.modes import UiMode
 from anima_merger.viewmodel.preview_form import MAX_PAGE_LORAS
 from anima_merger.viewmodel.preview_ready import Readiness
+from tests.unit import safety_helpers
 from tests.unit.bake_helpers import make_lora
 
 from .conftest import MakeWindow
@@ -463,3 +464,21 @@ def test_a_field_past_the_limits_does_not_erase_what_is_remembered(
 
     assert again.fields.current_form().checkpoint == str(checkpoint)
     assert again.fields.prompt_edit.toPlainText() == "a girl"
+
+
+def test_a_model_with_the_semantic_connector_keeps_start_off_and_says_why(
+    make_window: MakeWindow, qtbot: QtBot, tmp_path: Path
+) -> None:
+    v11 = safety_helpers.checkpoint(tmp_path, 52, name="v11.safetensors", connector=True)
+    plain = safety_helpers.checkpoint(tmp_path, 52, name="plain.safetensors")
+    page = preview_page_of(make_window(generate_child(tmp_path)))
+
+    fill(page, v11.header.path, "1girl")
+
+    assert not page.start_button.isEnabled() and not page.check_button.isEnabled()
+    assert "has the Semantic Connector (Anima-3.8B v1.1)" in page.todo_label.text()
+
+    fill(page, plain.header.path, "1girl")
+
+    assert page.start_button.isEnabled()
+    assert "Semantic Connector" not in page.todo_label.text()

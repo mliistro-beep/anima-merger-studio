@@ -5,11 +5,17 @@ from typing import Any
 
 from anima_merger.cli_library_help import (
     CHOSEN_HELP,
+    CIVITAI_ADULT_HELP,
     CIVITAI_ALL_HELP,
     CIVITAI_DESCRIPTION,
+    CIVITAI_IMAGES_DESCRIPTION,
+    CIVITAI_IMAGES_LIMIT_HELP,
+    CIVITAI_NO_ADULT_HELP,
+    CIVITAI_NO_IMAGES_HELP,
     CIVITAI_REFRESH_HELP,
     CIVITAI_SITE_DESCRIPTION,
     CIVITAI_SITE_HELP,
+    COVER_HELP,
     FORGET_ALL_HELP,
     FORGET_HELP,
     IMPORT_HELP,
@@ -23,6 +29,7 @@ from anima_merger.cli_library_help import (
     LIST_SEARCH_HELP,
     LIST_TYPE_HELP,
     NO_CHOSEN_HELP,
+    NO_COVER_HELP,
     NOTE_HELP,
     ONLY_FILE_HELP,
     PROPOSED_HELP,
@@ -36,6 +43,7 @@ LORA_TYPE_CHOICES = ("character", "style", "concept", "detail", "other")
 BLOCK_CHOICES = (28, 40, 52)
 FORMAT_CHOICES = ("kohya", "peft")
 CIVITAI_SITE_CHOICES = ("off", "com", "red", "both")  # as `runtime.settings.CIVITAI_CHOICES`
+IMAGE_LIMIT_CHOICES = ("PG", "PG-13", "R", "X", "XXX")  # as `runtime.settings.IMAGE_LIMITS`
 
 
 def _add_folders(actions: Any) -> None:
@@ -64,7 +72,7 @@ def _add_list(actions: Any) -> None:
 def _add_set(actions: Any) -> None:
     setter = actions.add_parser(
         "set",
-        help="write your type, trigger words, tags, note or chosen epoch",
+        help="write your type, trigger words, tags, note, chosen epoch or cover",
         description=SET_DESCRIPTION,
     )
     setter.add_argument("file", metavar="FILE", help="a LoRA file of the Library")
@@ -80,6 +88,9 @@ def _add_set(actions: Any) -> None:
     chosen = setter.add_mutually_exclusive_group()
     chosen.add_argument("--chosen", action="store_true", help=CHOSEN_HELP)
     chosen.add_argument("--no-chosen", action="store_true", help=NO_CHOSEN_HELP)
+    cover = setter.add_mutually_exclusive_group()
+    cover.add_argument("--cover", metavar="PICTURE", help=COVER_HELP)
+    cover.add_argument("--no-cover", action="store_true", help=NO_COVER_HELP)
 
 
 def _add_civitai(actions: Any) -> None:
@@ -92,12 +103,23 @@ def _add_civitai(actions: Any) -> None:
     civitai.add_argument("--all", action="store_true", help=CIVITAI_ALL_HELP)
     civitai.add_argument("--refresh", action="store_true", help=CIVITAI_REFRESH_HELP)
     civitai.add_argument("--site", choices=CIVITAI_SITE_CHOICES[1:], help=CIVITAI_SITE_HELP)
+    civitai.add_argument("--no-images", action="store_true", help=CIVITAI_NO_IMAGES_HELP)
     site = actions.add_parser(
         "civitai-site",
         help="show or choose the Civitai sites the Library may ask (off by default)",
         description=CIVITAI_SITE_DESCRIPTION,
     )
     site.add_argument("choice", nargs="?", choices=CIVITAI_SITE_CHOICES, metavar="CHOICE")
+    images = actions.add_parser(
+        "civitai-images",
+        help="show or choose the Civitai images downloaded, and their highest level",
+        description=CIVITAI_IMAGES_DESCRIPTION,
+    )
+    images.add_argument("choice", nargs="?", choices=("on", "off"), metavar="on|off")
+    images.add_argument("--limit", choices=IMAGE_LIMIT_CHOICES, help=CIVITAI_IMAGES_LIMIT_HELP)
+    adult = images.add_mutually_exclusive_group()
+    adult.add_argument("--adult", action="store_true", default=None, help=CIVITAI_ADULT_HELP)
+    adult.add_argument("--no-adult", dest="adult", action="store_false", help=CIVITAI_NO_ADULT_HELP)
 
 
 def add_library_parser(commands: Any) -> argparse.ArgumentParser:

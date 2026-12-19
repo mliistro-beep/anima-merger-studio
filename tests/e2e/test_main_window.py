@@ -7,6 +7,7 @@ from PySide6.QtCore import QSettings
 from PySide6.QtWidgets import QLabel, QStackedWidget
 from pytestqt.qtbot import QtBot
 
+from anima_merger.about.notice import accept_notice
 from anima_merger.ui.main_window import MainWindow
 
 from .conftest import MakeWindow
@@ -17,11 +18,11 @@ TITLES = [
     "Merge LoRA",
     "Resize LoRA",
     "Extract LoRA",
+    "Convert and remap",
     "Analysis",
     "Compatibility",
     "Fix conflict",
     "Preview",
-    "Convert and remap",
     "LoRA Library",
     "History",
     "Queue",
@@ -46,7 +47,7 @@ BUILT = {
 
 
 def titles(window: MainWindow) -> list[str]:
-    return [window.sidebar.item(row).text() for row in range(window.sidebar.count())]
+    return [window.sidebar.button(row).text() for row in range(window.sidebar.count())]
 
 
 def select(window: MainWindow, title: str) -> None:
@@ -103,7 +104,7 @@ def test_show_page_selects_it_by_key(make_window: MakeWindow) -> None:
     window.show_page("convert")
 
     assert window.current_page_title() == "Convert and remap"
-    assert window.sidebar.currentRow() == 9
+    assert window.sidebar.currentRow() == 5
 
 
 def test_the_last_page_is_remembered(make_window: MakeWindow, store: QSettings) -> None:
@@ -114,7 +115,7 @@ def test_the_last_page_is_remembered(make_window: MakeWindow, store: QSettings) 
     second = make_window()
 
     assert second.current_page_title() == "Convert and remap"
-    assert second.sidebar.currentRow() == 9
+    assert second.sidebar.currentRow() == 5
 
 
 def test_the_size_and_position_are_remembered(make_window: MakeWindow) -> None:
@@ -173,6 +174,17 @@ def test_the_organisation_and_application_names_are_set(qtbot: QtBot) -> None:
     assert app.organizationName() == "AnimaMergerStudio"
     assert app.style().objectName().lower() == "fusion"
     assert not app.windowIcon().isNull()
+    assert app.windowIcon().availableSizes() or app.windowIcon().pixmap(48).width() == 48
+    # The window joins the menu entry (Wayland app id, M5f1): the dock shows the same icon.
+    assert app.desktopFileName() == "anima-merger-studio"
+
+
+def test_the_window_icon_is_the_file_of_the_menu_entry() -> None:
+    from anima_merger.bootstrap.menu_entry import ENTRY_NAME, ICON_FILE
+    from anima_merger.ui.app_icon import ICON_PATH
+
+    assert Path(__file__).parents[2] / ICON_FILE == ICON_PATH
+    assert ENTRY_NAME == "anima-merger-studio.desktop"
 
 
 def test_the_real_window_reads_the_settings_file_of_the_config_folder(
@@ -191,7 +203,7 @@ def test_the_real_window_reads_the_settings_file_of_the_config_folder(
 
 
 def test_the_gui_command_opens_the_window_and_returns_the_exit_code_of_the_loop(
-    qtbot: QtBot, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    qtbot: QtBot, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, settings_path: Path
 ) -> None:
     import argparse
 
@@ -200,6 +212,7 @@ def test_the_gui_command_opens_the_window_and_returns_the_exit_code_of_the_loop(
     from anima_merger.main import run_gui
 
     monkeypatch.setattr(QApplication, "exec", lambda *_args: 7)
+    accept_notice(settings_path)  # the notice was accepted at an earlier start
     before = set(QApplication.topLevelWidgets())
 
     code = run_gui(argparse.Namespace(command="gui"))

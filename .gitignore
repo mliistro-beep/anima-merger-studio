@@ -11,9 +11,15 @@ dist/
 htmlcov/
 .reports/
 
+# Everything the app writes when started with launcher.py from this folder (r9a)
+/data/
+
 # Model files and unfinished outputs never go into the repository
 *.safetensors
 *.ckpt
 *.pt
 *.bin
 *.partial
+
+# Demo data of tools/screenshots.py (links to models, outputs, runtime copy): private
+/demo/

@@ -7,8 +7,10 @@ Two answers are read:
 - `/api/v1/models/<id>`: the creator and the tags of the model (optional: without it the facts
   of the version are kept).
 
-Texts are escaped and shortened; the description (HTML), the images and the download address are
-never read. Fields of an unexpected type are left empty instead of failing the whole answer.
+Texts are escaped and shortened; the description (HTML) and the download address are never read.
+Of the images, only the address (https on Civitai), the level and the size are kept, at most
+`MAX_CIVITAI_IMAGES` (videos are left out); `library.civitai_images` chooses what to download.
+Fields of an unexpected type are left empty instead of failing the whole answer.
 """
 
 from typing import Final
@@ -18,11 +20,16 @@ from pydantic import ValidationError
 from anima_merger.core.errors import AnimaMergerError
 from anima_merger.core.escape import escape_for_record
 from anima_merger.i18n import N_, t
+from anima_merger.library.civitai_client import is_civitai_url
 from anima_merger.library.model import (
+    CIVITAI_LEVELS,
+    MAX_CIVITAI_IMAGES,
     MAX_TEXT_CHARS,
+    MAX_URL_CHARS,
     MAX_WORD_CHARS,
     MAX_WORDS,
     CivitaiFacts,
+    CivitaiImage,
     CivitaiSite,
 )
 
@@ -70,6 +77,35 @@ def _words(values: object, *, split: bool) -> tuple[str, ...]:
                 word = " ".join(part.split())
                 found.setdefault(escape_for_record(word, limit=MAX_WORD_CHARS))
     return tuple(found)[:MAX_WORDS]
+
+
+def _size(value: object) -> int | None:
+    if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
+        return None
+    return value
+
+
+def _image(value: object) -> CivitaiImage | None:
+    data = _mapping(value)
+    url, kind, level = data.get("url"), data.get("type"), data.get("nsfwLevel")
+    if not isinstance(url, str) or len(url) > MAX_URL_CHARS or not is_civitai_url(url):
+        return None
+    if kind is not None and kind != "image":
+        return None  # a video, or a kind the app does not know
+    known = level if isinstance(level, int) and not isinstance(level, bool) else None
+    return CivitaiImage(
+        url=url,
+        level=known if known in CIVITAI_LEVELS else None,
+        width=_size(data.get("width")),
+        height=_size(data.get("height")),
+    )
+
+
+def _images(values: object) -> tuple[CivitaiImage, ...]:
+    if not isinstance(values, list):
+        return ()
+    images = (_image(value) for value in values)
+    return tuple(image for image in images if image is not None)[:MAX_CIVITAI_IMAGES]
 
 
 def _hashes_of(answer: dict[str, object]) -> set[str]:
@@ -120,6 +156,7 @@ def facts_from_version(answer: object, sha256: str, site: CivitaiSite, now_ns: i
             nsfw=_flag(model.get("nsfw")),
             verified=bool(hashes),
             trained_words=_words(data.get("trainedWords"), split=True),
+            images=_images(data.get("images")),
         )
     except ValidationError as exc:  # a text the index would refuse: never expected after escaping
         raise _refused(t(_UNUSABLE)) from exc

@@ -12,6 +12,7 @@ why "Add LoRA" is off at the limit. `rows()` gives the rows as `BakeLoraRow` val
 
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from pathlib import Path
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
@@ -84,11 +85,18 @@ class LoraListSettings:
 class WeightsDialog(QDialog):
     """The block weights editor of one LoRA, in a window of its own."""
 
-    def __init__(self, block_count: int, text: str, parent: QWidget | None = None) -> None:
+    def __init__(
+        self,
+        block_count: int,
+        text: str,
+        parent: QWidget | None = None,
+        *,
+        settings_path: Path | None = None,
+    ) -> None:
         super().__init__(parent)
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         self.setWindowTitle(t("Block weights of the LoRA"))
-        self.editor = BlockWeightsWidget(block_count)
+        self.editor = BlockWeightsWidget(block_count, settings_path=settings_path)
         self.editor.set_text(text or NEUTRAL_TEXT)
         use_button = QPushButton(t("Use these weights"))
         use_button.clicked.connect(self.accept)
@@ -119,15 +127,17 @@ class LoraRow(QFrame):
         parent: QWidget | None = None,
         *,
         propose: bool = False,
+        settings_path: Path | None = None,
     ) -> None:
         super().__init__(parent)
         self._settings = settings
+        self._settings_path = settings_path
         self.setFrameShape(QFrame.Shape.StyledPanel)
         self._block_count: int | None = None
         self._weights = row.weights
         self.weights_dialog: WeightsDialog | None = None
         self.title_label = plain_label(t("LoRA"), bold=True)
-        self.picker = ModelPicker(t("LoRA"), "lora")
+        self.picker = ModelPicker(t("LoRA"), "lora", settings_path=settings_path)
         self.strength_edit = QLineEdit(row.strength)
         self.strength_edit.setPlaceholderText("1")
         self.strength_edit.setAccessibleName(t("Strength"))
@@ -305,7 +315,9 @@ class LoraRow(QFrame):
         """Open the editor for the weights of this row (the window does not block the app)."""
         if self._block_count is None or self._block_count not in GENERATIONS:
             return
-        dialog = WeightsDialog(self._block_count, self._weights, self.window())
+        dialog = WeightsDialog(
+            self._block_count, self._weights, self.window(), settings_path=self._settings_path
+        )
         dialog.accepted.connect(lambda: self._take_weights(dialog))
         dialog.finished.connect(lambda _result: self._forget_dialog(dialog))
         self.weights_dialog = dialog
@@ -332,11 +344,14 @@ class LoraList(QWidget):
         modes: ModeController,
         settings: LoraListSettings,
         parent: QWidget | None = None,
+        *,
+        settings_path: Path | None = None,
     ) -> None:
         super().__init__(parent)
         self._settings = settings
         self._language = language
         self._modes = modes
+        self._settings_path = settings_path  # where the Recent buttons keep their list
         self._rows: list[LoraRow] = []
         self._block_count: int | None = None
         self._loading = False
@@ -404,6 +419,7 @@ class LoraList(QWidget):
             self._settings,
             self,
             propose=propose,
+            settings_path=self._settings_path,
         )
         widget.set_block_count(self._block_count)
         widget.changed.connect(self._notify)

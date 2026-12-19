@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from anima_merger import cli_setup
-from anima_merger.bootstrap import session
+from anima_merger.bootstrap import install_temp, session
 from anima_merger.bootstrap.hardware import Gpu, Hardware
 from anima_merger.bootstrap.lock import install_lock
 from anima_merger.bootstrap.plan import InstallPlan, InstallRequest, InstallStep
@@ -170,6 +170,99 @@ def test_setup_runs_the_steps_and_writes_a_log(
     assert f"$ {PYTHON} -c" in log
     assert "hello from two" in log
     assert f"Log: {logs[0]}" in out
+
+
+def test_the_steps_keep_their_caches_in_the_data_folder(
+    home: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = data_dir(home)
+    monkeypatch.setenv("XDG_CACHE_HOME", str(home / ".cache"))
+    code = "import os; print(os.environ['PIP_CACHE_DIR'], os.environ['XDG_CACHE_HOME'])"
+    fake_plan(monkeypatch, python_step(root, "one", code))
+
+    assert main(["setup"]) == 0
+
+    assert f"    {root / 'cache' / 'pip'} {root / 'cache'}" in capsys.readouterr().out
+
+
+def test_the_steps_keep_their_temporary_files_in_the_data_folder_not_in_tmp(
+    home: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # Arrange
+    root = data_dir(home)
+    monkeypatch.setenv("TMPDIR", str(home / "system-tmp"))
+    code = (
+        "import os, tempfile; "
+        "print('temp:', tempfile.gettempdir(), os.path.isdir(os.environ['TMP']))"
+    )
+    fake_plan(monkeypatch, python_step(root, "one", code))
+
+    # Act
+    assert main(["setup"]) == 0
+
+    # Assert: the step saw the folder; it is gone once the installation ended
+    assert f"    temp: {root / 'tmp'} True" in capsys.readouterr().out
+    assert not (root / "tmp").exists()
+
+
+def test_the_temporary_folder_is_removed_when_a_step_fails(
+    home: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Arrange
+    root = data_dir(home)
+    code = (
+        "import os; open(os.path.join(os.environ['TMPDIR'], 'half'), 'w').close(); "
+        "raise SystemExit(3)"
+    )
+    fake_plan(monkeypatch, python_step(root, "bad", code))
+
+    # Act
+    assert main(["setup"]) == 1
+
+    # Assert
+    assert not (root / "tmp").exists()
+
+
+def test_a_tmp_folder_of_the_user_stops_the_setup_untouched_and_the_log_says_why(
+    home: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # Arrange
+    root = data_dir(home)
+    (root / "tmp").mkdir(parents=True)
+    (root / "tmp" / "notes.txt").write_text("mine")
+    fake_plan(monkeypatch, python_step(root, "one", "print('ran')"))
+
+    # Act
+    assert main(["setup"]) == 1
+
+    # Assert
+    captured = capsys.readouterr()
+    assert "did not make" in captured.err
+    assert "ran" not in captured.out
+    assert (root / "tmp" / "notes.txt").read_text() == "mine"
+    (log,) = (root / "logs").glob("setup-*.log")
+    assert "did not make" in log.read_text()
+
+
+def test_a_temporary_folder_left_at_the_end_is_named_on_screen_and_in_the_log(
+    home: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # Arrange
+    root = data_dir(home)
+    fake_plan(monkeypatch, python_step(root, "one", "pass"))
+
+    def refuse(path: Path) -> None:
+        raise PermissionError(13, "Permission denied", str(path))
+
+    monkeypatch.setattr(install_temp, "remove_path", refuse)
+
+    # Act
+    assert main(["setup"]) == 0
+
+    # Assert
+    assert "delete it by hand" in capsys.readouterr().out
+    (log,) = (root / "logs").glob("setup-*.log")
+    assert "delete it by hand" in log.read_text()
 
 
 def test_setup_with_nothing_to_do_says_so(

@@ -216,12 +216,18 @@ def _remap_reason(facts: FileFacts) -> str | None:
             "checkpoint, merge it with a larger one in the Merge page, with the larger one as "
             "model A."
         )
-    if facts.block_count is None:
+    return lora_remap_reason(facts.block_count)
+
+
+def lora_remap_reason(block_count: int | None) -> str | None:
+    """Why a LoRA that needs `block_count` blocks (None: not known) cannot go to a larger
+    generation, or None when it can."""
+    if block_count is None:
         return t(
             "The blocks of this LoRA could not be worked out (it has no transformer part), so "
             "it cannot be moved to another generation. Choose a LoRA that has them."
         )
-    if facts.block_count >= _LARGEST:
+    if block_count >= _LARGEST:
         return t(
             "This LoRA already reaches the largest generation ({largest} blocks), so there is "
             "no larger one to move it to.",

@@ -76,6 +76,7 @@ class Profile:
     height: int
     estimate_mib: int  # GPU memory
     ram_mib: int  # system RAM
+    cpu_ram_mib: int  # system RAM when there is no CUDA GPU and the model stays in RAM
 
 
 class ImageExists(Exception):
@@ -194,7 +195,11 @@ def try_profiles(
     held). RAM is read once, before loading anything: each profile's figure already counts
     what this process takes, so after an out-of-memory the starting value still applies.
     """
-    needs = [ProfileNeed(profile.estimate_mib, profile.ram_mib) for profile in profiles]
+    on_cpu = budget.free_vram_mib is None
+    needs = [
+        ProfileNeed(profile.estimate_mib, profile.cpu_ram_mib if on_cpu else profile.ram_mib)
+        for profile in profiles
+    ]
     usable = [profiles[index] for index in usable_profiles(needs, budget)]
     if not usable:
         say("ERROR", not_enough_memory(needs, budget))

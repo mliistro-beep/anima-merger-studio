@@ -36,6 +36,7 @@ from anima_merger.viewmodel.compat_fix_hidden import hidden_note
 from anima_merger.viewmodel.compat_fix_validation import FileState
 from anima_merger.viewmodel.convert_choices import source_choices
 from anima_merger.viewmodel.modes import UiMode
+from anima_merger.viewmodel.output_folders import OutputKind, output_start
 
 if TYPE_CHECKING:
     from anima_merger.ui.pages import PageContext
@@ -126,7 +127,7 @@ class CompatFixFields(OperationFields):
     # -- building -----------------------------------------------------------------------------
 
     def _picker(self, key: str, label: str, help_key: str) -> ModelPicker:
-        picker = ModelPicker(label, "lora")
+        picker = ModelPicker(label, "lora", settings_path=self._context.settings_path)
         picker.picker.edit.textChanged.connect(self._on_change)
         picker.facts_changed.connect(self._on_change)
         self._row(key, label, picker, help_key, advanced=False)
@@ -240,7 +241,9 @@ class CompatFixFields(OperationFields):
             t("Where to save the fixed LoRA (.safetensors)"),
             t("Safetensors models (*.safetensors)"),
         )
-        self.output.set_start_reference(self.fix.path)
+        self.output.set_start_reference(
+            output_start(self._context.settings_path, lambda: OutputKind.LORA, self.fix.path)
+        )
         self.output.edit.textChanged.connect(self._on_change)
         self._row("out", t("Output file"), self.output, "compat-fix.out", advanced=False)
         self.hidden_note = self._note("hidden-note")

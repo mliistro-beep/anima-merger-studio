@@ -344,3 +344,31 @@ def test_a_stop_while_a_renamed_training_is_looked_for_leaves_its_record(tmp_pat
     before = index.model_copy(update={"runs": (record,), "files": files})
 
     assert reanchor(before, sha256_of_file, cancel=lambda: True).runs == (record,)
+
+
+def _covered(lib: Path, cover: Path) -> RunRecord:
+    final = lib / "old" / "acl.safetensors"
+    return RunRecord(folder=lib / "old", name="acl", cover=cover, anchor=anchor_of(final))
+
+
+def test_a_cover_inside_a_moved_training_follows_it(tmp_path: Path) -> None:
+    lib = tmp_path / "lib"
+    make_epoch(lib / "old", "acl", 2, final=True)
+    record = _covered(lib, lib / "old" / "sample" / "a.png")
+    shutil.move(lib / "old", lib / "new")
+
+    index, moved = reattach(scanned(lib).model_copy(update={"runs": (record,)}), sha256_of_file)
+
+    assert moved == 1 and index.runs[0].cover == lib / "new" / "sample" / "a.png"
+
+
+def test_a_cover_outside_a_moved_training_stays_where_it_is(tmp_path: Path) -> None:
+    lib = tmp_path / "lib"
+    make_epoch(lib / "old", "acl", 2, final=True)
+    elsewhere = tmp_path / "Pictures" / "a.png"
+    record = _covered(lib, elsewhere)
+    shutil.move(lib / "old", lib / "new")
+
+    index, _ = reattach(scanned(lib).model_copy(update={"runs": (record,)}), sha256_of_file)
+
+    assert index.runs[0].cover == elsewhere

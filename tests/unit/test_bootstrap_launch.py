@@ -1,5 +1,7 @@
 """What the launcher does: complete the runtime, then start the app from its venv."""
 
+import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -9,8 +11,10 @@ import pytest
 from anima_merger.bootstrap import launch as launch_module
 from anima_merger.bootstrap.hardware import Gpu, Hardware
 from anima_merger.bootstrap.launch import CANCELLED, app_command, launch
+from anima_merger.bootstrap.menu_entry import ICON_FILE
 from anima_merger.bootstrap.plan import InstallPlan, InstallStep
 from anima_merger.runtime import data_dir_access
+from anima_merger.runtime.cache_env import cache_environment
 from anima_merger.runtime.paths import RuntimePaths
 
 PYTHON = sys.executable
@@ -22,9 +26,11 @@ class Screen:
         self.out: list[str] = []
         self.err: list[str] = []
         self.commands: list[tuple[str, ...]] = []
+        self.environments: list[dict[str, str]] = []
 
-    def run_app(self, command: object) -> int:
+    def run_app(self, command: object, environment: object) -> int:
         self.commands.append(tuple(command))  # type: ignore[arg-type]
+        self.environments.append(dict(environment))  # type: ignore[call-overload]
         return 7
 
 
@@ -37,8 +43,12 @@ def home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     return tmp_path
 
 
+def app_folder(home: Path) -> Path:
+    return home / "app"
+
+
 def data_dir(home: Path) -> Path:
-    return home / ".local" / "share" / "anima-merger-studio"
+    return app_folder(home) / "data"
 
 
 def fake_plan(monkeypatch: pytest.MonkeyPatch, *steps: InstallStep, problems: tuple[str, ...] = ()):  # type: ignore[no-untyped-def]
@@ -54,7 +64,7 @@ def python_step(folder: Path, key: str, code: str) -> InstallStep:
 def start(home: Path, screen: Screen, *arguments: str, **environment: str) -> int:
     return launch(
         arguments,
-        REPO,
+        app_folder(home),
         environment,
         home,
         platform="linux",
@@ -232,7 +242,7 @@ def test_the_data_folder_comes_from_the_variable_or_the_settings(
     home: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     fake_plan(monkeypatch)
-    settings = home / ".config" / "anima-merger-studio" / "settings.json"
+    settings = data_dir(home) / "config" / "settings.json"
     settings.parent.mkdir(parents=True)
     settings.write_text('{"version": 1, "data_dir": "/saved/data"}')
     screen = Screen()
@@ -248,7 +258,7 @@ def test_broken_settings_stop_the_launch_with_what_to_do(
     home: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     fake_plan(monkeypatch)
-    settings = home / ".config" / "anima-merger-studio" / "settings.json"
+    settings = data_dir(home) / "config" / "settings.json"
     settings.parent.mkdir(parents=True)
     settings.write_text("{broken")
     screen = Screen()
@@ -263,10 +273,12 @@ def test_ctrl_c_during_the_install_or_the_app_is_exit_code_130(
     fake_plan(monkeypatch)
     screen = Screen()
 
-    def interrupted(command: object) -> int:
+    def interrupted(command: object, environment: object) -> int:
         raise KeyboardInterrupt
 
-    code = launch((), REPO, {}, home, platform="linux", run_app=interrupted, err=screen.err.append)
+    code = launch(
+        (), app_folder(home), {}, home, platform="linux", run_app=interrupted, err=screen.err.append
+    )
 
     assert code == 130
     assert screen.err == [CANCELLED]
@@ -283,7 +295,7 @@ def test_the_real_plan_is_asked_for_this_app(home: Path, monkeypatch: pytest.Mon
     start(home, Screen())
     paths, request = seen[0]
     assert paths.root == data_dir(home)
-    assert request.app_source == REPO  # type: ignore[attr-defined]
+    assert request.app_source == app_folder(home)  # type: ignore[attr-defined]
     assert request.python == "/usr/bin/python3.12"  # type: ignore[attr-defined]
     assert request.reinstall_app is False  # type: ignore[attr-defined]
 
@@ -296,7 +308,8 @@ def test_the_default_writers_and_runner_use_the_real_streams(
     captured = capsys.readouterr()
     assert captured.out == "to out\n"
     assert captured.err == "to err\n"
-    assert launch_module._run_app([PYTHON, "-c", "raise SystemExit(5)"]) == 5
+    code = "import os, sys; sys.exit(int(os.environ['X_CODE']))"
+    assert launch_module._run_app([PYTHON, "-c", code], {"X_CODE": "5"}) == 5
 
 
 def test_the_launch_modules_need_only_the_standard_library() -> None:
@@ -368,3 +381,223 @@ def test_the_launcher_refuses_an_old_python_with_what_to_do(
     err = capsys.readouterr().err
     assert "needs Python 3.12 or newer, and this is Python 3.9" in err
     assert "python3-venv" in err
+
+
+def test_the_app_is_told_its_folder_and_keeps_its_data_there(
+    home: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake_plan(monkeypatch)
+    screen = Screen()
+
+    start(home, screen, PATH="/usr/bin", ANIMA_MERGER_HOME="/elsewhere")
+
+    assert screen.commands[0][0] == str(data_dir(home) / "venv" / "bin" / "python")
+    (environment,) = screen.environments
+    assert environment["PATH"] == "/usr/bin"
+    assert environment["ANIMA_MERGER_HOME"] == str(app_folder(home))
+
+
+def test_the_app_and_what_it_runs_keep_their_caches_in_the_data_folder(
+    home: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake_plan(monkeypatch)
+    screen = Screen()
+
+    start(home, screen, XDG_CACHE_HOME="/home/someone/.cache")
+
+    (environment,) = screen.environments
+    expected = cache_environment(RuntimePaths(data_dir(home), "linux"))
+    assert {name: environment[name] for name in expected} == expected
+    assert environment["XDG_CACHE_HOME"] == str(data_dir(home) / "cache")
+
+
+@pytest.mark.skipif(
+    sys.platform == "win32" or os.geteuid() == 0, reason="POSIX permissions, not root"
+)
+def test_an_app_folder_that_cannot_be_written_stops_before_anything_is_made(
+    home: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake_plan(monkeypatch, python_step(data_dir(home), "requirements", "pass"))
+    app_folder(home).mkdir()
+    app_folder(home).chmod(0o555)
+    screen = Screen()
+    try:
+        code = start(home, screen)
+    finally:
+        app_folder(home).chmod(0o755)
+
+    assert code == 1
+    assert "Copy the app" in screen.err[-1]
+    assert screen.commands == []
+    assert not data_dir(home).exists()
+
+
+def test_a_data_folder_chosen_elsewhere_does_not_need_the_app_folder_writable(
+    home: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake_plan(monkeypatch)
+    app_folder(home).mkdir()
+    app_folder(home).chmod(0o555)  # proves the check is skipped (root ignores the mode)
+    screen = Screen()
+    try:
+        code = start(home, screen, ANIMA_MERGER_DATA_DIR=str(home / "elsewhere"))
+    finally:
+        app_folder(home).chmod(0o755)
+
+    assert code == 7
+
+
+def from_the_menu(home: Path, screen: Screen, notes: list[str], *, interactive: bool) -> int:
+    return launch(
+        (),
+        app_folder(home),
+        {},
+        home,
+        platform="linux",
+        run_app=screen.run_app,
+        out=screen.out.append,
+        err=screen.err.append,
+        interactive=lambda: interactive,
+        notify=notes.append,
+    )
+
+
+def test_an_install_without_a_terminal_is_told_on_the_desktop(
+    home: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = data_dir(home)
+    fake_plan(monkeypatch, python_step(root, "app", "print('installing')"))
+    notes: list[str] = []
+
+    assert from_the_menu(home, Screen(), notes, interactive=False) == 7
+
+    assert len(notes) == 1
+    assert "Installing" in notes[0]
+    assert str(root / "logs") in notes[0]
+
+
+def test_an_install_in_a_terminal_is_not_notified(
+    home: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake_plan(monkeypatch, python_step(data_dir(home), "app", "print('installing')"))
+    notes: list[str] = []
+
+    assert from_the_menu(home, Screen(), notes, interactive=True) == 7
+
+    assert notes == []
+
+
+def test_a_complete_runtime_started_from_the_menu_is_not_notified(
+    home: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake_plan(monkeypatch)
+    notes: list[str] = []
+
+    assert from_the_menu(home, Screen(), notes, interactive=False) == 7
+
+    assert notes == []
+
+
+def test_an_error_without_a_terminal_is_told_on_the_desktop(
+    home: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake_plan(monkeypatch, python_step(data_dir(home), "app", "raise SystemExit(3)"))
+    notes: list[str] = []
+    screen = Screen()
+
+    assert from_the_menu(home, screen, notes, interactive=False) == launch_module.EXIT_FAILED
+
+    assert notes[-1] == screen.err[-1]
+    assert notes[-1].startswith("Error:")
+
+
+def test_the_desktop_notice_uses_notify_send_when_there_is_one(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    calls: list[tuple[list[str], dict[str, object]]] = []
+    monkeypatch.setattr(shutil, "which", lambda name: f"/usr/bin/{name}")
+    monkeypatch.setattr(subprocess, "run", lambda command, **kw: calls.append((command, kw)))
+
+    launch_module.desktop_notice("Installing")
+
+    assert calls[0][0] == [
+        "/usr/bin/notify-send",
+        "--app-name=Anima Merger Studio",
+        f"--icon={REPO / ICON_FILE}",
+        "--",
+        "Anima Merger Studio",
+        "Installing",
+    ]
+    assert calls[0][1]["check"] is False
+    assert calls[0][1]["timeout"]
+
+
+def test_the_desktop_notice_is_skipped_without_notify_send(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(shutil, "which", lambda name: None)
+    monkeypatch.setattr(subprocess, "run", lambda *a, **kw: pytest.fail("ran"))
+
+    launch_module.desktop_notice("Installing")
+
+
+@pytest.mark.parametrize("problem", [OSError("gone"), subprocess.TimeoutExpired("x", 1)])
+def test_a_failing_desktop_notice_does_not_stop_the_launcher(
+    monkeypatch: pytest.MonkeyPatch, problem: Exception
+) -> None:
+    monkeypatch.setattr(shutil, "which", lambda name: "/usr/bin/notify-send")
+
+    def fail(*args: object, **kwargs: object) -> None:
+        raise problem
+
+    monkeypatch.setattr(subprocess, "run", fail)
+
+    launch_module.desktop_notice("Installing")
+
+
+def test_the_desktop_notice_shows_signs_as_text(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls: list[list[str]] = []
+    monkeypatch.setattr(shutil, "which", lambda name: "/usr/bin/notify-send")
+    monkeypatch.setattr(subprocess, "run", lambda command, **kw: calls.append(command))
+
+    launch_module.desktop_notice("Error: <a> & b")
+
+    assert calls[0][-1] == "Error: &lt;a&gt; &amp; b"
+
+
+def test_a_file_system_error_is_a_clear_message_not_a_traceback(
+    home: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def refused(*_: object) -> None:
+        raise PermissionError(13, "Permission denied", str(data_dir(home)))
+
+    monkeypatch.setattr(launch_module, "_ready_runtime", refused)
+    notes: list[str] = []
+    screen = Screen()
+
+    assert from_the_menu(home, screen, notes, interactive=False) == launch_module.EXIT_FAILED
+
+    assert screen.err[-1].startswith("Error:")
+    assert str(data_dir(home)) in screen.err[-1]
+    assert "Permission denied" in screen.err[-1]
+    assert "start the app again" in screen.err[-1]
+    assert notes == [screen.err[-1]]
+
+
+def test_a_program_that_does_not_start_is_a_clear_message_in_the_terminal(
+    home: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake_plan(monkeypatch)
+    notes: list[str] = []
+    screen = Screen()
+
+    def missing(command: object, environment: object) -> int:
+        raise FileNotFoundError(2, "No such file or directory", "venv/bin/python")
+
+    screen.run_app = missing  # type: ignore[method-assign]
+
+    assert from_the_menu(home, screen, notes, interactive=True) == launch_module.EXIT_FAILED
+
+    assert "venv/bin/python" in screen.err[-1]
+    assert "No such file or directory" in screen.err[-1]
+    assert notes == []

@@ -57,6 +57,7 @@ _GROUPS: dict[str, tuple[str, ...]] = {
     "weights": (
         "core.weights_errors.WeightsError",
         "viewmodel.weights_file.WeightsFileError",
+        "runtime.weight_presets.WeightPresetError",
         "preview.block_ranges.BlockListError",
         "preview.lora_block_scale.BlockScaleError",
     ),
@@ -99,6 +100,7 @@ _GROUPS: dict[str, tuple[str, ...]] = {
         "cli_generate_errors.GenerationFailed",
         "preview.run_process.ChildStartError",
         "preview.request.GenerationRequestError",
+        "preview.connector.ConnectorNotSupported",
         "preview.grid_axes.AxisError",
         "preview.grid_lock.GridLockError",
         "preview.grid_queue.QueueError",
@@ -111,7 +113,12 @@ _GROUPS: dict[str, tuple[str, ...]] = {
         "runtime.model_check.ModelFileError",
         "runtime.model_catalog.UnknownModel",
         "runtime.data_dir.DataDirError",
+        "bootstrap.old_data.OldDataError",
+        "bootstrap.uninstall.UninstallError",
+        "bootstrap.menu_entry.MenuEntryError",
         "runtime.settings.SettingsError",
+        "runtime.recent_files.RecentFilesError",
+        "viewmodel.output_folders.OutputFolderRefused",
     ),
     "library-history": (
         "library.index_file.LibraryIndexError",

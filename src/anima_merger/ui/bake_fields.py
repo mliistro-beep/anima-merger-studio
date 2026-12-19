@@ -22,6 +22,7 @@ from anima_merger.viewmodel.bake_form import KEEP_PRECISION, MAX_LORAS, PRECISIO
 from anima_merger.viewmodel.bake_hidden import hidden_note
 from anima_merger.viewmodel.bake_validation import duplicate_notes
 from anima_merger.viewmodel.modes import UiMode
+from anima_merger.viewmodel.output_folders import OutputKind, output_start
 
 if TYPE_CHECKING:
     from anima_merger.ui.pages import PageContext
@@ -114,14 +115,21 @@ class BakeFields(OperationFields):
     # -- building -----------------------------------------------------------------------------
 
     def _build_inputs(self) -> None:
-        self.checkpoint = ModelPicker(t("Checkpoint"), "checkpoint")
+        self.checkpoint = ModelPicker(
+            t("Checkpoint"), "checkpoint", settings_path=self._context.settings_path
+        )
         self.checkpoint.block_count_changed.connect(self.lora_list_block_count)
         self.checkpoint.cleared.connect(self._on_checkpoint_cleared)
         self.checkpoint.picker.edit.textChanged.connect(self._on_change)
         self.checkpoint.block_count_changed.connect(lambda _count: self._on_change())
         self.checkpoint.cleared.connect(self._on_change)
         self._row("checkpoint", t("Checkpoint"), self.checkpoint, "bake.checkpoint", advanced=False)
-        self.lora_list = LoraList(self._context.language, self._context.modes, _list_settings())
+        self.lora_list = LoraList(
+            self._context.language,
+            self._context.modes,
+            _list_settings(),
+            settings_path=self._context.settings_path,
+        )
         self.lora_list.changed.connect(self._on_change)
         self._grid.addWidget(plain_label(t("LoRAs"), bold=True), self._grid.rowCount(), 0)
         self._grid.addWidget(self.lora_list, self._grid.rowCount(), 0, 1, 3)
@@ -167,7 +175,11 @@ class BakeFields(OperationFields):
             t("Where to save the new checkpoint (.safetensors)"),
             t("Safetensors models (*.safetensors)"),
         )
-        self.output.set_start_reference(self.checkpoint.path)
+        self.output.set_start_reference(
+            output_start(
+                self._context.settings_path, lambda: OutputKind.CHECKPOINT, self.checkpoint.path
+            )
+        )
         self.output.edit.textChanged.connect(self._on_change)
         self._row("out", t("Output file"), self.output, "bake.out", advanced=False)
         self.hidden_note = self._note("hidden-note")

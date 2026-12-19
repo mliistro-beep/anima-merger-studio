@@ -1,6 +1,7 @@
 """The Pictures tab of the Library detail: thumbnails of the pictures of the selected epoch (or
-of the whole training), what each one is, a double click to open it with the system viewer, and
-Use in the Preview (a signal: the page fills the Preview with the settings of the picture).
+of the whole training), what each one is, a double click to open it with the system viewer,
+Use in the Preview (a signal: the page fills the Preview with the settings of the picture), and
+Use as cover / Automatic cover (a signal with the picture, or None: the page saves the choice).
 
 Thumbnails are made one at a time on the event loop, after the list is shown: the page stays
 responsive with many pictures. A picture that cannot be read now (being written, damaged) keeps
@@ -48,6 +49,7 @@ def thumbnail(path: Path) -> QIcon | None:
 
 class LibraryPicturesTab(QWidget):
     use_in_preview = Signal(Path)
+    cover_chosen = Signal(object)  # Path, or None for the automatic cover
 
     def __init__(
         self,
@@ -60,6 +62,9 @@ class LibraryPicturesTab(QWidget):
         self._found: tuple[FoundPicture, ...] = ()
         self._selected: Path | None = None
         self._waiting: list[int] = []
+        self._cover: Path | None = None
+        self._cover_chosen = False
+        self._cover_saved = False
         self.all_check = QCheckBox(t("All epochs"))
         self.all_check.setToolTip(
             t("Show the pictures of every epoch of the training, not only of the selected one.")
@@ -87,6 +92,16 @@ class LibraryPicturesTab(QWidget):
         )
         self.preview_button.setEnabled(False)
         self.preview_button.clicked.connect(self._use_in_preview)
+        self.cover_button = QPushButton(t("Use as cover"))
+        self.cover_button.setToolTip(
+            t("Show the selected picture as the cover of this training, above the tabs.")
+        )
+        self.cover_button.clicked.connect(self._use_as_cover)
+        self.automatic_button = QPushButton(t("Automatic cover"))
+        self.automatic_button.setToolTip(
+            t("Forget the cover you chose: the best picture found is shown again.")
+        )
+        self.automatic_button.clicked.connect(lambda: self.cover_chosen.emit(None))
         self._timer = QTimer(self)
         self._timer.setSingleShot(True)
         self._timer.setInterval(0)
@@ -104,6 +119,13 @@ class LibraryPicturesTab(QWidget):
         bottom.addStretch(1)
         bottom.addWidget(HelpButton("generate.limit.from-png", language))
         layout.addLayout(bottom)
+        cover = QHBoxLayout()
+        cover.addWidget(self.cover_button)
+        cover.addWidget(self.automatic_button)
+        cover.addStretch(1)
+        cover.addWidget(HelpButton("library.limit.cover", language))
+        layout.addLayout(cover)
+        self._show_cover_buttons()
 
     def show_pictures(self, found: tuple[FoundPicture, ...], selected: Path | None) -> None:
         """The pictures of a training (`pictures_of_run`) and its selected epoch; the list is
@@ -112,6 +134,39 @@ class LibraryPicturesTab(QWidget):
             return
         self._found, self._selected = found, selected
         self._refresh()
+
+    def set_cover(self, path: Path | None, *, chosen: bool, saved: bool) -> None:
+        """The cover shown for the training, for the buttons: `chosen`, it is the user's
+        choice; `saved`, a choice is saved (even one that is gone: it can be forgotten)."""
+        self._cover, self._cover_chosen, self._cover_saved = path, chosen, saved
+        self._show_cover_buttons()
+
+    def select_picture(self, path: Path) -> None:
+        """Select the picture at `path`, showing every epoch when it is of another one."""
+        if self._row_of(path) is None and not self.all_check.isChecked():
+            self.all_check.setChecked(True)
+        row = self._row_of(path)
+        if row is not None:
+            self.picture_list.setCurrentRow(row)
+
+    def _row_of(self, path: Path) -> int | None:
+        for row in range(self.picture_list.count()):
+            item = self.picture_list.item(row)
+            if item is not None and item.data(_PATH_ROLE) == path:
+                return row
+        return None
+
+    def _show_cover_buttons(self) -> None:
+        selected = self.selected_picture()
+        self.cover_button.setEnabled(
+            selected is not None and not (self._cover_chosen and selected == self._cover)
+        )
+        self.automatic_button.setEnabled(self._cover_saved)
+
+    def _use_as_cover(self) -> None:
+        path = self.selected_picture()
+        if path is not None:
+            self.cover_chosen.emit(path)
 
     def is_loading(self) -> bool:
         return bool(self._waiting)
@@ -126,6 +181,7 @@ class LibraryPicturesTab(QWidget):
         self.picture_list.clear()
         self.details_label.clear()
         self.preview_button.setEnabled(False)
+        self._show_cover_buttons()
         for card in cards:
             item = QListWidgetItem(card.caption)
             item.setData(_PATH_ROLE, card.path)
@@ -152,6 +208,7 @@ class LibraryPicturesTab(QWidget):
         details = None if item is None else item.data(_DETAILS_ROLE)
         self.details_label.setText(details if isinstance(details, str) else "")
         self.preview_button.setEnabled(self.selected_picture() is not None)
+        self._show_cover_buttons()
 
     def selected_picture(self) -> Path | None:
         item = self.picture_list.currentItem()

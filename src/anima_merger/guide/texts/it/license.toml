@@ -1,0 +1,11 @@
+# Il comando license (M5r8): la licenza, l'avviso Prima di cominciare e i crediti.
+
+[[card]]
+key = "license.full"
+kind = "option"
+title = "Testo completo della licenza"
+what = "Stampa anche il testo intero della GNU General Public License, versione 3, dopo la versione, l'autore, l'avviso Prima di cominciare e i crediti."
+effect = "Senza, il comando mostra l'avviso breve della GPL (software libero, senza alcuna garanzia), l'avviso Prima di cominciare e i crediti, e rimanda a questa opzione; con, l'uscita è più lunga di circa 700 righe. Non si chiede né si salva nulla: il terminale non richiede accettazioni."
+when = "Per leggere o conservare i termini esatti con cui puoi usare, condividere e modificare l'app; lo stesso testo è in Informazioni, scheda Licenza."
+details = "L'avviso Prima di cominciare è mostrato nella lingua delle spiegazioni (Impostazioni, altrimenti la lingua del sistema). Riassume la licenza dei modelli Anima come letta il 2026-12-16: conta il testo di quella licenza, non il riassunto."
+reliability = "certo"

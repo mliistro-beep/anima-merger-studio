@@ -1,5 +1,6 @@
 """Where the data folder and the settings file live, per operating system, without Qt."""
 
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -8,16 +9,20 @@ import pytest
 
 from anima_merger.runtime.data_dir import (
     APP_DIR_NAME,
+    APP_HOME_ENV,
     DATA_DIR_ENV,
     MAX_SETTINGS_BYTES,
     SETTINGS_FILE_NAME,
     DataDirError,
+    app_home,
+    check_app_home_writable,
     check_data_dir,
     chosen_data_dir,
     default_config_dir,
     default_data_dir,
     saved_data_dir,
     settings_file,
+    system_data_dir,
     window_state_file,
 )
 
@@ -209,3 +214,65 @@ def test_the_location_modules_need_only_the_standard_library() -> None:
     )
     done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)
     assert done.stdout.strip() == "[]"
+
+
+# --- r9a: everything in the folder of the app (ANIMA_MERGER_HOME, set by launcher.py) ---
+
+APP = Path("/opt/someone/anima-merger-studio")
+
+
+def test_the_launcher_variable_puts_data_and_settings_in_the_app_folder() -> None:
+    env = {APP_HOME_ENV: str(APP), "XDG_DATA_HOME": "/data/x", "XDG_CONFIG_HOME": "/conf/y"}
+
+    assert APP_HOME_ENV == "ANIMA_MERGER_HOME"
+    for platform in ("linux", "darwin", "win32"):
+        assert default_data_dir(platform, env, HOME) == APP / "data"
+        assert default_config_dir(platform, env, HOME) == APP / "data" / "config"
+        assert settings_file(platform, env, HOME) == APP / "data" / "config" / SETTINGS_FILE_NAME
+
+
+def test_the_app_folder_of_the_variable_is_normalized_and_must_be_a_full_path() -> None:
+    assert app_home({APP_HOME_ENV: "/opt/x/../app/"}) == Path("/opt/app")
+    assert app_home({}) is None
+    assert app_home({APP_HOME_ENV: ""}) is None
+    with pytest.raises(DataDirError, match=APP_HOME_ENV):
+        app_home({APP_HOME_ENV: "relative/app"})
+    with pytest.raises(DataDirError, match=APP_HOME_ENV):
+        app_home({APP_HOME_ENV: "/opt/app\u200b"})
+
+
+def test_the_window_state_stays_beside_the_settings_in_the_app_folder() -> None:
+    env = {APP_HOME_ENV: str(APP)}
+    assert window_state_file("linux", env, HOME) == APP / "data" / "config" / "window.ini"
+
+
+def test_an_app_folder_longer_than_the_limit_is_refused() -> None:
+    with pytest.raises(DataDirError, match=APP_HOME_ENV):
+        app_home({APP_HOME_ENV: "/" + "a" * 5000})
+
+
+def test_the_system_data_folder_ignores_the_app_folder() -> None:
+    env = {APP_HOME_ENV: str(APP)}
+    assert system_data_dir("linux", env, HOME) == HOME / ".local/share/anima-merger-studio"
+
+
+def test_an_app_folder_that_can_be_written_is_accepted(tmp_path: Path) -> None:
+    check_app_home_writable(tmp_path / "app")  # not there yet: its parent decides
+    (tmp_path / "app" / "data").mkdir(parents=True)
+    check_app_home_writable(tmp_path / "app")
+
+
+@pytest.mark.skipif(
+    sys.platform == "win32" or os.geteuid() == 0, reason="POSIX permissions, not root"
+)
+def test_an_app_folder_that_cannot_be_written_stops_with_what_to_do(tmp_path: Path) -> None:
+    app = tmp_path / "app"
+    app.mkdir()
+    app.chmod(0o555)
+    try:
+        with pytest.raises(DataDirError) as raised:
+            check_app_home_writable(app)
+    finally:
+        app.chmod(0o755)
+    text = str(raised.value)
+    assert str(app) in text and "Copy the app" in text

@@ -49,10 +49,12 @@ def _found_lines(item: CivitaiFacts) -> list[str]:
         if item.verified
         else "the answer gave no SHA-256 to compare: probable"
     )
-    lines = [
-        f"Civitai ({_domain(item)}, checked {_date(item.checked_at_ns)}, {how}): "
-        f"{name}{kind}{creator}"
-    ]
+    when = (
+        f"from the .civitai.info file of {_date(item.checked_at_ns)}"
+        if item.source == "file"
+        else f"checked {_date(item.checked_at_ns)}"
+    )
+    lines = [f"Civitai ({_domain(item)}, {when}, {how}): {name}{kind}{creator}"]
     if not item.model_checked:
         lines.append(
             "  Creator and tags could not be asked: they are asked again at the next search"

@@ -515,3 +515,139 @@ text = "Un lavoro di questa pagina è in corso."
 source = "First fix {count} thing, listed above."
 plural = "First fix {count} things, listed above."
 forms = ["Prima sistema {count} cosa, elencata qui sopra.", "Prima sistema {count} cose, elencate qui sopra."]
+
+[[text]]
+source = "Save as preset..."
+text = "Salva come preset..."
+
+[[text]]
+source = "Keep these weights under a name, to use them again on a model with as many blocks."
+text = "Conserva questi pesi con un nome, per riusarli su un modello con lo stesso numero di blocchi."
+
+[[text]]
+source = "Delete preset..."
+text = "Elimina preset..."
+
+[[text]]
+source = "Your presets"
+text = "I tuoi preset"
+
+[[text]]
+source = "Your presets cannot be read (point here to see why)"
+text = "I tuoi preset non si possono leggere (passa qui sopra per il motivo)"
+
+[[text]]
+source = "{name} ({blocks} blocks)"
+text = "{name} ({blocks} blocchi)"
+
+[[text]]
+source = "These weights were written for {saved} blocks, and the model here has {blocks}. Choose a model with {saved} blocks to use them."
+text = "Questi pesi sono scritti per {saved} blocchi, e il modello qui ne ha {blocks}. Per usarli scegli un modello con {saved} blocchi."
+
+[[text]]
+source = "Delete the preset chosen in the list. The weights in the boxes stay."
+text = "Elimina il preset scelto nell'elenco. I pesi nelle caselle restano."
+
+[[text]]
+source = "Choose one of your presets in the list to delete it."
+text = "Per eliminare un tuo preset, sceglilo nell'elenco."
+
+[[text]]
+source = "Save as preset"
+text = "Salva come preset"
+
+[[text]]
+source = "Name of the preset:"
+text = "Nome del preset:"
+
+[[text]]
+source = "Not saved: the preset that was there is unchanged."
+text = "Non salvato: il preset che c'era non è cambiato."
+
+[[text]]
+source = "Preset {name} saved for {blocks} blocks: {weights}"
+text = "Preset {name} salvato per {blocks} blocchi: {weights}"
+
+[[text]]
+source = "Replace preset?"
+text = "Sostituire il preset?"
+
+[[text]]
+source = "You already have a preset called {name}, for {old} blocks. Replace it with these weights, for {new} blocks? The old weights are lost."
+text = "Hai già un preset chiamato {name}, per {old} blocchi. Vuoi sostituirlo con questi pesi, per {new} blocchi? I vecchi pesi si perdono."
+
+[[text]]
+source = "Delete preset?"
+text = "Eliminare il preset?"
+
+[[text]]
+source = "Delete your preset {name}? Its weights are lost; the ones in the boxes stay."
+text = "Vuoi eliminare il tuo preset {name}? I suoi pesi si perdono; quelli nelle caselle restano."
+
+[[text]]
+source = "Preset {name} deleted."
+text = "Preset {name} eliminato."
+
+[[text]]
+source = "Your own presets are used exactly as they were saved: no low or high value."
+text = "I tuoi preset si usano così come li hai salvati: senza valore basso o alto."
+
+[[text]]
+source = "the folder of this file could not be created ({reason})"
+text = "la cartella di questo file non si può creare ({reason})"
+
+[[text]]
+source = "the name is empty, or starts or ends with a space"
+text = "il nome è vuoto, oppure comincia o finisce con uno spazio"
+
+[[text]]
+source = "the name is longer than {limit} characters"
+text = "il nome ha più di {limit} caratteri"
+
+[[text]]
+source = "the name has control or invisible characters"
+text = "il nome ha caratteri di controllo o invisibili"
+
+[[text]]
+source = "The preset was not saved: {name} is the name of a preset of the app. Give it another name."
+text = "Il preset non è stato salvato: {name} è il nome di un preset dell'app. Dagli un altro nome."
+
+[[text]]
+source = "This preset was changed or deleted in another window: nothing was deleted here. The list now shows your presets as they are."
+text = "Questo preset è stato cambiato o eliminato in un'altra finestra: qui non è stato eliminato nulla. Ora l'elenco mostra i tuoi preset come sono."
+
+[[text]]
+source = "no model of Anima has {blocks} blocks"
+text = "nessun modello Anima ha {blocks} blocchi"
+
+[[text]]
+source = "a name is given to more than one preset"
+text = "lo stesso nome è dato a più di un preset"
+
+[[text]]
+source = "The preset was not saved: {problems}. Give it another name, with 1 to {limit} characters."
+text = "Il preset non è stato salvato: {problems}. Dagli un altro nome, da 1 a {limit} caratteri."
+
+[[text]]
+source = "The preset was not saved: {problems}"
+text = "Il preset non è stato salvato: {problems}"
+
+[[text]]
+source = "the file of your presets could not be read ({reason})"
+text = "il file dei tuoi preset non si può leggere ({reason})"
+
+[[text]]
+source = "the file of your presets is too big to be read"
+text = "il file dei tuoi preset è troppo grande per essere letto"
+
+[[text]]
+source = "the file of your presets is not valid ({problems})"
+text = "il file dei tuoi preset non è valido ({problems})"
+
+[[text]]
+source = "Fix the file by hand, or rename it to start again without presets (the app never overwrites a file of presets it cannot read)"
+text = "Correggi il file a mano, o rinominalo per ricominciare senza preset (l'app non sovrascrive mai un file di preset che non riesce a leggere)"
+
+[[text]]
+source = "The preset was not saved: you already have {limit}, the most the app keeps. Delete one you do not use."
+text = "Il preset non è stato salvato: ne hai già {limit}, il massimo che l'app conserva. Eliminane uno che non usi."

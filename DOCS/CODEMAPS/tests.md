@@ -49,7 +49,7 @@ tests/
 | `test_compat_*`, `test_compat_fix_*`, `test_cli_compat*`, `test_compat_advice_fix` | compatibility of LoRAs, `compat --epochs`, `compat-fix` (projectors, amount 0 and 1, byte determinism) |
 | `test_cli_*` (incl. `test_cli_setup*`, `test_cli_models*`, `test_cli_generate*`, `test_cli_grid*`, `test_cli_blocks*`, `test_cli_explore*`, `test_cli_history*`, `test_cli_library*`) | command line parsing, usage errors, text and JSON output, exit codes, `--events` |
 | `test_blockmap_*`, `test_inspect_*`, `test_compare`, `test_heatmap_*` | block map, file classification, comparisons, heat maps (data and terminal text) |
-| `test_runtime_*`, `test_bootstrap_*` | data folder, settings, model catalog and links, install planner, runner, lock, hardware, launch |
+| `test_runtime_*`, `test_bootstrap_*` | data folder, settings, model catalog and links, install planner, runner, lock, hardware, launch, old data, uninstall |
 | `test_preview_*`, `test_runtime_scripts_*` | generation requests and commands, memory profiles, grids, blocks, explore, sheets; the runtime scripts with fake torch, sd-scripts and Pillow |
 | `test_viewmodel_*` | the Qt-free form logic of every page: forms, validation, arguments, recipes, result words (91 files) |
 | `test_jobs_*` | job runner, queue, events, coalescing, display words |
@@ -79,7 +79,8 @@ Marker `integration` (set with `pytestmark` in each file). Most files read real 
 - 852 tests in 51 files: every page in both languages and both modes (`test_every_page.py`), hand-overs
   (`test_journeys.py`, `test_preview_handoff.py`), the jobs (`test_queue_page.py`, `test_shutdown.py`),
   the Library, History and Runtime windows, Settings, and each operation page (check, start, recipe,
-  help, problems).
+  help, problems). `test_manual_drift.py` fails when the generated part of the user manual
+  (`DOCS/manual/`) no longer matches the option cards of the pages.
 - The `e2e` marker is added to every test under `tests/e2e/` by `pytest_collection_modifyitems`
   (`tests/e2e/conftest.py`), so `pytest -m e2e` selects them.
 - Jobs run with fake children: `fakes.py` (`run_script`, `ev`) writes small Python programs that speak the

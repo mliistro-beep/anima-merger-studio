@@ -52,6 +52,8 @@ def assert_opens_its_card(button: HelpButton) -> None:
     [
         "setup.data-dir",
         "setup.limit.images-folder",
+        "setup.limit.output-folders",
+        "setup.limit.recent-files",
         "app.limit.graphics-card",
         "app.limit.language",
         "app.limit.settings-file",

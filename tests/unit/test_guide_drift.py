@@ -2,6 +2,7 @@
 
 import re
 from collections import Counter
+from pathlib import Path
 
 import pytest
 
@@ -27,7 +28,7 @@ from anima_merger.preview.grid_sheet_job import TILE_SIDE
 from anima_merger.preview.request import MAX_LORAS as GENERATE_MAX_LORAS
 from anima_merger.preview.request import MAX_SEED, MAX_TEXT_TOKENS
 from anima_merger.runtime.model_catalog import CATALOG
-from anima_merger.runtime.paths import IMAGES_FOLDER_NAME
+from anima_merger.runtime.paths import IMAGES_FOLDER_NAME, RuntimePaths
 from anima_merger.viewmodel.images_folder import MAX_COUNTED
 from anima_merger.viewmodel.preview_blocks_form import MAX_GROUPS
 from anima_merger.viewmodel.preview_explore_form import MAX_EXPLORE_MODELS
@@ -203,6 +204,7 @@ EXPECTED_LABELS = {
     "history.limit.added": "probabile",
     "generate.limit.from-png": "probabile",
     "generate.limit.memory": "da_verificare",
+    "generate.limit.connector": "certo",
     "generate.limit.speed": "probabile",
     "generate.limit.metadata": "certo",
     "generate.limit.exit-codes": "certo",
@@ -211,6 +213,7 @@ EXPECTED_LABELS = {
     "library.limit.app-files": "certo",
     "library.limit.names": "certo",
     "library.limit.folders": "certo",
+    "library.limit.copies": "certo",
     "library.limit.type": "certo",
     "library.limit.triggers": "probabile",
     "library.limit.tags-note": "certo",
@@ -221,8 +224,15 @@ EXPECTED_LABELS = {
     "library.limit.trash": "certo",
     "library.limit.trash-sources": "probabile",
     "library.limit.pictures": "certo",
+    "library.limit.cover": "certo",
     "library.limit.civitai": "certo",
-    "generate.model": "certo",
+    "library.limit.civitai-info": "certo",
+    "library.limit.civitai-images": "certo",
+    "library.warning.civitai-adult": "certo",
+    "license.full": "certo",
+    "app.limit.notice": "certo",
+    "app.limit.about": "certo",
+    "generate.model": "probabile",
     "generate.merge": "probabile",
     "generate.method": "da_verificare",
     "generate.weights": "da_verificare",
@@ -405,6 +415,12 @@ EXPECTED_LABELS = {
     "app.limit.language": "certo",
     "app.limit.events": "certo",
     "setup.limit.data-folder": "probabile",
+    "setup.limit.old-data": "probabile",
+    "setup.limit.uninstall": "probabile",
+    "setup.limit.menu": "probabile",
+    "setup.limit.output-folders": "certo",
+    "setup.limit.recent-files": "certo",
+    "anima.limit.saved-presets": "certo",
     "setup.limit.install": "certo",
     "setup.limit.safety": "certo",
     "setup.limit.computer": "certo",
@@ -574,11 +590,12 @@ def test_the_images_folder_cards_use_the_name_and_the_limit_of_the_code(language
     guide = load_guide(language)
     card = guide.card("setup.limit.images-folder")
 
-    assert IMAGES_FOLDER_NAME in card.what
+    # r9a: started by the launcher the images stay in `generated` of the data folder of the app
+    default = RuntimePaths(Path("/app/data")).default_images_dir.name
+    assert default in card.what
     assert str(MAX_COUNTED) in card.effect
-    assert "ANIMA_MERGER_DATA_DIR" in card.what
     for key in ("generate.out", "grid.out", "blocks.out", "explore.out"):
-        assert IMAGES_FOLDER_NAME in guide.card(key).what
+        assert default in guide.card(key).what
 
 
 @pytest.mark.parametrize("command", ["generate", "grid", "blocks", "explore"])
@@ -590,3 +607,22 @@ def test_the_help_of_the_terminal_names_the_default_folder_of_the_images(
     text = " ".join(capsys.readouterr().out.split())
     assert IMAGES_FOLDER_NAME in text
     assert "else in the 'generated' folder" not in text
+
+
+def test_the_info_file_card_gives_the_size_limit_of_the_code() -> None:
+    from anima_merger.library.civitai_info import MAX_INFO_BYTES
+
+    mib = MAX_INFO_BYTES // (1024 * 1024)
+    for language in available_languages():
+        card = load_guide(language).card("library.limit.civitai-info")
+        assert f"{mib} MB" in card.effect
+
+
+def test_the_civitai_images_card_gives_the_numbers_of_the_code() -> None:
+    from anima_merger.library.civitai_images import IMAGES_PER_FILE, MAX_IMAGE_BYTES, SIZED_WIDTH
+
+    mib = MAX_IMAGE_BYTES // (1024 * 1024)
+    for language in available_languages():
+        card = load_guide(language).card("library.limit.civitai-images")
+        assert f"{IMAGES_PER_FILE} " in card.what and f"{mib} MB" in card.effect
+        assert f"{SIZED_WIDTH} pixel" in card.effect

@@ -10,6 +10,7 @@ import pytest
 from anima_merger.bootstrap.plan import (
     APP_SOURCE_MESSAGE,
     APP_SOURCE_RELATIVE_MESSAGE,
+    CONSTRAINTS_FILE,
     EXTRA_PACKAGES,
     GIT_SAFE_OPTIONS,
     GPU_CHECK,
@@ -195,6 +196,8 @@ def test_the_requirements_come_from_sd_scripts_with_the_extra_packages(
         *pip_install(paths),
         "-r",
         "requirements.txt",
+        "-c",
+        str(CONSTRAINTS_FILE),
         *EXTRA_PACKAGES,
     )
     assert requirements.working_dir == paths.sd_scripts_dir
@@ -212,6 +215,14 @@ def test_the_app_is_installed_in_the_venv_from_its_source(
     assert app.command == (*pip_install(paths), "--force-reinstall", "--no-deps", str(source))
     assert app.marker == paths.markers_dir / "app.stamp"
     assert app.stamp == VERSION
+    # setuptools builds in the folder of the app: what an earlier build left there (a module
+    # since deleted) would end up in the installed app.
+    assert app.remove_first == source / "build"
+
+
+def test_only_the_app_step_removes_a_folder_first(paths: RuntimePaths, source: Path) -> None:
+    plan = plan_install(paths, request_for(source))
+    assert [s.key for s in plan.steps if s.remove_first is not None] == ["app"]
 
 
 def test_a_new_app_version_redoes_only_the_app_and_the_check(

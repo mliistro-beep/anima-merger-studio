@@ -1,8 +1,12 @@
 """The detail of a training on the Library page: General, Training and Tags, and its epochs."""
 
+from pathlib import Path
+
 from anima_merger.library.model import DeclaredSetting, LibraryIndex, TagEntry
 from anima_merger.library.runs import Run, runs_of
 from anima_merger.viewmodel.library_detail import (
+    EpochRow,
+    epoch_label,
     epoch_rows,
     general_rows,
     tag_rows,
@@ -100,6 +104,19 @@ def test_epoch_rows_mark_the_shown_and_the_chosen_epoch() -> None:
     assert rows[0].size == "2.0 KB"
 
 
+def test_an_epoch_in_the_drop_down_says_its_number_size_and_marks() -> None:
+    rows = epoch_rows(run())
+
+    assert epoch_label(rows[0]) == "acl-000001.safetensors - epoch 1 - 2.0 KB - shown, chosen"
+    assert epoch_label(rows[1]) == "acl.safetensors - epoch 2 - 2.0 KB"
+
+
+def test_an_epoch_without_a_number_leaves_it_out() -> None:
+    row = EpochRow(Path("/l/x.safetensors"), "x.safetensors", "", "1.0 KB", ())
+
+    assert epoch_label(row) == "x.safetensors - 1.0 KB"
+
+
 def test_the_less_common_facts_are_shown_too() -> None:
     rows = {
         row.label: row
@@ -116,3 +133,13 @@ def test_the_less_common_facts_are_shown_too() -> None:
     )
     assert training_rows(long)[1].value == "x (shortened)"
     assert tag_rows(facts("/l/x.safetensors", "x")) == ()
+
+
+def test_identical_copies_are_named_with_their_folder() -> None:
+    copy = Path("/krita/x/acl.safetensors")
+
+    rows = general_rows(facts("/l/acl/acl.safetensors"), (copy,))
+
+    assert rows[-1].value == str(copy)
+    assert rows[-1].folder == Path("/krita/x")
+    assert rows[-1].label.startswith("Identical copy")

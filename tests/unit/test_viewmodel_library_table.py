@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+from anima_merger.library.copies import find_copies
 from anima_merger.library.model import LibraryIndex, UserData
 from anima_merger.library.runs import runs_of
 from anima_merger.viewmodel.library_table import (
@@ -43,16 +44,8 @@ def test_one_row_per_training_with_its_columns() -> None:
 
     assert len(COLUMNS) == len(rows[0].cells)
     by_name = {row.cells[0]: row for row in rows}
-    assert by_name["acl"].cells == (
-        "acl",
-        "",
-        "28",
-        "kohya",
-        "2",
-        "acl (proposed)",
-        "/l/acl",
-    )
-    assert by_name["ink"].cells[1] == "Style" and by_name["ink"].cells[5] == "inky"
+    assert by_name["acl"].cells == ("acl", "", "28", "2", "acl (proposed)")
+    assert by_name["ink"].cells[1] == "Style" and by_name["ink"].cells[4] == "inky"
     assert by_name["bad"].marks == ("not readable",)
     assert by_name["r_remap40"].marks == ("made by this app",)
     assert by_name["acl"].key == (Path("/l/acl"), "acl")
@@ -87,3 +80,22 @@ def test_the_column_titles_follow_the_columns() -> None:
 
 def test_a_type_has_a_name() -> None:
     assert type_name("style") == "Style"
+
+
+def test_a_training_with_copies_elsewhere_is_marked() -> None:
+    sha = "a" * 64
+    index = LibraryIndex(
+        files=(
+            facts("/mine/x/x.safetensors", "x", sha256=sha),
+            facts("/krita/x/x.safetensors", "x", sha256=sha),
+            facts("/mine/y/y.safetensors", "y"),
+        )
+    )
+    runs = runs_of(index)
+    copies = find_copies(runs, (Path("/mine"), Path("/krita")))
+
+    marks = {row.key[0]: row.marks for row in table_rows(runs, copies)}
+
+    assert "copies in other folders" in marks[Path("/mine/x")]
+    assert marks[Path("/mine/y")] == ()
+    assert all("copies" not in mark for mark in table_rows(runs)[0].marks)

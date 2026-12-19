@@ -23,7 +23,8 @@ Without a usable NVIDIA card the last check does not pass: the installation is c
 same and the exit code is 0, with a warning that the previews will not work.
 
 The data folder is {DATA_DIR_ENV} if that variable is set, else the folder saved in the
-settings file (--data-dir saves it), else the default of the system. A folder the command creates
+settings file (--data-dir saves it), else 'data' in the folder of the app when it is started with
+launcher.py (the default of the system for a development install). A folder the command creates
 is private to you; a folder that belongs to another user is refused, because that user could
 change what the app runs. Every line the steps print is shown and saved in a log file in the
 data folder (logs/setup-DATE.log).

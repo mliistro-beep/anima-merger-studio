@@ -1,22 +1,11 @@
-"""The icon of the app, drawn from text (a real icon file comes with the packaging, M5)."""
+"""The icon of the app: the same SVG file the menu entry shows (`bootstrap.menu_entry`, M5f1)."""
 
-from PySide6.QtCore import QRect, Qt
-from PySide6.QtGui import QColor, QFont, QIcon, QPainter, QPixmap
+from pathlib import Path
 
-ICON_TEXT = "AM"
-_SIZE = 64
-_BACKGROUND = "#3b4a8c"
+from PySide6.QtGui import QIcon
+
+ICON_PATH = Path(__file__).parent / "assets" / "app-icon.svg"
 
 
 def app_icon() -> QIcon:
-    pixmap = QPixmap(_SIZE, _SIZE)
-    pixmap.fill(QColor(_BACKGROUND))
-    painter = QPainter(pixmap)
-    painter.setPen(QColor("white"))
-    font = QFont()
-    font.setBold(True)
-    font.setPixelSize(_SIZE // 2)
-    painter.setFont(font)
-    painter.drawText(QRect(0, 0, _SIZE, _SIZE), Qt.AlignmentFlag.AlignCenter, ICON_TEXT)
-    painter.end()
-    return QIcon(pixmap)
+    return QIcon(str(ICON_PATH))

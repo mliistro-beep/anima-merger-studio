@@ -22,7 +22,6 @@ from PySide6.QtWidgets import (
     QHeaderView,
     QMessageBox,
     QPushButton,
-    QScrollArea,
     QSplitter,
     QTableWidget,
     QTableWidgetItem,
@@ -35,11 +34,12 @@ from anima_merger.core.hashing import sha256_of_file
 from anima_merger.guide.error_groups import error_key
 from anima_merger.i18n import t
 from anima_merger.library.civitai_lookup import civitai_of
+from anima_merger.library.civitai_pictures import run_pictures
 from anima_merger.library.model import LibraryIndex
 from anima_merger.library.named_files import KnownFile
-from anima_merger.library.pictures_match import FoundPicture, pictures_of_run
+from anima_merger.library.pictures_match import FoundPicture
 from anima_merger.library.runs import Run, file_record_of
-from anima_merger.runtime.settings import Settings
+from anima_merger.runtime.settings import IMAGE_LEVELS, Settings
 from anima_merger.ui.background_call import BackgroundCall
 from anima_merger.ui.library_actions import LibraryActions
 from anima_merger.ui.library_detail_view import LibraryDetailView
@@ -47,6 +47,7 @@ from anima_merger.ui.library_filters import LibraryFilterBar
 from anima_merger.ui.library_scan import LibraryJob
 from anima_merger.ui.library_user_box import LibraryUserBox
 from anima_merger.ui.library_waiting import LibraryWaitingBox
+from anima_merger.ui.widgets.fitting_scroll import fitting_scroll_area
 from anima_merger.ui.widgets.help_card import HelpButton
 from anima_merger.ui.widgets.labels import plain_label
 from anima_merger.ui.widgets.styles import ERROR_STYLE
@@ -61,6 +62,7 @@ from anima_merger.viewmodel.library_edit import (
     forget_waiting,
     save_form,
     set_choice,
+    set_cover,
     waiting_entries,
 )
 from anima_merger.viewmodel.library_folders import scan_end_text, scan_job
@@ -115,6 +117,10 @@ def _problem(result: object) -> str:
     )
 
 
+_TABLE_WIDTH = 360  # the first width of the table, in pixels: room for its five columns
+_DETAIL_WIDTH = 520  # the first width of the detail: its seven tabs without scroll arrows
+
+
 class LibraryPage(QWidget):
     def __init__(
         self,
@@ -128,6 +134,7 @@ class LibraryPage(QWidget):
         self._settings_path = context.settings_path
         self._open_folders = context.change_library_folders
         self._send = context.send_from_library
+        self._compare_epochs = context.compare_epochs
         self._picture_in_preview = context.picture_in_preview
         self.move_to_trash: Callable[[Path], bool] = _qt_trash
         self.confirm = confirm or self._ask
@@ -166,6 +173,7 @@ class LibraryPage(QWidget):
         top.addWidget(self.scan_button)
         top.addWidget(self.folders_button)
         top.addWidget(HelpButton("library.action", language))
+        top.addWidget(HelpButton("library.limit.copies", language))
         self.filter_bar = LibraryFilterBar()
         self.filter_bar.changed.connect(self._fill_table)
         self.scanner = LibraryJob(self._worker, scan_end_text, self)
@@ -190,24 +198,27 @@ class LibraryPage(QWidget):
         civitai_tab.look_up_all_clicked.connect(lambda: self.look_up(every_file=True))
         civitai_tab.use_words_clicked.connect(self.use_words)
         self.detail.pictures_tab.use_in_preview.connect(self.picture_in_preview)
-        self.action_bar = LibraryActions(language)
+        self.detail.pictures_tab.cover_chosen.connect(self.choose_cover)
+        self.action_bar = LibraryActions(language, parent=self)
         self.action_bar.send_clicked.connect(self.send)
+        self.action_bar.compare_clicked.connect(self.compare_epochs)
         self.action_bar.trash_clicked.connect(self.trash)
         self.user_box = LibraryUserBox(language, confirm=lambda text: self.confirm(text))
         self.user_box.save_requested.connect(self.save_data)
-        right = QWidget()
-        right_layout = QVBoxLayout(right)
-        right_layout.addWidget(self.detail, 1)
-        right_layout.addWidget(self.action_bar)
-        right_layout.addWidget(self.user_box)
-        scroll = QScrollArea()
-        scroll.setWidgetResizable(True)
-        scroll.setWidget(right)
+        # Title, epoch, its buttons, the actions, then the tabs from Your data on (M5r3). It fits
+        # a normal window; a short window scrolls it up and down, never sideways.
+        self.detail.add_above_tabs(self.action_bar.epoch_bar)
+        self.detail.add_above_tabs(self.action_bar.send_bar)
+        self.detail.add_first_tab(self.user_box, t("Your data"))
+        self.detail_scroll = fitting_scroll_area(self.detail)
         splitter = QSplitter(Qt.Orientation.Horizontal)
         splitter.addWidget(self.table)
-        splitter.addWidget(scroll)
-        splitter.setStretchFactor(0, 3)
-        splitter.setStretchFactor(1, 2)
+        splitter.addWidget(self.detail_scroll)
+        # The table keeps the width of its five columns; the detail takes the rest and grows
+        # with the window (the divider can still be moved).
+        splitter.setStretchFactor(0, 0)
+        splitter.setStretchFactor(1, 1)
+        splitter.setSizes([_TABLE_WIDTH, _DETAIL_WIDTH])
         self.message_label = plain_label(wrap=True)
         self.error_help = HelpButton(error_key(_ERRORS), language)  # beside an error only
         self.error_help.setVisible(False)
@@ -246,7 +257,11 @@ class LibraryPage(QWidget):
         if self.state is not None and self._folders_before is None:
             self._folders_before = self.state.folders
         if self.state is not None:
-            self.state = dataclasses.replace(self.state, civitai=settings.civitai_sites)
+            self.state = dataclasses.replace(
+                self.state,
+                civitai=settings.civitai_sites,
+                image_limit=IMAGE_LEVELS[settings.civitai_image_limit],
+            )
             self._update_buttons()
         self.refresh()
 
@@ -270,6 +285,7 @@ class LibraryPage(QWidget):
 
     def _show_state(self, state: LibraryState) -> None:
         self.state = state
+        self.detail.copies = state.copies
         self.status_label.setText("\n".join(status_lines(state)))
         self.status_label.setStyleSheet("")
         self._read_failed = False
@@ -282,7 +298,7 @@ class LibraryPage(QWidget):
         return () if self.state is None else filtered(self.state.runs, self.filter_bar.filters())
 
     def _fill_table(self) -> None:
-        rows = table_rows(self.shown_runs())
+        rows = table_rows(self.shown_runs(), None if self.state is None else self.state.copies)
         self.table.blockSignals(True)
         self.table.clearSelection()  # rows may have moved: only the selected training is marked
         self.table.setRowCount(len(rows))
@@ -343,7 +359,8 @@ class LibraryPage(QWidget):
     def _pictures(self, run: Run | None) -> tuple[FoundPicture, ...]:
         if run is None or self.state is None:
             return ()
-        return pictures_of_run(self.state.index, run)
+        state = self.state
+        return run_pictures(state.index, run, state.images_root, state.image_limit)
 
     def _epoch_picked(self, path: object) -> None:
         """The user selected another epoch: ask before it drops changes of the file alone."""
@@ -354,6 +371,7 @@ class LibraryPage(QWidget):
             self.detail.blockSignals(True)
             self.detail.show_run(run, self._selected_file, self._pictures(run))  # keeps the form
             self.detail.blockSignals(False)
+            self.detail.show_first_tab()  # Your data, where the kept changes are
             return
         if self.user_box.would_drop_edits(run, facts):
             self.user_box.show_for(None, None, None)
@@ -428,6 +446,24 @@ class LibraryPage(QWidget):
             done,
         )
 
+    def choose_cover(self, picture: object) -> None:
+        """Save `picture` as the cover of the selected training; None forgets the choice."""
+        state, path = self.state, self.detail.selected_path()
+        if state is None or path is None or not self._can_write():
+            return
+        cover = picture if isinstance(picture, Path) else None
+        done = t("The cover is saved.") if cover is not None else t("The automatic cover is back.")
+        self._write(
+            lambda: set_cover(
+                state.index_path,
+                path,
+                cover,
+                hash_file=sha256_of_file,
+                image_limit=state.image_limit,
+            ),
+            done,
+        )
+
     def forget(self, place: object) -> None:
         state = self.state
         if state is None or not self._can_write():
@@ -446,6 +482,12 @@ class LibraryPage(QWidget):
     def send(self, target: SendTarget, path: Path) -> None:
         """Hand the epoch to another page; say why when it cannot take it."""
         problem = self._send(target, path)
+        if problem:
+            self._say(problem, error=True)
+
+    def compare_epochs(self, paths: tuple[Path, ...]) -> None:
+        """Hand the epochs of the training to the Compatibility page; say why when it cannot."""
+        problem = self._compare_epochs(paths)
         if problem:
             self._say(problem, error=True)
 

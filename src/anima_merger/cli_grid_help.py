@@ -89,8 +89,9 @@ next, lighter profile for the rest of the work and redoes only the cells not yet
 
 The folder. --out DIR is the folder of the grid. Without it a new folder grid_MODEL_DATE-TIME is
 made in the folder of the images of the settings, else in the folder
-'Anima Merger Studio' among your pictures ('generated' in the data folder when there is no
-folder of pictures, or when the variable ANIMA_MERGER_DATA_DIR is set).
+'generated' of the data folder, inside the folder of the app when it is started with
+launcher.py or when the variable ANIMA_MERGER_DATA_DIR is set ('Anima Merger Studio' among your
+pictures for a development install).
 Cells are named cell_X-Y[-Z].png with the position on each axis from 01, for example
 cell_01-03.png, and the same definition always gives the same names. grid.json holds the
 definition (file names, never folders), the model files (resolved path, size and time of each) and

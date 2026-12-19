@@ -106,8 +106,8 @@ source = "Where the app keeps its Python environment, models and generated files
 text = "Dove l'app tiene il suo ambiente Python, i modelli e i file generati. Può occupare più di 10 GB, quindi scegli un disco con abbastanza spazio. Una modifica ha effetto dal prossimo avvio dell'app."
 
 [[text]]
-source = "Where the generated preview images are saved. Leave it empty to use the folder Anima Merger Studio among your pictures. The line below says which folder is in use. A folder chosen with Browse, or written and confirmed with Enter, is saved at once; otherwise press Save."
-text = "Dove vengono salvate le immagini di anteprima generate. Lascia vuoto per usare la cartella Anima Merger Studio tra le tue immagini. La riga sotto dice quale cartella è in uso. Una cartella scelta con Sfoglia, o scritta e confermata con Invio, si salva subito; altrimenti premi Salva."
+source = "Where the generated preview images are saved. Leave it empty to use the folder generated in the data folder. The line below says which folder is in use. A folder chosen with Browse, or written and confirmed with Enter, is saved at once; otherwise press Save."
+text = "Dove vengono salvate le immagini di anteprima generate. Lascia vuoto per usare la cartella generated nella cartella dati. La riga sotto dice quale cartella è in uso. Una cartella scelta con Sfoglia, o scritta e confermata con Invio, si salva subito; altrimenti premi Salva."
 
 [[text]]
 source = "Which graphics card makes the previews, when the computer has more than one (0 is the first). Automatic uses the first. Merging and analysis do not use it."
@@ -276,3 +276,163 @@ text = "La cartella scritta nelle Impostazioni, {path}, non si può usare: scegl
 [[text]]
 source = "The folder could not be checked yet: the disk may be slow or not answer."
 text = "Non è ancora stato possibile controllare la cartella: il disco può essere lento o non rispondere."
+
+[[text]]
+source = "Folder for new checkpoints"
+text = "Cartella dei nuovi checkpoint"
+
+[[text]]
+source = "Folder for new LoRAs"
+text = "Cartella delle nuove LoRA"
+
+[[text]]
+source = "Where to save new models (optional)"
+text = "Dove salvare i nuovi modelli (facoltativo)"
+
+[[text]]
+source = "The folder of the input file"
+text = "La cartella del file di partenza"
+
+[[text]]
+source = "Where Browse of the Output file opens for a checkpoint (Merge, Bake LoRA, Convert). Empty: the folder of the input file. Saved at once."
+text = "Dove si apre Sfoglia del File di uscita per un checkpoint (Merge, Bake LoRA, Converti). Vuota: la cartella del file di partenza. Si salva subito."
+
+[[text]]
+source = "Where Browse of the Output file opens for a LoRA (Merge LoRA, Resize LoRA, Extract LoRA, Fix conflict, Convert and remap). Empty: the folder of the input file, or the last folder used for Extract LoRA. Saved at once."
+text = "Dove si apre Sfoglia del File di uscita per una LoRA (Merge LoRA, Resize LoRA, Estrai LoRA, Correggi conflitto, Converti e rimappa). Vuota: la cartella del file di partenza, o per Estrai LoRA l'ultima cartella usata. Si salva subito."
+
+[[text]]
+source = "{folder}: saved."
+text = "{folder}: salvata."
+
+[[text]]
+source = "{folder}: choice removed, the folder of the input file is used."
+text = "{folder}: scelta tolta, vale la cartella del file di partenza."
+
+[[text]]
+source = "{path}: this folder is in a cache folder (like .cache), which is hidden, and cleaning programs may delete what is in it. Choose another folder for the models you want to keep."
+text = "{path}: questa cartella è dentro una cache (come .cache), che è nascosta, e i programmi di pulizia possono cancellarne il contenuto. Scegli un'altra cartella per i modelli che vuoi tenere."
+
+[[text]]
+source = "{path}: this folder is among the temporary files: the system may delete the models in it, for example when the computer starts again, and may keep them in RAM, which a checkpoint can fill. Choose another folder."
+text = "{path}: questa cartella è tra i file temporanei: il sistema può cancellare i modelli che contiene, per esempio al riavvio del computer, e può tenerli nella RAM, che un checkpoint può riempire. Scegli un'altra cartella."
+
+[[text]]
+source = "Write the full path of a folder, or choose it with Browse. It was not saved."
+text = "Scrivi il percorso completo di una cartella, o sceglila con Sfoglia. Non è stata salvata."
+
+[[text]]
+source = "{folder}: this folder does not exist, so it was not saved. Check the spelling and that the disk is connected, or make the folder first."
+text = "{folder}: questa cartella non esiste, quindi non è stata salvata. Controlla come è scritta e che il disco sia collegato, oppure crea prima la cartella."
+
+[[text]]
+source = "{path}: this folder is not there now (a disk not connected?). Until it is back, Browse opens in the folder of the input file, as without a folder here."
+text = "{path}: questa cartella ora non c'è (un disco non collegato?). Finché non torna, Sfoglia si apre nella cartella del file di partenza, come se qui non ci fosse una cartella."
+
+[[text]]
+source = "{path}: this cannot be an output folder ({problems}). Give the full path of a folder"
+text = "{path}: questa non può essere una cartella di uscita ({problems}). Indica il percorso completo di una cartella"
+
+[[text]]
+source = "Recent"
+text = "Recenti"
+
+[[text]]
+source = "Recent files for {label}"
+text = "File recenti per {label}"
+
+[[text]]
+source = "The last files chosen in the fields of this kind: the last 10 checkpoints and the last 10 LoRAs. The list stays on this computer."
+text = "Gli ultimi file scelti nei campi di questo tipo: gli ultimi 10 checkpoint e le ultime 10 LoRA. L'elenco resta su questo computer."
+
+[[text]]
+source = "{path}: this file is not there now. It was moved, renamed or deleted, or its disk is not connected. Choose it again with Browse."
+text = "{path}: questo file ora non c'è. È stato spostato, rinominato o cancellato, o il suo disco non è collegato. Sceglilo di nuovo con Sfoglia."
+
+[[text]]
+source = "The list could not be read or saved (point here to see why)"
+text = "L'elenco non si può leggere o salvare (passa qui sopra per il motivo)"
+
+[[text]]
+source = "No recent file yet"
+text = "Ancora nessun file recente"
+
+[[text]]
+source = "Clear the recent files (checkpoints and LoRAs)"
+text = "Svuota i recenti (checkpoint e LoRA)"
+
+[[text]]
+source = "Empties the list only: no file is deleted."
+text = "Svuota solo l'elenco: nessun file viene cancellato."
+
+[[text]]
+source = "{file} - not there now"
+text = "{file} - ora non c'è"
+
+[[text]]
+source = "Clear the recent files"
+text = "Svuota i recenti"
+
+[[text]]
+source = "Empties the list of the Recent buttons, for checkpoints and LoRAs. No file is deleted."
+text = "Svuota l'elenco dei pulsanti Recenti, per checkpoint e LoRA. Nessun file viene cancellato."
+
+[[text]]
+source = "Recent files"
+text = "File recenti"
+
+[[text]]
+source = "The list is empty. No file was deleted."
+text = "L'elenco è vuoto. Nessun file è stato cancellato."
+
+[[text]]
+source = "{name} (in {folder})"
+text = "{name} (in {folder})"
+
+[[text]]
+source = "Checkpoints"
+text = "Checkpoint"
+
+[[text]]
+source = "Clear the recent files (in the Settings) to start a new list; no model is touched"
+text = "Svuota i recenti (nelle Impostazioni) per cominciare un nuovo elenco; nessun modello viene toccato"
+
+[[text]]
+source = "the list of the recent files could not be read ({reason})"
+text = "l'elenco dei file recenti non si può leggere ({reason})"
+
+[[text]]
+source = "the list of the recent files is too big to be read"
+text = "l'elenco dei file recenti è troppo grande per essere letto"
+
+[[text]]
+source = "the list of the recent files is not valid ({problems})"
+text = "l'elenco dei file recenti non è valido ({problems})"
+
+[[text]]
+source = "this file cannot be kept among the recent files ({problems})"
+text = "questo file non si può tenere tra i recenti ({problems})"
+
+[[text]]
+source = "Rename it or its folder to have it there; it can be used all the same"
+text = "Rinomina il file o la sua cartella per averlo lì; si può usare comunque"
+
+[[text]]
+source = "Preview models"
+text = "Modelli delle anteprime"
+
+[[text]]
+source = "Folders and recent files"
+text = "Cartelle e recenti"
+
+[[text]]
+source = "Library and Civitai"
+text = "Libreria e Civitai"
+
+[[text]]
+source = "the image limit {limit} needs the adult levels unlocked"
+text = "il limite delle immagini {limit} richiede i livelli per adulti sbloccati"
+
+[[text]]
+source = "the image limit {limit} shows adult content: unlock the adult levels first (--adult in the terminal, or the box in Settings), only if you are an adult"
+text = "il limite delle immagini {limit} mostra contenuti per adulti: prima sblocca i livelli per adulti (--adult nel terminale, o la casella nelle Impostazioni), solo se sei maggiorenne"

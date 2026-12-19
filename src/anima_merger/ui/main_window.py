@@ -18,21 +18,21 @@ from PySide6.QtWidgets import (
     QApplication,
     QCheckBox,
     QHBoxLayout,
-    QListWidget,
-    QListWidgetItem,
+    QPushButton,
     QStackedWidget,
     QVBoxLayout,
     QWidget,
 )
 
 from anima_merger.i18n import N_, current_language, t
+from anima_merger.ui.about_dialog import AboutDialog
 from anima_merger.ui.background_call import wait_for_calls
 from anima_merger.ui.compat_fix_page import CompatFixPage
 from anima_merger.ui.compat_page import CompatPage
 from anima_merger.ui.history_send import load_into_page
 from anima_merger.ui.job_worker import JobWorker
 from anima_merger.ui.library_page import LibraryPage
-from anima_merger.ui.library_send import send_lora
+from anima_merger.ui.library_send import send_epochs, send_lora
 from anima_merger.ui.lora_merge_page import LoraMergePage
 from anima_merger.ui.merge_page import MergePage
 from anima_merger.ui.pages import PAGES, PageContext, PageSpec
@@ -44,6 +44,7 @@ from anima_merger.ui.widgets.help_card import HelpButton
 from anima_merger.ui.widgets.labels import plain_label
 from anima_merger.ui.widgets.message_box import ask_yes_no, tell
 from anima_merger.ui.widgets.mode_switch import ModeController
+from anima_merger.ui.widgets.page_buttons import PageButtons
 from anima_merger.viewmodel.bake_form import BakeLoraRow
 from anima_merger.viewmodel.compat_fix_handoff import FixPair, replaced_files
 from anima_merger.viewmodel.compat_run import dropped_loras
@@ -128,7 +129,7 @@ class MainWindow(QWidget):
         self._notify = notify or (lambda text: tell_still_stopping(self, text))
         self._confirm_replace = confirm_replace or (lambda text: ask_to_replace(self, text))
         self.setWindowTitle(APP_NAME)
-        self.sidebar = QListWidget()
+        self.sidebar = PageButtons()
         self.sidebar.setFixedWidth(_SIDEBAR_WIDTH)
         self.sidebar.setAccessibleName(t("Pages"))
         self.stack = QStackedWidget()
@@ -154,14 +155,16 @@ class MainWindow(QWidget):
             self.load_from_history,
             self.picture_in_preview,
             self.show_page,
+            compare_epochs=self.compare_epochs_from_library,
         )
         self.runtime_dialog: RuntimeDialog | None = None
+        self.about_dialog: AboutDialog | None = None
         self._pages: dict[str, QWidget] = {}
         for spec in specs:
             self._pages[spec.key] = spec.build(context)
-            entry = QListWidgetItem(t(spec.title))
-            entry.setToolTip(t(spec.summary))  # what the page does, also before it is opened
-            self.sidebar.addItem(entry)
+            self.sidebar.add_page(
+                t(spec.title), t(spec.summary), t(spec.group) if spec.group else ""
+            )
             self.stack.addWidget(self._pages[spec.key])
         settings, preview = self._pages.get("settings"), self._pages.get("preview")
         if isinstance(settings, SettingsPage) and isinstance(preview, PreviewPage):
@@ -170,8 +173,15 @@ class MainWindow(QWidget):
         if isinstance(settings, SettingsPage) and isinstance(library, LibraryPage):
             settings.settings_saved.connect(library.settings_changed)
         self.sidebar.currentRowChanged.connect(self.stack.setCurrentIndex)
+        self.about_button = QPushButton(t("Information"))
+        self.about_button.setToolTip(t("Version, license and credits of the app"))
+        self.about_button.setFixedWidth(_SIDEBAR_WIDTH)
+        self.about_button.clicked.connect(self.open_about_dialog)
+        side = QVBoxLayout()
+        side.addWidget(self.sidebar, 1)
+        side.addWidget(self.about_button)
         body = QHBoxLayout()
-        body.addWidget(self.sidebar)
+        body.addLayout(side)
         body.addWidget(self.stack, 1)
         layout = QVBoxLayout(self)
         self.advanced_check = QCheckBox(t("Advanced mode"))
@@ -191,6 +201,15 @@ class MainWindow(QWidget):
         layout.addLayout(body, 1)
         layout.addLayout(bottom)
         self._restore()
+
+    def open_about_dialog(self) -> AboutDialog:
+        """Show Information (version, license, credits), made once and kept."""
+        if self.about_dialog is None:
+            self.about_dialog = AboutDialog(parent=self)
+        self.about_dialog.show()
+        self.about_dialog.raise_()
+        self.about_dialog.activateWindow()
+        return self.about_dialog
 
     def open_runtime_dialog(self) -> RuntimeDialog:
         """Show the Runtime and models window, made once and kept: a job it started keeps its
@@ -373,6 +392,7 @@ class MainWindow(QWidget):
         page = self._pages.get("settings")
         if isinstance(page, SettingsPage):
             self.show_page("settings")
+            page.show_tab("general")
             page.images_dir_picker.edit.setFocus()
 
     def change_library_folders(self) -> None:
@@ -380,11 +400,16 @@ class MainWindow(QWidget):
         page = self._pages.get("settings")
         if isinstance(page, SettingsPage):
             self.show_page("settings")
+            page.show_tab("library")
             page.library_box.add_button.setFocus()
 
     def send_from_library(self, target: SendTarget, path: Path) -> str:
         """Hand the LoRA at `path` of the Library to another page and show it (`library_send`)."""
-        return send_lora(self._pages, self.show_page, target, path)
+        return send_lora(self._pages, self.show_page, target, path, self._confirm_replace)
+
+    def compare_epochs_from_library(self, paths: tuple[Path, ...]) -> str:
+        """Show the Compatibility page comparing these epochs of a training (`library_send`)."""
+        return send_epochs(self._pages, self.show_page, paths, self._confirm_replace)
 
     def load_from_history(self, command: str, path: Path) -> str:
         """Load the model at `path`, written by `command`, into the page of that operation and

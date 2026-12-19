@@ -88,17 +88,19 @@ def memory_with_merge_advice(
     memory: MemoryPlan,
     free_vram_mib: int | None,
     available_ram_mib: int | None,
+    extra_ram_mib: int = 0,
 ) -> MemoryPlan:
     """`memory` with, when only the merge makes the RAM fall short, the way to save the merged
-    model instead (the ready `merge` line); any other shortage is left as it is."""
+    model instead (the ready `merge` line); any other shortage is left as it is.
+    `extra_ram_mib` is the one `memory` was made with (the latents of a grid)."""
     use = request.merge
     if use is None or memory.problem is None:
         return memory
     without = request.model_copy(update={"merge": None})
-    if memory_plan(without, free_vram_mib, available_ram_mib).problem is not None:
+    profile = memory_plan(without, free_vram_mib, available_ram_mib, extra_ram_mib).profile
+    if profile is None:
         return memory
     ready = ready_merge_command(use) or _UNUSUAL
-    problem = _RAM_SHORT.format(
-        base=memory.problem, cost=merge_ram_mib(request.blocks), ready=ready
-    )
+    cost = merge_ram_mib(profile, request.blocks, gpu=free_vram_mib is not None)
+    problem = _RAM_SHORT.format(base=memory.problem, cost=cost, ready=ready)
     return replace(memory, problem=problem)

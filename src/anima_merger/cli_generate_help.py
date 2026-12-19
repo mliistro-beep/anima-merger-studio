@@ -13,6 +13,10 @@ with --merge instead of --model; the text encoder and the VAE are the two files
 linked or downloaded with 'anima-merger models'. Your files are only read, and the image is
 never written over a file that exists (certo).
 
+A checkpoint with the Semantic Connector (Anima-3.8B v1.1) is refused, as --model or as model A of
+--merge: it also needs the Qwen3.5 4B text encoder, which this command does not load (certo). Use
+Anima-3.8B without the connector here, or ComfyUI or Forge with the extension for Anima-3.8B.
+
 Before the first image the runtime must be installed ('anima-merger setup') and the two models
 ready ('anima-merger models'): if not, the command stops at once and says which command to run.
 The runtime keeps its own copy of the app; at the same version a change made to the source of the
@@ -33,13 +37,14 @@ the first, must be the one with the most blocks, and the LoRAs are checked again
 count of A. Your checkpoints are only read, and the command stops with a message if one of them
 changes while it loads. The image of a merge made this way was the same, pixel for pixel, as the
 image made from the saved file, in the one test made on two checkpoints of 28 blocks (probabile).
-  Cost. It takes about 16 seconds more with two checkpoints of 28 blocks, and about 6 GB of
-  peak RAM instead of 5 GB, measured once at 28 blocks (probabile); for 40 blocks the figures
-  are taken in proportion (probabile) and for 52 blocks they were never measured (da verificare
-  su Anima). The cosine methods read the sources once more, which takes longer. --check shows
-  the RAM with the merge. If the free RAM is enough for the image but not for the merge, the
-  command stops before starting and prints the ready 'anima-merger merge' line: save the model,
-  then run generate with --model on the new file.
+  Cost. It takes 16 to 27 seconds more with two checkpoints of 28 blocks, and about 50 with one of
+  52 and one of 40 (few measures: probabile). With the standard memory profile it needs no more
+  RAM than one model; the lighter profiles keep the model in RAM and need about 1 GB more at 28
+  blocks, in proportion for more blocks (da verificare su Anima). The cosine methods read
+  the sources once more, which takes longer. --check shows the RAM with the merge. If the free
+  RAM is enough for the image but not for the merge, the command stops before starting and prints
+  the ready 'anima-merger merge' line: save the model, then run generate with --model on the new
+  file.
   Methods, as in 'merge' (the label says how far each is known):
 {methods}
   The metadata of the image says 'temporary merge of A + B' as its model (file names only, never
@@ -91,8 +96,10 @@ much less GPU memory) and low_vram (also the text encoder runs on the CPU). If t
 out during the image the next, lighter profile is tried, without making the image smaller. The
 lighter profiles use more RAM: if the RAM is not enough they are not tried, because a computer
 that runs out of RAM freezes instead of giving an error. The figures are measured with 28 blocks
-(certo), in proportion for 40 blocks with one measure (probabile), never measured for 52 blocks
-(da verificare su Anima). The graphics card is the one in the settings (gpu_index), else the first.
+(certo). With the standard profile those for 40 and 52 blocks have measures behind them, and the
+RAM is about 4 GB for every model (probabile); for the lighter profiles they are only in
+proportion, never measured for 52 blocks (da verificare su Anima).
+The graphics card is the one in the settings (gpu_index), else the first.
 The GPU must be free: close Krita, ComfyUI and other programs that hold GPU memory. If no
 usable GPU is found (nvidia-smi is missing, or it does not list the card of gpu_index) the
 command warns you: the image would be made on the CPU, which is very slow, hours (probabile);
@@ -110,8 +117,9 @@ message says where; rename it to a .png name of your choice to keep it, or run a
 
 Where it goes. With --out FILE (a new .png in an existing folder) the image is written there.
 Without it, in the folder of the images of the settings, else in the folder
-'Anima Merger Studio' among your pictures ('generated' in the data folder when there is no
-folder of pictures, or when the variable ANIMA_MERGER_DATA_DIR is set),
+'generated' of the data folder, inside the folder of the app when it is started with
+launcher.py or when the variable ANIMA_MERGER_DATA_DIR is set ('Anima Merger Studio' among your
+pictures for a development install),
 as MODEL_sSEED_YYYYMMDD-HHMMSS.png; if that name exists, -2, -3 and so on are added.
 
 Metadata. The PNG holds the values in the format that Civitai and image viewers read, and a JSON

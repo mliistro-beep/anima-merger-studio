@@ -404,3 +404,11 @@ text = "Apre la pagina Anteprima in modalità Immagine con le due LoRA di questa
 [[text]]
 source = "Open the Preview page in Image mode with the reference and the new LoRA at strength 1, to make a test image. They replace the LoRAs now in its list (it asks first when that list has other files); nothing starts by itself."
 text = "Apre la pagina Anteprima in modalità Immagine con il riferimento e la nuova LoRA a forza 1, per fare un'immagine di prova. Prendono il posto delle LoRA ora nella sua lista (chiede prima quando la lista ha altri file); non parte niente da solo."
+
+[[text]]
+source = "this checkpoint has the Semantic Connector (Anima-3.8B v1.1), which also needs the Qwen3.5 4B text encoder. The previews of this app do not load it, so the image would not be the one of this model"
+text = "questo checkpoint ha il Semantic Connector (Anima-3.8B v1.1), che richiede anche il text encoder Qwen3.5 4B. Le anteprime di questa app non lo caricano, quindi l'immagine non sarebbe quella di questo modello"
+
+[[text]]
+source = "Use a checkpoint such as Anima-3.8B without the connector, or make the image in ComfyUI or Forge with the extension for Anima-3.8B. Merging, baking, analysing and converting this file work"
+text = "Usa un checkpoint come Anima-3.8B senza il connector, oppure fai l'immagine in ComfyUI o Forge con l'estensione per Anima-3.8B. Merge, applicazione di LoRA, analisi e conversione di questo file funzionano"

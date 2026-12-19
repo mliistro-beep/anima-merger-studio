@@ -42,6 +42,7 @@ class DetailRow:
     value: str
     reliability: str = ""  # one of the reliability labels, "" for plain facts (a path)
     heading: bool = False  # the title of a group of rows
+    folder: Path | None = None  # a folder the row can open (an identical copy)
 
 
 @dataclass(frozen=True)
@@ -69,8 +70,8 @@ def _generation(facts: FileFacts) -> DetailRow:
     return DetailRow(t("Generation"), f"{blocks}, {t(_HOW[how])}", _HOW_RELIABILITY[how])
 
 
-def general_rows(facts: FileFacts) -> tuple[DetailRow, ...]:
-    """What the file is: names, generation, format, rank, alpha, hash."""
+def general_rows(facts: FileFacts, copies: tuple[Path, ...] = ()) -> tuple[DetailRow, ...]:
+    """What the file is: names, generation, format, rank, alpha, hash, identical copies."""
     rows = [DetailRow(t("File"), str(facts.path)), DetailRow(t("Size"), format_size(facts.size))]
     if facts.problem is not None:
         return (*rows, DetailRow(t("Not readable as a LoRA"), facts.problem, CERTAIN))
@@ -93,6 +94,8 @@ def general_rows(facts: FileFacts) -> tuple[DetailRow, ...]:
     ]
     if facts.sha256 is not None:
         rows.append(DetailRow(t("SHA-256"), facts.sha256, CERTAIN))
+    label = t("Identical copy (double-click opens its folder)")
+    rows += [DetailRow(label, str(path), CERTAIN, folder=path.parent) for path in copies]
     return tuple(rows)
 
 
@@ -118,6 +121,17 @@ def tag_rows(facts: FileFacts) -> tuple[DetailRow, ...]:
         rows.append(DetailRow(t("Images of the dataset"), str(facts.images), PROBABLE))
     rows += [DetailRow(entry.tag, str(entry.count), PROBABLE) for entry in facts.tags]
     return tuple(rows)
+
+
+def epoch_label(row: EpochRow) -> str:
+    """One line for the drop-down of the epochs: name, epoch number, size and marks."""
+    parts = [row.name]
+    if row.epoch:
+        parts.append(t("epoch {number}", number=row.epoch))
+    parts.append(row.size)
+    if row.marks:
+        parts.append(", ".join(row.marks))
+    return " - ".join(parts)
 
 
 def epoch_rows(run: Run) -> tuple[EpochRow, ...]:

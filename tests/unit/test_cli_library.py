@@ -14,10 +14,12 @@ import pytest
 
 from anima_merger import cli_library
 from anima_merger.cli import main
+from anima_merger.core.hashing import sha256_of_file
 from anima_merger.library.index_file import index_lock, load_index, save_index
 from anima_merger.library.model import Anchor, RunRecord, UserData
 from anima_merger.library.pictures_scan import scan_pictures
 from anima_merger.library.scan import rebase_scan
+from tests.unit.civitai_helpers import version_answer
 from tests.unit.library_helpers import make_epoch
 from tests.unit.picture_helpers import merger_texts, write_png
 
@@ -550,3 +552,78 @@ def test_no_file_is_read_while_the_scan_holds_the_library(
     assert run(capsys, "scan")[0] == 0
 
     assert read == [] and _note_of(home) == "mine"
+
+
+def test_set_cover_chooses_a_picture_and_show_says_it(
+    home: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    lib = loras(home)
+    sample = lib / "acl" / "sample" / "acl_e000001_00_20261122083834_42.png"
+    write_png(sample)
+    write_png(lib / "acl" / "acl.preview.png")
+    run(capsys, "folders", "add", str(lib))
+    run(capsys, "scan")
+    epoch = lib / "acl" / "acl.safetensors"
+    assert "Cover: automatic, beside the file" in run(capsys, "show", str(epoch))[1]
+
+    code, out, _ = run(capsys, "set", str(epoch), "--cover", str(sample))
+
+    assert code == 0 and "saved" in out
+    assert f"Cover: yours, {sample}" in run(capsys, "show", str(epoch))[1]
+    run(capsys, "set", str(epoch), "--no-cover")
+    assert "Cover: automatic" in run(capsys, "show", str(epoch))[1]
+
+
+def test_a_cover_that_scan_did_not_find_is_refused_with_what_to_do(
+    home: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    lib = ready(home, capsys)
+    elsewhere = home / "other.png"
+    write_png(elsewhere)
+
+    code, _, err = run(
+        capsys, "set", str(lib / "acl" / "acl.safetensors"), "--cover", str(elsewhere)
+    )
+
+    assert code != 0 and "not among the pictures found by Scan" in err and "scan" in err
+
+
+def test_a_cover_given_through_a_link_is_the_picture_scan_found(
+    home: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    lib = loras(home)
+    picture = lib / "acl" / "acl.preview.png"
+    write_png(picture)
+    run(capsys, "folders", "add", str(lib))
+    run(capsys, "scan")
+    link = home / "link"
+    link.symlink_to(lib / "acl")
+
+    code, out, _ = run(
+        capsys, "set", str(lib / "acl" / "acl.safetensors"), "--cover", str(link / picture.name)
+    )
+
+    assert code == 0 and "saved" in out
+    assert (
+        f"Cover: yours, {picture}" in run(capsys, "show", str(lib / "acl" / "acl.safetensors"))[1]
+    )
+
+
+def test_a_scan_reads_the_civitai_info_files_and_show_says_where_from(
+    home: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    lib = ready(home, capsys)
+    final = lib / "acl" / "acl.safetensors"
+    (lib / "acl" / "acl.civitai.info").write_text(
+        json.dumps(version_answer(sha256_of_file(final))), encoding="utf-8"
+    )
+    (lib / "ink" / "ink.civitai.info").write_text("{broken", encoding="utf-8")
+
+    code, out, _ = run(capsys, "scan")
+
+    assert code == 0
+    assert "Civitai data read from 1 .civitai.info file (no network)." in out
+    assert "1 .civitai.info file could not be used" in out and "ink.civitai.info" in out
+    shown = run(capsys, "show", str(final))[1]
+    assert "Civitai (civitai.com, from the .civitai.info file of" in shown
+    assert "Not Artists Styles" in shown

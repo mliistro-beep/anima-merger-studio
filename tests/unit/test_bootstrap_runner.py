@@ -4,6 +4,7 @@ import os
 import signal
 import sys
 import time
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -197,6 +198,13 @@ def test_the_environment_of_the_steps_is_cleaned(tmp_path: Path) -> None:
     run_plan(plan_of(python_step(tmp_path, "one", code)), report=seen, environment=environment)
 
     assert seen.lines == ["['KEPT_FOR_TEST']"]
+
+
+def test_clean_environment_keeps_the_pip_cache_of_the_data_folder() -> None:
+    cleaned = clean_environment({"PIP_CACHE_DIR": "/app/data/cache/pip", "PIP_INDEX_URL": "x"})
+
+    assert cleaned["PIP_CACHE_DIR"] == "/app/data/cache/pip"
+    assert "PIP_INDEX_URL" not in cleaned
 
 
 def test_clean_environment_drops_what_would_change_python_and_pip() -> None:
@@ -435,3 +443,59 @@ def test_a_marker_that_cannot_be_written_is_a_failed_step(tmp_path: Path) -> Non
     (tmp_path / "markers").write_text("a file where the folder should be")
     with pytest.raises(StepFailed, match="marker"):
         run_plan(plan_of(python_step(tmp_path, "one", "pass")), report=Recorder())
+
+
+def test_the_folder_of_a_step_is_removed_before_its_command(tmp_path: Path) -> None:
+    build = tmp_path / "build"
+    (build / "lib").mkdir(parents=True)
+    (build / "lib" / "old_module.py").write_text("stale")
+    code = f"import os; print('left' if os.path.exists({str(build)!r}) else 'gone')"
+    step = replace(python_step(tmp_path, "app", code), remove_first=build)
+    recorder = Recorder()
+
+    run_plan(plan_of(step), report=recorder)
+
+    assert recorder.lines == ["gone"]
+
+
+def test_a_missing_folder_to_remove_first_is_fine(tmp_path: Path) -> None:
+    step = replace(python_step(tmp_path, "app", "print('ran')"), remove_first=tmp_path / "build")
+    recorder = Recorder()
+    run_plan(plan_of(step), report=recorder)
+    assert recorder.lines == ["ran"]
+
+
+def test_a_link_to_remove_first_loses_only_itself(tmp_path: Path) -> None:
+    target = tmp_path / "elsewhere"
+    target.mkdir()
+    (target / "keep.txt").write_text("mine")
+    link = tmp_path / "build"
+    link.symlink_to(target, target_is_directory=True)
+    step = replace(python_step(tmp_path, "app", "print('ran')"), remove_first=link)
+
+    run_plan(plan_of(step), report=Recorder())
+
+    assert not os.path.lexists(link)
+    assert (target / "keep.txt").read_text() == "mine"
+
+
+def test_a_folder_that_cannot_be_removed_fails_the_step(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    build = tmp_path / "build"
+    build.mkdir()
+
+    def refuse(path: Path) -> None:
+        raise PermissionError(13, "Permission denied", str(path))
+
+    monkeypatch.setattr(runner, "remove_path", refuse)
+    step = replace(python_step(tmp_path, "app", "print('ran')"), remove_first=build)
+    recorder = Recorder()
+
+    with pytest.raises(StepFailed) as failed:
+        run_plan(plan_of(step), report=recorder)
+
+    assert str(build) in str(failed.value)
+    assert "Permission denied" in str(failed.value)
+    assert recorder.lines == []
+    assert not (tmp_path / "markers" / "app.stamp").exists()

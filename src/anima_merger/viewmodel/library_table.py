@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Literal
 
 from anima_merger.i18n import N_, t
+from anima_merger.library.copies import Copies
 from anima_merger.library.model import LORA_TYPES, FileFormat, LoraType
 from anima_merger.library.runs import Run, trigger_words
 from anima_merger.library.search import LibraryQuery, search
@@ -19,11 +20,9 @@ COLUMNS = (
     N_("Name"),
     N_("Type"),
     N_("Generation"),
-    N_("Format"),
     N_("Epochs"),
     N_("Trigger words"),
-    N_("Folder"),
-)
+)  # the format and the folder are in the detail (General, the title)
 
 
 def column_titles() -> tuple[str, ...]:
@@ -89,9 +88,11 @@ def _triggers(run: Run) -> str:
     return t("{words} (proposed)", words=shown) if words else ""
 
 
-def _row(run: Run) -> TableRow:
+def _row(run: Run, copies: Copies) -> TableRow:
     shown = run.shown
     marks = []
+    if any(copies.others(item.path) for item in run.files):
+        marks.append(t("copies in other folders"))
     if shown.problem is not None:
         marks.append(t("not readable"))
     if shown.made_by_app:
@@ -100,16 +101,15 @@ def _row(run: Run) -> TableRow:
         run.name,
         "" if run.data.type is None else t(TYPE_NAMES[run.data.type]),
         "" if shown.blocks is None else str(shown.blocks),
-        shown.file_format or ("/".join(shown.variants) if shown.variants else ""),
         str(len(run.files)),
         _triggers(run),
-        str(run.folder),
     )
     return TableRow((run.folder, run.name), cells, tuple(marks))
 
 
-def table_rows(runs: Sequence[Run]) -> tuple[TableRow, ...]:
-    return tuple(_row(run) for run in runs)
+def table_rows(runs: Sequence[Run], copies: Copies | None = None) -> tuple[TableRow, ...]:
+    known = Copies() if copies is None else copies
+    return tuple(_row(run, known) for run in runs)
 
 
 def filtered(runs: Sequence[Run], filters: Filters) -> tuple[Run, ...]:

@@ -35,6 +35,7 @@ from anima_merger.viewmodel.lora_extract_form import (
 )
 from anima_merger.viewmodel.lora_extract_hidden import hidden_note
 from anima_merger.viewmodel.modes import UiMode
+from anima_merger.viewmodel.output_folders import OutputKind, output_start
 
 if TYPE_CHECKING:
     from anima_merger.ui.pages import PageContext
@@ -139,7 +140,7 @@ class LoraExtractFields(OperationFields):
     # -- building -----------------------------------------------------------------------------
 
     def _picker(self, key: str, label: str) -> ModelPicker:
-        picker = ModelPicker(label, "checkpoint")
+        picker = ModelPicker(label, "checkpoint", settings_path=self._context.settings_path)
         picker.picker.edit.textChanged.connect(self._on_change)
         picker.facts_changed.connect(self._on_change)
         self._row(key, label, picker, f"extract.{key}", advanced=False)
@@ -220,6 +221,10 @@ class LoraExtractFields(OperationFields):
             "save",
             t("Where to save the extracted LoRA (.safetensors)"),
             t("Safetensors models (*.safetensors)"),
+        )
+        # The inputs are checkpoints: without a folder for LoRAs the window keeps its last one.
+        self.output.set_start_reference(
+            output_start(self._context.settings_path, lambda: OutputKind.LORA, lambda: "")
         )
         self.output.edit.textChanged.connect(self._on_change)
         self._row("out", t("Output file"), self.output, "extract.out", advanced=False)

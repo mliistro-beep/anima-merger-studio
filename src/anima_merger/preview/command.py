@@ -48,8 +48,10 @@ def profiles_json(
     request: GenerationRequest, profiles: tuple[GenerationProfile, ...], extra_ram_mib: int = 0
 ) -> str:
     """The `--profiles` argument for `request`; `extra_ram_mib` is RAM the run needs besides the
-    models (the latents a grid keeps)."""
+    models (the latents a grid keeps). The RAM is given with and without a GPU: the script is the
+    one that finds out whether CUDA can be used."""
     size = (request.width, request.height)
+    merging = request.merge is not None
     entries = [
         {
             "name": profile.name,
@@ -59,7 +61,8 @@ def profiles_json(
             "width": request.width,
             "height": request.height,
             "estimate_mib": estimate_mib(profile, *size, request.blocks),
-            "ram_mib": ram_mib(profile, request.blocks, merging=request.merge is not None)
+            "ram_mib": ram_mib(profile, request.blocks, merging=merging) + extra_ram_mib,
+            "cpu_ram_mib": ram_mib(profile, request.blocks, merging=merging, gpu=False)
             + extra_ram_mib,
         }
         for profile in fallback_chain(profiles, *size, request.blocks)

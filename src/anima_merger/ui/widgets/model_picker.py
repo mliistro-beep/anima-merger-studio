@@ -7,9 +7,14 @@ soon as the text of the field differs from the text last looked at, the field sa
 block count (`block_count()` is None and `cleared` is emitted), so a page never runs with the
 count of a file that is no longer the one in the field. The words come from
 `viewmodel.model_summary`.
+
+With `settings_path` the field has the Recent button. A file is remembered when the user chose it
+in this field (Browse, typed, Recent) and its header says it can be used here; a path put by the
+app (a remembered form, a recipe, another page) is not.
 """
 
 from collections.abc import Callable
+from pathlib import Path
 
 from PySide6.QtCore import Signal
 from PySide6.QtWidgets import QHBoxLayout, QVBoxLayout, QWidget
@@ -21,6 +26,7 @@ from anima_merger.ui.background_call import BackgroundCall
 from anima_merger.ui.widgets.help_card import HelpButton
 from anima_merger.ui.widgets.labels import plain_label
 from anima_merger.ui.widgets.path_picker import PathPicker
+from anima_merger.ui.widgets.recent_files import RecentButton
 from anima_merger.ui.widgets.styles import ERROR_STYLE, WARNING_STYLE
 from anima_merger.viewmodel.model_summary import (
     Expect,
@@ -67,6 +73,7 @@ class ModelPicker(QWidget):
         parent: QWidget | None = None,
         *,
         language: Callable[[], str] = current_language,
+        settings_path: Path | None = None,
     ) -> None:
         super().__init__(parent)
         self._expect: Expect = expect
@@ -78,7 +85,15 @@ class ModelPicker(QWidget):
         self.warning_label.setStyleSheet(WARNING_STYLE)
         self.warning_label.setVisible(False)
         self._shown_text: str | None = None  # the text whose file was last looked at
-        self.picker.path_changed.connect(self.set_path)
+        self._path: Path | None = None  # the file of the latest read
+        self._chosen_here = False  # the user chose that file in this field
+        self.recent_button: RecentButton | None = None
+        if settings_path is not None:
+            self.recent_button = RecentButton(settings_path, expect, label)
+            self.recent_button.chosen.connect(self.picker.choose)
+            self.picker.add_button(self.recent_button)
+        self.picker.path_changed.connect(self._on_path_chosen)
+        self.picker.browsed.connect(self._on_browsed)
         self.picker.edit.textChanged.connect(self._on_text_edited)
         self._call = BackgroundCall(self)
         self._call.done.connect(self._on_read)
@@ -135,7 +150,19 @@ class ModelPicker(QWidget):
             return
         self.summary_label.setStyleSheet("")
         self.summary_label.setText(t(_READING_TEXT))
+        self._path = path
         self._call.start(lambda: inspect_file(str(path)))
+
+    def _on_path_chosen(self, text: str) -> None:
+        is_new = expand_home(text) != self._shown_text  # else the field was only left
+        self.set_path(text)
+        if is_new:
+            self._chosen_here = True
+
+    def _on_browsed(self, _path: str) -> None:
+        """Chosen on purpose, also when it is the file the app had put there (read already)."""
+        self._chosen_here = True
+        self._remember(self._facts)
 
     def _on_text_edited(self, text: str) -> None:
         """The text no longer names the file that was looked at: nothing is known about it."""
@@ -146,6 +173,7 @@ class ModelPicker(QWidget):
     def _forget_file(self) -> None:
         """Drop the read in flight, the warning and the block count of the file before."""
         self._call.forget()
+        self._chosen_here = False
         self.set_warning("")
         previous = self._block_count
         self._block_count = None
@@ -166,6 +194,13 @@ class ModelPicker(QWidget):
         summary = summarize(result, self._expect)
         facts = file_facts(result) if summary.ok else None
         self._show(summary, summary.text, error=not summary.ok, report_facts=facts)
+        self._remember(facts)
+
+    def _remember(self, facts: FileFacts | None) -> None:
+        if facts is None or self._path is None or self.recent_button is None:
+            return
+        if self._chosen_here:
+            self.recent_button.remember("lora" if facts.is_lora else "checkpoint", self._path)
 
     def _show(
         self,

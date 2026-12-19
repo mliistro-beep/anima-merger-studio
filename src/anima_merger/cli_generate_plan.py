@@ -37,6 +37,7 @@ from anima_merger.cli_lora_groups import GROUPS_DEST, LoraGroup
 from anima_merger.core.arch import AnimaModel, detect_anima
 from anima_merger.core.errors import AnimaMergerError
 from anima_merger.core.io import read_header, refuse_scaled_fp8
+from anima_merger.preview.connector import refuse_connector
 from anima_merger.preview.gpu_memory import free_gpu_mib
 from anima_merger.preview.memory_plan import MemoryPlan, memory_plan, system_ram_mib
 from anima_merger.preview.request import GenerationRequest, generation_request
@@ -168,7 +169,9 @@ def _checkpoint(args: argparse.Namespace) -> tuple[AnimaModel, MergeSetup | None
         return merge.model, merge
     header = read_header(args.model)
     refuse_scaled_fp8(header)
-    return detect_anima(header), None
+    model = detect_anima(header)
+    refuse_connector(model)
+    return model, None
 
 
 def make_plan(args: argparse.Namespace, hooks: Hooks, destination: Destination = _output) -> Plan:
@@ -180,7 +183,9 @@ def make_plan(args: argparse.Namespace, hooks: Hooks, destination: Destination =
     request = generation_request(_values(args, model, merge))
     loras = inspect_loras(getattr(args, GROUPS_DEST), model.block_count)
     text_encoder, vae = model_statuses(context.settings)
-    pending = install_pending(context.paths, running_app_source(), anima_merger.__version__)
+    pending = install_pending(
+        context.paths, running_app_source(os.environ), anima_merger.__version__
+    )
     output, output_problem = destination(args, context, request, hooks)
     free_gpu = hooks.free_gpu_mib(context.settings.gpu_index)
     available_ram = hooks.available_ram_mib()

@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 from anima_merger.library.index_file import load_index, save_index
-from anima_merger.library.model import LibraryIndex, UserData
+from anima_merger.library.model import LibraryIndex, PictureFacts, UserData
 from anima_merger.library.runs import file_record_of, runs_of
 from anima_merger.viewmodel.library_edit import (
     LibraryFormError,
@@ -15,6 +15,7 @@ from anima_merger.viewmodel.library_edit import (
     proposed_text,
     save_form,
     set_choice,
+    set_cover,
     waiting_entries,
 )
 from tests.unit.library_index_helpers import SHA_A, facts, file_record, run_record
@@ -125,3 +126,28 @@ def test_waiting_data_are_listed_and_forgotten(tmp_path: Path) -> None:
     assert count == 1 and index.file_data == ()
     before = path.read_bytes()
     assert forget_waiting(path, None)[1] == 0 and path.read_bytes() == before
+
+
+def test_the_cover_is_set_and_cleared(index_path: Path) -> None:
+    picture = Path("/l/acl/acl.png")
+    index = load_index(index_path)
+    found = PictureFacts(path=picture, size=1, mtime_ns=1, kind="beside")
+    save_index(index_path, index.model_copy(update={"pictures": (found,)}))
+
+    covered = set_cover(index_path, A1, picture, hash_file=sha, image_limit=2)
+
+    record = runs_of(covered)[0].record
+    assert record is not None and record.cover == picture
+    assert set_cover(index_path, A1, None, hash_file=sha, image_limit=2).runs == ()
+
+
+def test_a_waiting_training_with_a_cover_only_says_so(tmp_path: Path) -> None:
+    path = tmp_path / "library.json"
+    record = run_record("/l/old", "old", data=UserData()).model_copy(
+        update={"cover": Path("/p/a.png")}
+    )
+    save_index(path, LibraryIndex(runs=(record,)))
+
+    (entry,) = waiting_entries(load_index(path))
+
+    assert entry.text == "Training old in /l/old: the cover only"

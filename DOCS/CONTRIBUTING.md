@@ -55,7 +55,8 @@ equal to the one pinned in `pyproject.toml` (`pipx install ruff==0.17.1`).
 3. Run all the checks listed in `CLAUDE.md` (tests with coverage, ruff, mypy, bandit).
 4. Review with `/python-review` or `/code-review` and fix the CRITICAL and HIGH findings.
 5. Update `DOCS/milestones.md` and, when the structure changes, `DOCS/CODEMAPS/`
-   (`/update-codemaps`).
+   (`/update-codemaps`). After a change to an option card, write the user manual again with
+   `.venv/bin/python tools/manual.py` (the e2e test `test_manual_drift.py` fails until you do).
 6. Commit with a conventional commit message, only when asked.
 
 ## Testing with real models

@@ -7,6 +7,23 @@ The first start installs what the app needs in its data folder (a Python environ
 sd-scripts: several GB, see `anima-merger setup --help`); later starts only run the app. It
 needs Python 3.12 or newer with venv support, and git. No package is imported before the
 version of Python is checked, and nothing outside the standard library is used here.
+
+The app keeps all its data in `data` beside this file. When an earlier version left its data in
+the folders of the system, the first start asks whether to copy them; these options, given
+first, answer without the question:
+
+    python3 launcher.py --move-old-data     copy them into `data`, then start
+    python3 launcher.py --start-fresh       start without them (they stay where they are)
+    python3 launcher.py --remove-old-data   delete the old folders, after a question
+
+To remove the app and everything it wrote (its folder with `data`, and the old folders of the
+system), leaving the LoRA, model, image and output folders of your own:
+
+    python3 launcher.py --uninstall
+
+On Linux, to start it from the menu of the applications like any other program:
+
+    python3 launcher.py --add-to-menu
 """
 
 import os

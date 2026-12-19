@@ -19,11 +19,13 @@ from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
     QHeaderView,
+    QLayout,
     QPushButton,
     QScrollArea,
     QSpinBox,
     QTableWidget,
     QTableWidgetItem,
+    QTabWidget,
     QVBoxLayout,
     QWidget,
 )
@@ -42,12 +44,15 @@ from anima_merger.runtime.settings_edit import (
     save_images_dir,
     settings_warnings,
 )
+from anima_merger.ui.widgets.civitai_images import CivitaiImagesBox
 from anima_merger.ui.widgets.civitai_sites import CivitaiSitesBox
 from anima_merger.ui.widgets.help_card import HelpButton
 from anima_merger.ui.widgets.images_folder import ImagesFolderBox
 from anima_merger.ui.widgets.labels import plain_label
 from anima_merger.ui.widgets.library_folders import LibraryFoldersBox
+from anima_merger.ui.widgets.output_folders import OutputFoldersBox
 from anima_merger.ui.widgets.path_picker import PathPicker
+from anima_merger.ui.widgets.recent_files import RecentFilesBox
 
 _AUTOMATIC = N_("Automatic")
 _LANGUAGE_NAMES = {"it": "Italiano", "en": "English"}
@@ -73,7 +78,7 @@ _TIPS = {
     ),
     "images": N_(
         "Where the generated preview images are saved. Leave it empty to use the folder "
-        "Anima Merger Studio among your pictures. The line below says which folder is in use. "
+        "generated in the data folder. The line below says which folder is in use. "
         "A folder chosen with Browse, or written and confirmed with Enter, is saved at once; "
         "otherwise press Save."
     ),
@@ -115,9 +120,14 @@ class SettingsPage(QWidget):
         self._locale_name = locale_name
         self._environment = os.environ if environment is None else environment
         self.library_box = LibraryFoldersBox(settings_path, language, choose_folder=choose_folder)
-        self.library_box.folders_saved.connect(self._library_saved)
+        self.library_box.folders_saved.connect(self._box_saved)
         self.civitai_box = CivitaiSitesBox(settings_path, language)
-        self.civitai_box.sites_saved.connect(self._library_saved)
+        self.civitai_box.sites_saved.connect(self._box_saved)
+        self.civitai_images_box = CivitaiImagesBox(settings_path, language)
+        self.civitai_images_box.images_saved.connect(self._box_saved)
+        self.output_box = OutputFoldersBox(settings_path, language)
+        self.output_box.folders_saved.connect(self._box_saved)
+        self.recent_box = RecentFilesBox(settings_path, language)
         self.settings = Settings()
         self._language = language
         self._build()
@@ -137,6 +147,10 @@ class SettingsPage(QWidget):
         self.message_label.clear()
         self.message_label.setStyleSheet("")
         self._show_warnings(())
+
+    def _reload_clicked(self) -> None:
+        self.output_box.drop_refused()
+        self.reload()
 
     def _build(self) -> None:
         self.data_dir_picker = PathPicker(t("Data folder"), "folder", t("Default folder"))
@@ -163,12 +177,22 @@ class SettingsPage(QWidget):
             t("Read the settings file again and drop what you changed here and did not save.")
         )
         self.save_button.clicked.connect(self._save)
-        self.reload_button.clicked.connect(self.reload)
+        self.reload_button.clicked.connect(self._reload_clicked)
         self.data_dir_picker.setToolTip(t(_TIPS["data"]))
         self.images_dir_picker.setToolTip(t(_TIPS["images"]))
         self.gpu_spin.setToolTip(t(_TIPS["gpu"]))
         self.language_combo.setToolTip(t(_TIPS["language"]))
         self.models_table = self._build_models_table()
+        self._assemble_tabs(self._general_form(), self._models_title())
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.addWidget(self.tabs, 1)
+        # Below the tabs: what saving or reading the file said is seen from every tab.
+        outer.addWidget(self.message_label)
+        outer.addWidget(self.warning_label)
+
+    def _general_form(self) -> QVBoxLayout:
+        """The fields of the General tab, with Save and Reload under them."""
         form = QFormLayout()
         form.addRow(
             plain_label(t("Data folder")), self._with_help(self.data_dir_picker, "setup.data-dir")
@@ -189,20 +213,13 @@ class SettingsPage(QWidget):
         buttons.addWidget(self.reload_button)
         buttons.addWidget(HelpButton("app.limit.settings-file", self._language))
         buttons.addStretch(1)
-        # In a scroll area: the page may be taller than a small window (decision of M4.8d2).
-        content = QWidget()
-        scroll = QScrollArea()
-        scroll.setWidgetResizable(True)
-        scroll.setFrameShape(QFrame.Shape.NoFrame)
-        scroll.setWidget(content)
-        outer = QVBoxLayout(self)
-        outer.setContentsMargins(0, 0, 0, 0)
-        outer.addWidget(scroll)
-        layout = QVBoxLayout(content)
-        layout.addLayout(form)
-        layout.addLayout(buttons)
-        layout.addWidget(self.message_label)
-        layout.addWidget(self.warning_label)
+        general = QVBoxLayout()
+        general.addLayout(form)
+        general.addLayout(buttons)
+        return general
+
+    def _models_title(self) -> QHBoxLayout:
+        """The title of the Preview models tab, with the Runtime and models button."""
         self.runtime_button = QPushButton(t("Runtime and models..."))
         self.runtime_button.setToolTip(
             t(
@@ -221,10 +238,55 @@ class SettingsPage(QWidget):
         )
         models_title.addWidget(HelpButton("models.limit.states", self._language))
         models_title.addWidget(self.runtime_button)
-        layout.addLayout(models_title)
-        layout.addWidget(self.models_table, 1)
-        layout.addWidget(self.library_box)
-        layout.addWidget(self.civitai_box)
+        return models_title
+
+    def _assemble_tabs(self, general: QVBoxLayout, models_title: QHBoxLayout) -> None:
+        self.tabs = QTabWidget()
+        self._tab_keys: list[str] = []
+        self._add_tab("general", t("General"), general)
+        self._add_tab(
+            "models",
+            t("Preview models"),
+            models_title,
+            self.models_table,
+            expanding=self.models_table,
+        )
+        self._add_tab("folders", t("Folders and recent files"), self.output_box, self.recent_box)
+        self._add_tab(
+            "library",
+            t("Library and Civitai"),
+            self.library_box,
+            self.civitai_box,
+            self.civitai_images_box,
+        )
+
+    def _add_tab(
+        self, key: str, title: str, *parts: QWidget | QLayout, expanding: QWidget | None = None
+    ) -> None:
+        """A tab with these parts from the top, in a scroll area: a small window still reaches
+        all of them (decision of M4.8d2). The `expanding` part takes the free height; without
+        one the parts stay at the top."""
+        content = QWidget()
+        layout = QVBoxLayout(content)
+        for part in parts:
+            if isinstance(part, QLayout):
+                layout.addLayout(part)
+            else:
+                layout.addWidget(part, 1 if part is expanding else 0)
+        if expanding is None:
+            layout.addStretch(1)
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.Shape.NoFrame)
+        scroll.setWidget(content)
+        self.tabs.addTab(scroll, title)
+        self._tab_keys.append(key)
+
+    def show_tab(self, key: str) -> None:
+        """Show the tab with this key: general, models, folders or library; another key leaves
+        the tab shown."""
+        if key in self._tab_keys:
+            self.tabs.setCurrentIndex(self._tab_keys.index(key))
 
     def _with_help(self, field: QWidget, key: str, *, stretch: bool = False) -> QHBoxLayout:
         """The field with the ? of its card beside it (a short field keeps its own width)."""
@@ -253,8 +315,10 @@ class SettingsPage(QWidget):
             self.save_button,
         ):
             widget.setEnabled(enabled)
+        self.output_box.set_enabled(enabled)
         self.library_box.set_enabled(enabled)
         self.civitai_box.set_enabled(enabled)
+        self.civitai_images_box.set_enabled(enabled)
 
     def _show_settings(self, settings: Settings) -> None:
         self.images_box.set_saved(settings.images_dir)
@@ -272,11 +336,14 @@ class SettingsPage(QWidget):
             describe_data_dir(settings, sys.platform, self._environment, Path.home())
         )
         self._fill_models(settings)
+        self.output_box.show_settings(settings)
         self.library_box.show_folders(settings.library_dirs)
         self.civitai_box.show_choice(settings.civitai_sites)
+        self.civitai_images_box.show_settings(settings)
 
-    def _library_saved(self, settings: Settings) -> None:
-        """A folder of the Library, or the Civitai choice, changed: the file has it already."""
+    def _box_saved(self, settings: Settings) -> None:
+        """A folder of the Library or of the new models, or the Civitai choice, changed: the file
+        has it already."""
         self.settings = settings
         self.settings_saved.emit(settings)
 

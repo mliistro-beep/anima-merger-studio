@@ -19,6 +19,7 @@ from anima_merger.ui.interrupt import install_interrupt_handler
 from anima_merger.ui.job_worker import JobWorker
 from anima_merger.ui.language_setup import setup_language
 from anima_merger.ui.main_window import APP_NAME, MainWindow
+from anima_merger.ui.notice_dialog import ensure_notice
 
 ORGANISATION = "AnimaMergerStudio"
 APPLICATION = "anima-merger-studio"
@@ -34,6 +35,8 @@ def create_application(argv: list[str] | None = None) -> QApplication:
     app.setApplicationDisplayName(APP_NAME)
     app.setStyle(STYLE)
     app.setWindowIcon(app_icon())
+    # The menu entry (bootstrap.menu_entry): the dock shows its icon for the window.
+    app.setDesktopFileName(APPLICATION)
     return app
 
 
@@ -78,6 +81,8 @@ def start_gui() -> int:
         return 1
     settings_path = settings_file(sys.platform, os.environ, Path.home())
     setup_language(app, settings_path, QLocale().name())  # before any text of the window exists
+    if not ensure_notice(settings_path):
+        return 0  # Exit on the notice: nothing was written
     window = create_window()
     stop_jobs_on_quit(app, window.worker)
     interrupt_timer = install_interrupt_handler(app.quit)  # kept alive while the loop runs

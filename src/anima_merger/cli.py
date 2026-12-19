@@ -131,6 +131,7 @@ _LAZY_COMMANDS = {
     "analyze": ("anima_merger.cli_analyze", "run_analyze"),
     "compare": ("anima_merger.cli_compare", "run_compare"),
     "setup": ("anima_merger.cli_setup", "run_setup"),
+    "license": ("anima_merger.cli_license", "run_license"),
     "models": ("anima_merger.cli_models", "run_models"),
     "library": ("anima_merger.cli_library", "run_library"),
     "history": ("anima_merger.cli_history", "run_history"),

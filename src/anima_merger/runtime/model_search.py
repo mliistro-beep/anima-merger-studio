@@ -11,7 +11,7 @@ from collections.abc import Mapping, Sequence
 from itertools import islice
 from pathlib import Path
 
-from anima_merger.runtime.data_dir import default_data_dir
+from anima_merger.runtime.data_dir import system_data_dir
 from anima_merger.runtime.model_catalog import CatalogModel
 from anima_merger.runtime.model_check import file_facts
 from anima_merger.runtime.paths import RuntimePaths
@@ -23,7 +23,7 @@ def search_roots(
     paths: RuntimePaths, platform: str, env: Mapping[str, str], home: Path
 ) -> tuple[Path, ...]:
     """The folders where model files are likely to be, the app's own first."""
-    share = default_data_dir(platform, env, home).parent
+    share = system_data_dir(platform, env, home).parent
     return (
         paths.models_dir,
         share / "anima-trainer" / "models" / "anima",

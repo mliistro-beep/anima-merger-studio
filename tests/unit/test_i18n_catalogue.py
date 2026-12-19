@@ -26,9 +26,14 @@ SCANNED_FOLDERS = ("ui", "viewmodel", "jobs", "library", "history")
 SCANNED_FILES = (
     "runtime/settings_edit.py",
     "runtime/settings.py",
+    "runtime/recent_files.py",
+    "runtime/private_json.py",
+    "runtime/weight_presets.py",
     "runtime/data_dir.py",
     "runtime/data_dir_access.py",
     "core/messages.py",
+    # why the previews refuse a checkpoint (the CLI and the Preview page)
+    "preview/connector.py",
     # the notes on the settings read back from a picture (shown by the History and the Preview)
     "preview/png_settings_model.py",
     "preview/png_settings.py",
@@ -121,6 +126,7 @@ CONSTANT_ALLOWLIST = frozenset(
         ("library/picture_facts.py", "MERGER_NAME"),  # a program name, kept in the index
         ("library/picture_facts.py", "STUDIO_NAME"),  # a program name, kept in the index
         ("library/civitai_client.py", "_USER_AGENT"),  # the app's name and version
+        ("library/civitai_client.py", "_IMAGE_TYPES"),  # an HTTP Accept header, not a text
         ("library/civitai_parse.py", "ANIMA_BASE"),  # the name Civitai uses, compared as it is
         # the words A1111 / Forge write in the `parameters` of a picture, read as they are
         ("preview/png_parameters.py", "_NEGATIVE"),
@@ -134,6 +140,8 @@ CONSTANT_ALLOWLIST = frozenset(
         ("viewmodel/runtime_state.py", "SETUP_COMMAND"),  # a command, the same in every language
         ("ui/widgets/styles.py", "ERROR_STYLE"),  # a style sheet
         ("ui/widgets/styles.py", "WARNING_STYLE"),  # a style sheet
+        ("ui/widgets/styles.py", "STRESSED_BUTTON_STYLE"),  # a style sheet
+        ("ui/widgets/page_buttons.py", "_STYLE"),  # a style sheet
     }
 )
 # `t(problem)` and `t(advice)` in `message_t`: its parameters are the `N_` texts of its callers
@@ -148,8 +156,9 @@ PASS_THROUGH = frozenset(
         ("ui/history_filters.py", "label"),
     }
 )
-# `t(x.title)` and `t(x.summary)`: the `PageSpec` fields, which hold `N_` texts (pages.py).
-ATTRIBUTE_ALLOWLIST = frozenset({"title", "summary"})
+# `t(x.title)`, `t(x.summary)` and `t(x.group)`: the `PageSpec` fields, which hold `N_` texts
+# (pages.py).
+ATTRIBUTE_ALLOWLIST = frozenset({"title", "summary", "group"})
 
 
 def source_files() -> list[Path]:

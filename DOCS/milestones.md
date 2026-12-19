@@ -4354,8 +4354,8 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
   - M4.10f dettaglio approvato il 2026-12-10: prove a schermo con modelli reali in quattro gruppi (f1 checkpoint,
     f2 LoRA, f3 Anteprima sulla scheda grafica, f4 Libreria, Storico, Coda, Impostazioni, Runtime e italiano), app
     avviata con `systemd-run --user --scope -p MemoryMax=10G -p MemorySwapMax=2G ./launcher.py` dopo
-    `setup --reinstall-app`, uscite in `~/.cache/anima-merger-dev/m410f/`. Nessun file a 52 blocchi sul disco: i
-    52 blocchi restano per M5. Un difetto si corregge subito in un commit a parte; le idee vanno nell'elenco sotto
+    `setup --reinstall-app`, uscite in `~/.cache/anima-merger-dev/m410f/`. I 52 blocchi
+    restano per M5 (nota corretta il 2026-12-12: i file ci sono, in `~/Modelli/Anima/3.8B`). Un difetto si corregge subito in un commit a parte; le idee vanno nell'elenco sotto
     e si valutano in M4.10g.
   - M4.10f1 prova a schermo dell'utente il 2026-12-10 (RTX 3060, 15 GB di RAM, limite 10 GB): Merge di
     anima_baseV10 e anima_aestheticV11 (67 s), Bake di `@manara` in anima_baseV10 bf16 (48 s), Converti precisione
@@ -4511,6 +4511,7 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
     - un seme di migliaia di cifre dava un errore non gestito;
     - nomi di file con tag HTML interpretati nelle domande di conferma e nei suggerimenti delle tabelle.
     Le altre segnalazioni, minori, passano a M5 (elenco lì).
+  - M4.10g5 (2026-12-12): pull request #1 unita in `main` (commit di unione b308a6a). M4 chiusa.
 
 ## M5. Rifinitura e release 0.1 (Fase 5, circa 1-2 giorni)
 
@@ -4532,16 +4533,536 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
   - Libreria: "Solo questo file" non mostra le parole dell'addestramento; "Look up" e Search entrambi "Cerca" in
     italiano; `import_labels` quadratico.
   - Converti non dice i motivi di "Fatta per"; la cartella delle epoche in Compatibilità avvia una lettura a ogni tasto.
+- Dalla prova a schermo di M5b (utente, 2026-12-13): riorganizzare l'aspetto della pagina Libreria LoRA, al momento un
+  po' disordinata (tabella a sinistra stretta, pannello a destra che scorre nei due sensi, "I tuoi dati" fuori vista). Si
+  fa subito dopo M5c, come parte a sé, con un bozzetto da approvare prima.
+- Richiesta dell'utente del 2026-12-13: le voci delle pagine nella barra a sinistra devono sembrare pulsanti; ora sono
+  testo semplice. Da fare con il riordino della Libreria.
+- Dalla prova a schermo di M5c (utente, 2026-12-16): nelle Impostazioni il riquadro "File recenti" con "Svuota i
+  recenti" sta sotto il bordo della finestra (1100x700) e non si trova senza scorrere fino in fondo; la barra di
+  scorrimento si nota poco. Da sistemare con il riordino della Libreria, ripensando la disposizione di tutta la pagina
+  Impostazioni nello stesso bozzetto (decisione dell'utente).
 - Limiti noti da correggere prima della release (priorità bassa, annotati il 2026-10-31):
   - M0.6: una LoHa/LoKr che tocca solo blocchi oltre il 27 risulta "non Anima" invece di
     "generazione non supportata" (`count_anima_modules` conta zero moduli perché quei blocchi
     non sono nel profilo a 28).
   - M0.6: un nome di file con byte non UTF-8 appare in due forme diverse, `\udcNN` nel terminale
     (`safe_text` in `cli_format.py`) e `\xNN` nel CSV (`csv_rows.py`): usare una sola forma.
-- Stato: da iniziare.
+- Piano approvato il 2026-12-12 (ramo `feat/m5-release`); dopo ogni parte ci si ferma:
+  - M5a, 52 blocchi: prove reali dalla finestra con Anima-3.8B e v1.1 (`~/Modelli/Anima/3.8B`), avviso per le
+    anteprime con v1.1, stime di memoria misurate;
+  - M5b, cartella di uscita fissa nelle Impostazioni e "Invia a: Rimappa" nella Libreria;
+  - M5c, file recenti e preset personali dei pesi;
+  - M5d, difetti minori elencati sopra, prima riprodotti: d1 Storico e Libreria, d2 Anteprima, d3 finestra, lavori,
+    Converti e Compatibilità, d4 i due limiti di M0.6 e i file non letti per intero in M4.10g4;
+  - M5e, mappa dei blocchi con l'Effective Block Analyzer;
+  - M5f, avvio dal menu, versioni fissate, README, `CHANGELOG.md`, licenze di terzi e dei dati dei manifest; la cartella
+    `build/` locale lascia nell'app installata file non più usati (visto in a4: `history/journal_lock.py`, innocuo);
+  - M5g, installazione da zero, Coda con lavori brevi, prove a 28, 40 e 52 blocchi, revisione, versione 0.1.0, PR.
+  - Richiesta dell'utente del 2026-12-16 (serve alla distribuzione pubblica): licenza e crediti nell'interfaccia.
+    Pianificata come M5r8, prima della prova a schermo r7 (approvata il 2026-12-16, decisioni 1-4):
+    1) al primo avvio una finestra "Prima di cominciare" con Accetto ed Esci: avvertenze d'uso, non l'accettazione
+    della GPL (la GPL-3.0, sezione 9, non chiede di essere accettata per usare il programma): software libero senza
+    alcuna garanzia; i modelli Anima hanno una licenza propria da rispettare (termini verificati, non a memoria, con
+    l'etichetta "da verificare"); contenuti scaricati da Civitai e immagini generate sotto la responsabilità di chi
+    usa l'app, con il richiamo al limite per adulti. Accettazione salvata con la versione del testo: un testo nuovo
+    la chiede di nuovo; Esci chiude senza toccare nulla;
+    2) pulsante Informazioni in fondo alla barra a sinistra, sotto Impostazioni: finestra con le schede Informazioni
+    (versione, autore, progetto), Licenza (testo completo da `LICENSE`) e Crediti;
+    3) `THIRD_PARTY_NOTICES.md` completato con le librerie usate e le loro licenze ricavate dai pacchetti installati
+    (Qt e PySide6 LGPL, PyTorch, NumPy, pydantic), il modello Anima, il codice di Anima LoRA Studio, Civitai;
+    4) da terminale il comando `anima-merger license` con le stesse informazioni, senza richiesta di accettazione.
+- Decisioni del 2026-12-12: 1) anteprime con il Semantic Connector (3.8B v1.1) bloccate con una spiegazione, supporto
+  dopo la 0.1; 2) due cartelle di uscita facoltative, una per i checkpoint e una per le LoRA; 3) ultimi 10 file recenti
+  per tipo, solo in locale, con un pulsante per svuotarli; 4) mappa dei blocchi con 6 LoRA (3 personaggi, 3 stili),
+  2 prompt e 3 seed, circa 3 ore e mezza di GPU, e se i risultati non concordano l'etichetta resta "da verificare";
+  5) distribuzione come cartella con uno script per il menu, niente AppImage, 0.1 provata solo su Linux con NVIDIA;
+  6) repository privato fino alla 0.1.
+- M5a, dettaglio approvato il 2026-12-12: a1 prova da terminale, a2 blocco delle anteprime con v1.1, a3 stime e testi,
+  a4 prova a schermo dell'utente. Uscite in `~/.cache/anima-merger-dev/m5a/`.
+  - a1 fatta il 2026-12-12 (RTX 3060, limite 10 GB di RAM, 832x1216, 30 passi, CFG 6,5, er_sde, seed 42, stesso
+    prompt, profilo standard). Memoria video: picco letto da `nvidia-smi` meno il valore iniziale. RAM: picco del
+    processo più grande (`time -v`) e del gruppo intero, che comprende la cache dei file:
+
+    | Prova | Tempo | Video misurata / stimata (MiB) | RAM processo / gruppo / stimata (MiB) |
+    |---|---|---|---|
+    | 3.8B | 191 s | 7586 / 8089 | 4918 / 6895 / 7621 |
+    | 3.8B + `@manara` rimappata a 52 | 167 s | 7602 / 8089 | 4929 / 8215 / 7621 |
+    | base + `@manara` | 95 s | 4840 / 5133 | 4947 / 6311 / 4150 |
+
+    Immagini coerenti anche senza l'adattatore Qwen3.5 e LoRA rimappata che agisce (una sola immagine per caso).
+    Nessun errore di memoria, swap non usato. Da chiarire in a3: la RAM del processo non cresce con i blocchi e a 28
+    blocchi supera la stima. Merge temporaneo a 52 blocchi e altri profili di memoria non misurati.
+  - a2 fatta il 2026-12-12: le anteprime (Immagine, Griglia, Blocchi, Esplora; finestra e terminale) rifiutano un
+    checkpoint con il Semantic Connector e dicono cosa fare. Un solo controllo, `preview/connector.py`, usato da
+    `generate`, dall'asse dei modelli, da `preview/merge_build.py` (solo il modello A di un merge temporaneo) e, con
+    `viewmodel/preview_connector.py`, dal modulo della pagina. Le altre operazioni non cambiano. Scheda nuova
+    `generate.limit.connector`. Provato con `--check` sui file veri: v1.1 rifiutato, 3.8B + v1.1 come B accettato.
+    Revisione: solo note minori; lasciata la seconda lettura dell'intestazione nel controllo del modulo (14 ms).
+  - a3 fatta il 2026-12-12: RAM misurata come calo della memoria disponibile (`MemAvailable`), la stessa grandezza
+    della stima. Profilo standard, 832x1216, 10 passi, limite 10 GB, una prova per caso:
+
+    | Prova | Tempo | Calo massimo (MiB) | Calo durante il merge (MiB) | Stima prima / dopo (MiB) |
+    |---|---|---|---|---|
+    | 3.8B | 80 s | 3861 | - | 7621 / 4150 |
+    | base | 62 s | 3839 | - | 4150 / 4150 |
+    | 3.8B + 2.9B, merge temporaneo | 133 s | 3897 | 2413 | 9720 / 4150 |
+    | base + aesthetic, merge temporaneo | 89 s | 3846 | 2356 | 5280 / 4150 |
+    | 3.8B + 2.9B + base, `model_stock` | 144 s | 3757 | 2339 | 9720 / 4150 |
+
+    Tutti checkpoint bf16 (fp16 e fp32 non provati). Il picco arriva nei primi 20 secondi, prima del modello (probabilmente il text encoder, dedotto dai tempi). Con il
+    profilo standard la stima è quindi fissa; con `block_swap` e `low_vram`, e senza GPU, il modello resta in RAM: la
+    stima cresce come prima con i blocchi e con il merge (mai misurata a 52 blocchi né con un merge). Etichetta dei 52
+    blocchi "probabile" solo con il profilo standard. Il dubbio di a1 era un confronto tra grandezze diverse (memoria
+    del processo contro calo della memoria disponibile). Schede `generate.model` (nota su Qwen3.5 4B, ora "probabile"),
+    `generate.merge`, `generate.limit.memory` e aiuto del terminale aggiornati. Dalla revisione: in una griglia il
+    merge non viene più indicato come causa quando la RAM manca per i latenti; lo script riceve anche la RAM senza GPU
+    (`cpu_ram_mib`), usata se `nvidia-smi` vede la scheda ma torch no.
+  - a4 fatta il 2026-12-12, prova a schermo dell'utente con l'app reinstallata, sei prove su sei positive: Analisi di
+    3.8B e confronto con v1.1; Merge 3.8B + 2.9B con pesi a 52 blocchi e Prova nell'Anteprima; rimappatura di `@manara`
+    a 52 blocchi; Bake della LoRA rimappata in 3.8B; Anteprima di 3.8B con la LoRA; v1.1 rifiutato con la spiegazione.
+- M5b, dettaglio approvato il 2026-12-12: b1 due cartelle di uscita facoltative nelle Impostazioni, una per i checkpoint
+  e una per le LoRA; b2 pulsante Rimappa nella Libreria. Decisioni: 1) la cartella decide solo da dove parte Sfoglia
+  dell'uscita, il nome e la destinazione li sceglie l'utente; 2) il terminale non cambia (`--out`); 3) Rimappa vale per
+  le LoRA di 28 e di 40 blocchi, e chiede conferma prima di sostituire un file già scelto in Converti.
+  - b1 fatta il 2026-12-12: campi `checkpoint_output_dir` e `lora_output_dir` nelle impostazioni, riquadro "Dove salvare
+    i nuovi modelli" (`ui/widgets/output_folders.py`, `viewmodel/output_folders.py`), salvati subito come le cartelle
+    della Libreria. Sfoglia dell'uscita legge le impostazioni a ogni clic; senza cartella, o se non c'è, parte come
+    prima. Converti segue il tipo del file. Scheda nuova `setup.limit.output-folders`.
+  - b2 fatta il 2026-12-13: pulsante Rimappa nella Libreria (`SendTarget.REMAP`, `ui/library_send.py`), per le LoRA
+    con una generazione più grande; spento con il motivo per 52 blocchi o blocchi non noti. Converti riceve il file e
+    l'operazione Rimappa; un altro file già scelto si sostituisce solo dopo una domanda, e con lui vanno via la sua
+    uscita e la generazione scelta a mano. Generazione di arrivo e uscita le sceglie l'utente. Scheda
+    `library.limit.send` aggiornata.
+  - Prova a schermo dell'utente del 2026-12-13 con l'app reinstallata, sette punti su sette positivi: cartella delle
+    nuove LoRA scelta e salvata; Sfoglia dell'uscita di Resize che parte da lì; cartella che non esiste rifiutata con il
+    motivo; campo svuotato e Sfoglia di nuovo accanto all'ingresso; Rimappa su `@manara` con Converti già compilata;
+    domanda prima di sostituire il file; pulsante spento con il motivo a 52 blocchi.
+- M5c, dettaglio approvato il 2026-12-13: c1 pulsante Recenti accanto a Sfoglia nei campi dei modelli (ultimi 10
+  checkpoint e ultime 10 LoRA; in Converti tutti e due; un file entra quando l'app lo riconosce come valido; un file
+  che non c'è più resta spento con il motivo; "Svuota i recenti" nel menu e nelle Impostazioni); c2 preset personali
+  nell'editor dei pesi (pesi esatti e numero di blocchi; spento con il motivo su un altro numero di blocchi; conferma
+  prima di sostituire o eliminare; nomi dell'app vietati); c3 prova a schermo dell'utente. Decisioni: 1) due file
+  separati nella cartella delle impostazioni, solo in locale; 2) il terminale non cambia; 3) valore basso e alto valgono
+  solo per i preset dell'app.
+  - c1 scritta il 2026-12-13: `runtime/recent_files.py` (`recent.json` accanto alle impostazioni), `viewmodel/
+    recent_menu.py`, `ui/widgets/recent_files.py`. Pulsante Recenti in tutti i campi dei modelli e negli elenchi di
+    checkpoint di Griglia ed Esplora. Si ricorda solo un file scelto dall'utente nel campo (Sfoglia, scritto, Recenti),
+    non uno messo dall'app (ricetta, Libreria, modulo ricordato), così dopo "Svuota" l'elenco resta vuoto al riavvio.
+    La presenza dei file si controlla fuori dal thread della finestra. Scheda nuova `setup.limit.recent-files`.
+  - c2 scritta il 2026-12-13: `runtime/weight_presets.py` (`weight_presets.json` accanto alle impostazioni, fino a 100
+    preset), `ui/widgets/saved_presets.py`. Nell'editor dei pesi (Merge, finestra dei pesi di una LoRA, epoche della
+    Compatibilità) i preset dell'utente stanno nella stessa tendina, sotto quelli dell'app, con "Salva come preset..." ed
+    "Elimina preset..."; valore basso e alto spenti quando se ne sceglie uno. Scheda nuova `anima.limit.saved-presets`.
+  - c3 fatta il 2026-12-16, prova a schermo dell'utente con l'app reinstallata, otto punti su nove positivi: Recenti
+    in Merge LoRA con la LoRA scelta in Resize; gruppi Checkpoint e LoRA in Converti; copia rinominata spenta con "ora
+    non c'è"; preset salvato sotto quelli dell'app; Applica che riporta i pesi salvati con basso e alto spenti;
+    conferma sullo stesso nome e nome `flat` rifiutato; preset spento con il motivo su un altro numero di blocchi;
+    Elimina con conferma e pesi lasciati nelle caselle. Il punto su "Svuota i recenti" nelle Impostazioni non è
+    riuscito perché il pulsante è fuori vista (c'è, ma bisogna scorrere); annotato sopra, si sistema con il riordino.
+- M5r, riordino di Libreria LoRA, barra a sinistra e Impostazioni: bozzetto e dettaglio approvati il 2026-12-16. r1 pagine
+  della barra a sinistra come pulsanti, in gruppi (Modelli, Controlli, Archivio, Impostazioni in fondo); r2 Impostazioni
+  in quattro schede (Generale, Modelli delle anteprime, Cartelle e recenti, Libreria e Civitai), "Svuota i recenti" in
+  vista; r3 Libreria: tabella a 5 colonne (Formato e Cartella nella scheda Generale), tendina delle epoche, "Tieni solo
+  questa epoca..." in evidenza accanto a "Sposta nel cestino...", azioni su una riga con "Analizza tutte le epoche"
+  (confronto delle epoche in Compatibilità), schede a partire da I tuoi dati e scheda Epoche, nessuno scorrimento a
+  1100x700; r4 copertina scelta dall'utente nella scheda Immagini, salvata nei suoi dati, con proposta automatica
+  (accanto al file, Civitai, sample, generate dall'app); r5 lettura di `nome.civitai.info` accanto alla LoRA (forma
+  della risposta per SHA-256, dato non fidato, senza rete); r6 immagini scaricate da Civitai durante la ricerca; r7
+  prova a schermo dell'utente. Decisioni: 1) nome M5r, le lettere M5d-M5g restano; 2) per le immagini di Civitai,
+  cambiando la decisione di M4.8d: al massimo 4 per LoRA, solo immagini, https verso civitai.com e civitai.red (e
+  sotto-domini), al massimo 10 MB ciascuna, contenuto controllato (PNG, JPEG, WebP), nella cartella dei dati dell'app,
+  mai accanto ai modelli, scaricamento spegnibile nelle Impostazioni; 3) limite del livello delle immagini (PG, PG-13,
+  R, X, XXX) scelto nelle Impostazioni: sopra il limite non si scaricano. Per la distribuzione pubblica (ripensamento
+  dell'utente del 2026-12-16, al posto di "R all'inizio") il limite parte da PG-13 e i livelli R, X e XXX restano
+  bloccati finché l'utente non mette la spunta e conferma un avviso (contenuti per adulti, solo maggiorenni); 4)
+  copertine dei checkpoint dopo la 0.1.
+  - r1 scritta il 2026-12-16: `ui/widgets/page_buttons.py` (`PageButtons`, area che scorre con un pulsante per pagina in
+    un gruppo esclusivo), campo `group` in `PageSpec`, Converti e rimappa spostata dopo Estrai LoRA. Su e Giù passano
+    alla pagina prima o dopo nell'ordine delle pagine (non con la ricerca per posizione di Qt), la pagina mostrata
+    dall'app scorre in vista, colori presi dalla palette (tema scuro leggibile). La pagina ricordata è salvata per
+    chiave, quindi il nuovo ordine non la cambia.
+  - r1 committata `6929d85` il 2026-12-16 (suite 12624 passati, 64 saltati, copertura 99,76%).
+  - r2 scritta il 2026-12-16: Impostazioni in quattro schede (`SettingsPage.tabs`, `show_tab`), ognuna in un'area che
+    scorre; i messaggi del file sotto le schede, visibili da tutte; "Cambia cartella" della Libreria apre la scheda
+    Libreria e Civitai, quello delle immagini apre Generale. Scheda `app.limit.settings-file`: Salva e Ricarica valgono
+    per la scheda Generale, il resto si salva subito.
+  - r2 committata il 2026-12-16 (suite 12635 passati, 64 saltati, copertura 99,76%; un test delle cartelle di uscita
+    ora apre la scheda Cartelle e recenti).
+  - r3a scritta il 2026-12-16 (r3 divisa in r3a disposizione e r3b "Analizza tutte le epoche"): tabella a 5 colonne,
+    larga quanto serve (360 px all'inizio, il dettaglio prende il resto); tendina delle epoche legata alla tabella delle
+    epoche, ora nella scheda Epoche; "Tieni solo questa epoca..." in evidenza (bordo ambra, grassetto) accanto a "Sposta
+    nel cestino..."; azioni su due righe corte invece di una (con una riga sola la tabella restava a 219 px e tagliava le
+    colonne, il difetto che si voleva togliere); pulsanti di Civitai su tre righe corte (questo file, la sua risposta,
+    tutta la Libreria: con una riga la finestra non scendeva più a 700 px di larghezza); I tuoi dati prima scheda (torna
+    in vista se si tengono le modifiche non salvate); dettaglio in `widgets/fitting_scroll.py`, che scorre solo in su e
+    in giù e solo sotto l'altezza minima alla sua larghezza (i testi a capo contano tutte le righe): a 1100x700 non
+    scorre, a 800x500 sì, e la finestra scende ancora a 500 px. Tre revisioni: la seconda ha trovato testi a capo
+    tagliati in fondo, corretti prima con un test che li riproduceva.
+  - r3a committata il 2026-12-16 (suite 12667 passati, 64 saltati, copertura 99%).
+  - r3b scritta il 2026-12-16: "Analizza tutte le epoche" accanto ad Analizza; passa a Compatibilità, modalità Epoche
+    di una LoRA con Alcuni file, le epoche leggibili dell'addestramento in ordine (`viewmodel/library_epochs_handoff.py`,
+    `send_epochs` in `ui/library_send.py`); spento, con il motivo nel suggerimento, sotto 2 epoche leggibili o sopra 30
+    (i limiti del confronto); chiede prima di sostituire altri file di epoche; non cambia una pagina che lavora; non
+    parte nulla. Scheda della guida dell'invio aggiornata (italiano e inglese).
+    Committata il 2026-12-16 (suite 12683 passati, 64 saltati, copertura 99%).
+  - r4a scritta il 2026-12-16 (r4 divisa in r4a dati e scelta, r4b interfaccia): `RunRecord.cover`, l'immagine scelta
+    per l'addestramento (indice versione 5, le versioni precedenti si leggono); `choose_cover` e `clear_cover` in
+    `library/edit.py`, che accettano solo un'immagine trovata da Scansiona; `set_cover` in `viewmodel/library_edit.py`;
+    `viewmodel/library_cover.py` sceglie la copertina: quella dell'utente se Scansiona la trova ancora, altrimenti la
+    migliore (accanto al file, poi campione, poi generata; dell'epoca mostrata; certa prima di probabile), e dice
+    quando l'immagine scelta non c'è più. Da terminale `library set --cover IMMAGINE` e `--no-cover`; `library show`
+    dice la copertina. I dati in attesa di un addestramento con la sola copertina lo dicono.
+    Dalla revisione: una copertina dentro la cartella di un addestramento spostato o rinominato la segue (prima andava
+    persa); una copertina deve mostrare proprio quell'addestramento (prima si poteva scegliere l'immagine di un altro);
+    `--cover` trova l'immagine anche attraverso un collegamento, come il file della LoRA; l'elenco dei dati in attesa
+    nel terminale dice "solo la copertina".
+    Committata il 2026-12-16 (suite 12706 passati, 64 saltati, copertura 99%).
+  - r4b scritta il 2026-12-16: copertina di 96 pixel accanto al titolo nel pannello, con la didascalia (da dove viene,
+    quante immagini); la miniatura si fa subito dopo, senza bloccare la finestra; un clic apre la scheda Immagini
+    sull'immagine. Nella scheda Immagini "Usa come copertina" e "Copertina automatica", salvati subito. La finestra
+    scende ancora a 700 pixel. Scheda della guida `library.limit.cover` (italiano e inglese, certo).
+    Dalla revisione: nessun nuovo caricamento della miniatura dopo un salvataggio; una scelta sparita si dimentica con
+    Copertina automatica; clic al rilascio del mouse; guida precisata. Committata il 2026-12-16 (suite 12715 passati,
+    64 saltati; i 2 test del testo semplice, corretti dopo, passano).
+- r5 scritta il 2026-12-16: `library/civitai_info.py` legge dopo la Scansione, senza rete, il `nome.civitai.info` lasciato
+  accanto alla LoRA da altri programmi (Civitai Helper e simili): calcola una volta lo SHA-256 della LoRA e tiene la
+  risposta solo se il file indica quello SHA-256, con gli stessi controlli di una risposta del sito e al massimo 8 MB.
+  `CivitaiFacts.source` (`network` o `file`, indice versione 6). Una ricerca dell'app vince; un file info invariato non
+  si rilegge; i dati di un file info cancellato escono (non quando una LoRA con un file info non dà il suo SHA-256: allora restano). Dalla revisione: una copia della LoRA con il file info rifiutato non nasconde più quello buono di un'altra copia. L'unione con la Libreria cambiata nel frattempo tiene le
+  risposte lette (`_laid_answers`). Il riepilogo della Scansione dice quanti file info ha letto e nomina quelli non
+  usati; la scheda Civitai e `library show` dicono la provenienza. Scheda della guida `library.limit.civitai-info`.
+- r6 dettaglio approvato il 2026-12-16, in due commit. r6a (senza Qt): elenco `images` della risposta della ricerca
+  (indirizzo, livello `nsfwLevel` 1 PG, 2 PG-13, 4 R, 8 X, 16 XXX, dimensioni; solo immagini, non video) in
+  `CivitaiFacts.images`, indice versione 7; si scaricano le prime 4 entro il limite (senza livello: no) durante una
+  ricerca dell'app (anche Chiedi di nuovo e per tutti), non quelle già scaricate; stesse regole delle richieste (GET
+  https, civitai.com/civitai.red e sotto-domini, redirect controllati, nessun cookie), al massimo 10 MB, contenuto
+  controllato (PNG, JPEG, WebP), nome deciso dall'app, `.partial` poi rinomina, in
+  `library/civitai-images/<sha256>/` nella cartella dei dati; abbassando il limite le immagini sopra si cancellano
+  subito; quelle di una risposta che esce si cancellano; Impostazioni: scarica le immagini (acceso), limite (PG-13),
+  livelli per adulti sbloccati (no), senza cambiare versione del file; CLI `library civitai --no-images`, `library
+  show` con le immagini, limite da terminale con `--adult` per R, X, XXX. r6b: scheda Libreria e Civitai delle
+  Impostazioni (casella, tendina con R/X/XXX spenti, casella "Mostra i livelli per adulti" con avviso da confermare,
+  togliendola il limite torna al massimo PG-13), didascalia "Da Civitai (sito), livello" nella scheda Immagini,
+  copertina automatica: accanto al file, Civitai, sample, generate; schede della guida (scaricamento e limiti, limite
+  di livello, avviso per adulti; il livello è quello dichiarato da Civitai). Decisioni: A) le immagini delle risposte
+  lette dai file `.civitai.info` si scaricano solo in una ricerca dell'app, mai durante la Scansione; B) da
+  image.civitai.com si chiede al massimo 1024 pixel di larghezza (`/width=1024/`, da verificare; altrimenti l'originale
+  entro 10 MB); C) le immagini sopra un limite abbassato si cancellano subito dal disco.
+  - r6a scritta il 2026-12-16: `library/civitai_images.py` (quali immagini: le prime 4 con livello noto entro il limite
+    della risposta che ha trovato il file, civitai.com prima; nome `<sito>-<posizione>.<tipo>`, tipo letto dal
+    contenuto; copia larga al massimo 1024 da image.civitai.com riscrivendo `/width=N/` o `/original=true/`) e
+    `library/civitai_images_fetch.py` (`fetch_images`: `.partial` poi rinomina, una richiesta fallita ferma tenendo
+    quelle salvate, un 404 non è un problema; `prune_images`: cancella solo i nomi scritti dall'app, i collegamenti
+    si tolgono senza seguirli). `civitai_client.fetch_bytes` (stesse regole di `fetch_json`, limite dato da chi
+    chiama), `CivitaiImage` e `CivitaiFacts.images` (al massimo 20, indice versione 7), impostazioni
+    `civitai_images`, `civitai_image_limit`, `civitai_adult` con `with_civitai_images`, `RuntimePaths
+    .civitai_images_dir`. Terminale: `cli_library_images.py`, `library civitai --no-images`, `library show` con le
+    immagini, `library civitai-images [on|off] [--limit] [--adult|--no-adult]`; pulizia dopo ricerca, Scansione e
+    cambio del limite. Schede della guida in r6b.
+    Dalla revisione: nel nome del file c'è anche un segno dell'indirizzo (`<sito>-<posizione>-<8 cifre dello SHA-256
+    dell'indirizzo>.<tipo>`), così un'immagine salvata non viene mai mostrata al posto di un'altra finita nella stessa
+    posizione (un'immagine per adulti non passa come PG); la pulizia dopo la ricerca rilegge l'indice tenendolo
+    bloccato; un'immagine rifiutata, troppo grande o troppo lenta (`CivitaiItemError`, anche HTTP 4xx tranne 429) è un
+    problema solo suo; una scrittura fallita non lascia il `.partial` (apertura senza seguire collegamenti); la pulizia
+    salta ciò che non può togliere e lo conta (`PruneOutcome`); una copia più piccola chiesta non viene ingrandita.
+    Lo spazio su disco non ha un tetto complessivo (4 immagini da al massimo 10 MB per LoRA, di solito molto meno con
+    la copia da 1024): da dire nella guida in r6b.
+  - r6a committata `a673af2` il 2026-12-16 (suite 12792 passati, 64 saltati, copertura 99,66%).
+  - r6b scritta il 2026-12-16: `library/civitai_pictures.py` (`run_pictures`: le immagini salvate come immagini
+    dell'addestramento, tipo `civitai`, con il livello, dopo quelle accanto ai file e prima dei campioni; certe quando
+    Civitai ha dato lo SHA-256, probabili altrimenti; mai nell'indice), copertina automatica nell'ordine accanto al
+    file, Civitai, campione, generata; una immagine di Civitai si può scegliere come copertina (`choose_cover(...,
+    extra=...)`, anche `library set --cover`); `library show` le elenca con le altre immagini. Impostazioni, scheda
+    Libreria e Civitai: `ui/widgets/civitai_images.py` (`CivitaiImagesBox`: casella, tendina del limite con R, X, XXX
+    spenti, "Mostra i livelli per adulti" con avviso da confermare; togliendola il limite torna a PG-13),
+    `viewmodel/library_civitai_images.py` (`set_civitai_images`: salva subito, un limite più basso cancella subito
+    le immagini sopra, con l'indice bloccato). `LibraryState.image_limit` e `images_root`. Schede della guida
+    `library.limit.civitai-images` (numeri dal codice) e `library.warning.civitai-adult`; la scheda
+    `library.limit.civitai` non dice più che non si scarica nulla. Il controllo dei segnaposto della guida accetta i
+    nomi dei livelli "R, X o XXX".
+    Dalla revisione: il salvataggio della scelta è subito, la cancellazione delle immagini sopra un limite più basso
+    gira fuori dal thread della finestra e senza il blocco dell'indice (lo legge soltanto: il file si sostituisce con
+    una rinomina), così la finestra non aspetta una ricerca o una Scansione; la pulizia lascia i `.partial` con meno di
+    10 minuti (uno scaricamento in corso); l'indice rifiuta immagini di tipo `civitai`; `set_cover` vuole sempre il
+    limite; `library set --cover` riconosce anche attraverso un collegamento un'immagine di Civitai.
+  - r6b committata `d0e77d9` il 2026-12-16 (suite 12804 passati, 64 saltati, copertura 99,65%): r6 completa.
+- r8 dettaglio approvato il 2026-12-16, in due commit. r8a (senza Qt): testo "Prima di cominciare" (it, en) con
+  versione (GPL-3.0 senza garanzia; licenza dei modelli Anima, termini verificati sulla pagina ufficiale e segnati
+  "da verificare"; immagini di Civitai dei loro autori; responsabilità di chi usa l'app, limite per adulti);
+  accettazione nelle impostazioni con la versione del testo; `THIRD_PARTY_NOTICES.md` completato (sd-scripts,
+  Kneedle, ER-SDE di ComfyUI GPL-3.0, Anima LoRA Studio, modelli Anima, Qwen3, VAE Qwen-Image, Civitai, librerie
+  con licenze lette dai pacchetti installati, anche quelle dell'ambiente dell'app), test che ogni dipendenza sia
+  elencata; copie di `LICENSE` e dei crediti nel pacchetto con test di uguaglianza; `anima-merger license` (con
+  `--full` il testo della GPL). r8b: "Prima di cominciare" al primo avvio prima della finestra, Accetto/Esci (Esci
+  non scrive nulla; il terminale non la chiede); pulsante Informazioni in fondo alla barra a sinistra con schede
+  Informazioni, Licenza, Crediti; schede della guida; E2E. Decisioni: A) autore "Mauro Liistro", senza email; B)
+  nessun link al progetto fino alla 0.1; C) il testo "Prima di cominciare" si rivede con l'utente prima del commit.
+  - r8a committata `8743cc2` (suite 12840 passati, 64 saltati, copertura 99,65%): `about/notice.py` (testi come dati del pacchetto in `about/texts`: avviso "Prima di
+    cominciare" in it e en, copie di `LICENSE` e `THIRD_PARTY_NOTICES.md` tenute uguali da un test; `NOTICE_VERSION`
+    1; `notice_accepted` e `accept_notice` con il campo `accepted_notice` delle impostazioni: un testo nuovo chiede di
+    nuovo; un file di impostazioni illeggibile vale non accettato), `THIRD_PARTY_NOTICES.md` completato (sd-scripts,
+    ER-SDE di ComfyUI GPL-3.0, Anima LoRA Studio, Kneedle, modelli Anima con le due licenze, Qwen3 0.6B e VAE di
+    Qwen-Image Apache-2.0, Civitai, librerie dell'app e dell'ambiente con le licenze lette dai metadati dei pacchetti
+    installati; un test controlla che ogni dipendenza dichiarata sia elencata), `anima-merger license [--full]` (nella
+    lingua delle spiegazioni, non chiede né salva nulla; non è un lavoro della Coda), scheda `license.full`. Termini di
+    Anima letti sulla pagina del modello e su LICENSE.md il 2026-12-16 (etichetta "da verificare" nel testo); i
+    termini di servizio di Civitai non si sono potuti leggere (la pagina rifiuta lo scaricamento automatico): il
+    testo non ne riassume il contenuto.
+    Dalla revisione: la vendita dei derivati da privato riguarda solo i pesi; lo sblocco dei livelli per adulti è un
+    dovere di chi usa l'app, non un controllo; tolto "Comfy Org" tra gli autori di Anima (non verificato); per r8b la
+    finestra dovrà mostrare l'errore se l'accettazione non si salva (impostazioni danneggiate o di una versione più
+    nuova).
+  - r8b committata il 2026-12-17 (suite 12849 passati, 64 saltati, copertura 99,65%): `ui/notice_dialog.py` (`ensure_notice` in `main.start_gui` prima della finestra:
+    Accetto salva la versione e apre l'app, Esci esce con 0 senza scrivere nulla, un salvataggio non riuscito dice
+    perché e resta aperto), `ui/about_dialog.py` (schede Informazioni con versione, autore, licenza e avviso; Licenza
+    con il testo completo; Crediti), pulsante Informazioni sotto l'elenco delle pagine; schede della guida
+    `app.limit.notice` e `app.limit.about` (it, en); E2E in `tests/e2e/test_about.py`; i due test che avviano tutta
+    la GUI accettano prima l'avviso.
+    Dalla revisione: Ctrl+C nel terminale con l'avviso aperto vale Esci (gestore installato solo per l'avviso,
+    `run_notice`); impostazioni di una versione più nuova: il messaggio dice di avviare quella versione e di non
+    togliere il file; stile d'errore condiviso (`ERROR_STYLE`); prova E2E dell'avvio completo con l'avviso.
+  - r7 prova a schermo del 2026-12-17: tutto a posto tranne due punti, corretti in r7a. (1) Crediti: tolto il nome
+    della cartella (`anima_lora_trainer_app`) dalla riga di Anima LoRA Studio. (2) Libreria: le immagini trovate
+    dall'ultima Scansione e poi cancellate o spostate restavano nella scheda Immagini con la miniatura vuota e
+    potevano diventare la copertina automatica; ora `run_pictures` lascia fuori quelle il cui file non c'è più (una
+    copertina scelta che non c'è più è detta persa, come prima). Trovato prima della reinstallazione: una cartella
+    `build/` vecchia di setuptools rimetteva nel pacchetto un modulo tolto (`history/journal_lock.py`); il pacchetto
+    della 0.1 va costruito senza `build/`. Larghezza delle immagini Civitai: `width=1024` dà 1200 px (Civitai arrotonda
+    alla sua misura e ingrandisce gli originali più piccoli).
+    Richiesta dell'utente dalla prova: dati e immagini nella cartella dell'app, non in cartelle nascoste del sistema.
+    r7a committata il 2026-12-17 (9ec8a14).
+- M5r9 Tutto nella cartella dell'app (approvato il 2026-12-17). Obiettivo: chi cancella l'app (anche con uno script
+  di disinstallazione) toglie tutto, senza cercare residui. Decisioni: A immagini generate in `data/generated`; B
+  cache di pip, HuggingFace, torch, triton, Qt e font in `data/cache`; C una futura chiave di Civitai in
+  `data/config` (non nel portachiavi: va cambiato il punto 9 di PLAN.md e CLAUDE.md quando servirà; oggi l'app non
+  usa chiavi), con la spiegazione che è in chiaro; D i dati attuali si copiano e il venv si reinstalla, le vecchie
+  cartelle si cancellano solo dopo conferma; E una cartella dell'app in cui non si può scrivere ferma l'app con cosa
+  fare, senza ripiegare sulle cartelle del sistema; F le immagini di `~/Immagini/Anima Merger Studio` si spostano
+  in `data/generated`. Parti: r9a posizioni, r9b cache, r9c trasferimento dei dati vecchi dal launcher, r9d `launcher.py
+  --uninstall`, r9e testi, documenti e prova a schermo.
+  - r9a (suite 12861 passati, 64 saltati, copertura 99%): `launcher.py` dà all'app la propria cartella
+    (ANIMA_MERGER_HOME, `bootstrap/launch.py`); `runtime/data_dir.py`: cartella dati predefinita `data` e
+    impostazioni in `data/config` nella cartella dell'app, `system_data_dir`/`system_config_dir` per le cartelle
+    del sistema (le altre app in `model_search`, i dati vecchi per r9c), `check_app_home_writable` (decisione E);
+    `images_dir.pictures_dir` nessuna cartella delle immagini con la variabile (A); `/data/` in `.gitignore`;
+    testi della guida (it, en), aiuto di `generate`, `grid`, `setup`, suggerimento delle Impostazioni.
+    Attenzione: fino a r9c il launcher non legge più le impostazioni e il venv in `~/.local/share` e installerebbe
+    tutto da capo in `data/`: non avviare l'app con launcher.py prima di r9c. Committata il 2026-12-17 (5de602d).
+  - Decisione F cambiata dall'utente il 2026-12-17 ("lascia le immagini"): le immagini già in
+    `~/Immagini/Anima Merger Studio` restano dove sono; le nuove vanno in `data/generated`.
+  - r9b: `runtime/cache_env.py` (solo libreria standard) porta in `data/cache` le cache di XDG (Qt, font, Mesa),
+    pip, HuggingFace, torch (anche inductor ed estensioni), triton (cache e TRITON_HOME), CUDA e degli shader
+    NVIDIA; il launcher le dà all'app e quindi a ogni processo che avvia, `session.install` ai passi
+    dell'installazione; `clean_environment` tiene PIP_CACHE_DIR; scheda della cartella dati (it, en) con `cache`.
+    Valgono quando l'app parte da launcher.py (il modo previsto); un `anima-merger` lanciato a mano da un venv di
+    sviluppo usa ancora le cartelle del sistema. Sostituiscono anche valori impostati dall'utente, per scelta.
+    Committata il 2026-12-17 (5bf7a00).
+  - r9c (piano approvato il 2026-12-17, decisioni G e H): il trasferimento lo fa il launcher, non `setup` (senza
+    venv l'app non parte). `bootstrap/old_data.py` (solo libreria standard): trova le cartelle del sistema,
+    copia Libreria, Storico, log, `models`, `generated`, `library/` e le impostazioni (per ultime: dicono che la
+    copia è completa; una copia interrotta si rifà), non venv, sd-scripts, marker, `work`, cache e lock; nei file
+    JSON i percorsi nella vecchia cartella dati diventano quelli nuovi, `data_dir` uguale alla nuova predefinita
+    torna vuoto; controllo dello spazio libero; cancellazione mai della cartella in uso; elenco delle cache degli
+    strumenti fuori dall'app, mai cancellate. `bootstrap/old_data_prompt.py`: G al primo avvio elenca e chiede
+    [y/n] (anche s/sì), "n" si ricorda (`data/config/old-data-skipped`), senza terminale si ferma e nomina
+    `--move-old-data` e `--start-fresh`; H dopo la copia chiede se cancellare le cartelle vecchie, predefinito
+    no, poi anche con `--remove-old-data`. Testi in inglese: il launcher non può leggere le traduzioni (pydantic).
+    Prova sui dati veri copiati in una cartella di prova: 402 file della Libreria, 48 voci dello Storico, nessun
+    riferimento alla vecchia cartella rimasto, le copertine scelte puntano alle immagini copiate.
+    Dopo la revisione (2 HIGH, corretti): cancellare dati mai copiati chiede di scrivere "delete" e dice cosa si
+    perde; su macOS dati e impostazioni stanno in una sola cartella, contata una volta. Corretti anche: segno
+    `old-data-copied` scritto per ultimo, file copiati attraverso `.partial`, righe dello Storico divise solo
+    su "\n", JSON con NaN copiato com'è, percorsi anche nella forma risolta, margine di 64 MB sullo spazio,
+    cancellazione mai della cartella dell'app né con collegamenti copiati che puntano nelle cartelle vecchie,
+    elenco di ciò che non si copia prima di cancellare, avviso per chi usa ancora un'altra installazione,
+    un'opzione del launcher sola e `--move-old-data` ripetibile. Suite completa: 12912 passati, 64 saltati,
+    1 fallito (`OldDataError` senza gruppo di spiegazioni, aggiunto a "setup"); dopo le correzioni 605 test del
+    launcher, dell'installazione e delle guide passati.
+    Committata il 2026-12-17 (ec35d1f).
+  - r9d (piano approvato il 2026-12-17, decisioni I e J): `python3 launcher.py --uninstall`, solo libreria
+    standard (`bootstrap/uninstall.py`). Elenca `data` con le dimensioni, i file dell'app e le cartelle vecchie
+    del sistema; nomina senza toccarle le cartelle delle impostazioni fuori da `data` (LoRA della Libreria,
+    immagini, output, una cartella dati scelta altrove), le cose nella cartella dell'app che non sono dell'app
+    e le cache degli strumenti; cancella solo dopo la parola "delete" scritta in un terminale. I: in un
+    checkout git va solo `data`; altrimenti vanno `data`, i file dell'app (`APP_ITEMS`) e la cartella quando
+    resta vuota. J: una cartella dell'utente che è, o sta dentro, qualcosa da cancellare ferma tutto prima
+    della domanda. Si rifiuta la cartella home e una cartella senza `launcher.py` e `src/anima_merger/bootstrap`.
+    Dopo la revisione (BLOCK, 3 HIGH corretti): le cartelle dell'utente dentro la cartella dell'app ma fuori da
+    `data` restano (si cancellano solo i file noti dell'app, non tutta la cartella); una cartella dell'utente
+    dentro una cartella vecchia ferma la cancellazione; i file di sola lettura (oggetti git di sd-scripts) si
+    rendono scrivibili e si cancellano, la cartella corrente esce dalla cartella dell'app prima di toglierla,
+    una junction di Windows perde solo sé stessa. Corretti anche: un errore a metà dice cosa è già cancellato e
+    cosa resta, Ctrl-C alla domanda vale no e durante la cancellazione dice cosa resta, avviso esplicito su
+    immagini, Libreria, Storico e modelli in `data`, variabile o impostazione della cartella dati rovinata non
+    blocca, test che ogni cartella delle impostazioni sia nominata.
+    Suite completa: 12972 passati, 64 saltati, copertura 99,6% (un primo giro aveva 178 fallimenti perché un
+    test lasciava il processo in una cartella cancellata: ora la cartella corrente si cambia solo se sta dentro
+    la cartella dell'app, e i test la ripristinano).
+    Committata il 2026-12-17 (a5f23bc).
+  - r9e: schede della guida (it, en) `setup.limit.old-data` (dati di una versione precedente, le tre opzioni) e
+    `setup.limit.uninstall` (cosa toglie e cosa lascia), etichetta probabile; la scheda della cartella dati
+    rimanda a `--uninstall`. `CLAUDE.md`: variabili d'ambiente (`ANIMA_MERGER_HOME`, cache in `data/cache`),
+    opzioni del launcher, chiave futura di Civitai in `data/config`; `PLAN.md` punto 9 aggiornato (decisione C);
+    CODEMAPS con `cache_env.py`, `old_data.py`, `old_data_prompt.py`, `uninstall.py`. Committata il
+    2026-12-17 (9febbc7). Prova a schermo del 2026-12-17 superata: il primo `./launcher.py` ha copiato i dati
+    vecchi e reinstallato il venv in `data/` (download lento ma regolare), Libreria, Storico e impostazioni
+    come prima; l'utente ha poi cancellato le cartelle vecchie. M5r9 completo.
+  - r9f (scelta B dell'utente, 2026-12-17): copie identiche nella Libreria. Alla prova l'utente ha visto LoRA
+    doppie: non era il trasferimento (l'indice vecchio aveva le stesse 402 voci) ma file davvero in due
+    cartelle (`soba_anima`, epoche 8-10, in `~/LoRA/Anima` e nella cartella di Krita, SHA-256 uguali) e un
+    addestramento salvato con un nome vecchio (`jym...test1` in `@bosrisv_anima_test3`, un errore di
+    configurazione dell'utente). `library/copies.py`: dopo la Scansione si calcola lo SHA-256 solo dei file
+    che si somigliano in un'altra cartella (dimensione, nome, epoca, passi, moduli, rank, alpha, blocchi: le
+    epoche di un addestramento hanno la stessa dimensione, quindi la sola dimensione farebbe leggere quasi
+    tutto); un addestramento fatto solo di copie di uno che viene prima (cartella prima nell'elenco della
+    Libreria, poi percorso) non si elenca; la tabella segna "copie in altre cartelle", la riga di stato conta
+    quelli lasciati fuori, la scheda Generale ha una riga "Copia identica" per ogni copia, doppio clic apre la
+    cartella. Nessun file toccato. Scheda `library.limit.copies` (it, en). Sui dati veri: 6 file da leggere,
+    1 addestramento lasciato fuori, 100 elencati su 101.
+    Dopo la revisione (1 HIGH corretto): un addestramento con dati dell'utente (record, file, epoca scelta,
+    copertina) resta sempre elencato. Corretti anche: copie nella stessa cartella non nominate come "altrove",
+    cartelle della Libreria annidate (conta la più profonda) e percorsi normalizzati, conteggio dei file solo
+    di quelli elencati, `Copies` senza dict mutabile; la guida dice che `library list` mostra anche le copie.
+    Prova a schermo superata il 2026-12-18, fatta (9fc17d5).
+  - r9g (2026-12-18): reinstallare l'app dall'app avviata con il launcher. Preparando la prova di r9f,
+    `./launcher.py setup --reinstall-app` si fermava con "the folder of the app has no pyproject.toml":
+    `running_app_source()` cercava la cartella dei sorgenti partendo dal codice in esecuzione, che con il
+    launcher sta nella venv di `data/`. Lo stesso valeva per Reinstalla nella finestra Runtime e modelli e per
+    il controllo dell'installazione prima delle anteprime. Ora la funzione usa la cartella che il launcher dà
+    in ANIMA_MERGER_HOME (già controllata all'avvio) e, senza la variabile, quella del codice (app avviata a
+    mano da una venv di sviluppo). Test in `test_bootstrap_app_source.py`; prova reale:
+    `./launcher.py setup --reinstall-app` installa e la copia installata è uguale a `src/`.
+  - r9h (2026-12-18): file temporanei dell'installazione nella cartella dati. pip scaricava, scompattava e
+    costruiva i pacchetti (torch, cudnn: centinaia di MB) in `/tmp`, che qui è tmpfs, cioè RAM.
+    `bootstrap/install_temp.py`: `session.install` dà ai passi una cartella `data/tmp` (TMPDIR; TEMP e TMP per
+    Windows), solo dell'utente (0700), svuotata all'inizio sotto il lock dell'installazione (residui di
+    un'installazione uccisa) e cancellata alla fine comunque vada; se all'inizio non si può svuotare o creare
+    l'installazione non parte e il messaggio dice cosa fare; se alla fine non si può cancellare l'installazione
+    vale lo stesso e un avviso nomina la cartella. Cancellazione con `uninstall.remove_path` (link tolti senza
+    seguirli, file in sola lettura). Schede della guida (it, en): contenuto della cartella dati e spazio libero.
+    Dopo la revisione (1 HIGH corretto): una cartella dati scelta dall'utente può contenere un `tmp` suo, che
+    sarebbe stato cancellato. Ora la cartella dell'installazione ha un file segno (`.anima-merger-install-tmp`):
+    un `tmp` senza segno (o un file) ferma l'installazione e resta intatto; un link perde solo sé stesso. Anche
+    l'avviso finale e l'errore che ferma l'installazione vanno nel log; una cartella il cui segno non si può
+    scrivere si toglie subito. Prova reale: durante `./launcher.py setup --reinstall-app` nessun `pip-*` in
+    `/tmp`, i file in `data/tmp`, che alla fine non c'è più.
+  - f1 (2026-12-18): avvio dal menu delle applicazioni. Icona vera (`ui/assets/app-icon.svg`, bozza A scelta
+    dall'utente: due cerchi che si fondono) per la finestra e per il menu; la finestra ha `desktopFileName`, così
+    la dock mostra la stessa icona. `bootstrap/menu_entry.py`: `python3 launcher.py --add-to-menu` scrive
+    `anima-merger-studio.desktop` in `$XDG_DATA_HOME/applications` (`.partial` poi rinomina, 0644; Exec con le
+    regole di quotatura della specifica, caratteri di controllo rifiutati; valida per `desktop-file-validate`).
+    La voce porta la cartella dell'app che avvia: un file con lo stesso nome non scritto dall'app resta intatto,
+    quello di un'altra copia viene sostituito e nominato. `--uninstall` la elenca e la toglie solo se avvia la
+    sua copia. Solo Linux: altrove un messaggio. Avvio dal menu senza terminale: un'installazione e un errore
+    sono detti anche con una notifica del desktop (`notify-send` se c'è, altrimenti niente; il log tiene tutto).
+    Scheda della guida `setup.limit.menu` (it, en), schede cartella dati e disinstallazione aggiornate. Prova
+    reale: voce aggiunta e valida, copia installata uguale a `src`.
+  - f2 (2026-12-18): ordine prima della release. Versioni del runtime: sd-scripts lasciava senza versione
+    torch, torchvision, numpy, bitsandbytes e tensorboard, quindi un'installazione nuova avrebbe preso le ultime,
+    mai provate. Ora `bootstrap/runtime-constraints.txt` (da `pip freeze` del runtime provato: 95 pacchetti,
+    Linux x86_64, Python 3.13, driver NVIDIA 595; si risolve anche su 3.14, 3.12 non provato) va a pip con `-c` nel passo dei requisiti, e l'hash dei soli vincoli (non dei
+    commenti) entra nel marcatore dei requisiti: cambiare un vincolo reinstalla le librerie; se il file manca il
+    piano lo dice come problema, invece di fermare il launcher. Prima di installare l'app il runner
+    cancella `build/` nella cartella dell'app (`InstallStep.remove_first`; un link perde solo sé stesso), così un
+    modulo cancellato non torna nell'app installata. `THIRD_PARTY_NOTICES.md`: le due mappe dei blocchi tra
+    generazioni con la loro provenienza e licenza (Anima 2.9B: licenza di Anima; Anima 3.8B: nessuna licenza
+    propria, chiede di seguire quelle di Anima e di Anima 2.9B) e il rimando al file dei vincoli. Prova reale:
+    `./launcher.py setup` con i vincoli, nessun download, `build/` ricreata pulita, `pip check` pulito, GPU vista;
+    `pip-audit` sul runtime: nessuna vulnerabilità nota. Il cambio a 0.1.0 è spostato in g, ultimo commit prima
+    del tag.
+  - f3 (2026-12-18): screenshot per README e manuale. `tools/screenshots.py` (strumento di sviluppo, non
+    installato) apre la `MainWindow` vera in inglese a 1440x900, riempie le pagine con file veri e salva 12 PNG in
+    `DOCS/images` (3 MB): merge, analysis, compatibility, fix-conflict, bake, resize, remap, preview (griglia),
+    library, history, guide, runtime. Dati dimostrativi in `~/AnimaDemo`: collegamenti dai nomi neutri ai
+    checkpoint Anima e a 4 LoRA pubbliche di Civitai (nessuna LoRA privata), impostazioni, Libreria e Storico
+    isolati con XDG_CONFIG_HOME e XDG_DATA_HOME; il runtime copiato con hard link (l'app rifiuta un runtime che
+    sia un link). Immagini generate dall'app (4 copertine, griglia di Watercolor Inks a forza 0, 0,5 e 1 su 2
+    seed) sotto limite di memoria. La cartella dimostrativa sta poi in `demo/` nella cartella del progetto,
+    esclusa da git (privata: collegamenti ai modelli dell'utente e output). Percorsi dei modelli dell'utente fuori dagli scatti (Runtime tagliato al
+    riquadro, report di Preview fuori vista). Immagini e manuale in `DOCS/` e non in `docs/`: su Windows e macOS
+    le due cartelle sarebbero la stessa (decisione dell'utente).
+  - f4 (2026-12-19): README riscritto per la release. `README.md` in inglese e `README.it.md` in italiano, con
+    la stessa struttura e un link reciproco: cosa fa l'app (sei riquadri con screenshot), le etichette di
+    affidabilità (restano in italiano in ogni lingua), requisiti (Linux x86_64, Python 3.12+, circa 7 GB per il
+    runtime, driver NVIDIA serie 580 o più recente solo per le anteprime: CUDA 13, provato con il 595),
+    installazione da `git clone` e `python3 launcher.py`, `--add-to-menu` e `--uninstall`, primi passi, limiti
+    noti, licenza. Nella versione italiana i nomi dell'interfaccia sono quelli del catalogo italiano. Il link a
+    `CHANGELOG.md` resta, anche se il file arriva con f6 (decisione dell'utente). Niente video o GIF per la 0.1.
+  - f5 (2026-12-19): manuale d'uso in `DOCS/manual/en` e `DOCS/manual/it`, gli stessi 18 file: `index.md`
+    (installazione, cartella `data`, come funziona la finestra, etichette di affidabilità, elenco delle pagine),
+    un file per pagina della finestra con il nome della chiave di `ui/pages.py`, `runtime.md`, `problems.md`
+    (gli errori comuni in parole semplici, dalle schede di errore), `command-line.md` (breve: elenco dei comandi
+    e `--help`). Ogni pagina ha una parte scritta a mano (a cosa serve, un esempio tipico passo per passo, lo
+    screenshot di f3 se c'è) e sotto la parte generata: le schede OPTION della pagina, tra due marcatori, scritte
+    da `tools/manual.py` (costruisce la finestra vera offscreen con impostazioni temporanee, legge i `?` di ogni
+    pagina con `ui/manual_keys.py`, rende le schede con `guide/manual.py`, senza Qt). Decisioni dell'utente:
+    manuale ibrido con test di allineamento; solo le opzioni (avvisi, limiti ed errori restano nella guida
+    dell'app); pagina della riga di comando breve. `tools/manual.py --check` non scrive ed esce con 1 se una
+    pagina è vecchia; `tests/e2e/test_manual_drift.py` (4 test) fallisce nello stesso caso, così cambiare una
+    scheda senza rigenerare il manuale si vede; 24 test unitari per `guide/manual.py`. Testi italiani con i nomi
+    del catalogo italiano e la virgola decimale. Link al manuale nei due README; `DOCS/CONTRIBUTING.md` dice di
+    rigenerarlo dopo aver cambiato una scheda. Circa 23.000 parole per lingua, quasi tutte generate.
+  - f6 (2026-12-19): `CHANGELOG.md` nella radice, solo in inglese (decisione dell'utente A), formato Keep a
+    Changelog: sezione `Unreleased` (data e 0.1.0 si scrivono in g), Added con le funzioni e i rimandi al manuale,
+    Known limits (solo Linux, mappa dei blocchi di M5e non misurata, generazione delle vecchie LoRA spesso un'ipotesi,
+    niente Semantic Connector nelle anteprime, solo LoRA low-rank semplici) e Known defects: i difetti minori di M5d
+    in un elenco breve per pagina (decisione B), quelli non riprodotti segnati *(not reproduced)*. Visti nel codice:
+    "Look up" e "Search" sono ancora tutti e due "Cerca" in italiano; i due limiti di M0.6 erano stati osservati
+    davvero. Esclusi perché interni e non visibili a chi usa l'app: `import_labels` quadratico, `size_format`
+    sconosciuto, numero di byte enorme in `human_size`, timer dopo un arresto scaduto, righe del diario oltre il
+    limite di lettura. Niente corretto: tutto resta per dopo la 0.1.
+- M5g, chiusura della 0.1 (dettaglio approvato il 2026-12-19: g1 installazione da zero, g2 prove reali, g3 prova a
+  schermo dell'utente, g4 disinstallazione, g5 revisione, g6 versione 0.1.0, g7 pubblicazione con un sì esplicito per
+  ogni passo; decisioni: A modelli delle anteprime collegati dai file che ci sono, B prova dell'installazione interrotta,
+  D uscite cancellate alla fine con conferma; dopo, pulizia del sistema da ogni file temporaneo):
+  - g1 (2026-12-19): `git clone` del repository locale (926e264) in `~/AnimaReleaseTest/anima-merger-studio`,
+    `python3 launcher.py --start-fresh --version` (Python di sistema 3.14; il venv usa 3.13): 8 passi. Interrotta
+    con SIGINT al launcher durante il passo di torch: pip si ferma con il launcher, messaggio "Cancelled. Start the
+    app again to resume the installation."; al riavvio restano 3 passi (torch e requisiti, app, GPU), tutto
+    completato, GPU vista (RTX 3060), `data` 11 GB, `data/tmp` tolta alla fine. Text encoder e VAE collegati con
+    `models link` dai file di Krita (SHA-256 giusti). La finestra "Prima di cominciare" e l'avvio della GUI restano
+    per la prova a schermo g3.
+  - g2 (2026-12-19), dalla copia nuova con `python3 launcher.py`, sotto `systemd-run` con MemoryMax 10-12 GB, uscite
+    in `~/AnimaReleaseTest/output`: merge a 28 blocchi (baseV10 + aestheticV11, `global=0.3, blocks.8-19=0.7`,
+    4,2 GB); bake di WatercolorInks a 0,8 nel merge; remap della LoRA a 40 e a 52 blocchi e bake in Anima-2.9B
+    (5,8 GB) e Anima-3.8B (7,5 GB). `analyze` su ogni file: generazione e chiavi giuste, integrità senza problemi;
+    ricette complete con gli SHA-256. Anteprime 1024x1024, 30 passi, profilo standard: 28 blocchi 104 s,
+    40 blocchi 132 s, 52 blocchi 165 s, immagini corrette con lo stile della LoRA; griglia 2x2 a 52 blocchi
+    (forza 0 e 1, semi 1 e 2, 20 passi) in 364 s: l'effetto della LoRA rimappata è netto. Nessun `.partial`, nessun
+    processo rimasto, GPU libera, nessun file dell'app fuori da `~/AnimaReleaseTest`.
+  - g5 (2026-12-19), revisione del diff da `main` (revisore Python e di sicurezza): nessun problema critico o alto.
+    Medi: `launch()` gestisce solo gli errori dell'app, un `OSError` (dati vecchi illeggibili, copia) finisce come
+    traceback, invisibile se l'app parte dal menu; `OldData.not_copied()` e le misure non gestiscono `OSError`.
+    Bassi: il testo della copia dei dati vecchi dice che le immagini generate restano dove sono, ma `generated` è
+    copiata; il gestore d'errore della disinstallazione fa `chmod` seguendo i link; regex dei nomi delle immagini di
+    Civitai legata a meno di 100 immagini; file recenti e preset senza blocco tra due istanze; due corse teoriche in
+    disinstallazione e migrazione. Correzioni approvate dall'utente (2026-12-19), con un test ciascuna: `launch()`
+    dice anche un `OSError` come errore chiaro (e sul desktop senza terminale); una cartella vecchia illeggibile
+    diventa `OldDataError`; il testo dice che le immagini generate vengono copiate; la disinstallazione non fa più
+    `chmod` sui link. Un test lega la regex dei nomi di Civitai a `MAX_CIVITAI_IMAGES`; i file recenti e i preset
+    senza blocco sono nel CHANGELOG tra i difetti noti; le due corse teoriche restano (servono un attaccante
+    locale nell'istante esatto).
+  - Correzioni nel commit e6c6bda (suite completa: 13.110 test passati, copertura 99%); copia di prova aggiornata e
+    app reinstallata prima di g3.
+  - g3 (2026-12-19), prova a schermo dell'utente sulla copia nuova: 8 punti su 8 (Prima di cominciare con Esci e
+    Accetto; italiano, barra a gruppi, Informazioni; modelli collegati; Coda con un merge annullato mentre gira,
+    nessun `.partial`, il lavoro in attesa parte da solo; Copia il comando e Rimuovi i lavori conclusi; Libreria e
+    schede ?; `--add-to-menu` e avvio dal menu).
+  - g4 (2026-12-19), `--uninstall` della copia nuova: tolti `data`, la voce del menu e un residuo in
+    `~/.config/anima-merger-studio` (impostazioni vuote create dal generatore del manuale prima della correzione di
+    f5d); restano il codice della copia git (con `build/` e `egg-info`, ignorati da git), i modelli, le LoRA e le
+    uscite. Voce del menu della copia di sviluppo rimessa con `--add-to-menu`. Pulizia approvata dall'utente:
+    cancellati `~/AnimaReleaseTest` (21 GB), i file temporanei della sessione e le cartelle temporanee dei test in `/tmp`.
+  - g6 (2026-12-19): versione 0.1.0 in `pyproject.toml` e `__init__.py`, CHANGELOG `[0.1.0] - 2026-12-19` (con
+    `Unreleased` vuota sopra), codemaps aggiornate. Ultimo commit prima del tag; poi g7, ogni passo con un sì
+    esplicito: push e PR verso `main`, unione, tag `v0.1.0`, repository pubblico, GitHub Release.
+- Stato: iniziata il 2026-12-12; M5a, M5b e M5c complete; M5r in corso, r1-r8 fatte, r7 prova a schermo fatta il 2026-12-17 con correzioni r7a; M5r9 approvato, r9a fatta (5de602d), r9b fatta (5bf7a00), r9c fatta (ec35d1f), r9d fatta (a5f23bc), r9e fatta (9febbc7), prova a schermo superata: M5r9 completo; r9f copie identiche nella Libreria fatta (9fc17d5); r9g reinstallazione dal launcher fatta (ad2b09d); r9h file temporanei dell'installazione nella cartella dati fatta (64aa2b3). Release pubblica: scelte approvate il 2026-12-18 (README e manuale in inglese con versione italiana, M5d e M5e dopo la 0.1 come limiti noti, manuale in Markdown nel repository, autore Mauro Liistro); M5f divisa in f1 avvio dal menu, f2 ordine, f3 screenshot, f4 README, f5 manuale, f6 CHANGELOG; f1 fatta (d0fdf44); f2 fatta (b83cb89); f3 fatta (6bd07a3, 19be61e); f4 fatta (376f57b); f5 fatta (76abf28); f6 fatta (926e264). M5g: g1-g5 fatte (correzioni e6c6bda), g6 versione 0.1.0 fatta.
 
 ## Dopo la 0.1
 
+- Copertina anche per i checkpoint (decisione dell'utente del 2026-12-16, M5r): una miniatura nel riepilogo del
+  campo del modello quando accanto al file c'è un'immagine (`nome.preview.png`).
 - TUI in Textual (richiesta dell'utente del 2026-11-11), per usare l'app da terminale anche su
   una macchina remota senza desktop: le stesse operazioni della GUI, chiamate come fanno CLI e GUI
   (funzioni pure del core, job fuori dal thread dell'interfaccia con avanzamento e annullamento),

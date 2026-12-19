@@ -49,14 +49,15 @@ def test_all_the_blocks_but_two_are_swapped_as_sd_scripts_allows() -> None:
     assert blocks_to_swap(LOW_VRAM, 40) == 38
 
 
-def test_the_system_ram_grows_with_the_weights_of_the_extra_blocks() -> None:
+def test_the_system_ram_grows_with_the_extra_blocks_only_when_they_stay_in_ram() -> None:
     assert [ram_mib(profile, 28) for profile in PROFILES] == [4150, 7250, 6400]
     extra = round(4050 * 40 / 28) - 4050
     assert [ram_mib(profile, 40) for profile in PROFILES] == [
-        4150 + extra,
+        4150,  # the peak is the text encoder, before the DiT (M5a)
         7250 + extra,
         6400 + extra,
     ]
+    assert ram_mib(STANDARD, 52) == 4150
 
 
 def test_a_fallback_that_would_not_use_less_memory_is_left_out() -> None:

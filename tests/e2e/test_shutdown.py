@@ -11,6 +11,7 @@ from PySide6.QtCore import QSettings, Qt, QTimer
 from PySide6.QtWidgets import QApplication
 from pytestqt.qtbot import QtBot
 
+from anima_merger.about.notice import accept_notice
 from anima_merger.jobs.events import JobEvent
 from anima_merger.jobs.queue import JobSnapshot
 from anima_merger.jobs.runner import JobOutcome, JobResult
@@ -185,12 +186,13 @@ def test_ctrl_c_in_the_terminal_asks_the_app_to_quit_and_python_gets_control(
 
 
 def test_the_gui_command_connects_quit_and_ctrl_c(
-    qtbot: QtBot, monkeypatch: pytest.MonkeyPatch, store: QSettings
+    qtbot: QtBot, monkeypatch: pytest.MonkeyPatch, store: QSettings, settings_path: Path
 ) -> None:
     from anima_merger import main as gui_main
 
     calls: list[str] = []
     monkeypatch.setattr(QApplication, "exec", lambda *_args: 0)
+    accept_notice(settings_path)  # the notice was accepted at an earlier start
     monkeypatch.setattr(
         gui_main,
         "stop_jobs_on_quit",

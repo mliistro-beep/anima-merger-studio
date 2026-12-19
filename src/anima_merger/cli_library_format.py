@@ -122,6 +122,7 @@ def scan_lines(outcome: ScanOutcome, runs: int) -> list[str]:
             f"{plural(files_waiting, 'file with your data is', 'files with your data are')} gone:"
             " the data wait (see 'list --missing')."
         )
+    lines += _info_lines(outcome)
     if outcome.pictures is not None:
         lines.append(
             f"{plural(outcome.pictures, 'picture of the LoRAs', 'pictures of the LoRAs')} "
@@ -134,6 +135,23 @@ def scan_lines(outcome: ScanOutcome, runs: int) -> list[str]:
         )
     if outcome.cancelled:
         lines.append(SCAN_CANCELLED)
+    return lines
+
+
+def _info_lines(outcome: ScanOutcome) -> list[str]:
+    """What the scan read from the .civitai.info files other programs leave beside a LoRA."""
+    lines = []
+    if outcome.civitai_infos:
+        count = plural(outcome.civitai_infos, ".civitai.info file", ".civitai.info files")
+        lines.append(f"Civitai data read from {count} (no network).")
+    if outcome.infos_refused:
+        count = plural(len(outcome.infos_refused), ".civitai.info file", ".civitai.info files")
+        lines.append(
+            f"{count} could not be used (not readable, not an answer of Civitai with the SHA-256 "
+            "of the file, about another file, or its LoRA could not be read); the Civitai tab "
+            "can look the file up instead:"
+        )
+        lines += [f"  {safe_text(str(path))}" for path in outcome.infos_refused]
     return lines
 
 
@@ -169,19 +187,29 @@ def list_lines(runs: tuple[Run, ...], *, any_files: bool) -> list[str]:
     return [run_line(run) for run in runs]
 
 
-def _data_line(data: UserData) -> str:
+def _choices_line(record: RunRecord) -> str:
+    """What a training record without data holds: its chosen epoch, its cover, or both."""
+    if record.chosen is not None and record.cover is not None:
+        return "(chosen epoch and cover only)"
+    if record.cover is not None:
+        return "(cover only)"
+    return "(chosen epoch only)"
+
+
+def _data_line(data: UserData, empty: str = "") -> str:
     bits = [
         f"type {data.type}" if data.type else "",
         f"triggers {_words(data.triggers)}" if data.triggers else "",
         f"tags {_words(data.tags)}" if data.tags else "",
         f"note {safe_text(data.note)!r}" if data.note else "",
     ]
-    return "; ".join(bit for bit in bits if bit) or "(chosen epoch only)"
+    return "; ".join(bit for bit in bits if bit) or empty
 
 
 def _pending_run(record: RunRecord) -> str:
     where = safe_text(str(record.folder))
-    return f"  training {safe_text(record.name)} in {where}: {_data_line(record.data)}"
+    data = _data_line(record.data, _choices_line(record))
+    return f"  training {safe_text(record.name)} in {where}: {data}"
 
 
 def _pending_file(record: FileRecord) -> str:

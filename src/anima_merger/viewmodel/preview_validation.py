@@ -20,6 +20,7 @@ from anima_merger.preview.request import MAX_TEXT_TOKENS
 from anima_merger.viewmodel.form_checks import FormProblem, capital, file_problems
 from anima_merger.viewmodel.lora_row_checks import file_of_row_problems, strength_problems
 from anima_merger.viewmodel.model_summary import FileFacts, ModelPathError, check_model_path
+from anima_merger.viewmodel.preview_connector import connector_problem
 from anima_merger.viewmodel.preview_form import (
     MAX_PAGE_LORAS,
     InvalidPreviewForm,
@@ -43,7 +44,7 @@ def _checkpoint_problems(form: PreviewForm, count: int | None) -> list[FormProbl
     text = form.checkpoint.strip()
     if not text:
         return [FormProblem("checkpoint", t("Choose the checkpoint that makes the image."))]
-    return file_problems(
+    unusable = file_problems(
         "checkpoint",
         text,
         count,
@@ -53,6 +54,12 @@ def _checkpoint_problems(form: PreviewForm, count: int | None) -> list[FormProbl
             "moment; otherwise read the message under the field and choose another file."
         ),
     )
+    if unusable:
+        return unusable
+    refused = connector_problem(text)
+    if refused is None:
+        return []
+    return [FormProblem("checkpoint", t("Checkpoint: {problem}", problem=refused))]
 
 
 def _caught(read: Callable[[], object]) -> list[FormProblem]:
@@ -148,18 +155,22 @@ def _output_problems(form: PreviewForm) -> list[FormProblem]:
 
 
 def _merge_problems(form: PreviewForm) -> list[FormProblem]:
-    """Each model of a temporary merge: a `.safetensors` file that exists."""
+    """Each model of a temporary merge: a `.safetensors` file that exists; its model A without
+    the Semantic Connector, which the merge would keep."""
     if form.merge is None:
         return []
     problems = []
-    for path in form.merge.models:
+    for index, path in enumerate(form.merge.models):
         try:
             check_model_path(path)
-        except ModelPathError as problem:
+            problem = connector_problem(path) if index == 0 else None
+        except ModelPathError as exc:
+            problem = str(exc)
+        if problem is not None:
             text = t(
                 "The model {path} of the temporary merge cannot be used. {problem}",
                 path=path,
-                problem=str(problem),
+                problem=problem,
             )
             problems.append(FormProblem("merge", text))
     return problems
