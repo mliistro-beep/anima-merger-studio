@@ -1940,8 +1940,7 @@ fp32; spiegazioni aggiunte da ogni passo alla lista "Spiegazioni per l'utente".
     40-70, 10, 10; `caption_dropout_rate` 0,05 contro 0,1 nelle configurazioni di Citron trovate.
   - Illustrazioni nel dataset: 14 immagini su 236 non hanno i tag `lsg`, `photo`, `realistic`,
     `photorealistic`. Secondo l'utente sono illustrazioni con stili e soggetti diversi, messe di
-    proposito per ridurre l'effetto fotografico. Il dataset è ora in
-    `un disco esterno dell'utente`.
+    proposito per ridurre l'effetto fotografico. Il dataset è ora su un disco esterno dell'utente.
   - Errore nel dataset (probabile): `0001.txt` e `0009.txt` non hanno un'immagine, mentre `001.png`
     e `009.png` non sono in `original_dataset` e dividono la didascalia con `001.jpg` e `009.jpg`,
     immagini diverse. Sembrano altre 2 illustrazioni addestrate con i tag di una foto, `lsg`
@@ -5057,6 +5056,11 @@ M4 prepara le parti comuni (guida come dati, esecutore dei job senza Qt); M4.1 e
   - g6 (2026-12-19): versione 0.1.0 in `pyproject.toml` e `__init__.py`, CHANGELOG `[0.1.0] - 2026-12-19` (con
     `Unreleased` vuota sopra), codemaps aggiornate. Ultimo commit prima del tag; poi g7, ogni passo con un sì
     esplicito: push e PR verso `main`, unione, tag `v0.1.0`, repository pubblico, GitHub Release.
+  - g7 (2026-12-19): PR #2 unita (93c130c), tag `v0.1.0` pubblicato nel repository privato. Controllo prima di
+    renderlo pubblico: l'indirizzo Gmail nei primi 20 commit, il nome utente negli screenshot, un percorso di un
+    disco esterno in questo file. Scelta dell'utente: repository pubblico nuovo con la storia riscritta (strada A),
+    screenshot rifatti con la cartella del progetto vista come `/home/user/anima-merger-studio` (uno spazio dei nomi
+    utente con `unshare`, demo nuova), percorso tolto.
 - Stato: iniziata il 2026-12-12; M5a, M5b e M5c complete; M5r in corso, r1-r8 fatte, r7 prova a schermo fatta il 2026-12-17 con correzioni r7a; M5r9 approvato, r9a fatta (5de602d), r9b fatta (5bf7a00), r9c fatta (ec35d1f), r9d fatta (a5f23bc), r9e fatta (9febbc7), prova a schermo superata: M5r9 completo; r9f copie identiche nella Libreria fatta (9fc17d5); r9g reinstallazione dal launcher fatta (ad2b09d); r9h file temporanei dell'installazione nella cartella dati fatta (64aa2b3). Release pubblica: scelte approvate il 2026-12-18 (README e manuale in inglese con versione italiana, M5d e M5e dopo la 0.1 come limiti noti, manuale in Markdown nel repository, autore Mauro Liistro); M5f divisa in f1 avvio dal menu, f2 ordine, f3 screenshot, f4 README, f5 manuale, f6 CHANGELOG; f1 fatta (d0fdf44); f2 fatta (b83cb89); f3 fatta (6bd07a3, 19be61e); f4 fatta (376f57b); f5 fatta (76abf28); f6 fatta (926e264). M5g: g1-g5 fatte (correzioni e6c6bda), g6 versione 0.1.0 fatta.
 
 ## Dopo la 0.1
